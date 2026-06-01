@@ -86,7 +86,6 @@ export function Header({
           >
             <Building2 className="size-3 text-[#2b6f4c] dark:text-[#4ade80]" />
             <span className="max-w-[120px] truncate">{currentOrg?.name || 'Org'}</span>
-            <span className="text-[10px] uppercase font-semibold text-[#2b6f4c] dark:text-[#4ade80] ml-0.5">{currentOrg?.plan || 'free'}</span>
             <ChevronDown className="size-3" />
           </button>
           {orgDropdownOpen && (
@@ -100,7 +99,6 @@ export function Header({
                   }`}
                 >
                   <span className="truncate">{org.name}</span>
-                  <span className="text-[10px] uppercase font-semibold shrink-0">{org.plan}</span>
                 </button>
               ))}
             </div>
