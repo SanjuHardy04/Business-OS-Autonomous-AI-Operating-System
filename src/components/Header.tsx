@@ -36,14 +36,16 @@ export function Header({
   React.useEffect(() => {
     const updateTime = () => {
       const now = new Date();
-      const hours = String(now.getHours()).padStart(2, '0');
-      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const hours = now.getHours();
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      const hours12 = hours % 12 || 12;
+      const timeStr = `${String(hours12).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} ${ampm}`;
       const dayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
       const day = dayNames[now.getDay()];
       const dateNum = String(now.getDate()).padStart(2, '0');
       const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
       const month = months[now.getMonth()];
-      setCurrentTime(`${day} ${dateNum} ${month} ${hours}:${minutes}`);
+      setCurrentTime(`${day} ${dateNum} ${month} ${timeStr}`);
     };
 
     updateTime();
