@@ -3,6 +3,7 @@ import type { Agent, Log, Approval, Organization, TeamMember, Subscription } fro
 import { DEFAULT_ORG_ID } from './types';
 import { db, supabase, isConfigured, schema } from './db';
 import { ALL_AGENTS } from './seed-data';
+import { hasApiKeys } from './env';
 
 const SUPABASE_ENABLED = isConfigured && !!db;
 

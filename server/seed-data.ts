@@ -11,10 +11,10 @@ function a(
   return {
     id, name, role, model, backupModel: backup, autonomyLevel: autonomy,
     tier, departmentId: deptId, departmentHeadId: headId,
-    status: 'active', currentTask: 'Standing by', progress: 0,
+    status: 'offline', currentTask: 'Awaiting configuration', progress: 0,
     metrics: [], costToday: 0, dailyBudget: 25,
-    lastAction: 'Initialized', lastActionTime: '1m ago',
-    logs: [{ timestamp: new Date().toTimeString().slice(0, 8), message: `${name} deployed`, type: 'info' }],
+    lastAction: 'Initialized', lastActionTime: '',
+    logs: [{ timestamp: new Date().toTimeString().slice(0, 8), message: `${name} deployed — awaiting API keys`, type: 'info' }],
     icon, accentColor: accent, useSystemKey: true, organizationId: DEFAULT_ORG_ID,
   };
 }
