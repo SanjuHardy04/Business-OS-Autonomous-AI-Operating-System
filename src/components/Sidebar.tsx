@@ -158,7 +158,7 @@ function SidebarContent({
         </button>
 
         <div className="mt-3 flex items-center justify-between text-[10px] text-[#57534e] dark:text-[#a8a09a]">
-          <span>Admin</span>
+          <span>Sanju Hardy</span>
           <span className="size-1.5 rounded-full bg-[#2b6f4c] dark:bg-[#4ade80]" />
         </div>
       </div>

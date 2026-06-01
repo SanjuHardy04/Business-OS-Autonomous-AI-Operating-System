@@ -19,12 +19,11 @@ function tagOrg<T extends { organizationId?: string }>(item: T, orgId?: string):
 }
 
 let memoryOrganizations: Organization[] = [
-  { id: DEFAULT_ORG_ID, name: 'Default Organization', slug: 'default', plan: 'free', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' },
+  { id: DEFAULT_ORG_ID, name: 'Sanju Hardy AI', slug: 'sanju-hardy', plan: 'free', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' },
 ];
 
 let memoryTeamMembers: TeamMember[] = [
-  { id: 'admin-1', organizationId: DEFAULT_ORG_ID, email: 'admin@default.com', fullName: 'Admin User', role: 'admin', status: 'active', joinedAt: '2026-01-01T00:00:00Z' },
-  { id: 'member-1', organizationId: DEFAULT_ORG_ID, email: 'member@default.com', fullName: 'Team Member', role: 'member', status: 'active', joinedAt: '2026-01-02T00:00:00Z' },
+  { id: 'admin-1', organizationId: DEFAULT_ORG_ID, email: 'sanju@hardy.ai', fullName: 'Sanju Hardy', role: 'admin', status: 'active', joinedAt: '2026-01-01T00:00:00Z' },
 ];
 
 let memorySubscriptions: Subscription[] = [

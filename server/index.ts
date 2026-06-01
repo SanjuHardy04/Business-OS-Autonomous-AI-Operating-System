@@ -28,8 +28,9 @@ const port = env.PORT;
 console.log(`Server running on http://localhost:${port}`);
 console.log(`Storage: ${env.SUPABASE_URL ? 'Supabase' : 'In-Memory (fallback)'}`);
 
-if (typeof Bun !== 'undefined') {
-  Bun.serve({ fetch: app.fetch, port });
+const globalBun = (globalThis as any).Bun;
+if (typeof globalBun !== 'undefined') {
+  globalBun.serve({ fetch: app.fetch, port });
 } else {
   serve({ fetch: app.fetch, port });
 }
