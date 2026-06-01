@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { 
-  FlaskConical, Terminal, Brain, ShieldCheck, RefreshCw } from 'lucide-react';
+  FlaskConical, Terminal, Brain, ShieldCheck } from 'lucide-react';
 import { Department } from '../types';
 
 interface ModelEvaluationProps {
@@ -12,7 +12,6 @@ interface ModelEvaluationProps {
 export function ModelEvaluation({ departments }: ModelEvaluationProps) {
   const [selectedDept, setSelectedDept] = React.useState(departments[0]?.id || '');
   const [customPrompt, setCustomPrompt] = React.useState('');
-  const [isBenchin, setIsBenchin] = React.useState(false);
   const [benchOutput, setBenchOutput] = React.useState<any | null>(null);
 
   const modelMetrics: { name: string; latency: string; cost: string; safety: string; rating: string; score: number }[] = [];
@@ -21,23 +20,15 @@ export function ModelEvaluation({ departments }: ModelEvaluationProps) {
     e.preventDefault();
     if (!customPrompt) return;
 
-    setIsBenchin(true);
-    setBenchOutput(null);
-
-    const selectedModel = '—';
-    const reason = 'No AI backend connected.';
-    const costEst = 0;
-
     setBenchOutput({
-      primarySelected: selectedModel,
-      reason: reason,
-      costEst: costEst,
+      primarySelected: '—',
+      reason: 'No AI backend connected.',
+      costEst: 0,
       safetyConf: '—',
       latencyTarget: 0,
       tokens: 0,
       outputString: 'Routing Decision:\nNo AI backend connected.\nConfigure API keys to enable routing.'
     });
-    setIsBenchin(false);
   };
 
   return (
@@ -147,14 +138,10 @@ export function ModelEvaluation({ departments }: ModelEvaluationProps) {
 
           <button
             onClick={handleBenchmark}
-            disabled={isBenchin || !customPrompt}
+              disabled={!customPrompt}
             className="w-full flex items-center justify-center gap-1.5 py-2.5 bg-[var(--color-accent)] hover:bg-[var(--color-accent)]/85 text-white dark:text-[#141210] font-bold text-xs rounded transition-all font-heading tracking-wide border border-transparent disabled:opacity-40"
           >
-            {isBenchin ? (
-              <><RefreshCw className="size-4 animate-spin" /> Analyzing...</>
-            ) : (
-              <><Brain className="size-4" /> Run Test</>
-            )}
+            <><Brain className="size-4" /> Run Test</>
           </button>
         </div>
 

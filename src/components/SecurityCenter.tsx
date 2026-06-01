@@ -10,14 +10,9 @@ interface SecurityCenterProps {
 
 export function SecurityCenter({ securityLogs }: SecurityCenterProps) {
   const [threatLevel, setThreatLevel] = React.useState<'SECURE' | 'GUARDED' | 'CRITICAL'>('SECURE');
-  const [isTestRunning, setIsTestRunning] = React.useState(false);
   const [testLogs, setTestLogs] = React.useState<string[]>([]);
 
   const handleRunPenTest = () => {
-    setIsTestRunning(true);
-    setTestLogs([]);
-
-    setIsTestRunning(false);
     setTestLogs(['Security audit backend not connected. Configure to run tests.']);
   };
 
@@ -151,10 +146,10 @@ export function SecurityCenter({ securityLogs }: SecurityCenterProps) {
             
             <button
               onClick={handleRunPenTest}
-              disabled={isTestRunning}
+              disabled={false}
               className="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--color-accent)]/30 hover:border-[var(--color-accent)] text-[var(--color-accent)] bg-transparent hover:bg-[var(--color-accent-bg)] disabled:opacity-40 select-none flex items-center gap-1 active:scale-95"
             >
-              <RefreshCw className={`size-3 ${isTestRunning ? 'animate-spin' : ''}`} />
+              <RefreshCw className="size-3" />
               <span>Run Test</span>
             </button>
           </div>

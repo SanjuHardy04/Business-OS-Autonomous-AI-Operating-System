@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { CreditCard, ArrowDownRight, RefreshCw, Sparkles, TrendingDown, DollarSign } from 'lucide-react';
+import { CreditCard, RefreshCw, TrendingDown } from 'lucide-react';
 import { Department } from '../types';
 
 interface FinOpsOverviewProps {
@@ -39,7 +39,7 @@ export function FinOpsOverview({ departments, onUpdateBudget }: FinOpsOverviewPr
 
   const totalSpendToday = departments.reduce((acc, d) => acc + d.costToday, 0);
   const totalBudgetToday = departments.reduce((acc, d) => acc + d.dailyBudget, 0);
-  const optimizationRate = 42.4;
+  const optimizationRate = departments.length > 0 ? Math.round((1 - totalSpendToday / (totalBudgetToday || 1)) * 100) : 0;
 
   return (
     <div className="space-y-6 fade-in pb-16 select-none">
@@ -53,7 +53,7 @@ export function FinOpsOverview({ departments, onUpdateBudget }: FinOpsOverviewPr
         </div>
 
         <div className="bg-[var(--color-surface-solid)] border border-[var(--color-border)] rounded px-3 py-1 text-[11px] font-mono text-[var(--color-text-secondary)]">
-          Reserve Balance: <span className="font-bold text-[var(--color-success)]">$1,200</span>
+          Reserve Balance: <span className="font-bold text-[var(--color-text)]">—</span>
         </div>
       </div>
 
@@ -75,14 +75,14 @@ export function FinOpsOverview({ departments, onUpdateBudget }: FinOpsOverviewPr
         <div className="solid-card p-4.5 rounded">
           <div className="text-[10px] uppercase font-mono tracking-widest text-[var(--color-muted)]">Efficiency Rate</div>
           <div className="text-3xl font-mono text-[var(--color-success)] font-bold mt-2">{optimizationRate}%</div>
-          <div className="text-[10px] text-[var(--color-success)] font-mono mt-1 flex items-center gap-1.5">
-            <TrendingDown className="size-3" /> $420/mo savings
+          <div className="text-[10px] text-[var(--color-muted)] font-mono mt-1 flex items-center gap-1.5">
+            <TrendingDown className="size-3" /> Awaiting data
           </div>
         </div>
 
         <div className="solid-card p-4.5 rounded">
           <div className="text-[10px] uppercase font-mono tracking-widest text-[var(--color-muted)]">Projected Savings</div>
-          <div className="text-3xl font-mono text-[var(--color-text)] font-bold mt-2">$2,250</div>
+          <div className="text-3xl font-mono text-[var(--color-text)] font-bold mt-2">$0</div>
           <div className="text-[10px] text-[var(--color-muted)] font-mono mt-1">Annual run-rate</div>
         </div>
       </div>
