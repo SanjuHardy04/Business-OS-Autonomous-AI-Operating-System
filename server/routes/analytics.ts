@@ -1,10 +1,10 @@
 import { Hono } from 'hono';
-import { getAgents, getLogs } from '../store';
+import { getAgents } from '../store';
 
 const app = new Hono();
 
-app.get('/health', (c) => {
-  const agents = getAgents();
+app.get('/health', async (c) => {
+  const agents = await getAgents();
   const layers = agents.map(a => ({
     name: a.name,
     health: a.status === 'active' ? 100 : a.status === 'degraded' ? 60 : 0,
@@ -14,16 +14,13 @@ app.get('/health', (c) => {
   return c.json(layers);
 });
 
-app.get('/costs', (c) => {
-  const agents = getAgents();
+app.get('/costs', async (c) => {
+  const agents = await getAgents();
   const totalSpend = agents.reduce((s, a) => s + a.costToday, 0);
   const totalBudget = agents.reduce((s, a) => s + a.dailyBudget, 0);
   const byDept = agents.map(a => ({
-    id: a.id,
-    name: a.name,
-    icon: a.icon,
-    costToday: a.costToday,
-    dailyBudget: a.dailyBudget,
+    id: a.id, name: a.name, icon: a.icon,
+    costToday: a.costToday, dailyBudget: a.dailyBudget,
     usagePct: Math.round((a.costToday / a.dailyBudget) * 100),
   }));
   return c.json({ totalSpend, totalBudget, byDept });
@@ -31,27 +28,14 @@ app.get('/costs', (c) => {
 
 app.get('/revenue', (c) => {
   return c.json({
-    totalRevenue: 0,
-    mrr: 0,
-    projectedArr: 0,
-    grossMargin: null,
-    chartData: [],
-    channelData: [],
-    unitEconomics: {
-      cac: null,
-      ltv: null,
-      ltvCac: null,
-      arpu: null,
-      churnRate: null,
-    },
+    totalRevenue: 0, mrr: 0, projectedArr: 0, grossMargin: null,
+    chartData: [], channelData: [],
+    unitEconomics: { cac: null, ltv: null, ltvCac: null, arpu: null, churnRate: null },
   });
 });
 
 app.get('/benchmarks', (c) => {
-  return c.json({
-    models: [],
-    overallAccuracy: null,
-  });
+  return c.json({ models: [], overallAccuracy: null });
 });
 
 export default app;
