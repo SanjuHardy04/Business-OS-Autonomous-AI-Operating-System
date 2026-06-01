@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Department, LiveLog, Approval } from './types';
 import { api } from './api/client';
+import { OrgProvider, useOrg } from './context/OrgContext';
 
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
@@ -16,10 +17,12 @@ import { ApprovalQueue } from './components/ApprovalQueue';
 import { ErrorLog } from './components/ErrorLog';
 import { AddDepartmentModal } from './components/AddDepartmentModal';
 import { DepartmentDetailModal } from './components/DepartmentDetailModal';
+import { TeamManagement } from './components/TeamManagement';
+import { SettingsPage } from './components/Settings';
 
 import { ShieldCheck, Bell, X } from 'lucide-react';
 
-export default function App() {
+function AppContent() {
   const [departments, setDepartments] = React.useState<Department[]>([]);
   const [approvals, setApprovals] = React.useState<Approval[]>([]);
   const [liveLogs, setLiveLogs] = React.useState<LiveLog[]>([]);
@@ -281,6 +284,10 @@ export default function App() {
           <FinOpsOverview departments={departments} onUpdateBudget={handleUpdateBudget} />
         )}
 
+        {activeView === 'team' && <TeamManagement />}
+
+        {activeView === 'settings' && <SettingsPage />}
+
       </main>
 
       {isNotificationsOpen && (
@@ -344,5 +351,13 @@ export default function App() {
       )}
 
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <OrgProvider>
+      <AppContent />
+    </OrgProvider>
   );
 }

@@ -29,6 +29,7 @@ export interface Agent {
   accentColor: string;
   useSystemKey?: boolean;
   apiKey?: string;
+  organizationId?: string;
 }
 
 export interface Log {
@@ -37,6 +38,7 @@ export interface Log {
   message: string;
   type: 'info' | 'warning' | 'error' | 'security' | 'cost' | 'approval';
   color: string;
+  organizationId?: string;
 }
 
 export interface Approval {
@@ -52,3 +54,36 @@ export interface Approval {
   alternatives: string;
   rollbackPlan: string;
 }
+
+export interface Organization {
+  id: string;
+  name: string;
+  slug: string;
+  plan: 'free' | 'starter' | 'pro' | 'enterprise';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TeamMember {
+  id: string;
+  organizationId: string;
+  email: string;
+  fullName: string;
+  role: 'admin' | 'member' | 'viewer';
+  status: 'active' | 'invited' | 'suspended';
+  joinedAt: string;
+}
+
+export interface Subscription {
+  id: string;
+  organizationId: string;
+  stripeCustomerId?: string;
+  stripeSubscriptionId?: string;
+  plan: 'free' | 'starter' | 'pro' | 'enterprise';
+  status: 'active' | 'canceled' | 'past_due' | 'trialing';
+  currentPeriodStart: string;
+  currentPeriodEnd: string;
+  createdAt: string;
+}
+
+export const DEFAULT_ORG_ID = 'default-org';

@@ -1,8 +1,13 @@
 const BASE = '/api';
 
+function getOrgHeader(): Record<string, string> {
+  const orgId = localStorage.getItem('active-org-id');
+  return orgId ? { 'X-Organization-Id': orgId } : {};
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    headers: { 'Content-Type': 'application/json', ...getOrgHeader(), ...options?.headers },
     ...options,
   });
   if (!res.ok) {
@@ -43,5 +48,43 @@ export const api = {
     costs: () => request<any>('/analytics/costs'),
     revenue: () => request<any>('/analytics/revenue'),
     benchmarks: () => request<any>('/analytics/benchmarks'),
+  },
+  orgs: {
+    list: () => request<import('../../server/types').Organization[]>('/organizations'),
+    get: (id: string) => request<import('../../server/types').Organization>(`/organizations/${id}`),
+    create: (data: Partial<import('../../server/types').Organization>) =>
+      request<import('../../server/types').Organization>('/organizations', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    update: (id: string, data: Partial<import('../../server/types').Organization>) =>
+      request<import('../../server/types').Organization>(`/organizations/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+    delete: (id: string) => request<{ success: boolean }>(`/organizations/${id}`, { method: 'DELETE' }),
+    members: {
+      list: (orgId: string) => request<import('../../server/types').TeamMember[]>(`/organizations/${orgId}/members`),
+      invite: (orgId: string, data: { email: string; fullName: string; role: string }) =>
+        request<import('../../server/types').TeamMember>(`/organizations/${orgId}/members`, {
+          method: 'POST',
+          body: JSON.stringify(data),
+        }),
+      update: (orgId: string, memberId: string, data: Partial<import('../../server/types').TeamMember>) =>
+        request<import('../../server/types').TeamMember>(`/organizations/${orgId}/members/${memberId}`, {
+          method: 'PUT',
+          body: JSON.stringify(data),
+        }),
+      remove: (orgId: string, memberId: string) =>
+        request<{ success: boolean }>(`/organizations/${orgId}/members/${memberId}`, { method: 'DELETE' }),
+    },
+    subscription: {
+      get: (orgId: string) => request<any>(`/organizations/${orgId}/subscription`),
+      checkout: (orgId: string, plan: string) =>
+        request<any>(`/organizations/${orgId}/subscription/stripe-checkout`, {
+          method: 'POST',
+          body: JSON.stringify({ plan }),
+        }),
+    },
   },
 };

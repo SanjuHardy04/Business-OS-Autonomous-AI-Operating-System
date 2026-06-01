@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, text, integer, timestamp, jsonb, real, uuid, boolean } from 'drizzle-orm/pg-core';
+import { pgTable, text, integer, timestamp, jsonb, real, uuid, boolean, uniqueIndex } from 'drizzle-orm/pg-core';
 
 export const agents = pgTable('agents', {
   id: text('id').primaryKey(),
@@ -50,6 +50,39 @@ export const approvals = pgTable('approvals', {
   alternatives: text('alternatives').notNull().default(''),
   rollbackPlan: text('rollback_plan').notNull().default(''),
   organizationId: text('organization_id'),
+  createdAt: timestamp('created_at').defaultNow(),
+});
+
+export const organizations = pgTable('organizations', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  slug: text('slug').notNull().unique(),
+  plan: text('plan').notNull().default('free'),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+export const teamMembers = pgTable('team_members', {
+  id: text('id').primaryKey(),
+  organizationId: text('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  email: text('email').notNull(),
+  fullName: text('full_name'),
+  role: text('role').notNull().default('member'),
+  status: text('status').notNull().default('active'),
+  joinedAt: timestamp('joined_at').defaultNow(),
+}, (table) => ({
+  orgMemberIdx: uniqueIndex('org_member_idx').on(table.organizationId, table.email),
+}));
+
+export const subscriptions = pgTable('subscriptions', {
+  id: text('id').primaryKey(),
+  organizationId: text('organization_id').notNull().unique().references(() => organizations.id, { onDelete: 'cascade' }),
+  stripeCustomerId: text('stripe_customer_id'),
+  stripeSubscriptionId: text('stripe_subscription_id'),
+  plan: text('plan').notNull().default('free'),
+  status: text('status').notNull().default('active'),
+  currentPeriodStart: timestamp('current_period_start').defaultNow(),
+  currentPeriodEnd: timestamp('current_period_end').defaultNow(),
   createdAt: timestamp('created_at').defaultNow(),
 });
 

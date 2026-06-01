@@ -4,7 +4,8 @@ import { getApprovals, getApproval, removeApproval, addLog, getAgents, updateAge
 const app = new Hono();
 
 app.get('/', async (c) => {
-  const all = await getApprovals();
+  const orgId = c.get('orgId') as string | undefined;
+  const all = await getApprovals(orgId);
   const risk = c.req.query('risk');
   if (risk && ['LOW', 'MEDIUM', 'HIGH'].includes(risk)) {
     return c.json(all.filter(a => a.risk === risk));
@@ -13,7 +14,8 @@ app.get('/', async (c) => {
 });
 
 app.post('/:id/approve', async (c) => {
-  const approval = await getApproval(c.req.param('id'));
+  const orgId = c.get('orgId') as string | undefined;
+  const approval = await getApproval(c.req.param('id'), orgId);
   if (!approval) return c.json({ error: 'Approval not found' }, 404);
 
   const timeNow = new Date().toTimeString().slice(0, 8);
@@ -23,9 +25,9 @@ app.post('/:id/approve', async (c) => {
     message: `✓ Approved: ${approval.action}`,
     type: 'approval',
     color: 'teal',
-  });
+  }, orgId);
 
-  const agents = await getAgents();
+  const agents = await getAgents(orgId);
   const match = agents.find(a =>
     a.name.toUpperCase().includes(approval.department.toUpperCase()) ||
     approval.department.toUpperCase().includes(a.name.toUpperCase())
@@ -38,15 +40,16 @@ app.post('/:id/approve', async (c) => {
       lastAction: `Executed: ${approval.action}`,
       lastActionTime: '1s ago',
       logs: [{ timestamp: timeNow, message: `Approved: ${approval.action}`, type: 'info' }, ...match.logs],
-    });
+    }, orgId);
   }
 
-  await removeApproval(approval.id);
+  await removeApproval(approval.id, orgId);
   return c.json({ success: true });
 });
 
 app.post('/:id/reject', async (c) => {
-  const approval = await getApproval(c.req.param('id'));
+  const orgId = c.get('orgId') as string | undefined;
+  const approval = await getApproval(c.req.param('id'), orgId);
   if (!approval) return c.json({ error: 'Approval not found' }, 404);
 
   const timeNow = new Date().toTimeString().slice(0, 8);
@@ -56,9 +59,9 @@ app.post('/:id/reject', async (c) => {
     message: `✗ Rejected: ${approval.action} — overridden`,
     type: 'warning',
     color: 'rose',
-  });
+  }, orgId);
 
-  await removeApproval(approval.id);
+  await removeApproval(approval.id, orgId);
   return c.json({ success: true });
 });
 
