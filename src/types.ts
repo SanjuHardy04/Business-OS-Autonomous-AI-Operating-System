@@ -16,6 +16,9 @@ export interface Department {
   model: string;
   backupModel: string;
   autonomyLevel: 1 | 2 | 3;
+  tier?: 'orchestrator' | 'head' | 'worker';
+  departmentId?: string;
+  departmentHeadId?: string;
   status: 'active' | 'paused' | 'killed' | 'error' | 'degraded';
   currentTask: string;
   progress: number; // 0-100, or -1 for LIVE

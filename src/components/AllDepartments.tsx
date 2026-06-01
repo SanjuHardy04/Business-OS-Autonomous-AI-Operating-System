@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Search, Grid, List, Plus, Settings, AlertCircle, Play, Pause, Trash2, Clock, Check, RefreshCw } from 'lucide-react';
+import { Search, Grid, List, Plus, Settings, AlertCircle, Play, Pause, Trash2, Clock, Check, RefreshCw, Layers } from 'lucide-react';
 import { Department } from '../types';
 
 interface AllDepartmentsProps {
@@ -19,7 +19,7 @@ export function AllDepartments({
 }: AllDepartmentsProps) {
   const [searchTerm, setSearchTerm] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState<'ALL' | 'ACTIVE' | 'PAUSED' | 'ERROR'>('ALL');
-  const [viewMode, setViewMode] = React.useState<'GRID' | 'LIST'>('GRID');
+  const [viewMode, setViewMode] = React.useState<'GRID' | 'LIST' | 'GROUP'>('GROUP');
 
   const filteredDepartments = React.useMemo(() => {
     return departments.filter(dept => {
@@ -104,6 +104,13 @@ export function AllDepartments({
 
           <div className="flex bg-[var(--color-surface-solid)] rounded border border-[var(--color-border)] p-0.5">
             <button
+              onClick={() => setViewMode('GROUP')}
+              className={`p-1 rounded ${viewMode === 'GROUP' ? 'text-[var(--color-accent)] bg-[var(--color-accent-bg)]' : 'text-[var(--color-muted)]'}`}
+              title="Department View"
+            >
+              <Layers className="size-4" />
+            </button>
+            <button
               onClick={() => setViewMode('GRID')}
               className={`p-1 rounded ${viewMode === 'GRID' ? 'text-[var(--color-accent)] bg-[var(--color-accent-bg)]' : 'text-[var(--color-muted)]'}`}
               title="Grid"
@@ -134,6 +141,97 @@ export function AllDepartments({
           <AlertCircle className="size-8 text-[var(--color-warning)] mb-2" />
           <h4 className="font-heading font-bold text-[var(--color-text)]">No Agents Found</h4>
           <span className="text-xs text-[var(--color-muted)] mt-1">Adjust filters or search parameters.</span>
+        </div>
+      ) : viewMode === 'GROUP' ? (
+        <div className="space-y-6">
+          {['exec-ops', 'sec-risk', 'engineering', 'marketing', 'sales'].map(deptId => {
+            const deptAgents = filteredDepartments.filter(d => d.departmentId === deptId);
+            const deptHead = deptAgents.find(d => d.tier === 'head');
+            const workers = deptAgents.filter(d => d.tier === 'worker');
+            if (deptAgents.length === 0) return null;
+
+            const deptNames: Record<string, string> = {
+              'exec-ops': 'Executive & Financial Operations',
+              'sec-risk': 'Security, Risk & Compliance',
+              'engineering': 'Core Engineering & Product Delivery',
+              'marketing': 'Marketing, Growth & Analytics',
+              'sales': 'Sales, Intelligence & Support',
+            };
+
+            return (
+              <div key={deptId} className="solid-card rounded-xl overflow-hidden">
+                <div className="px-4 py-3 bg-[var(--color-bg)] border-b border-[var(--color-border)] flex items-center justify-between">
+                  <h3 className="text-xs font-bold text-[var(--color-text)] tracking-wider uppercase">{deptNames[deptId] || deptId}</h3>
+                  <span className="text-[9px] font-mono text-[var(--color-muted)]">{workers.length} agents</span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 p-4">
+                  {deptHead && (
+                    <div
+                      onClick={() => onOpenDetailModal(deptHead)}
+                      className="border border-[var(--color-accent)]/30 rounded-lg p-3 bg-[var(--color-accent-bg)]/10 cursor-pointer hover:bg-[var(--color-accent-bg)]/20 transition-all"
+                    >
+                      <div className="flex items-center gap-2 mb-1.5">
+                        <span className="text-lg">{deptHead.icon}</span>
+                        <span className="text-xs font-bold text-[var(--color-accent)]">{deptHead.name}</span>
+                        <span className="text-[8px] font-mono font-bold uppercase tracking-widest text-[var(--color-accent)]/60 border border-[var(--color-accent)]/20 px-1 rounded">Head</span>
+                      </div>
+                      <p className="text-[10px] text-[var(--color-text-secondary)] line-clamp-2 leading-relaxed">{deptHead.role}</p>
+                    </div>
+                  )}
+                  {workers.map(worker => (
+                    <div
+                      key={worker.id}
+                      onClick={() => onOpenDetailModal(worker)}
+                      className="border border-[var(--color-border)] rounded-lg p-3 cursor-pointer hover:bg-[var(--color-accent-bg)]/10 hover:border-[var(--color-accent)]/30 transition-all"
+                    >
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-base">{worker.icon}</span>
+                        <span className="text-xs font-semibold text-[var(--color-text)]">{worker.name}</span>
+                        <span className={`ml-auto size-1.5 rounded-full ${
+                          worker.status === 'active' ? 'bg-[var(--color-success)]' :
+                          worker.status === 'degraded' ? 'bg-[var(--color-warning)]' :
+                          'bg-[var(--color-muted)]'
+                        }`} />
+                      </div>
+                      <p className="text-[10px] text-[var(--color-text-secondary)] line-clamp-1">{worker.role}</p>
+                      <div className="flex items-center gap-2 mt-1.5 text-[9px] font-mono text-[var(--color-muted)]">
+                        <span>{worker.model}</span>
+                        <span>· L{worker.autonomyLevel}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+
+          {/* Workers without dept */}
+          {(() => {
+            const unassigned = filteredDepartments.filter(d => !d.departmentId && d.tier !== 'orchestrator');
+            if (unassigned.length === 0) return null;
+            return (
+              <div className="solid-card rounded-xl overflow-hidden">
+                <div className="px-4 py-3 bg-[var(--color-bg)] border-b border-[var(--color-border)]">
+                  <h3 className="text-xs font-bold text-[var(--color-text)] tracking-wider uppercase">Unassigned</h3>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 p-4">
+                  {unassigned.map(agent => (
+                    <div
+                      key={agent.id}
+                      onClick={() => onOpenDetailModal(agent)}
+                      className="border border-[var(--color-border)] rounded-lg p-3 cursor-pointer hover:bg-[var(--color-accent-bg)]/10 transition-all"
+                    >
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-base">{agent.icon}</span>
+                        <span className="text-xs font-semibold text-[var(--color-text)]">{agent.name}</span>
+                      </div>
+                      <p className="text-[10px] text-[var(--color-text-secondary)]">{agent.role}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
         </div>
       ) : viewMode === 'GRID' ? (
 

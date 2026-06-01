@@ -27,4 +27,6 @@ const port = env.PORT;
 console.log(`Server running on http://localhost:${port}`);
 console.log(`Storage: ${env.SUPABASE_URL ? 'Supabase' : 'In-Memory (fallback)'}`);
 
+Bun.serve({ fetch: app.fetch, port });
+
 export default app;

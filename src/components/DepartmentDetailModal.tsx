@@ -74,7 +74,7 @@ export function DepartmentDetailModal({
         <div className="flex items-center gap-3 border-b border-[#e8e4de] dark:border-[#2a2724] pb-4 mb-4 select-none">
           <span className="text-3xl p-2 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded">{dept.icon}</span>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-xl font-heading font-bold text-[#1c1917] dark:text-[#f0ece6]">{dept.name}</h2>
               <span className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded border ${
                 dept.status === 'active' ? 'bg-[#2b6f4c]/10 dark:bg-[#4ade80]/10 border-[#2b6f4c]/30 dark:border-[#4ade80]/30 text-[#2b6f4c] dark:text-[#4ade80]' :
@@ -83,8 +83,27 @@ export function DepartmentDetailModal({
               }`}>
                 {getStatusText()}
               </span>
+              {dept.tier && (
+                <span className={`text-[8px] font-mono font-bold uppercase tracking-widest px-1.5 py-0.5 rounded border ${
+                  dept.tier === 'orchestrator' ? 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-400' :
+                  dept.tier === 'head' ? 'bg-violet-50 dark:bg-violet-950/20 border-violet-200 dark:border-violet-500/30 text-violet-700 dark:text-violet-400' :
+                  'bg-[#f8f6f2] dark:bg-[#141210] border-[#e8e4de] dark:border-[#2a2724] text-[#8a8075] dark:text-[#87807a]'
+                }`}>
+                  {dept.tier === 'orchestrator' ? 'Orchestrator' : dept.tier === 'head' ? 'Dept Head' : 'Worker'}
+                </span>
+              )}
             </div>
             <p className="text-xs text-[#8a8075] dark:text-[#87807a] font-medium font-heading mt-1">ID: {dept.id}</p>
+            {dept.departmentId && (
+              <p className="text-[10px] text-[var(--color-accent)] font-mono mt-0.5">
+                Dept: {dept.departmentId === 'exec-ops' ? 'Executive & Financial Operations' :
+                       dept.departmentId === 'sec-risk' ? 'Security, Risk & Compliance' :
+                       dept.departmentId === 'engineering' ? 'Core Engineering & Product Delivery' :
+                       dept.departmentId === 'marketing' ? 'Marketing, Growth & Analytics' :
+                       dept.departmentId === 'sales' ? 'Sales, Intelligence & Support' : dept.departmentId}
+                {dept.departmentHeadId && ` · Head: ${dept.departmentHeadId}`}
+              </p>
+            )}
           </div>
         </div>
 

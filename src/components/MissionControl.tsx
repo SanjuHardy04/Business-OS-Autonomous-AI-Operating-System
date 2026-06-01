@@ -75,8 +75,17 @@ export function MissionControl({
   }, [liveLogs, activeLogFilter]);
 
   const systemHealthLayers = React.useMemo(() => {
-    return departments.map(d => ({
-      name: d.name,
+    const relevant = departments.filter(d => d.tier === 'orchestrator' || d.tier === 'head');
+    if (relevant.length === 0) {
+      return departments.slice(0, 5).map(d => ({
+        name: d.name,
+        health: d.status === 'active' ? 100 : d.status === 'degraded' ? 60 : 0,
+        status: d.status === 'active' ? 'Online' : d.status === 'degraded' ? 'Degraded' : d.status === 'paused' ? 'Paused' : 'Offline',
+        deptId: d.id
+      }));
+    }
+    return relevant.slice(0, 6).map(d => ({
+      name: d.tier === 'orchestrator' ? '👑 ' + d.name : d.name,
       health: d.status === 'active' ? 100 : d.status === 'degraded' ? 60 : 0,
       status: d.status === 'active' ? 'Online' : d.status === 'degraded' ? 'Degraded' : d.status === 'paused' ? 'Paused' : 'Offline',
       deptId: d.id

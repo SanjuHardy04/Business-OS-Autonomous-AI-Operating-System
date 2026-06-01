@@ -2,7 +2,7 @@ import * as React from 'react';
 import { 
   Home, DollarSign, LayoutGrid, Cpu, CheckSquare, 
   Power, CreditCard, BarChart3, ShieldAlert, FlaskConical, 
-  Shield, FileText, AlertTriangle, Plus, Settings as SettingsIcon, X, LogOut, ChevronRight, Users
+  Shield, FileText, AlertTriangle, Plus, Settings as SettingsIcon, X, LogOut, ChevronRight, Users, GitBranch
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -53,6 +53,12 @@ const NAV_SECTIONS = [
       { id: 'security-center', label: 'Security Center', icon: Shield },
       { id: 'audit-logs', label: 'Audit Logs', icon: FileText },
       { id: 'error-logs', label: 'Error Logs', icon: AlertTriangle, isCritical: true },
+    ]
+  },
+  {
+    title: 'STRUCTURE',
+    items: [
+      { id: 'org-chart', label: 'AI Organization', icon: GitBranch },
     ]
   },
   {
