@@ -36,12 +36,6 @@ const DEPT_ACCENTS: Record<string, string> = {
   FI: '--color-success',
 };
 
-function statusColor(status: string): string {
-  if (status === 'active') return 'var(--color-success)';
-  if (status === 'degraded') return 'var(--color-warning)';
-  return 'var(--color-muted)';
-}
-
 function statusDot(status: string): string {
   if (status === 'active') return 'bg-[var(--color-success)] shadow-[0_0_6px_var(--color-success)]';
   if (status === 'degraded') return 'bg-[var(--color-warning)] shadow-[0_0_6px_var(--color-warning)]';
