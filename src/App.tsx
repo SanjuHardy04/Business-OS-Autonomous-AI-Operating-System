@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Department, LiveLog, Approval } from './types';
+import { api } from './api/client';
 
-// Custom designed pages
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { MissionControl } from './components/MissionControl';
@@ -17,25 +17,40 @@ import { ErrorLog } from './components/ErrorLog';
 import { AddDepartmentModal } from './components/AddDepartmentModal';
 import { DepartmentDetailModal } from './components/DepartmentDetailModal';
 
-// Icons for dynamic slides alerts drawer
-import { AlertCircle, ShieldAlert, ShieldCheck, Cpu, Bell, X, RefreshCw, Layers } from 'lucide-react';
+import { ShieldCheck, Bell, X } from 'lucide-react';
 
 export default function App() {
-  // Database States
   const [departments, setDepartments] = React.useState<Department[]>([]);
   const [approvals, setApprovals] = React.useState<Approval[]>([]);
   const [liveLogs, setLiveLogs] = React.useState<LiveLog[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
 
-  // Layout View State
   const [activeView, setActiveView] = React.useState<string>('mission-control');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = React.useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = React.useState(false);
-  
-  // Modals Overlay States
   const [isAddDeptModalOpen, setIsAddDeptModalOpen] = React.useState(false);
   const [selectedDetailDept, setSelectedDetailDept] = React.useState<Department | null>(null);
 
-  // Alerts list (derived from degraded departments)
+  React.useEffect(() => {
+    async function loadData() {
+      try {
+        const [agents, appr, logs] = await Promise.all([
+          api.agents.list(),
+          api.approvals.list(),
+          api.logs.list(),
+        ]);
+        setDepartments(agents as unknown as Department[]);
+        setApprovals(appr as unknown as Approval[]);
+        setLiveLogs(logs as unknown as LiveLog[]);
+      } catch (err) {
+        console.error('Failed to load initial data:', err);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    loadData();
+  }, []);
+
   const activeAlarms = React.useMemo(() => {
     return departments
       .filter(d => d.status === 'degraded' || d.status === 'error')
@@ -49,200 +64,124 @@ export default function App() {
       }));
   }, [departments]);
 
-
-
-  // Global callbacks & state management handlers
-  const handleApprove = (id: string) => {
+  const handleApprove = async (id: string) => {
     const approval = approvals.find(a => a.id === id);
     if (!approval) return;
-    
-    const timeNow = new Date().toTimeString().split(' ')[0];
-    const systemLog: LiveLog = {
-      timestamp: timeNow,
-      department: approval.department,
-      message: `✓ Approved: ${approval.action}`,
-      type: 'approval',
-      color: 'teal'
-    };
-    
-    setLiveLogs(prev => [systemLog, ...prev]);
-    setApprovals(prev => prev.filter(a => a.id !== id));
-
-    setDepartments(prev => {
-      return prev.map(dept => {
-        if (dept.name.toUpperCase().includes(approval.department.toUpperCase()) || approval.department.toUpperCase().includes(dept.name.toUpperCase())) {
-          return {
-            ...dept,
-            currentTask: approval.action,
-            progress: 0,
-            lastAction: `Executed: ${approval.action}`,
-            lastActionTime: '1s ago',
-            logs: [
-              { timestamp: timeNow, message: `Approved: ${approval.action}`, type: 'info' },
-              ...dept.logs
-            ]
-          };
-        }
-        return dept;
-      });
-    });
+    try {
+      await api.approvals.approve(id);
+      setApprovals(prev => prev.filter(a => a.id !== id));
+      setDepartments(prev => prev.map(d =>
+        d.name.toUpperCase().includes(approval.department.toUpperCase()) ||
+        approval.department.toUpperCase().includes(d.name.toUpperCase())
+          ? { ...d, currentTask: approval.action, progress: 0, lastAction: `Executed: ${approval.action}`, lastActionTime: '1s ago' }
+          : d
+      ));
+    } catch (err) {
+      console.error('Approve failed:', err);
+    }
   };
 
-  const handleReject = (id: string) => {
+  const handleReject = async (id: string) => {
     const approval = approvals.find(a => a.id === id);
     if (!approval) return;
-
-    const timeNow = new Date().toTimeString().split(' ')[0];
-    const systemLog: LiveLog = {
-      timestamp: timeNow,
-      department: approval.department,
-      message: `✗ Rejected: ${approval.action} — overridden`,
-      type: 'warning',
-      color: 'rose'
-    };
-
-    setLiveLogs(prev => [systemLog, ...prev]);
-    setApprovals(prev => prev.filter(a => a.id !== id));
+    try {
+      await api.approvals.reject(id);
+      setApprovals(prev => prev.filter(a => a.id !== id));
+    } catch (err) {
+      console.error('Reject failed:', err);
+    }
   };
 
-  const handlePauseToggle = (id: string) => {
-    setDepartments(prev => {
-      return prev.map(dept => {
-        if (dept.id === id) {
-          const nextStatus = dept.status === 'paused' ? 'active' : 'paused';
-          const timeNow = new Date().toTimeString().split(' ')[0];
-          
-          const localLog: LiveLog = {
-            timestamp: timeNow,
-            department: dept.name,
-            message: nextStatus === 'paused' ? 'Agent paused — tasks suspended' : 'Agent resumed — active',
-            type: nextStatus === 'paused' ? 'warning' : 'info',
-            color: nextStatus === 'paused' ? 'amber' : 'teal'
-          };
-          setLiveLogs(prev => [localLog, ...prev]);
-
-          return {
-            ...dept,
-            status: nextStatus,
-            logs: [
-              { timestamp: timeNow, message: nextStatus === 'paused' ? 'Suspended manually' : 'Resumed manually', type: nextStatus === 'paused' ? 'warning' : 'info' },
-              ...dept.logs
-            ]
-          };
-        }
-        return dept;
-      });
-    });
+  const handlePauseToggle = async (id: string) => {
+    try {
+      const updated = await api.agents.pause(id) as unknown as Department;
+      setDepartments(prev => prev.map(d => d.id === id ? updated : d));
+    } catch (err) {
+      console.error('Pause toggle failed:', err);
+    }
   };
 
-  const handleKillToggle = (id: string) => {
-    setDepartments(prev => {
-      return prev.map(dept => {
-        if (dept.id === id) {
-          const nextStatus = dept.status === 'killed' ? 'active' : 'killed';
-          const timeNow = new Date().toTimeString().split(' ')[0];
-
-          const localLog: LiveLog = {
-            timestamp: timeNow,
-            department: dept.name,
-            message: nextStatus === 'killed' ? 'Agent terminated — all tasks stopped' : 'Agent rebooted — systems restored',
-            type: 'security',
-            color: nextStatus === 'killed' ? 'rose' : 'teal'
-          };
-          setLiveLogs(prev => [localLog, ...prev]);
-
-          return {
-            ...dept,
-            status: nextStatus,
-            progress: nextStatus === 'killed' ? 0 : dept.progress,
-            logs: [
-              { timestamp: timeNow, message: nextStatus === 'killed' ? 'Emergency shutdown executed' : 'System rebooted', type: nextStatus === 'killed' ? 'error' : 'info' },
-              ...dept.logs
-            ]
-          };
-        }
-        return dept;
-      });
-    });
+  const handleKillToggle = async (id: string) => {
+    try {
+      const updated = await api.agents.kill(id) as unknown as Department;
+      setDepartments(prev => prev.map(d => d.id === id ? updated : d));
+    } catch (err) {
+      console.error('Kill toggle failed:', err);
+    }
   };
 
-  const handleUpdateConfig = (id: string, updates: Partial<Department>) => {
-    setDepartments(prev => {
-      return prev.map(dept => {
-        if (dept.id === id) {
-          const timeNow = new Date().toTimeString().split(' ')[0];
-          return {
-            ...dept,
-            ...updates,
-            logs: [
-              { timestamp: timeNow, message: 'Configuration updated', type: 'info' },
-              ...dept.logs
-            ]
-          };
-        }
-        return dept;
-      });
-    });
+  const handleUpdateConfig = async (id: string, updates: Partial<Department>) => {
+    try {
+      const updated = await api.agents.update(id, updates as any) as unknown as Department;
+      setDepartments(prev => prev.map(d => d.id === id ? updated : d));
+    } catch (err) {
+      console.error('Update config failed:', err);
+    }
   };
 
   const handleUpdateBudget = (id: string, nextBudget: number) => {
     handleUpdateConfig(id, { dailyBudget: nextBudget });
   };
 
-  const handleCreateDept = (newDept: Department) => {
-    setDepartments(prev => [newDept, ...prev]);
-    setIsAddDeptModalOpen(false);
-
-    const timeNow = new Date().toTimeString().split(' ')[0];
-    const provisionLog: LiveLog = {
-      timestamp: timeNow,
-      department: newDept.name,
-      message: `Agent provisioned: ${newDept.name}`,
-      type: 'info',
-      color: 'teal'
-    };
-    setLiveLogs(prev => [provisionLog, ...prev]);
+  const handleCreateDept = async (newDept: Department) => {
+    try {
+      const created = await api.agents.create(newDept as any) as unknown as Department;
+      setDepartments(prev => [created, ...prev]);
+      setIsAddDeptModalOpen(false);
+    } catch (err) {
+      console.error('Create agent failed:', err);
+    }
   };
 
   const handleOpenDeptDetailFromId = (deptId: string) => {
     const matched = departments.find(d => d.id === deptId);
-    if (matched) {
-      setSelectedDetailDept(matched);
+    if (matched) setSelectedDetailDept(matched);
+  };
+
+  const handleGlobalPause = async () => {
+    try {
+      await Promise.all(departments.filter(d => d.status === 'active').map(d => api.agents.pause(d.id)));
+      const agents = await api.agents.list();
+      setDepartments(agents as unknown as Department[]);
+    } catch (err) {
+      console.error('Global pause failed:', err);
     }
   };
 
-  const handleGlobalPause = () => {
-    setDepartments(prev => prev.map(d => d.status === 'active' ? { ...d, status: 'paused' } : d));
-    const timeNow = new Date().toTimeString().split(' ')[0];
-    setLiveLogs(prev => [
-      { timestamp: timeNow, department: 'System', message: '⚠️ All agents paused', type: 'warning', color: 'amber' },
-      ...prev
-    ]);
+  const handleGlobalRevive = async () => {
+    try {
+      const paused = departments.filter(d => d.status === 'paused').map(d => api.agents.pause(d.id));
+      const killed = departments.filter(d => d.status === 'killed').map(d => api.agents.kill(d.id));
+      await Promise.all([...paused, ...killed]);
+      const agents = await api.agents.list();
+      setDepartments(agents as unknown as Department[]);
+    } catch (err) {
+      console.error('Global revive failed:', err);
+    }
   };
 
-  const handleGlobalRevive = () => {
-    setDepartments(prev => prev.map(d => d.status === 'paused' || d.status === 'killed' ? { ...d, status: 'active' } : d));
-    const timeNow = new Date().toTimeString().split(' ')[0];
-    setLiveLogs(prev => [
-      { timestamp: timeNow, department: 'System', message: '🟢 All agents resumed', type: 'info', color: 'teal' },
-      ...prev
-    ]);
+  const handleGlobalKill = async () => {
+    try {
+      await Promise.all(departments.map(d => api.agents.kill(d.id)));
+      const agents = await api.agents.list();
+      setDepartments(agents as unknown as Department[]);
+    } catch (err) {
+      console.error('Global kill failed:', err);
+    }
   };
 
-  const handleGlobalKill = () => {
-    setDepartments(prev => prev.map(d => ({ ...d, status: 'killed', progress: 0 })));
-    const timeNow = new Date().toTimeString().split(' ')[0];
-    setLiveLogs(prev => [
-      { timestamp: timeNow, department: 'System', message: 'All agents terminated — emergency stop', type: 'security', color: 'rose' },
-      ...prev
-    ]);
-  };
+  if (isLoading) {
+    return (
+      <div className="h-screen w-screen flex items-center justify-center bg-[#f8f6f2] dark:bg-[#141210] text-[var(--color-muted)] font-mono text-sm">
+        Loading...
+      </div>
+    );
+  }
 
   return (
     <div className="relative min-h-screen bg-[#f8f6f2] dark:bg-[#141210] text-[#1c1917] dark:text-[#f0ece6] antialiased select-none overflow-x-hidden">
-      
-      {/* 1. Header */}
-      <Header 
+
+      <Header
         departments={departments}
         pendingApprovalsCount={approvals.length}
         alertsCount={activeAlarms.length}
@@ -250,8 +189,7 @@ export default function App() {
         onToggleSidebarMobile={() => setIsMobileSidebarOpen(true)}
       />
 
-      {/* 2. Sidebar */}
-      <Sidebar 
+      <Sidebar
         activeView={activeView}
         onNavigate={setActiveView}
         pendingApprovalsCount={approvals.length}
@@ -260,11 +198,10 @@ export default function App() {
         onOpenAddDeptModal={() => setIsAddDeptModalOpen(true)}
       />
 
-      {/* 3. Main Content */}
       <main className="pt-20 md:pl-64 px-4 sm:px-6 max-w-[1700px] mx-auto min-h-screen pb-20 md:pb-8">
-        
+
         {activeView === 'mission-control' && (
-          <MissionControl 
+          <MissionControl
             departments={departments}
             approvals={approvals}
             liveLogs={liveLogs}
@@ -282,8 +219,7 @@ export default function App() {
               </h2>
               <p className="text-xs text-[#57534e] dark:text-[#a8a09a] mt-1">Review and authorize agent decisions</p>
             </div>
-            
-            <ApprovalQueue 
+            <ApprovalQueue
               approvals={approvals}
               departments={departments}
               onApprove={handleApprove}
@@ -294,7 +230,7 @@ export default function App() {
         )}
 
         {activeView === 'all-departments' && (
-          <AllDepartments 
+          <AllDepartments
             departments={departments}
             onOpenAddModal={() => setIsAddDeptModalOpen(true)}
             onPauseToggle={handlePauseToggle}
@@ -308,7 +244,7 @@ export default function App() {
         )}
 
         {activeView === 'kill-switches' && (
-          <KillSwitches 
+          <KillSwitches
             departments={departments}
             onGlobalPause={handleGlobalPause}
             onGlobalRevive={handleGlobalRevive}
@@ -342,36 +278,24 @@ export default function App() {
         )}
 
         {activeView === 'finops' && (
-          <FinOpsOverview 
-            departments={departments} 
-            onUpdateBudget={handleUpdateBudget} 
-          />
+          <FinOpsOverview departments={departments} onUpdateBudget={handleUpdateBudget} />
         )}
 
       </main>
 
-      {/* 4. Notifications Drawer */}
       {isNotificationsOpen && (
         <>
-          <div 
-            onClick={() => setIsNotificationsOpen(false)}
-            className="fixed inset-0 bg-black/20 backdrop-blur-sm z-50 animate-fadeIn"
-          />
+          <div onClick={() => setIsNotificationsOpen(false)} className="fixed inset-0 bg-black/20 backdrop-blur-sm z-50 animate-fadeIn" />
           <div className="fixed top-0 right-0 bottom-0 w-full sm:w-[420px] bg-white dark:bg-[#1c1917] border-l border-[#e8e4de] dark:border-[#2a2724] shadow-xl z-50 p-6 flex flex-col justify-between animate-slideInRight select-none">
-            
             <div>
               <div className="flex items-center justify-between border-b border-[#e8e4de] dark:border-[#2a2724] pb-4 mb-4">
                 <span className="font-semibold text-sm text-[#1c1917] dark:text-[#f0ece6] flex items-center gap-1.5">
                   <Bell className="size-4" /> Notifications
                 </span>
-                <button 
-                  onClick={() => setIsNotificationsOpen(false)}
-                  className="p-1 hover:bg-[#f8f6f2] dark:hover:bg-[#141210] text-[#8a8075] dark:text-[#87807a] hover:text-[#1c1917] dark:hover:text-[#f0ece6] rounded focus:outline-none"
-                >
+                <button onClick={() => setIsNotificationsOpen(false)} className="p-1 hover:bg-[#f8f6f2] dark:hover:bg-[#141210] text-[#8a8075] dark:text-[#87807a] hover:text-[#1c1917] dark:hover:text-[#f0ece6] rounded focus:outline-none">
                   <X className="size-4.5" />
                 </button>
               </div>
-
               <div className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
                 {activeAlarms.length === 0 ? (
                   <div className="text-center py-24 text-[#8a8075] dark:text-[#87807a]">
@@ -380,33 +304,16 @@ export default function App() {
                     <p className="text-xs mt-1 text-[#8a8075] dark:text-[#87807a]">No degraded agents or active alerts.</p>
                   </div>
                 ) : (
-                  activeAlarms.map((alarm) => (
-                    <div 
-                      key={alarm.id} 
-                      className={`border p-3.5 rounded-lg bg-[#f8f6f2]/50 dark:bg-[#141210]/50 space-y-2.5 transition-all text-xs ${
-                        alarm.severity === 'critical' ? 'border-red-200 dark:border-red-500/30 hover:border-red-400 dark:hover:border-red-500' : 'border-amber-200 dark:border-amber-500/20 hover:border-amber-400 dark:hover:border-amber-500'
-                      }`}
-                    >
+                  activeAlarms.map(alarm => (
+                    <div key={alarm.id} className={`border p-3.5 rounded-lg bg-[#f8f6f2]/50 dark:bg-[#141210]/50 space-y-2.5 transition-all text-xs ${alarm.severity === 'critical' ? 'border-red-200 dark:border-red-500/30 hover:border-red-400 dark:hover:border-red-500' : 'border-amber-200 dark:border-amber-500/20 hover:border-amber-400 dark:hover:border-amber-500'}`}>
                       <div className="flex items-center justify-between">
-                        <span className={`font-medium tracking-tight ${alarm.severity === 'critical' ? 'text-[#dc2626] dark:text-[#ef4444]' : 'text-[#d97706] dark:text-[#fbbf24]'}`}>
-                          {alarm.title}
-                        </span>
+                        <span className={`font-medium tracking-tight ${alarm.severity === 'critical' ? 'text-[#dc2626] dark:text-[#ef4444]' : 'text-[#d97706] dark:text-[#fbbf24]'}`}>{alarm.title}</span>
                         <span className="text-[10px] text-[#8a8075] dark:text-[#87807a]">{alarm.time}</span>
                       </div>
                       <p className="text-[#57534e] dark:text-[#a8a09a] leading-relaxed">{alarm.desc}</p>
-                      
                       <div className="flex justify-end pt-1">
-                        <button
-                          onClick={() => {
-                            setIsNotificationsOpen(false);
-                            handleOpenDeptDetailFromId(alarm.deptId);
-                          }}
-                          className={`text-[10px] font-medium border rounded-lg px-2.5 py-1 select-none focus:outline-none ${
-                            alarm.severity === 'critical' 
-                              ? 'border-red-200 dark:border-red-500/30 text-[#dc2626] dark:text-[#ef4444] hover:bg-red-50 dark:hover:bg-red-950/10' 
-                              : 'border-amber-200 dark:border-amber-500/20 text-[#d97706] dark:text-[#fbbf24] hover:bg-amber-50 dark:hover:bg-amber-950/10'
-                          }`}
-                        >
+                        <button onClick={() => { setIsNotificationsOpen(false); handleOpenDeptDetailFromId(alarm.deptId); }}
+                          className={`text-[10px] font-medium border rounded-lg px-2.5 py-1 select-none focus:outline-none ${alarm.severity === 'critical' ? 'border-red-200 dark:border-red-500/30 text-[#dc2626] dark:text-[#ef4444] hover:bg-red-50 dark:hover:bg-red-950/10' : 'border-amber-200 dark:border-amber-500/20 text-[#d97706] dark:text-[#fbbf24] hover:bg-amber-50 dark:hover:bg-amber-950/10'}`}>
                           View Details →
                         </button>
                       </div>
@@ -415,26 +322,19 @@ export default function App() {
                 )}
               </div>
             </div>
-
             <div className="text-[10px] text-[#8a8075] dark:text-[#87807a] text-center border-t border-[#e8e4de] dark:border-[#2a2724] pt-3">
               Real-time monitoring active
             </div>
-
           </div>
         </>
       )}
 
-      {/* 5. Add Agent Modal */}
       {isAddDeptModalOpen && (
-        <AddDepartmentModal 
-          onClose={() => setIsAddDeptModalOpen(false)}
-          onCreate={handleCreateDept}
-        />
+        <AddDepartmentModal onClose={() => setIsAddDeptModalOpen(false)} onCreate={handleCreateDept} />
       )}
 
-      {/* 6. Detail Modal */}
       {selectedDetailDept && (
-        <DepartmentDetailModal 
+        <DepartmentDetailModal
           dept={selectedDetailDept}
           onClose={() => setSelectedDetailDept(null)}
           onUpdateConfig={handleUpdateConfig}
