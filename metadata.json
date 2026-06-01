@@ -1,0 +1,6 @@
+{
+  "name": "Support Analytics Dashboard",
+  "description": "A comprehensive support metrics and statistics dashboard including chart analytics tracking of channel breakdowns, reply times, and conversation volume.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
