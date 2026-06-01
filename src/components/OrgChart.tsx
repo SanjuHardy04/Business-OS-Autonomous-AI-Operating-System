@@ -29,6 +29,7 @@ export function OrgChart({ departments, onOpenDetail }: OrgChartProps) {
     if (status === 'active') return 'text-[var(--color-success)]';
     if (status === 'degraded') return 'text-[var(--color-warning)]';
     if (status === 'paused') return 'text-[var(--color-muted)]';
+    if (status === 'offline') return 'text-[var(--color-muted)]';
     return 'text-[var(--color-danger)]';
   };
 
@@ -36,6 +37,7 @@ export function OrgChart({ departments, onOpenDetail }: OrgChartProps) {
     if (status === 'active') return 'bg-[var(--color-success)]';
     if (status === 'degraded') return 'bg-[var(--color-warning)]';
     if (status === 'paused') return 'bg-[var(--color-muted)]';
+    if (status === 'offline') return 'bg-[var(--color-muted)]';
     return 'bg-[var(--color-danger)]';
   };
 

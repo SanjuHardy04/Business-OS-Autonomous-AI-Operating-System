@@ -19,7 +19,7 @@ export interface Department {
   tier?: 'orchestrator' | 'head' | 'worker';
   departmentId?: string;
   departmentHeadId?: string;
-  status: 'active' | 'paused' | 'killed' | 'error' | 'degraded';
+  status: 'active' | 'paused' | 'killed' | 'error' | 'degraded' | 'offline';
   currentTask: string;
   progress: number; // 0-100, or -1 for LIVE
   metrics: Metric[]; // max 3

@@ -155,9 +155,9 @@ export function MissionControl({
             </div>
           </div>
           <p className="text-[10px] text-[var(--color-muted)] font-heading mt-1">
-            <span className={degradedCount > 0 ? 'text-[var(--color-warning)]' : 'text-[var(--color-success)]'}>
+            <span className={degradedCount > 0 ? 'text-[var(--color-warning)]' : 'text-[var(--color-muted)]'}>
               {degradedCount} degraded
-            </span> · {departments.filter(d => d.status === 'killed').length} offline
+            </span> · {offlineCount} offline
           </p>
         </div>
 
@@ -249,7 +249,11 @@ export function MissionControl({
 
           <div className="border-t border-[var(--color-border)] pt-3 text-[10px] text-[var(--color-muted)] font-mono flex justify-between items-center">
             <span>Real-time pipeline</span>
-            <span className="text-[var(--color-accent)]">● Live</span>
+            {isConnected ? (
+              <span className="text-[var(--color-accent)]">● Live</span>
+            ) : (
+              <span className="text-[var(--color-warning)]">● Offline · Awaiting API Keys</span>
+            )}
           </div>
         </div>
 

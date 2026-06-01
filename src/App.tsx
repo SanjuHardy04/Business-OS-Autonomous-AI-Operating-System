@@ -20,6 +20,7 @@ import { DepartmentDetailModal } from './components/DepartmentDetailModal';
 import { TeamManagement } from './components/TeamManagement';
 import { SettingsPage } from './components/Settings';
 import { OrgChart } from './components/OrgChart';
+import { CommandFlow } from './components/CommandFlow';
 
 import { ShieldCheck, Bell, X } from 'lucide-react';
 
@@ -289,6 +290,10 @@ function AppContent() {
           <OrgChart departments={departments} onOpenDetail={setSelectedDetailDept} />
         )}
 
+        {activeView === 'command-flow' && (
+          <CommandFlow departments={departments} onOpenDetail={setSelectedDetailDept} />
+        )}
+
         {activeView === 'team' && <TeamManagement />}
 
         {activeView === 'settings' && <SettingsPage />}
@@ -335,7 +340,7 @@ function AppContent() {
               </div>
             </div>
             <div className="text-[10px] text-[#8a8075] dark:text-[#87807a] text-center border-t border-[#e8e4de] dark:border-[#2a2724] pt-3">
-              Real-time monitoring active
+              {activeAlarms.length > 0 ? 'Real-time monitoring active' : 'All systems offline · Awaiting connection'}
             </div>
           </div>
         </>
