@@ -191,14 +191,21 @@ export async function updateSubscription(orgId: string, updates: Partial<Subscri
 
 // ─── Public Store API (scoped by orgId) ────────────────────────────
 
+function applyOfflineStatus(agent: Agent): Agent {
+  if (!hasApiKeys) {
+    return { ...agent, status: 'offline' as const, progress: 0, lastActionTime: '' };
+  }
+  return agent;
+}
+
 export async function getAgents(orgId?: string): Promise<Agent[]> {
   if (SUPABASE_ENABLED) {
     const query = orgId
       ? await db!.select().from(schema.agents).where(eq(schema.agents.organizationId, orgId))
       : await db!.select().from(schema.agents);
-    return query.map(rowToAgent);
+    return query.map(rowToAgent).map(applyOfflineStatus);
   }
-  return withDefaultOrg(memoryAgents, orgId);
+  return withDefaultOrg(memoryAgents, orgId).map(applyOfflineStatus);
 }
 
 export async function getAgent(id: string, orgId?: string): Promise<Agent | undefined> {
@@ -206,11 +213,11 @@ export async function getAgent(id: string, orgId?: string): Promise<Agent | unde
     const query = orgId
       ? await db!.select().from(schema.agents).where(and(eq(schema.agents.id, id), eq(schema.agents.organizationId, orgId))).limit(1)
       : await db!.select().from(schema.agents).where(eq(schema.agents.id, id)).limit(1);
-    return query[0] ? rowToAgent(query[0]) : undefined;
+    return query[0] ? applyOfflineStatus(rowToAgent(query[0])) : undefined;
   }
   const agent = memoryAgents.find(a => a.id === id);
   if (!agent || (orgId && agent.organizationId !== orgId)) return undefined;
-  return agent;
+  return applyOfflineStatus(agent);
 }
 
 export async function addAgent(agent: Agent, orgId?: string): Promise<Agent> {
@@ -273,6 +280,7 @@ export async function deleteAgent(id: string, orgId?: string): Promise<boolean> 
 }
 
 export async function getApprovals(orgId?: string): Promise<Approval[]> {
+  if (!hasApiKeys) return [];
   if (SUPABASE_ENABLED) {
     const query = orgId
       ? await db!.select().from(schema.approvals).where(eq(schema.approvals.organizationId, orgId))
@@ -308,6 +316,7 @@ export async function removeApproval(id: string, orgId?: string): Promise<boolea
 }
 
 export async function getLogs(type?: string, orgId?: string): Promise<Log[]> {
+  if (!hasApiKeys) return [];
   if (SUPABASE_ENABLED) {
     const filterMap: Record<string, string[]> = {
       ERROR: ['error', 'warning'],

@@ -61,7 +61,9 @@ export function MissionControl({
 
   const degradedCount = departments.filter(d => d.status === 'degraded' || d.status === 'error').length;
   const activeCount = departments.filter(d => d.status === 'active').length;
+  const offlineCount = departments.filter(d => d.status === 'offline').length;
   const priorityApprovalCount = approvals.filter(a => a.risk === 'HIGH').length;
+  const isConnected = activeCount > 0;
 
   const filteredLogs = React.useMemo(() => {
     if (activeLogFilter === 'ALL') return liveLogs;
