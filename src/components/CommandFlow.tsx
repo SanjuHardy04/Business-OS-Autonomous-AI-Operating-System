@@ -2,7 +2,7 @@ import * as React from 'react';
 import {
   Crown, ChevronDown, ChevronRight, Activity,
   Zap, Globe, Shield, Bot, Cpu,
-  Wifi, WifiOff, ArrowDown, RefreshCw, Clock, Users
+  Wifi, WifiOff, RefreshCw, Clock, Users, ArrowDown
 } from 'lucide-react';
 import type { Department, LiveLog } from '../types';
 import { api } from '../api/client';
@@ -100,9 +100,9 @@ export function CommandFlow({ departments, onOpenDetail }: CommandFlowProps) {
   };
 
   return (
-    <div className="space-y-6 pb-16 fade-in select-none">
+    <div className="space-y-0 pb-16 fade-in select-none">
 
-      <div className="border-b border-[var(--color-border)] pb-3">
+      <div className="border-b border-[var(--color-border)] pb-3 mb-6">
         <h2 className="text-xl font-semibold text-[var(--color-text)] tracking-tight flex items-center gap-2">
           <Activity className="size-5 text-[var(--color-accent)]" />
           AI Command Flow
@@ -111,6 +111,24 @@ export function CommandFlow({ departments, onOpenDetail }: CommandFlowProps) {
           Real-time hierarchical visualization of agent communication and status
         </p>
       </div>
+
+      {/* ── System Status Banner ── */}
+      {!anyOnline ? (
+        <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[var(--color-warning-bg)] border border-[var(--color-warning)]/20 text-[10px] font-mono text-[var(--color-warning)] mb-6">
+          <WifiOff className="size-3.5 shrink-0" />
+          <span>All agents offline. Configure API keys to activate the command flow.</span>
+          <RefreshCw className="size-3 ml-auto animate-spin" />
+        </div>
+      ) : (
+        <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[var(--color-accent-bg)] border border-[var(--color-accent)]/20 text-[10px] font-mono text-[var(--color-accent)] mb-6">
+          <Wifi className="size-3.5 shrink-0" />
+          <span>{onlineCount} agents online · Command flow active</span>
+          <span className="ml-auto flex items-center gap-1">
+            <span className="size-1.5 rounded-full bg-[var(--color-accent)] animate-pulse" />
+            Live
+          </span>
+        </div>
+      )}
 
       {/* ── Master Orchestrator ── */}
       {orchestrator && (
@@ -161,55 +179,107 @@ export function CommandFlow({ departments, onOpenDetail }: CommandFlowProps) {
               View Details →
             </button>
           </div>
-
-          {/* Connection legend */}
-          <div className="mt-4 pt-4 border-t border-[var(--color-border)]">
-            <div className="flex items-center justify-center gap-6 text-[9px] font-mono text-[var(--color-muted)] uppercase tracking-widest">
-              <span className="flex items-center gap-1">
-                <ArrowDown className="size-3" />
-                Commands
-              </span>
-              <span>●</span>
-              <span className="flex items-center gap-1">
-                <ArrowDown className="size-3 rotate-180" />
-                Reports
-              </span>
-            </div>
-            <div className="flex justify-between mt-2 px-2">
-              {heads.map(head => (
-                <div key={head.id} className="flex flex-col items-center gap-1">
-                  <div
-                    className={`h-5 w-px bg-gradient-to-b from-transparent to-transparent ${
-                      isConnected(head.status)
-                        ? 'bg-[var(--color-accent)]/40'
-                        : 'bg-[var(--color-border)]'
-                    }`}
-                  />
-                  <span className={`size-1.5 rounded-full ${isConnected(head.status) ? 'bg-[var(--color-accent)]' : 'bg-[var(--color-muted)]'}`} />
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       )}
 
-      {/* ── Connection Status banner ── */}
-      {!anyOnline ? (
-        <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[var(--color-warning-bg)] border border-[var(--color-warning)]/20 text-[10px] font-mono text-[var(--color-warning)]">
-          <WifiOff className="size-3.5 shrink-0" />
-          <span>All agents offline. Configure API keys to activate the command flow.</span>
-          <RefreshCw className="size-3 ml-auto animate-spin" />
+      {/* ── SVG Connection Lines: Orchestrator → Department Heads ── */}
+      <div className="relative h-20 sm:h-28">
+        <svg
+          className="absolute inset-0 w-full h-full"
+          viewBox="0 0 500 100"
+          preserveAspectRatio="xMidYMid meet"
+        >
+          {/* 5 curved paths from center top to 5 evenly-spaced bottom points */}
+          {heads.map((head, i) => {
+            const deptId = head.departmentId || '';
+            const accentVar = DEPT_ACCENTS[deptId] || '--color-accent';
+            const accent = `var(${accentVar})`;
+            const connected = isConnected(head.status);
+            const x = 50 + i * 100;
+            const isEven = i % 2 === 0;
+            const midX = 250 + (x - 250) * 0.6;
+            const midY = isEven ? 20 : 60;
+
+            return (
+              <g key={`path-${head.id}`}>
+                {/* Glow filter */}
+                <defs>
+                  <filter id={`glow-${i}`}>
+                    <feGaussianBlur stdDeviation="2" result="coloredBlur" />
+                    <feMerge>
+                      <feMergeNode in="coloredBlur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+
+                {/* Path line */}
+                <path
+                  d={`M 250 0 Q ${midX} ${midY}, ${x} 95`}
+                  fill="none"
+                  stroke={accent}
+                  strokeWidth={connected ? 2 : 1}
+                  strokeOpacity={connected ? 0.7 : 0.15}
+                  strokeDasharray={connected ? '6 3' : '3 3'}
+                  filter={connected ? `url(#glow-${i})` : undefined}
+                >
+                  {connected && (
+                    <animate
+                      attributeName="stroke-dashoffset"
+                      from="0"
+                      to="-18"
+                      dur="1.5s"
+                      repeatCount="indefinite"
+                    />
+                  )}
+                </path>
+
+                {/* Top node (orchestrator side) */}
+                <circle
+                  cx={250} cy={0} r={3}
+                  fill={accent}
+                  opacity={connected ? 0.8 : 0.2}
+                >
+                  {connected && (
+                    <animate attributeName="r" values="3;4;3" dur="2s" repeatCount="indefinite" />
+                  )}
+                </circle>
+
+                {/* Bottom node (head side) */}
+                <circle
+                  cx={x} cy={95} r={4}
+                  fill={accent}
+                  opacity={connected ? 1 : 0.25}
+                  filter={connected ? `url(#glow-${i})` : undefined}
+                >
+                  {connected && (
+                    <animate attributeName="r" values="4;5;4" dur="2s" repeatCount="indefinite" />
+                  )}
+                </circle>
+
+                {/* Direction arrows */}
+                <polygon
+                  points={`${x - 4},88 ${x + 4},88 ${x},95`}
+                  fill={accent}
+                  opacity={connected ? 0.6 : 0.1}
+                />
+                <polygon
+                  points={`248,5 252,5 250,10`}
+                  fill={accent}
+                  opacity={connected ? 0.4 : 0.1}
+                />
+              </g>
+            );
+          })}
+        </svg>
+
+        {/* Labels on the connecting lines */}
+        <div className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 flex items-center gap-1 text-[8px] font-mono text-[var(--color-muted)] bg-[var(--color-bg)]/80 px-2 py-0.5 rounded-full border border-[var(--color-border)]">
+          <ArrowDown className="size-2.5" />
+          <span>Commands · Reports</span>
+          <ArrowDown className="size-2.5 rotate-180" />
         </div>
-      ) : (
-        <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[var(--color-accent-bg)] border border-[var(--color-accent)]/20 text-[10px] font-mono text-[var(--color-accent)]">
-          <Wifi className="size-3.5 shrink-0" />
-          <span>{onlineCount} agents online · Command flow active</span>
-          <span className="ml-auto flex items-center gap-1">
-            <span className="size-1.5 rounded-full bg-[var(--color-accent)] animate-pulse" />
-            Live
-          </span>
-        </div>
-      )}
+      </div>
 
       {/* ── Department Heads Grid ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
@@ -224,11 +294,20 @@ export function CommandFlow({ departments, onOpenDetail }: CommandFlowProps) {
           return (
             <div
               key={head.id}
-              className="solid-card rounded-xl overflow-hidden flex flex-col transition-all"
+              className="solid-card rounded-xl overflow-hidden flex flex-col transition-all relative"
               style={{
                 borderColor: connected ? `${accentVar}30` : undefined,
               }}
             >
+              {/* Connection indicator on top of each head card */}
+              <div
+                className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-full"
+                style={{
+                  backgroundColor: connected ? accentVar : 'var(--color-border)',
+                  opacity: connected ? 0.6 : 0.3,
+                }}
+              />
+
               {/* Head Card Header */}
               <button
                 onClick={() => onOpenDetail(head)}
@@ -332,7 +411,7 @@ export function CommandFlow({ departments, onOpenDetail }: CommandFlowProps) {
       </div>
 
       {/* ── Communication Legend ── */}
-      <div className="solid-card rounded-xl p-4">
+      <div className="solid-card rounded-xl p-4 mt-6">
         <h3 className="font-heading font-bold text-[var(--color-text)] text-xs mb-3 uppercase tracking-wider flex items-center gap-1.5">
           <Zap className="size-3.5 text-[var(--color-accent)]" />
           Communication Flow
