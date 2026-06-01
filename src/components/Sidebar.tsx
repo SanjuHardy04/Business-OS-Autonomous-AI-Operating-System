@@ -2,7 +2,7 @@ import * as React from 'react';
 import {
   Home, DollarSign, LayoutGrid, Cpu, CheckSquare,
   Power, CreditCard, BarChart3, ShieldAlert, FlaskConical,
-  Shield, FileText, AlertTriangle, Plus, Settings as SettingsIcon, X, LogOut, ChevronRight, Users, GitBranch, Activity
+  Shield, FileText, AlertTriangle, Plus, Settings as SettingsIcon, X, LogOut, ChevronRight, Users, Activity
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -59,7 +59,6 @@ const NAV_SECTIONS = [
     title: 'STRUCTURE',
     items: [
       { id: 'command-flow', label: 'Command Flow', icon: Activity },
-      { id: 'org-chart', label: 'AI Organization', icon: GitBranch },
     ]
   },
   {

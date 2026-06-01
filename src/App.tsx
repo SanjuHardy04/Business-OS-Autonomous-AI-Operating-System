@@ -19,7 +19,6 @@ import { AddDepartmentModal } from './components/AddDepartmentModal';
 import { DepartmentDetailModal } from './components/DepartmentDetailModal';
 import { TeamManagement } from './components/TeamManagement';
 import { SettingsPage } from './components/Settings';
-import { OrgChart } from './components/OrgChart';
 import { CommandFlow } from './components/CommandFlow';
 
 import { ShieldCheck, Bell, X } from 'lucide-react';
@@ -284,10 +283,6 @@ function AppContent() {
 
         {activeView === 'finops' && (
           <FinOpsOverview departments={departments} onUpdateBudget={handleUpdateBudget} />
-        )}
-
-        {activeView === 'org-chart' && (
-          <OrgChart departments={departments} onOpenDetail={setSelectedDetailDept} />
         )}
 
         {activeView === 'command-flow' && (
