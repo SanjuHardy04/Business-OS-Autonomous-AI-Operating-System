@@ -8,6 +8,7 @@ import logs from './routes/logs';
 import analytics from './routes/analytics';
 import organizations from './routes/organizations';
 import { env } from './env';
+import { serve } from '@hono/node-server';
 
 const app = new Hono();
 
@@ -27,6 +28,10 @@ const port = env.PORT;
 console.log(`Server running on http://localhost:${port}`);
 console.log(`Storage: ${env.SUPABASE_URL ? 'Supabase' : 'In-Memory (fallback)'}`);
 
-Bun.serve({ fetch: app.fetch, port });
+if (typeof Bun !== 'undefined') {
+  Bun.serve({ fetch: app.fetch, port });
+} else {
+  serve({ fetch: app.fetch, port });
+}
 
 export default app;
