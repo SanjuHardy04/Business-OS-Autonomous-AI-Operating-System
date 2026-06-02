@@ -1,38 +1,14 @@
 import * as React from 'react';
-import { Activity, Bot, Shield, Zap, Cpu } from 'lucide-react';
+import { Activity, Wifi, WifiOff, RefreshCw } from 'lucide-react';
 import type { Department, LiveLog } from '../types';
 import { api } from '../api/client';
 import { FlowParticleBackground } from './command-flow/FlowParticleBackground';
-import { FlowOrchestratorNode } from './command-flow/FlowOrchestratorNode';
-import { FlowConnectionLines } from './command-flow/FlowConnectionLines';
-import { FlowDepartment } from './command-flow/FlowDepartment';
-import { FlowSystemBanner } from './command-flow/FlowSystemBanner';
+import { FlowVerticalTree } from './command-flow/FlowVerticalTree';
 import { FlowLegend } from './command-flow/FlowLegend';
 
 interface CommandFlowProps {
   departments: Department[];
   onOpenDetail: (dept: Department) => void;
-}
-
-const DEPT_ICONS: Record<string, React.ReactNode> = {
-  'exec-ops': <Zap className="size-4" />,
-  'sec-risk': <Shield className="size-4" />,
-  engineering: <Cpu className="size-4" />,
-  marketing: <Activity className="size-4" />,
-  sales: <Bot className="size-4" />,
-};
-
-const DEPT_ACCENTS: Record<string, string> = {
-  'exec-ops': '--color-accent',
-  'sec-risk': '--color-danger',
-  engineering: '--color-warning',
-  marketing: '--color-secondary',
-  sales: '--color-success',
-};
-
-function deptLogs(deptId: string, logs: LiveLog[]): LiveLog[] {
-  const key = deptId.toUpperCase().slice(0, 2);
-  return logs.filter(l => l.department.toUpperCase().slice(0, 2) === key).slice(0, 3);
 }
 
 function statusOnline(status: string): boolean {
@@ -42,29 +18,21 @@ function statusOnline(status: string): boolean {
 export function CommandFlow({ departments, onOpenDetail }: CommandFlowProps) {
   const [liveLogs, setLiveLogs] = React.useState<LiveLog[]>([]);
   const [isPolling, setIsPolling] = React.useState(true);
+  const [fetchError, setFetchError] = React.useState(false);
   const pollRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const orchestrator = React.useMemo(
-    () => departments.find(d => d.tier === 'orchestrator'),
-    [departments]
-  );
-
-  const heads = React.useMemo(
-    () => departments.filter(d => d.tier === 'head'),
-    [departments]
-  );
-
-  const workersByHead = React.useMemo(() => {
-    const map: Record<string, Department[]> = {};
-    for (const head of heads) {
-      map[head.id] = departments.filter(w => w.tier === 'worker' && w.departmentHeadId === head.id);
-    }
-    return map;
-  }, [departments, heads]);
 
   React.useEffect(() => {
     function fetchLogs() {
-      api.logs.list().then(setLiveLogs).catch(() => setIsPolling(false));
+      api.logs.list()
+        .then(logs => {
+          setLiveLogs(logs as unknown as LiveLog[]);
+          setFetchError(false);
+          setIsPolling(true);
+        })
+        .catch(() => {
+          setIsPolling(false);
+          setFetchError(true);
+        });
     }
     fetchLogs();
     pollRef.current = setInterval(fetchLogs, 4000);
@@ -80,7 +48,7 @@ export function CommandFlow({ departments, onOpenDetail }: CommandFlowProps) {
     <div className="relative space-y-0 pb-16 fade-in select-none">
       <FlowParticleBackground />
 
-      <div className="border-b border-[var(--color-border)] pb-3 mb-6">
+      <div className="border-b border-[var(--color-border)] pb-3 mb-4">
         <h2 className="text-xl font-semibold text-[var(--color-text)] tracking-tight flex items-center gap-2">
           <Activity className="size-5 text-[var(--color-accent)]" />
           AI Command Flow
@@ -90,32 +58,49 @@ export function CommandFlow({ departments, onOpenDetail }: CommandFlowProps) {
         </p>
       </div>
 
-      <FlowSystemBanner anyOnline={anyOnline} onlineCount={onlineCount} isPolling={isPolling} />
-
-      {orchestrator && (
-        <FlowOrchestratorNode orchestrator={orchestrator} onOpenDetail={onOpenDetail} />
+      {/* Status Banner */}
+      {fetchError ? (
+        <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[var(--color-danger-bg)] border border-[var(--color-danger)]/20 text-[10px] font-mono text-[var(--color-danger)] mb-4">
+          <WifiOff className="size-3.5 shrink-0" />
+          <span>Connection failed. Retrying...</span>
+          <RefreshCw className="size-3 ml-auto animate-spin" />
+        </div>
+      ) : !anyOnline ? (
+        <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[var(--color-warning-bg)] border border-[var(--color-warning)]/20 text-[10px] font-mono text-[var(--color-warning)] mb-4">
+          <WifiOff className="size-3.5 shrink-0" />
+          <span>All agents offline. Configure API keys to activate the command flow.</span>
+          <RefreshCw className="size-3 ml-auto animate-spin" />
+        </div>
+      ) : (
+        <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[var(--color-accent-bg)] border border-[var(--color-accent)]/20 text-[10px] font-mono text-[var(--color-accent)] mb-4">
+          <Wifi className="size-3.5 shrink-0" />
+          <span>{onlineCount} agents online · Command flow active</span>
+          <span className="ml-auto flex items-center gap-1">
+            <span className="size-1.5 rounded-full bg-[var(--color-accent)] animate-pulse" />
+            {isPolling ? 'Live' : 'Connected'}
+          </span>
+        </div>
       )}
 
-      <FlowConnectionLines heads={heads} />
+      {/* Empty State */}
+      {departments.length === 0 && !fetchError && (
+        <div className="flex flex-col items-center justify-center py-24 text-center">
+          <Activity className="size-12 text-[var(--color-muted)] mb-4" />
+          <h3 className="text-sm font-semibold text-[var(--color-text)] mb-1">No Agents Configured</h3>
+          <p className="text-xs text-[var(--color-text-secondary)] max-w-md">
+            Add API keys and configure your first agent to activate the command flow visualization.
+          </p>
+        </div>
+      )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
-        {heads.map((head, i) => {
-          const deptId = head.departmentId || '';
-          const workers = workersByHead[head.id] || [];
-          return (
-            <div key={head.id} className="contents">
-              <FlowDepartment head={head}
-              workers={workers}
-              logs={deptLogs(deptId, liveLogs)}
-              accentVar={DEPT_ACCENTS[deptId] || '--color-accent'}
-              accentIcon={DEPT_ICONS[deptId] || <Cpu className="size-4" />}
-              index={i}
-              onOpenDetail={onOpenDetail}
-            />
-            </div>
-          );
-        })}
-      </div>
+      {/* The Vertical Tree */}
+      {departments.length > 0 && (
+        <FlowVerticalTree
+          departments={departments}
+          logs={liveLogs}
+          onOpenDetail={onOpenDetail}
+        />
+      )}
 
       <FlowLegend />
     </div>
