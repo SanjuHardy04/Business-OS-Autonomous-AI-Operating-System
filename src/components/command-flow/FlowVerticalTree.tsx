@@ -91,133 +91,83 @@ export function FlowVerticalTree({ departments, logs, onOpenDetail }: FlowVertic
 
   const workerIdsByHead = React.useMemo(() => buildWorkerMap(departments), [departments]);
 
+  function fanWorkers(
+    workerIds: string[], cx: number, y: number, fanW: number, ws: number, cw: number
+  ): Pos[] {
+    const n = workerIds.length;
+    if (n === 0) return [];
+    const sp = n > 1 ? fanW / (n - 1) : 0;
+    const sx = cx - fanW / 2;
+    return workerIds.map((wid, j) => {
+      const w = departments.find(d => d.id === wid);
+      return { id: wid, x: sx + j * sp - cw / 2, y, w: cw, h: ws, status: w?.status || 'offline' };
+    });
+  }
+
   const { orcPos, hpPositions, wpPositions } = React.useMemo(() => {
     const ORC_SIZE = bp === 'mobile' ? 44 : 56;
     const HEAD_SIZE = bp === 'mobile' ? 36 : bp === 'tablet-p' ? 38 : 44;
-    const WORK_SIZE = bp === 'mobile' ? 26 : bp === 'tablet-p' ? 22 : 28;
+    const WORK_SIZE = bp === 'mobile' ? 26 : bp === 'tablet-l' ? 24 : bp === 'tablet-p' ? 22 : 28;
     const PAD = bp === 'mobile' ? 8 : 40;
     const COL_GAP = bp === 'mobile' ? 0 : 8;
+    const WORK_CW = WORK_SIZE + 40;
 
     const availW = Math.max(width - PAD * 2, 200);
-    let orcY = 20;
-    let headY: number;
-    let workY: number;
-
+    const orcY = 20;
     const orcX = (width - ORC_SIZE - 80) / 2;
     const orcH = ORC_SIZE + (bp === 'mobile' ? 10 : 50);
-    headY = orcY + orcH + (bp === 'mobile' ? 30 : 60);
-    workY = headY + HEAD_SIZE + (bp === 'mobile' ? 30 : 60);
+    const headY = orcY + orcH + (bp === 'mobile' ? 30 : 60);
+    const workY = headY + HEAD_SIZE + 60;
 
     const orcPosData: Pos | null = orchestrator
       ? { id: orchestrator.id, x: orcX, y: orcY, w: ORC_SIZE + 80, h: orcH, status: orchestrator.status }
       : null;
 
-    let hpPositionsData: Pos[] = [];
-    let wpPositionsData: Pos[] = [];
+    const hpPositionsData: Pos[] = [];
+    const wpPositionsData: Pos[] = [];
 
     if (bp === 'mobile') {
       let curY = orcY + orcH + 40;
       for (const head of heads) {
         const hx = 8;
-        hpPositionsData.push({
-          id: head.id,
-          x: hx,
-          y: curY,
-          w: HEAD_SIZE + 80,
-          h: HEAD_SIZE,
-          status: head.status,
-        });
-        curY += HEAD_SIZE + 10;
-
-        const workerIds = workerIdsByHead[head.id] || [];
-        let wx = 8;
-        for (const wid of workerIds) {
+        hpPositionsData.push({ id: head.id, x: hx, y: curY, w: HEAD_SIZE + 80, h: HEAD_SIZE, status: head.status });
+        curY += HEAD_SIZE + 12;
+        const wIds = workerIdsByHead[head.id] || [];
+        for (const wid of wIds) {
           const w = departments.find(d => d.id === wid);
-          wpPositionsData.push({
-            id: wid,
-            x: wx,
-            y: curY,
-            w: WORK_SIZE + 40,
-            h: WORK_SIZE,
-            status: w?.status || 'offline',
-          });
-          wx += WORK_SIZE + 50;
-          if (wx + WORK_SIZE + 50 > width) {
-            wx = 8;
-            curY += WORK_SIZE + 40;
-          }
+          wpPositionsData.push({ id: wid, x: hx, y: curY, w: WORK_CW, h: WORK_SIZE, status: w?.status || 'offline' });
+          curY += WORK_SIZE + 10;
         }
-        curY += WORK_SIZE + 50;
+        curY += 30;
       }
     } else if (bp === 'tablet-p') {
       const groups = [
-        { ids: [heads[0]?.id, heads[1]?.id].filter(Boolean), col: 0, label: 'exec+sec' },
-        { ids: [heads[2]?.id].filter(Boolean), col: 1, label: 'eng' },
-        { ids: [heads[3]?.id, heads[4]?.id].filter(Boolean), col: 2, label: 'mkt+sales' },
+        { ids: [heads[0]?.id, heads[1]?.id].filter(Boolean), col: 0 },
+        { ids: [heads[2]?.id].filter(Boolean), col: 1 },
+        { ids: [heads[3]?.id, heads[4]?.id].filter(Boolean), col: 2 },
       ];
       const groupW = availW / 3;
-
       for (const group of groups) {
-        const baseX = PAD + group.col * groupW;
-        let innerY = headY;
+        const cx = PAD + group.col * groupW + groupW / 2;
+        let gy = headY;
         for (const hid of group.ids) {
           const head = heads.find(h => h.id === hid);
           if (!head) continue;
-          const gx = baseX + (groupW - (HEAD_SIZE + 80)) / 2;
-          hpPositionsData.push({
-            id: head.id,
-            x: gx,
-            y: innerY,
-            w: HEAD_SIZE + 80,
-            h: HEAD_SIZE,
-            status: head.status,
-          });
-          innerY += HEAD_SIZE + 8;
-
-          const workerIds = workerIdsByHead[head.id] || [];
-          let wy = workY;
-          for (const wid of workerIds) {
-            const w = departments.find(d => d.id === wid);
-            wpPositionsData.push({
-              id: wid,
-              x: gx + (HEAD_SIZE + 80 - (WORK_SIZE + 40)) / 2,
-              y: wy,
-              w: WORK_SIZE + 40,
-              h: WORK_SIZE,
-              status: w?.status || 'offline',
-            });
-            wy += WORK_SIZE + 12;
-          }
+          hpPositionsData.push({ id: head.id, x: cx - (HEAD_SIZE + 80) / 2, y: gy, w: HEAD_SIZE + 80, h: HEAD_SIZE, status: head.status });
+          gy += HEAD_SIZE + 10;
+          const wIds = workerIdsByHead[head.id] || [];
+          wpPositionsData.push(...fanWorkers(wIds, cx, gy, groupW * 0.9, WORK_SIZE, WORK_CW));
+          gy += WORK_SIZE + 60;
         }
       }
     } else {
       const colW = (availW - COL_GAP * 4) / 5;
       for (let i = 0; i < heads.length; i++) {
         const head = heads[i];
-        const hx = PAD + i * (colW + COL_GAP) + (colW - (HEAD_SIZE + 80)) / 2;
-        hpPositionsData.push({
-          id: head.id,
-          x: hx,
-          y: headY,
-          w: HEAD_SIZE + 80,
-          h: HEAD_SIZE,
-          status: head.status,
-        });
-
-        const workerIds = workerIdsByHead[head.id] || [];
-        let wy = workY;
-        for (const wid of workerIds) {
-          const w = departments.find(d => d.id === wid);
-          wpPositionsData.push({
-            id: wid,
-            x: hx + (HEAD_SIZE + 80 - (WORK_SIZE + 40)) / 2,
-            y: wy,
-            w: WORK_SIZE + 40,
-            h: WORK_SIZE,
-            status: w?.status || 'offline',
-          });
-          wy += WORK_SIZE + 10;
-        }
+        const cx = PAD + i * (colW + COL_GAP) + colW / 2;
+        hpPositionsData.push({ id: head.id, x: cx - (HEAD_SIZE + 80) / 2, y: headY, w: HEAD_SIZE + 80, h: HEAD_SIZE, status: head.status });
+        const wIds = workerIdsByHead[head.id] || [];
+        wpPositionsData.push(...fanWorkers(wIds, cx, workY, colW * 0.88, WORK_SIZE, WORK_CW));
       }
     }
 

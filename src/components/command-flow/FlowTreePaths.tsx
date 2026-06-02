@@ -52,12 +52,11 @@ export function FlowTreePaths({ orchestratorPos, headPositions, workerPositions,
     for (const hp of headPositions) {
       const hx = hp.x + hp.w / 2;
       const hy = hp.y;
-      const midY = (oy + hy) / 2;
       const accentVar = deptAccents[hp.id] || '--color-accent';
       const lbl = hp.id === 'exec-ops' ? 'Commands Reports' : '';
 
       paths.push({
-        d: `M ${ox} ${oy} Q ${ox + (hx - ox) * 0.5} ${midY}, ${hx} ${hy}`,
+        d: `M ${ox} ${oy} L ${hx} ${hy}`,
         id: `O-${hp.id}`,
         status: isConnected(hp.status) ? orchestratorPos.status : 'offline',
         accentVar,
@@ -77,10 +76,9 @@ export function FlowTreePaths({ orchestratorPos, headPositions, workerPositions,
       if (!wp) continue;
       const wx = wp.x + wp.w / 2;
       const wy = wp.y;
-      const midY = (hy + wy) / 2;
 
       paths.push({
-        d: `M ${hx} ${hy} Q ${hx + (wx - hx) * 0.3} ${midY}, ${wx} ${wy}`,
+        d: `M ${hx} ${hy} L ${wx} ${wy}`,
         id: `${hp.id}-${wid}`,
         status: isConnected(wp.status) && isConnected(hp.status) ? hp.status : 'offline',
         accentVar,
