@@ -34,6 +34,8 @@ function AppContent() {
   const [isNotificationsOpen, setIsNotificationsOpen] = React.useState(false);
   const [isAddDeptModalOpen, setIsAddDeptModalOpen] = React.useState(false);
   const [selectedDetailDept, setSelectedDetailDept] = React.useState<Department | null>(null);
+  const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
+  const toggleSidebar = () => setSidebarCollapsed(s => !s);
 
   React.useEffect(() => {
     async function loadData() {
@@ -200,9 +202,10 @@ function AppContent() {
         isOpenMobile={isMobileSidebarOpen}
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
         onOpenAddDeptModal={() => setIsAddDeptModalOpen(true)}
+        collapsed={sidebarCollapsed}
       />
 
-      <main className="pt-20 md:pl-64 px-4 sm:px-6 max-w-[1700px] mx-auto min-h-screen pb-20 md:pb-8">
+      <main className={`pt-20 px-4 sm:px-6 max-w-[1700px] mx-auto min-h-screen pb-20 md:pb-8 transition-all duration-300 ${sidebarCollapsed ? 'md:pl-4' : 'md:pl-64'}`}>
 
         {activeView === 'mission-control' && (
           <MissionControl
@@ -286,7 +289,7 @@ function AppContent() {
         )}
 
         {activeView === 'command-flow' && (
-          <CommandFlow departments={departments} onOpenDetail={setSelectedDetailDept} />
+          <CommandFlow departments={departments} onOpenDetail={setSelectedDetailDept} onToggleSidebar={toggleSidebar} />
         )}
 
         {activeView === 'team' && <TeamManagement />}

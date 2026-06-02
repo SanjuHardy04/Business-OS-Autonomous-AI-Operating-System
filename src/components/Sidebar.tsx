@@ -12,6 +12,7 @@ interface SidebarProps {
   isOpenMobile: boolean;
   onCloseMobile: () => void;
   onOpenAddDeptModal: () => void;
+  collapsed?: boolean;
 }
 
 interface SidebarContentProps {
@@ -173,13 +174,14 @@ export function Sidebar({
   pendingApprovalsCount,
   isOpenMobile,
   onCloseMobile,
-  onOpenAddDeptModal
+  onOpenAddDeptModal,
+  collapsed
 }: SidebarProps) {
 
   return (
     <>
       {/* Desktop */}
-      <aside className="hidden md:block fixed top-16 left-0 bottom-0 w-60 z-30">
+      <aside className={`hidden md:block fixed top-16 left-0 bottom-0 w-60 z-30 transition-transform duration-300 ${collapsed ? '-translate-x-full' : 'translate-x-0'}`}>
         <SidebarContent
           activeView={activeView}
           pendingApprovalsCount={pendingApprovalsCount}
