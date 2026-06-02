@@ -217,9 +217,10 @@ function WorkflowCanvasInner({ departments, onOpenDetail }: WorkflowCanvasProps)
         fitViewOptions={{ padding: 0.2 }}
         minZoom={0.1}
         maxZoom={3}
-        panOnDrag
+        panOnDrag={[1, 2]}
         zoomOnScroll
         selectNodesOnDrag={false}
+        nodesDraggable
         className="bg-[var(--color-bg)]"
       >
         <Background
