@@ -290,7 +290,7 @@ function AppContent() {
         )}
 
         {activeView === 'command-flow' && (
-          <CommandFlow departments={departments} onOpenDetail={setSelectedDetailDept} onToggleSidebar={toggleSidebar} />
+          <CommandFlow departments={departments} onOpenDetail={setSelectedDetailDept} />
         )}
 
         {activeView === 'team' && <TeamManagement />}

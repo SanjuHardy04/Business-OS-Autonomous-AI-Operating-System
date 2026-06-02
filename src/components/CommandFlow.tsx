@@ -12,7 +12,6 @@ import { FlowLegend } from './command-flow/FlowLegend';
 interface CommandFlowProps {
   departments: Department[];
   onOpenDetail: (dept: Department) => void;
-  onToggleSidebar?: () => void;
 }
 
 const DEPT_ICONS: Record<string, React.ReactNode> = {
@@ -40,7 +39,7 @@ function statusOnline(status: string): boolean {
   return status === 'active' || status === 'degraded';
 }
 
-export function CommandFlow({ departments, onOpenDetail, onToggleSidebar }: CommandFlowProps) {
+export function CommandFlow({ departments, onOpenDetail }: CommandFlowProps) {
   const [liveLogs, setLiveLogs] = React.useState<LiveLog[]>([]);
   const [isPolling, setIsPolling] = React.useState(true);
   const pollRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
