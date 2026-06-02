@@ -112,6 +112,7 @@ function buildNodesAndEdges(
     nodes.push({
       id: head.id,
       type: 'agentNode',
+      draggable: true,
       position: { x: hx, y: headY },
       data: {
         agent: head,
