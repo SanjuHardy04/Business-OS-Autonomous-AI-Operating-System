@@ -21,10 +21,10 @@ function isConnected(status: string): boolean {
 }
 
 function pathStatus(status: string): { opacity: number; dash: string; width: number; glow: boolean } {
-  if (status === 'active') return { opacity: 0.7, dash: '6 3', width: 2, glow: true };
-  if (status === 'degraded') return { opacity: 0.4, dash: '4 4', width: 1.5, glow: false };
-  if (status === 'error') return { opacity: 0.3, dash: '2 4 8 4', width: 1.5, glow: false };
-  return { opacity: 0.12, dash: '3 5', width: 1, glow: false };
+  if (status === 'active') return { opacity: 1, dash: '8 3', width: 3, glow: true };
+  if (status === 'degraded') return { opacity: 0.8, dash: '6 4', width: 2.5, glow: false };
+  if (status === 'error') return { opacity: 0.6, dash: '4 4 10 4', width: 2, glow: false };
+  return { opacity: 0.35, dash: '4 6', width: 1.5, glow: false };
 }
 
 function statusColor(status: string, accentVar: string): string {
