@@ -82,6 +82,7 @@ function buildNodesAndEdges(
     nodes.push({
       id: orchestrator.id,
       type: 'agentNode',
+      draggable: true,
       position: { x: ox, y: orcY },
       data: { agent: orchestrator, tier: 'orchestrator' } as AgentNodeData,
     });
