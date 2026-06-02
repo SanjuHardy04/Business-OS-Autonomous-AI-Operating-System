@@ -177,7 +177,8 @@ export function Sidebar({
   isOpenMobile,
   onCloseMobile,
   onOpenAddDeptModal,
-  collapsed
+  collapsed,
+  onToggle
 }: SidebarProps) {
 
   return (
@@ -191,6 +192,14 @@ export function Sidebar({
           onCloseMobile={onCloseMobile}
           onOpenAddDeptModal={onOpenAddDeptModal}
         />
+        {/* Toggle handle — always visible on right edge */}
+        <button
+          onClick={onToggle}
+          className="absolute top-20 -right-3 z-50 size-6 flex items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-solid)] text-[var(--color-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-accent)] shadow-sm transition-all cursor-pointer"
+          title={collapsed ? 'Show sidebar' : 'Hide sidebar'}
+        >
+          {collapsed ? <ChevronRight className="size-3.5" /> : <ChevronLeft className="size-3.5" />}
+        </button>
       </aside>
 
       {/* Mobile drawer */}

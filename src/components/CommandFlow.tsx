@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Activity, Bot, Shield, Zap, Cpu, Sidebar, SidebarClose } from 'lucide-react';
+import { Activity, Bot, Shield, Zap, Cpu } from 'lucide-react';
 import type { Department, LiveLog } from '../types';
 import { api } from '../api/client';
 import { FlowParticleBackground } from './command-flow/FlowParticleBackground';
@@ -81,25 +81,14 @@ export function CommandFlow({ departments, onOpenDetail, onToggleSidebar }: Comm
     <div className="relative space-y-0 pb-16 fade-in select-none">
       <FlowParticleBackground />
 
-      <div className="border-b border-[var(--color-border)] pb-3 mb-6 flex items-start justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-semibold text-[var(--color-text)] tracking-tight flex items-center gap-2">
-            <Activity className="size-5 text-[var(--color-accent)]" />
-            AI Command Flow
-          </h2>
-          <p className="text-xs text-[var(--color-text-secondary)] mt-1">
-            Real-time hierarchical visualization of agent communication and status
-          </p>
-        </div>
-        {onToggleSidebar && (
-          <button
-            onClick={onToggleSidebar}
-            className="shrink-0 p-2 rounded-lg border border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-accent-bg)] transition-all cursor-pointer"
-            title="Toggle sidebar"
-          >
-            <SidebarClose className="size-4" />
-          </button>
-        )}
+      <div className="border-b border-[var(--color-border)] pb-3 mb-6">
+        <h2 className="text-xl font-semibold text-[var(--color-text)] tracking-tight flex items-center gap-2">
+          <Activity className="size-5 text-[var(--color-accent)]" />
+          AI Command Flow
+        </h2>
+        <p className="text-xs text-[var(--color-text-secondary)] mt-1">
+          Real-time hierarchical visualization of agent communication and status
+        </p>
       </div>
 
       <FlowSystemBanner anyOnline={anyOnline} onlineCount={onlineCount} isPolling={isPolling} />

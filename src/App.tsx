@@ -203,6 +203,7 @@ function AppContent() {
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
         onOpenAddDeptModal={() => setIsAddDeptModalOpen(true)}
         collapsed={sidebarCollapsed}
+        onToggle={toggleSidebar}
       />
 
       <main className={`pt-20 px-4 sm:px-6 max-w-[1700px] mx-auto min-h-screen pb-20 md:pb-8 transition-all duration-300 ${sidebarCollapsed ? 'md:pl-4' : 'md:pl-64'}`}>
