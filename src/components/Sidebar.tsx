@@ -2,7 +2,8 @@ import * as React from 'react';
 import {
   Home, DollarSign, LayoutGrid, Cpu, CheckSquare,
   Power, CreditCard, BarChart3, ShieldAlert, FlaskConical,
-  Shield, FileText, AlertTriangle, Plus, Settings as SettingsIcon, X, LogOut, ChevronRight, Users, Activity
+  Shield, FileText, AlertTriangle, Plus, Settings as SettingsIcon, X, LogOut, ChevronRight, Users, Activity,
+  ChevronLeft, PanelLeftOpen
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -13,6 +14,7 @@ interface SidebarProps {
   onCloseMobile: () => void;
   onOpenAddDeptModal: () => void;
   collapsed?: boolean;
+  onToggle?: () => void;
 }
 
 interface SidebarContentProps {

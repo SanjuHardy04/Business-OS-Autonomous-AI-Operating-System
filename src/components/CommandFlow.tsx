@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Activity, Bot, Shield, Zap, Cpu, PanelLeftClose, PanelLeft } from 'lucide-react';
+import { Activity, Bot, Shield, Zap, Cpu, Sidebar, SidebarClose } from 'lucide-react';
 import type { Department, LiveLog } from '../types';
 import { api } from '../api/client';
 import { FlowParticleBackground } from './command-flow/FlowParticleBackground';
@@ -97,7 +97,7 @@ export function CommandFlow({ departments, onOpenDetail, onToggleSidebar }: Comm
             className="shrink-0 p-2 rounded-lg border border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-accent-bg)] transition-all cursor-pointer"
             title="Toggle sidebar"
           >
-            <PanelLeftClose className="size-4" />
+            <SidebarClose className="size-4" />
           </button>
         )}
       </div>
