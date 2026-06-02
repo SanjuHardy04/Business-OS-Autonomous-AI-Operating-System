@@ -90,11 +90,11 @@ export function FlowTreePaths({ orchestratorPos, headPositions, workerPositions,
   if (paths.length === 0) return null;
 
   return (
-    <svg className="absolute inset-0 w-full h-full pointer-events-none z-0" style={{ minHeight: 600 }}>
+    <svg className="absolute inset-0 w-full h-full pointer-events-none z-10" style={{ minHeight: 600 }}>
       <defs>
         {paths.map((p, i) => (
           <filter key={`path-glow-${i}`} id={`path-glow-${i}`}>
-            <feGaussianBlur stdDeviation="2" result="blur" />
+            <feGaussianBlur stdDeviation="3" result="blur" />
             <feMerge>
               <feMergeNode in="blur" />
               <feMergeNode in="SourceGraphic" />
@@ -107,6 +107,15 @@ export function FlowTreePaths({ orchestratorPos, headPositions, workerPositions,
         const color = statusColor(p.status, p.accentVar);
         return (
           <g key={p.id}>
+            {/* Background stroke for contrast */}
+            <path
+              d={p.d}
+              fill="none"
+              stroke="var(--color-surface)"
+              strokeWidth={st.width + 2}
+              strokeOpacity={0.9}
+            />
+            {/* Foreground colored stroke */}
             <path
               d={p.d}
               fill="none"
@@ -118,7 +127,7 @@ export function FlowTreePaths({ orchestratorPos, headPositions, workerPositions,
               className="transition-all duration-500"
             >
               {isConnected(p.status) && (
-                <animate attributeName="stroke-dashoffset" from="0" to="-18" dur="1.5s" repeatCount="indefinite" />
+                <animate attributeName="stroke-dashoffset" from="0" to="-22" dur="1.2s" repeatCount="indefinite" />
               )}
             </path>
           </g>
