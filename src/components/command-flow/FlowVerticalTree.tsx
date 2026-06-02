@@ -18,6 +18,7 @@ interface Pos {
   w: number;
   h: number;
   status: string;
+  deptId: string;
 }
 
 type BP = 'desktop' | 'tablet-l' | 'tablet-p' | 'mobile';
@@ -92,15 +93,17 @@ export function FlowVerticalTree({ departments, logs, onOpenDetail }: FlowVertic
   const workerIdsByHead = React.useMemo(() => buildWorkerMap(departments), [departments]);
 
   function fanWorkers(
-    workerIds: string[], cx: number, y: number, fanW: number, ws: number, cw: number
+    workerIds: string[], cx: number, y: number, colW: number, ws: number, cw: number
   ): Pos[] {
     const n = workerIds.length;
     if (n === 0) return [];
+    const gap = ws + 8;
+    const fanW = Math.min(colW * 0.55, (n - 1) * gap);
     const sp = n > 1 ? fanW / (n - 1) : 0;
     const sx = cx - fanW / 2;
     return workerIds.map((wid, j) => {
       const w = departments.find(d => d.id === wid);
-      return { id: wid, x: sx + j * sp - cw / 2, y, w: cw, h: ws, status: w?.status || 'offline' };
+      return { id: wid, x: sx + j * sp - cw / 2, y, w: cw, h: ws, status: w?.status || 'offline', deptId: w?.departmentId || '' };
     });
   }
 
@@ -109,7 +112,7 @@ export function FlowVerticalTree({ departments, logs, onOpenDetail }: FlowVertic
     const HEAD_SIZE = bp === 'mobile' ? 36 : bp === 'tablet-p' ? 38 : 44;
     const WORK_SIZE = bp === 'mobile' ? 26 : bp === 'tablet-l' ? 24 : bp === 'tablet-p' ? 22 : 28;
     const PAD = bp === 'mobile' ? 8 : 40;
-    const COL_GAP = bp === 'mobile' ? 0 : 8;
+    const COL_GAP = bp === 'mobile' ? 0 : 16;
     const WORK_CW = WORK_SIZE + 40;
 
     const availW = Math.max(width - PAD * 2, 200);
@@ -120,7 +123,7 @@ export function FlowVerticalTree({ departments, logs, onOpenDetail }: FlowVertic
     const workY = headY + HEAD_SIZE + 60;
 
     const orcPosData: Pos | null = orchestrator
-      ? { id: orchestrator.id, x: orcX, y: orcY, w: ORC_SIZE + 80, h: orcH, status: orchestrator.status }
+      ? { id: orchestrator.id, x: orcX, y: orcY, w: ORC_SIZE + 80, h: orcH, status: orchestrator.status, deptId: '' }
       : null;
 
     const hpPositionsData: Pos[] = [];
@@ -130,12 +133,12 @@ export function FlowVerticalTree({ departments, logs, onOpenDetail }: FlowVertic
       let curY = orcY + orcH + 40;
       for (const head of heads) {
         const hx = 8;
-        hpPositionsData.push({ id: head.id, x: hx, y: curY, w: HEAD_SIZE + 80, h: HEAD_SIZE, status: head.status });
+        hpPositionsData.push({ id: head.id, x: hx, y: curY, w: HEAD_SIZE + 80, h: HEAD_SIZE, status: head.status, deptId: head.departmentId || '' });
         curY += HEAD_SIZE + 12;
         const wIds = workerIdsByHead[head.id] || [];
         for (const wid of wIds) {
           const w = departments.find(d => d.id === wid);
-          wpPositionsData.push({ id: wid, x: hx, y: curY, w: WORK_CW, h: WORK_SIZE, status: w?.status || 'offline' });
+          wpPositionsData.push({ id: wid, x: hx, y: curY, w: WORK_CW, h: WORK_SIZE, status: w?.status || 'offline', deptId: w?.departmentId || '' });
           curY += WORK_SIZE + 10;
         }
         curY += 30;
@@ -153,10 +156,10 @@ export function FlowVerticalTree({ departments, logs, onOpenDetail }: FlowVertic
         for (const hid of group.ids) {
           const head = heads.find(h => h.id === hid);
           if (!head) continue;
-          hpPositionsData.push({ id: head.id, x: cx - (HEAD_SIZE + 80) / 2, y: gy, w: HEAD_SIZE + 80, h: HEAD_SIZE, status: head.status });
+          hpPositionsData.push({ id: head.id, x: cx - (HEAD_SIZE + 80) / 2, y: gy, w: HEAD_SIZE + 80, h: HEAD_SIZE, status: head.status, deptId: head.departmentId || '' });
           gy += HEAD_SIZE + 10;
           const wIds = workerIdsByHead[head.id] || [];
-          wpPositionsData.push(...fanWorkers(wIds, cx, gy, groupW * 0.9, WORK_SIZE, WORK_CW));
+          wpPositionsData.push(...fanWorkers(wIds, cx, gy, groupW, WORK_SIZE, WORK_CW));
           gy += WORK_SIZE + 60;
         }
       }
@@ -165,9 +168,9 @@ export function FlowVerticalTree({ departments, logs, onOpenDetail }: FlowVertic
       for (let i = 0; i < heads.length; i++) {
         const head = heads[i];
         const cx = PAD + i * (colW + COL_GAP) + colW / 2;
-        hpPositionsData.push({ id: head.id, x: cx - (HEAD_SIZE + 80) / 2, y: headY, w: HEAD_SIZE + 80, h: HEAD_SIZE, status: head.status });
+        hpPositionsData.push({ id: head.id, x: cx - (HEAD_SIZE + 80) / 2, y: headY, w: HEAD_SIZE + 80, h: HEAD_SIZE, status: head.status, deptId: head.departmentId || '' });
         const wIds = workerIdsByHead[head.id] || [];
-        wpPositionsData.push(...fanWorkers(wIds, cx, workY, colW * 0.88, WORK_SIZE, WORK_CW));
+        wpPositionsData.push(...fanWorkers(wIds, cx, workY, colW, WORK_SIZE, WORK_CW));
       }
     }
 

@@ -1,10 +1,12 @@
 import * as React from 'react';
-import { Activity, Wifi, WifiOff, RefreshCw } from 'lucide-react';
+import { Activity, Wifi, WifiOff, RefreshCw, GitBranch, LayoutGrid } from 'lucide-react';
 import type { Department, LiveLog } from '../types';
 import { api } from '../api/client';
 import { FlowParticleBackground } from './command-flow/FlowParticleBackground';
 import { FlowVerticalTree } from './command-flow/FlowVerticalTree';
 import { FlowLegend } from './command-flow/FlowLegend';
+import { WorkflowCanvas } from './workflow-canvas/WorkflowCanvas';
+import { useCanvasStore } from './workflow-canvas/useCanvasStore';
 
 interface CommandFlowProps {
   departments: Department[];
@@ -20,6 +22,8 @@ export function CommandFlow({ departments, onOpenDetail }: CommandFlowProps) {
   const [isPolling, setIsPolling] = React.useState(true);
   const [fetchError, setFetchError] = React.useState(false);
   const pollRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
+  const viewMode = useCanvasStore(s => s.viewMode);
+  const setViewMode = useCanvasStore(s => s.setViewMode);
 
   React.useEffect(() => {
     function fetchLogs() {
@@ -46,16 +50,49 @@ export function CommandFlow({ departments, onOpenDetail }: CommandFlowProps) {
 
   return (
     <div className="relative space-y-0 pb-16 fade-in select-none">
-      <FlowParticleBackground />
+      {viewMode === 'tree' && <FlowParticleBackground />}
 
       <div className="border-b border-[var(--color-border)] pb-3 mb-4">
-        <h2 className="text-xl font-semibold text-[var(--color-text)] tracking-tight flex items-center gap-2">
-          <Activity className="size-5 text-[var(--color-accent)]" />
-          AI Command Flow
-        </h2>
-        <p className="text-xs text-[var(--color-text-secondary)] mt-1">
-          Real-time hierarchical visualization of agent communication and status
-        </p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-xl font-semibold text-[var(--color-text)] tracking-tight flex items-center gap-2">
+              <Activity className="size-5 text-[var(--color-accent)]" />
+              AI Command Flow
+            </h2>
+            <p className="text-xs text-[var(--color-text-secondary)] mt-1">
+              {viewMode === 'tree'
+                ? 'Real-time hierarchical visualization of agent communication and status'
+                : 'Interactive workflow canvas — drag, zoom, and manage agents'}
+            </p>
+          </div>
+          {/* View toggle */}
+          <div className="flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-0.5">
+            <button
+              type="button"
+              onClick={() => setViewMode('tree')}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[11px] font-mono transition-colors ${
+                viewMode === 'tree'
+                  ? 'bg-[var(--color-accent)]/10 text-[var(--color-accent)]'
+                  : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
+              }`}
+            >
+              <GitBranch className="size-3.5" />
+              Tree
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('canvas')}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[11px] font-mono transition-colors ${
+                viewMode === 'canvas'
+                  ? 'bg-[var(--color-accent)]/10 text-[var(--color-accent)]'
+                  : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
+              }`}
+            >
+              <LayoutGrid className="size-3.5" />
+              Canvas
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Status Banner */}
@@ -93,8 +130,8 @@ export function CommandFlow({ departments, onOpenDetail }: CommandFlowProps) {
         </div>
       )}
 
-      {/* The Vertical Tree */}
-      {departments.length > 0 && (
+      {/* Tree or Canvas View */}
+      {departments.length > 0 && viewMode === 'tree' && (
         <FlowVerticalTree
           departments={departments}
           logs={liveLogs}
@@ -102,7 +139,15 @@ export function CommandFlow({ departments, onOpenDetail }: CommandFlowProps) {
         />
       )}
 
-      <FlowLegend />
+      {departments.length > 0 && viewMode === 'canvas' && (
+        <WorkflowCanvas
+          departments={departments}
+          logs={liveLogs}
+          onOpenDetail={onOpenDetail}
+        />
+      )}
+
+      {viewMode === 'tree' && <FlowLegend />}
     </div>
   );
 }

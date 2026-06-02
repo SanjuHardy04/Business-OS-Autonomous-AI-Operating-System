@@ -92,50 +92,22 @@ export function FlowTreeNode({ agent, tier, x, y, nodeSize, compact = false, onO
         )}
       </motion.div>
 
-      {/* Labels below node */}
-      {!compact && (
+      {/* Labels below node — hidden for workers, shown on hover/click detail */}
+      {tier !== 'worker' && !compact && (
         <div className="mt-1.5 text-center min-w-0 max-w-[120px]">
-          {/* Name */}
           <div className="text-[11px] font-bold text-[var(--color-text)] truncate leading-tight">
             {agent.name}
           </div>
 
-          {/* Role / department */}
-          {tier !== 'worker' && (
+          {tier === 'head' && (
             <div className="text-[8px] font-mono text-[var(--color-muted)] truncate mt-0.5">
               {agent.role}
             </div>
           )}
 
-          {/* Mini progress bar */}
-          {tier === 'worker' && (
-            <div className="flex items-center gap-1 mt-0.5 justify-center">
-              <div className="w-12 h-1.5 rounded-full bg-[var(--color-border)] overflow-hidden">
-                <motion.div
-                  className="h-full rounded-full"
-                  style={{ backgroundColor: `var(${agent.status === 'active' ? '--color-success' : agent.status === 'degraded' ? '--color-warning' : '--color-muted'})` }}
-                  initial={{ width: 0 }}
-                  animate={{ width: `${progress}%` }}
-                  transition={{ duration: 0.8, ease: 'easeOut' }}
-                />
-              </div>
-              <span className="text-[8px] font-mono text-[var(--color-muted)]">{progress}%</span>
-            </div>
-          )}
-
-          {/* Cost */}
-          {tier === 'worker' && (
-            <div className="text-[8px] font-mono text-[var(--color-muted)] mt-0.5">
-              ${agent.costToday.toFixed(2)}
-            </div>
-          )}
-
-          {/* Model badge */}
-          {tier !== 'orchestrator' && (
-            <div className="text-[7px] font-mono bg-[var(--color-bg)] border border-[var(--color-border)] px-1 rounded mt-0.5 inline-block truncate max-w-full text-[var(--color-muted)]">
-              {agent.model.split(' ').slice(0, 2).join(' ')}
-            </div>
-          )}
+          <div className="text-[7px] font-mono bg-[var(--color-bg)] border border-[var(--color-border)] px-1 rounded mt-0.5 inline-block truncate max-w-full text-[var(--color-muted)]">
+            {agent.model.split(' ').slice(0, 2).join(' ')}
+          </div>
         </div>
       )}
     </div>

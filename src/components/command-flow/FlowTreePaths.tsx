@@ -7,6 +7,7 @@ interface NodePos {
   w: number;
   h: number;
   status: string;
+  deptId: string;
 }
 
 interface FlowTreePathsProps {
@@ -31,7 +32,7 @@ function statusColor(status: string, accentVar: string): string {
   if (status === 'active') return `var(${accentVar})`;
   if (status === 'degraded') return 'var(--color-warning)';
   if (status === 'error') return 'var(--color-danger)';
-  return 'var(--color-muted)';
+  return `var(${accentVar})`;
 }
 
 export function FlowTreePaths({ orchestratorPos, headPositions, workerPositions, workersByHead }: FlowTreePathsProps) {
@@ -52,15 +53,14 @@ export function FlowTreePaths({ orchestratorPos, headPositions, workerPositions,
     for (const hp of headPositions) {
       const hx = hp.x + hp.w / 2;
       const hy = hp.y;
-      const accentVar = deptAccents[hp.id] || '--color-accent';
-      const lbl = hp.id === 'exec-ops' ? 'Commands Reports' : '';
+      const accentVar = deptAccents[hp.deptId] || '--color-accent';
 
       paths.push({
         d: `M ${ox} ${oy} L ${hx} ${hy}`,
         id: `O-${hp.id}`,
         status: isConnected(hp.status) ? orchestratorPos.status : 'offline',
         accentVar,
-        label: lbl,
+        label: '',
       });
     }
   }
@@ -69,7 +69,7 @@ export function FlowTreePaths({ orchestratorPos, headPositions, workerPositions,
     const hx = hp.x + hp.w / 2;
     const hy = hp.y + hp.h;
     const workerIds = workersByHead[hp.id] || [];
-    const accentVar = deptAccents[hp.id] || '--color-accent';
+    const accentVar = deptAccents[hp.deptId] || '--color-accent';
 
     for (const wid of workerIds) {
       const wp = workerPositions.find(p => p.id === wid);
