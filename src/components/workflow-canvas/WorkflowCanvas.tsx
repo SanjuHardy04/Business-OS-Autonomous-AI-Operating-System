@@ -138,6 +138,7 @@ function buildNodesAndEdges(
         nodes.push({
           id: worker.id,
           type: 'agentNode',
+          draggable: true,
           position: { x: wx, y: workY },
           data: { agent: worker, tier: 'worker' } as AgentNodeData,
         });
