@@ -90,7 +90,7 @@ export const subscriptions = pgTable('subscriptions', {
 });
 
 export const profiles = pgTable('profiles', {
-  id: uuid('id').primaryKey().references(() => sql`auth.users.id`, { onDelete: 'cascade' }),
+  id: uuid('id').primaryKey(),
   email: text('email').notNull(),
   fullName: text('full_name'),
   avatarUrl: text('avatar_url'),

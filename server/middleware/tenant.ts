@@ -9,11 +9,6 @@ export async function tenantContext(c: Context, next: Next) {
 
   if (headerOrgId) {
     orgId = headerOrgId;
-  } else if (userId) {
-    const { getTeamMembers } = await import('../store');
-    const members = await getTeamMembers(undefined);
-    const userMember = members.find(m => m.id === userId);
-    if (userMember) orgId = userMember.organizationId;
   }
 
   if (!orgId) {

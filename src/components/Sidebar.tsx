@@ -2,7 +2,7 @@ import * as React from 'react';
 import {
   Home, DollarSign, LayoutGrid, Cpu, CheckSquare,
   Power, CreditCard, BarChart3, ShieldAlert, FlaskConical,
-  Shield, FileText, AlertTriangle, Plus, Settings as SettingsIcon, X, LogOut, ChevronRight, Users, Activity,
+  Shield, FileText, AlertTriangle, Plus, Settings as SettingsIcon, X, LogOut, ChevronRight,
   ChevronLeft, PanelLeftOpen
 } from 'lucide-react';
 
@@ -59,15 +59,8 @@ const NAV_SECTIONS = [
     ]
   },
   {
-    title: 'STRUCTURE',
+    title: 'SETTINGS',
     items: [
-      { id: 'command-flow', label: 'Command Flow', icon: Activity },
-    ]
-  },
-  {
-    title: 'TEAM',
-    items: [
-      { id: 'team', label: 'Team Members', icon: Users },
       { id: 'settings', label: 'Settings', icon: SettingsIcon },
     ]
   }

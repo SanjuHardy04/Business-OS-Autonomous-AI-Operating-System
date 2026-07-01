@@ -1,5 +1,5 @@
 import { eq, inArray, and } from 'drizzle-orm';
-import type { Agent, Log, Approval, Organization, TeamMember, Subscription } from './types';
+import type { Agent, Log, Approval, Organization } from './types';
 import { DEFAULT_ORG_ID } from './types';
 import { db, supabase, isConfigured, schema } from './db';
 import { ALL_AGENTS } from './seed-data';
@@ -21,14 +21,6 @@ function tagOrg<T extends { organizationId?: string }>(item: T, orgId?: string):
 
 let memoryOrganizations: Organization[] = [
   { id: DEFAULT_ORG_ID, name: 'Sanju Hardy', slug: 'sanju-hardy', plan: 'free', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' },
-];
-
-let memoryTeamMembers: TeamMember[] = [
-  { id: 'admin-1', organizationId: DEFAULT_ORG_ID, email: 'sanju@hardy.ai', fullName: 'Sanju Hardy', role: 'admin', status: 'active', joinedAt: '2026-01-01T00:00:00Z' },
-];
-
-let memorySubscriptions: Subscription[] = [
-  { id: 'sub-default', organizationId: DEFAULT_ORG_ID, plan: 'free', status: 'active', currentPeriodStart: '2026-01-01T00:00:00Z', currentPeriodEnd: '2027-01-01T00:00:00Z', createdAt: '2026-01-01T00:00:00Z' },
 ];
 
 let memoryAgents: Agent[] = ALL_AGENTS.map(a => ({ ...a, organizationId: a.organizationId || DEFAULT_ORG_ID }));
@@ -63,32 +55,32 @@ memoryLogs = memoryLogs.map(l => ({ ...l, organizationId: DEFAULT_ORG_ID }));
 // ─── Organization Store ────────────────────────────────────────────
 
 export async function getOrganizations(): Promise<Organization[]> {
-  if (SUPABASE_ENABLED) return db!.select().from(schema.organizations);
+  if (SUPABASE_ENABLED) return db!.select().from(schema.organizations) as unknown as Promise<Organization[]>;
   return memoryOrganizations;
 }
 
 export async function getOrganization(id: string): Promise<Organization | undefined> {
   if (SUPABASE_ENABLED) {
     const result = await db!.select().from(schema.organizations).where(eq(schema.organizations.id, id)).limit(1);
-    return result[0];
+    return result[0] as unknown as Organization | undefined;
   }
   return memoryOrganizations.find(o => o.id === id);
 }
 
 export async function createOrganization(data: Omit<Organization, 'createdAt' | 'updatedAt'>): Promise<Organization> {
-  const org: Organization = { ...data, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+  const org = { ...data, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
   if (SUPABASE_ENABLED) {
-    await db!.insert(schema.organizations).values(org);
-    return org;
+    await db!.insert(schema.organizations).values(org as any);
+    return org as Organization;
   }
-  memoryOrganizations.push(org);
-  return org;
+  memoryOrganizations.push(org as Organization);
+  return org as Organization;
 }
 
 export async function updateOrganization(id: string, updates: Partial<Organization>): Promise<Organization | undefined> {
   if (SUPABASE_ENABLED) {
-    updates.updatedAt = new Date().toISOString();
-    await db!.update(schema.organizations).set(updates).where(eq(schema.organizations.id, id));
+    const payload = { ...updates, updatedAt: new Date().toISOString() };
+    await db!.update(schema.organizations).set(payload as any).where(eq(schema.organizations.id, id));
     return getOrganization(id);
   }
   const idx = memoryOrganizations.findIndex(o => o.id === id);
@@ -107,93 +99,11 @@ export async function deleteOrganization(id: string): Promise<boolean> {
   return memoryOrganizations.length < len;
 }
 
-// ─── Team Members Store ────────────────────────────────────────────
-
-export async function getTeamMembers(orgId?: string): Promise<TeamMember[]> {
-  if (SUPABASE_ENABLED) {
-    let query = db!.select().from(schema.teamMembers);
-    if (orgId) query = query.where(eq(schema.teamMembers.organizationId, orgId)) as any;
-    return query;
-  }
-  return orgId ? memoryTeamMembers.filter(m => m.organizationId === orgId) : memoryTeamMembers;
-}
-
-export async function getTeamMember(orgId: string, memberId: string): Promise<TeamMember | undefined> {
-  if (SUPABASE_ENABLED) {
-    const result = await db!.select().from(schema.teamMembers)
-      .where(and(eq(schema.teamMembers.id, memberId), eq(schema.teamMembers.organizationId, orgId)))
-      .limit(1);
-    return result[0];
-  }
-  return memoryTeamMembers.find(m => m.id === memberId && m.organizationId === orgId);
-}
-
-export async function addTeamMember(orgId: string, data: Omit<TeamMember, 'id' | 'organizationId' | 'joinedAt'>): Promise<TeamMember> {
-  const member: TeamMember = {
-    ...data,
-    id: `member-${Date.now()}`,
-    organizationId: orgId,
-    joinedAt: new Date().toISOString(),
-  };
-  if (SUPABASE_ENABLED) {
-    await db!.insert(schema.teamMembers).values(member);
-    return member;
-  }
-  memoryTeamMembers.push(member);
-  return member;
-}
-
-export async function updateTeamMember(orgId: string, memberId: string, updates: Partial<TeamMember>): Promise<TeamMember | undefined> {
-  if (SUPABASE_ENABLED) {
-    await db!.update(schema.teamMembers).set(updates)
-      .where(and(eq(schema.teamMembers.id, memberId), eq(schema.teamMembers.organizationId, orgId)));
-    return getTeamMember(orgId, memberId);
-  }
-  const idx = memoryTeamMembers.findIndex(m => m.id === memberId && m.organizationId === orgId);
-  if (idx === -1) return undefined;
-  memoryTeamMembers[idx] = { ...memoryTeamMembers[idx], ...updates };
-  return memoryTeamMembers[idx];
-}
-
-export async function removeTeamMember(orgId: string, memberId: string): Promise<boolean> {
-  if (SUPABASE_ENABLED) {
-    await db!.delete(schema.teamMembers)
-      .where(and(eq(schema.teamMembers.id, memberId), eq(schema.teamMembers.organizationId, orgId)));
-    return true;
-  }
-  const len = memoryTeamMembers.length;
-  memoryTeamMembers = memoryTeamMembers.filter(m => !(m.id === memberId && m.organizationId === orgId));
-  return memoryTeamMembers.length < len;
-}
-
-// ─── Subscription Store ────────────────────────────────────────────
-
-export async function getSubscription(orgId: string): Promise<Subscription | undefined> {
-  if (SUPABASE_ENABLED) {
-    const result = await db!.select().from(schema.subscriptions)
-      .where(eq(schema.subscriptions.organizationId, orgId)).limit(1);
-    return result[0];
-  }
-  return memorySubscriptions.find(s => s.organizationId === orgId);
-}
-
-export async function updateSubscription(orgId: string, updates: Partial<Subscription>): Promise<Subscription | undefined> {
-  if (SUPABASE_ENABLED) {
-    await db!.update(schema.subscriptions).set(updates)
-      .where(eq(schema.subscriptions.organizationId, orgId));
-    return getSubscription(orgId);
-  }
-  const idx = memorySubscriptions.findIndex(s => s.organizationId === orgId);
-  if (idx === -1) return undefined;
-  memorySubscriptions[idx] = { ...memorySubscriptions[idx], ...updates };
-  return memorySubscriptions[idx];
-}
-
 // ─── Public Store API (scoped by orgId) ────────────────────────────
 
 function applyOfflineStatus(agent: Agent): Agent {
   if (!hasApiKeys) {
-    return { ...agent, status: 'offline' as const, progress: 0, lastActionTime: '' };
+    return { ...agent, status: 'offline', progress: 0, lastActionTime: '' };
   }
   return agent;
 }
@@ -285,9 +195,9 @@ export async function getApprovals(orgId?: string): Promise<Approval[]> {
     const query = orgId
       ? await db!.select().from(schema.approvals).where(eq(schema.approvals.organizationId, orgId))
       : await db!.select().from(schema.approvals);
-    return query;
+    return query as unknown as Approval[];
   }
-  return withDefaultOrg(memoryApprovals, orgId);
+  return memoryApprovals as unknown as Approval[];
 }
 
 export async function getApproval(id: string, orgId?: string): Promise<Approval | undefined> {
@@ -295,7 +205,7 @@ export async function getApproval(id: string, orgId?: string): Promise<Approval 
     const query = orgId
       ? await db!.select().from(schema.approvals).where(and(eq(schema.approvals.id, id), eq(schema.approvals.organizationId, orgId))).limit(1)
       : await db!.select().from(schema.approvals).where(eq(schema.approvals.id, id)).limit(1);
-    return query[0];
+    return query[0] as unknown as Approval | undefined;
   }
   const approval = memoryApprovals.find(a => a.id === id);
   if (!approval || (orgId && (approval as any).organizationId !== orgId)) return undefined;

@@ -31,7 +31,7 @@ export interface Agent {
   tier: AgentTier;
   departmentId?: DepartmentId;
   departmentHeadId?: string;
-  status: 'active' | 'paused' | 'killed' | 'error' | 'degraded';
+  status: 'active' | 'paused' | 'killed' | 'error' | 'degraded' | 'offline';
   currentTask: string;
   progress: number;
   metrics: Metric[];
@@ -77,28 +77,6 @@ export interface Organization {
   plan: 'free' | 'starter' | 'pro' | 'enterprise';
   createdAt: string;
   updatedAt: string;
-}
-
-export interface TeamMember {
-  id: string;
-  organizationId: string;
-  email: string;
-  fullName: string;
-  role: 'admin' | 'member' | 'viewer';
-  status: 'active' | 'invited' | 'suspended';
-  joinedAt: string;
-}
-
-export interface Subscription {
-  id: string;
-  organizationId: string;
-  stripeCustomerId?: string;
-  stripeSubscriptionId?: string;
-  plan: 'free' | 'starter' | 'pro' | 'enterprise';
-  status: 'active' | 'canceled' | 'past_due' | 'trialing';
-  currentPeriodStart: string;
-  currentPeriodEnd: string;
-  createdAt: string;
 }
 
 export const DEFAULT_ORG_ID = 'default-org';

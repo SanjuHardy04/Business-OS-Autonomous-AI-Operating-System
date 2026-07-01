@@ -17,9 +17,7 @@ import { ApprovalQueue } from './components/ApprovalQueue';
 import { ErrorLog } from './components/ErrorLog';
 import { AddDepartmentModal } from './components/AddDepartmentModal';
 import { DepartmentDetailModal } from './components/DepartmentDetailModal';
-import { TeamManagement } from './components/TeamManagement';
 import { SettingsPage } from './components/Settings';
-import { CommandFlow } from './components/CommandFlow';
 
 import { ShieldCheck, Bell, X } from 'lucide-react';
 
@@ -288,12 +286,6 @@ function AppContent() {
         {activeView === 'finops' && (
           <FinOpsOverview departments={departments} onUpdateBudget={handleUpdateBudget} />
         )}
-
-        {activeView === 'command-flow' && (
-          <CommandFlow departments={departments} onOpenDetail={setSelectedDetailDept} />
-        )}
-
-        {activeView === 'team' && <TeamManagement />}
 
         {activeView === 'settings' && <SettingsPage />}
 

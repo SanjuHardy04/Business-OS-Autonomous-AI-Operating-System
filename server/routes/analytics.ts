@@ -4,8 +4,8 @@ import { getAgents } from '../store';
 const app = new Hono();
 
 app.get('/health', async (c) => {
-  const orgId = c.get('orgId') as string | undefined;
-  const agents = await getAgents(orgId);
+  const org = (c as any).get('orgId') as string | undefined;
+  const agents = await getAgents(org);
   const layers = agents.map(a => ({
     name: a.name,
     health: a.status === 'active' ? 100 : a.status === 'degraded' ? 60 : 0,
@@ -16,8 +16,8 @@ app.get('/health', async (c) => {
 });
 
 app.get('/costs', async (c) => {
-  const orgId = c.get('orgId') as string | undefined;
-  const agents = await getAgents(orgId);
+  const org = (c as any).get('orgId') as string | undefined;
+  const agents = await getAgents(org);
   const totalSpend = agents.reduce((s, a) => s + a.costToday, 0);
   const totalBudget = agents.reduce((s, a) => s + a.dailyBudget, 0);
   const byDept = agents.map(a => ({

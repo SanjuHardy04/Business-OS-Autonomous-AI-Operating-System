@@ -63,28 +63,5 @@ export const api = {
         body: JSON.stringify(data),
       }),
     delete: (id: string) => request<{ success: boolean }>(`/organizations/${id}`, { method: 'DELETE' }),
-    members: {
-      list: (orgId: string) => request<import('../../server/types').TeamMember[]>(`/organizations/${orgId}/members`),
-      invite: (orgId: string, data: { email: string; fullName: string; role: string }) =>
-        request<import('../../server/types').TeamMember>(`/organizations/${orgId}/members`, {
-          method: 'POST',
-          body: JSON.stringify(data),
-        }),
-      update: (orgId: string, memberId: string, data: Partial<import('../../server/types').TeamMember>) =>
-        request<import('../../server/types').TeamMember>(`/organizations/${orgId}/members/${memberId}`, {
-          method: 'PUT',
-          body: JSON.stringify(data),
-        }),
-      remove: (orgId: string, memberId: string) =>
-        request<{ success: boolean }>(`/organizations/${orgId}/members/${memberId}`, { method: 'DELETE' }),
-    },
-    subscription: {
-      get: (orgId: string) => request<any>(`/organizations/${orgId}/subscription`),
-      checkout: (orgId: string, plan: string) =>
-        request<any>(`/organizations/${orgId}/subscription/stripe-checkout`, {
-          method: 'POST',
-          body: JSON.stringify({ plan }),
-        }),
-    },
   },
 };
