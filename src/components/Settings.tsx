@@ -1,10 +1,10 @@
 import * as React from 'react';
 import {
-  Settings as SettingsIcon, Key, Bot, Bell, Download, Building2,
+  Settings as SettingsIcon, Key, Bot, Bell, Download,
   RefreshCw, Globe, Database, Briefcase, Shield, HardDrive, Clock,
   ExternalLink, Trash2, CheckCircle, AlertCircle, XCircle, FileJson,
 } from 'lucide-react';
-import { useOrg } from '../context/OrgContext';
+
 import { api } from '../api/client';
 
 interface ProviderStatus {
@@ -68,10 +68,7 @@ interface SettingsPageProps {
 }
 
 export function SettingsPage({ onConfigChange }: SettingsPageProps) {
-  const { currentOrg, switchOrg, organizations } = useOrg();
-  const [showCreateOrg, setShowCreateOrg] = React.useState(false);
-  const [newOrgName, setNewOrgName] = React.useState('');
-  const [newOrgSlug, setNewOrgSlug] = React.useState('');
+
 
   // API Keys
   const [apiKeyAnthropic, setApiKeyAnthropic] = React.useState('');
@@ -105,10 +102,23 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
   // Restart
   const [restarting, setRestarting] = React.useState(false);
 
-  // Backup list
+  // Backup
   const [backups, setBackups] = React.useState<BackupFile[]>([]);
   const [showBackups, setShowBackups] = React.useState(false);
   const [backupRunning, setBackupRunning] = React.useState(false);
+  const [backupHealth, setBackupHealth] = React.useState<any>(null);
+  const [backupScheduleEnabled, setBackupScheduleEnabled] = React.useState(false);
+  const [backupIntervalHours, setBackupIntervalHours] = React.useState(24);
+  const [backupRetention, setBackupRetention] = React.useState(30);
+  const [backupMsg, setBackupMsg] = React.useState('');
+  const [verifyResult, setVerifyResult] = React.useState<{ ok: boolean; error?: string; details?: Record<string, unknown> } | null>(null);
+  const [restoreConfirm, setRestoreConfirm] = React.useState<string | null>(null);
+  const [offsiteProvider, setOffsiteProvider] = React.useState('none');
+  const [offsiteBucket, setOffsiteBucket] = React.useState('');
+  const [offsiteEndpoint, setOffsiteEndpoint] = React.useState('');
+  const [offsiteAccessKey, setOffsiteAccessKey] = React.useState('');
+  const [offsiteSecret, setOffsiteSecret] = React.useState('');
+  const [offsiteConfigured, setOffsiteConfigured] = React.useState(false);
   const [loadError, setLoadError] = React.useState<string | null>(null);
 
   async function notifyChange() {
@@ -122,10 +132,12 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
   async function loadAll() {
     try {
       setLoadError(null);
-      const [keysData, defaultsData, statusData] = await Promise.all([
+      const [keysData, defaultsData, statusData, healthData, storageData] = await Promise.all([
         api.config.keys(),
         api.config.defaults(),
         api.config.status(),
+        api.config.backupHealth().catch(() => null),
+        api.config.backupStorage().catch(() => null),
       ]);
       setProviderStatus(keysData.status);
       setDefaultModel(String(defaultsData.defaultModel || 'claude-sonnet-4'));
@@ -137,6 +149,19 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
         settings: statusData.settings as unknown as GeneralSettings,
       });
       setSettings({ ...defaultSettings, ...(statusData.settings as unknown as GeneralSettings) });
+
+      if (healthData) {
+        setBackupHealth(healthData);
+        setBackupScheduleEnabled(healthData.schedule?.enabled ?? false);
+        setBackupIntervalHours(healthData.schedule?.intervalHours ?? 24);
+        setBackupRetention(healthData.schedule?.retentionCount ?? 30);
+      }
+      if (storageData) {
+        setOffsiteProvider(storageData.provider || 'none');
+        setOffsiteBucket(storageData.bucket || '');
+        setOffsiteEndpoint(storageData.endpoint || '');
+        setOffsiteConfigured(storageData.configured || false);
+      }
     } catch {
       setLoadError('Could not load settings. Is the server running?');
     }
@@ -235,11 +260,15 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
 
   async function handleBackupNow() {
     setBackupRunning(true);
+    setBackupMsg('');
     try {
       await api.config.backupRun();
+      setBackupMsg('Backup created successfully');
       await loadBackups();
-    } catch {}
+      await handleRefreshHealth();
+    } catch { setBackupMsg('Backup failed'); }
     setBackupRunning(false);
+    setTimeout(() => setBackupMsg(''), 4000);
   }
 
   async function loadBackups() {
@@ -255,18 +284,78 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
     setShowBackups(true);
   }
 
-  // ─── Org ──────────────────────────────────────────────────
-
-  const handleCreateOrg = async () => {
-    if (!newOrgName || !newOrgSlug) return;
+  async function handleSaveSchedule() {
     try {
-      const org = await api.orgs.create({ name: newOrgName, slug: newOrgSlug } as any);
-      switchOrg(org.id);
-      setShowCreateOrg(false);
-      setNewOrgName('');
-      setNewOrgSlug('');
+      const result = await api.config.backupSaveSchedule({
+        enabled: backupScheduleEnabled,
+        intervalHours: backupIntervalHours,
+        retentionCount: backupRetention,
+      });
+      setBackupMsg('Schedule saved');
+      await handleRefreshHealth();
+      setTimeout(() => setBackupMsg(''), 3000);
+    } catch { setBackupMsg('Failed to save schedule'); }
+  }
+
+  async function handleRefreshHealth() {
+    try {
+      const health = await api.config.backupHealth();
+      setBackupHealth(health);
+      setBackupScheduleEnabled(health.schedule?.enabled ?? false);
+      setBackupIntervalHours(health.schedule?.intervalHours ?? 24);
+      setBackupRetention(health.schedule?.retentionCount ?? 30);
     } catch {}
-  };
+  }
+
+  async function handleVerifyBackup(name: string) {
+    try {
+      const result = await api.config.backupVerify(name);
+      setVerifyResult(result);
+      setTimeout(() => setVerifyResult(null), 8000);
+    } catch { setVerifyResult({ ok: false, error: 'Verification request failed' }); }
+  }
+
+  async function handleRestoreBackup(name: string) {
+    setRestoreConfirm(name);
+  }
+
+  async function handleConfirmRestore(name: string) {
+    setRestoreConfirm(null);
+    setBackupMsg('Restoring...');
+    try {
+      const result = await api.config.backupRestore(name);
+      if (result.ok) {
+        setBackupMsg(`Restored from ${name}. Pre-restore snapshot saved.`);
+      } else {
+        setBackupMsg(`Restore failed: ${result.error}`);
+      }
+      setTimeout(() => setBackupMsg(''), 6000);
+    } catch { setBackupMsg('Restore request failed'); }
+  }
+
+  async function handleUploadOffsite(name: string) {
+    setBackupMsg('Uploading...');
+    try {
+      await api.config.backupUploadOffsite(name);
+      setBackupMsg(`Uploaded ${name} to offsite storage`);
+      setTimeout(() => setBackupMsg(''), 4000);
+    } catch { setBackupMsg('Upload failed'); }
+  }
+
+  async function handleSaveOffsite() {
+    try {
+      await api.config.backupSaveStorage({
+        provider: offsiteProvider,
+        bucket: offsiteBucket,
+        endpoint: offsiteEndpoint,
+        accessKeyId: offsiteAccessKey,
+        secretAccessKey: offsiteSecret,
+      });
+      setBackupMsg('Offsite config saved');
+      setOffsiteConfigured(true);
+      setTimeout(() => setBackupMsg(''), 3000);
+    } catch { setBackupMsg('Failed to save offsite config'); }
+  }
 
   // ─── Render Helpers ───────────────────────────────────────
 
@@ -288,6 +377,17 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
     );
   }
 
+  // ─── Tabs ──────────────────────────────────────────────────
+
+  const [activeTab, setActiveTab] = React.useState('general');
+
+  const tabs = [
+    { id: 'general', label: 'General', icon: <Briefcase className="size-3.5" /> },
+    { id: 'providers', label: 'AI Providers', icon: <Bot className="size-3.5" /> },
+    { id: 'backup', label: 'Backup', icon: <HardDrive className="size-3.5" /> },
+    { id: 'system', label: 'System', icon: <Shield className="size-3.5" /> },
+  ];
+
   // ─── Render ───────────────────────────────────────────────
 
   return (
@@ -307,249 +407,399 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
         </div>
       )}
 
-      {/* 🩺 System Status */}
-      {sysStatus && card('System Status', <Shield className="size-4 text-[#2b6f4c] dark:text-[#4ade80]" />,
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-          <div>
-            <span className="text-[#8a8075] dark:text-[#87807a]">Data Directory</span>
-            <p className="text-[#1c1917] dark:text-[#f0ece6] font-mono truncate">{sysStatus.dataDir.replace('/home/', '~/')}</p>
-          </div>
-          <div>
-            <span className="text-[#8a8075] dark:text-[#87807a]">Size</span>
-            <p className="text-[#1c1917] dark:text-[#f0ece6]">{sysStatus.dataSize}</p>
-          </div>
-          <div>
-            <span className="text-[#8a8075] dark:text-[#87807a]">AI Provider</span>
-            <p className="text-[#1c1917] dark:text-[#f0ece6] capitalize">{sysStatus.activeProvider} {sysStatus.activeProviderConfigured ? '✅' : '⚪'}</p>
-          </div>
-          <div>
-            <span className="text-[#8a8075] dark:text-[#87807a]">Agents</span>
-            <p className="text-[#1c1917] dark:text-[#f0ece6]">{sysStatus.activeAgents} active / {sysStatus.offlineAgents} offline</p>
-          </div>
-        </div>
-      )}
+      {/* Tab Bar */}
+      <div className="flex gap-1 border-b border-[#e8e4de] dark:border-[#2a2724] pb-px">
+        {tabs.map(tab => (
+          <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+            className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-t-lg transition-all border border-transparent -mb-px ${
+              activeTab === tab.id
+                ? 'text-emerald-700 dark:text-emerald-300 bg-white dark:bg-[#1c1917] border-[#e8e4de] dark:border-[#2a2724] border-b-white dark:border-b-[#1c1917] shadow-sm'
+                : 'text-[#8a8075] dark:text-[#87807a] hover:text-[#1c1917] dark:hover:text-[#f0ece6] hover:bg-[#f8f6f2] dark:hover:bg-[#141210]'
+            }`}>
+            {tab.icon}
+            {tab.label}
+          </button>
+        ))}
+      </div>
 
-      {/* 🔑 API Keys */}
-      {card('AI Provider Keys', <Key className="size-4 text-[#2b6f4c] dark:text-[#4ade80]" />,
-        <>
-          <div className="flex items-center gap-2 text-xs">
-            {providerStatus.anthropic ? <span className="text-emerald-600 dark:text-emerald-400">✅ Anthropic</span> : <span className="text-[#8a8075] dark:text-[#87807a]">⚪ Anthropic</span>}
-            {providerStatus.openai ? <span className="text-emerald-600 dark:text-emerald-400">✅ OpenAI</span> : <span className="text-[#8a8075] dark:text-[#87807a]">⚪ OpenAI</span>}
-            {providerStatus.gemini ? <span className="text-emerald-600 dark:text-emerald-400">✅ Google</span> : <span className="text-[#8a8075] dark:text-[#87807a]">⚪ Google</span>}
-          </div>
-          <div className="space-y-3 pt-1">
-            <KeyInputRow label="Anthropic (Claude)" placeholder="sk-ant-..." value={apiKeyAnthropic} onChange={setApiKeyAnthropic} configured={providerStatus.anthropic} onRemove={() => handleDeleteKey('anthropic')} />
-            <KeyInputRow label="OpenAI (GPT)" placeholder="sk-proj-..." value={apiKeyOpenAI} onChange={setApiKeyOpenAI} configured={providerStatus.openai} onRemove={() => handleDeleteKey('openai')} />
-            <KeyInputRow label="Google (Gemini)" placeholder="AIza..." value={apiKeyGemini} onChange={setApiKeyGemini} configured={providerStatus.gemini} onRemove={() => handleDeleteKey('gemini')} />
-            <div className="flex items-center gap-3">
-              <button onClick={handleSaveKeys} className="px-3 py-1.5 text-xs bg-[#2b6f4c] dark:bg-[#4ade80] text-white dark:text-[#141210] rounded-lg font-medium hover:opacity-90">Save Keys</button>
-              {keysSaveMsg && <span className="text-xs text-emerald-600 dark:text-emerald-400">{keysSaveMsg}</span>}
-            </div>
-          </div>
-        </>
-      )}
+      {/* ─── GENERAL TAB ─────────────────────────────────────── */}
+      {activeTab === 'general' && (
+        <div className="space-y-4">
 
-      {/* 🤖 Default Agent Config */}
-      {card('Default Agent Configuration', <Bot className="size-4 text-[#2b6f4c] dark:text-[#4ade80]" />,
-        <>
-          <div className="grid sm:grid-cols-3 gap-3 text-xs">
-            <SelectField label="Active Provider" value={activeProvider} onChange={setActiveProvider}
-              options={[['anthropic', 'Anthropic (Claude)'], ['openai', 'OpenAI (GPT)'], ['gemini', 'Google (Gemini)']]} />
-            <SelectField label="Default Model" value={defaultModel} onChange={setDefaultModel}
-              options={[
-                ['claude-opus-4', 'Claude Opus 4'], ['claude-sonnet-4', 'Claude Sonnet 4'], ['claude-haiku-4', 'Claude Haiku 4'],
-                ['gpt-4o', 'GPT-4o'], ['gpt-o3', 'OpenAI o3'], ['gemini-pro', 'Gemini 2.5 Pro'], ['gemini-flash', 'Gemini 2.0 Flash'],
-              ]} />
-            <div>
-              <label className="text-[#8a8075] dark:text-[#87807a]">Daily Budget ($)</label>
-              <input type="number" value={defaultBudget} onChange={e => setDefaultBudget(Number(e.target.value))}
-                className="w-full mt-1 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg px-3 py-2 text-xs text-[#1c1917] dark:text-[#f0ece6] outline-none focus:border-emerald-500" />
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="flex-1">
-              <label className="text-[#8a8075] dark:text-[#87807a] text-xs">Autonomy Level (1-10)</label>
-              <div className="flex items-center gap-2 mt-1">
-                <input type="range" min="1" max="10" value={defaultAutonomy} onChange={e => setDefaultAutonomy(Number(e.target.value))}
-                  className="flex-1 accent-emerald-600 dark:accent-emerald-400" />
-                <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400 w-4">{defaultAutonomy}</span>
+          {/* 🩺 System Status */}
+          {sysStatus && card('System Status', <Shield className="size-4 text-[#2b6f4c] dark:text-[#4ade80]" />,
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div>
+                <span className="text-[#8a8075] dark:text-[#87807a]">Data Directory</span>
+                <p className="text-[#1c1917] dark:text-[#f0ece6] font-mono truncate">{sysStatus.dataDir.replace('/home/', '~/')}</p>
+              </div>
+              <div>
+                <span className="text-[#8a8075] dark:text-[#87807a]">Size</span>
+                <p className="text-[#1c1917] dark:text-[#f0ece6]">{sysStatus.dataSize}</p>
+              </div>
+              <div>
+                <span className="text-[#8a8075] dark:text-[#87807a]">AI Provider</span>
+                <p className="text-[#1c1917] dark:text-[#f0ece6] capitalize">{sysStatus.activeProvider} {sysStatus.activeProviderConfigured ? '✅' : '⚪'}</p>
+              </div>
+              <div>
+                <span className="text-[#8a8075] dark:text-[#87807a]">Agents</span>
+                <p className="text-[#1c1917] dark:text-[#f0ece6]">{sysStatus.activeAgents} active / {sysStatus.offlineAgents} offline</p>
               </div>
             </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <button onClick={handleSaveDefaults} className="px-3 py-1.5 text-xs bg-[#2b6f4c] dark:bg-[#4ade80] text-white dark:text-[#141210] rounded-lg font-medium hover:opacity-90">Save Defaults</button>
-            {saveMsg && <span className="text-xs text-emerald-600 dark:text-emerald-400">{saveMsg}</span>}
-          </div>
-        </>
-      )}
+          )}
 
-      {/* 💼 Business Info */}
-      {card('Business Info', <Briefcase className="size-4 text-[#2b6f4c] dark:text-[#4ade80]" />,
-        <>
-          <div className="grid sm:grid-cols-3 gap-3 text-xs">
-            <div>
-              <label className="text-[#8a8075] dark:text-[#87807a]">Business Name</label>
-              <input type="text" value={settings.businessName} onChange={e => updateSetting('businessName', e.target.value)}
-                className="w-full mt-1 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg px-3 py-2 text-xs text-[#1c1917] dark:text-[#f0ece6] outline-none focus:border-emerald-500" />
-            </div>
-            <SelectField label="Business Type" value={settings.businessType} onChange={v => updateSetting('businessType', v)}
-              options={[['SaaS', 'SaaS'], ['E-commerce', 'E-commerce'], ['Agency', 'Agency'], ['Consulting', 'Consulting'], ['Education', 'Education'], ['Healthcare', 'Healthcare'], ['Other', 'Other']]} />
-            <div>
-              <label className="text-[#8a8075] dark:text-[#87807a]">Active Product</label>
-              <input type="text" value={settings.activeProduct} onChange={e => updateSetting('activeProduct', e.target.value)}
-                className="w-full mt-1 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg px-3 py-2 text-xs text-[#1c1917] dark:text-[#f0ece6] outline-none focus:border-emerald-500" />
-            </div>
-          </div>
-          <p className="text-[10px] text-[#8a8075] dark:text-[#87807a]">The AI uses this info to give better answers about your business.</p>
-          <div className="flex items-center gap-3">
-            <button onClick={handleSaveSettings} className="px-3 py-1.5 text-xs bg-[#2b6f4c] dark:bg-[#4ade80] text-white dark:text-[#141210] rounded-lg font-medium hover:opacity-90">Save Business Info</button>
-            {settingsMsg && <span className="text-xs text-emerald-600 dark:text-emerald-400">{settingsMsg}</span>}
-          </div>
-        </>
-      )}
-
-      {/* 🔔 Notifications */}
-      {card('Notifications', <Bell className="size-4 text-[#2b6f4c] dark:text-[#4ade80]" />,
-        <>
-          <div className="space-y-2 text-xs">
-            <ToggleRow label="Approval Requests" checked={settings.notifyApprovals} onChange={v => updateSetting('notifyApprovals', v)} />
-            <ToggleRow label="Agent Errors & Warnings" checked={settings.notifyErrors} onChange={v => updateSetting('notifyErrors', v)} />
-            <ToggleRow label="Security Alerts" checked={settings.notifySecurity} onChange={v => updateSetting('notifySecurity', v)} />
-          </div>
-          <div className="flex items-center gap-3 pt-1">
-            <button onClick={handleSaveSettings} className="px-3 py-1.5 text-xs bg-[#2b6f4c] dark:bg-[#4ade80] text-white dark:text-[#141210] rounded-lg font-medium hover:opacity-90">Save Notifications</button>
-          </div>
-        </>
-      )}
-
-      {/* 💾 Data & Storage */}
-      {card('Data & Storage', <Database className="size-4 text-[#2b6f4c] dark:text-[#4ade80]" />,
-        <>
-          <div className="grid sm:grid-cols-2 gap-3 text-xs">
-            <div>
-              <span className="text-[#8a8075] dark:text-[#87807a]">Directory</span>
-              <p className="text-[#1c1917] dark:text-[#f0ece6] font-mono text-[11px]">{sysStatus?.dataDir || '~/.business-os/'}</p>
-            </div>
-            <div>
-              <span className="text-[#8a8075] dark:text-[#87807a]">Disk Usage</span>
-              <p className="text-[#1c1917] dark:text-[#f0ece6]">{sysStatus?.dataSize || '—'}</p>
-            </div>
-          </div>
-          <SelectField label="Storage Backend" value={settings.storageBackend} onChange={v => updateSetting('storageBackend', v)}
-            options={[['memory', 'In-Memory (fast, resets on restart)'], ['sqlite', 'SQLite (persistent, recommended)'], ['supabase', 'Supabase (cloud DB)']]} />
-          <div className="flex items-center gap-2 pt-1">
-            <button onClick={handleSaveSettings} className="px-3 py-1.5 text-xs bg-[#2b6f4c] dark:bg-[#4ade80] text-white dark:text-[#141210] rounded-lg font-medium hover:opacity-90">Save Storage</button>
-          </div>
-        </>
-      )}
-
-      {/* 🔄 Backup */}
-      {card('Backup', <HardDrive className="size-4 text-[#2b6f4c] dark:text-[#4ade80]" />,
-        <>
-          <ToggleRow label="Enable Automatic Backups" checked={settings.backupEnabled} onChange={v => updateSetting('backupEnabled', v)} />
-          <div className="grid sm:grid-cols-2 gap-3 text-xs">
-            <SelectField label="Frequency" value={settings.backupFrequency} onChange={v => updateSetting('backupFrequency', v)}
-              options={[['daily', 'Daily'], ['weekly', 'Weekly'], ['manual', 'Manual only']]} />
-            <div>
-              <label className="text-[#8a8075] dark:text-[#87807a]">Keep Last (backups)</label>
-              <input type="number" min="1" max="90" value={settings.backupRetention} onChange={e => updateSetting('backupRetention', Number(e.target.value))}
-                className="w-full mt-1 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg px-3 py-2 text-xs text-[#1c1917] dark:text-[#f0ece6] outline-none focus:border-emerald-500" />
-            </div>
-          </div>
-          <div className="flex items-center gap-2 pt-1">
-            <button onClick={handleSaveSettings} className="px-3 py-1.5 text-xs bg-[#2b6f4c] dark:bg-[#4ade80] text-white dark:text-[#141210] rounded-lg font-medium hover:opacity-90">Save Backup Config</button>
-            <button onClick={handleBackupNow} disabled={backupRunning} className="px-3 py-1.5 text-xs border border-[#e8e4de] dark:border-[#2a2724] rounded-lg text-[#57534e] dark:text-[#a8a09a] hover:bg-[#f8f6f2] dark:hover:bg-[#141210] transition-all flex items-center gap-1.5">
-              <Clock className="size-3" /> {backupRunning ? 'Backing up...' : 'Backup Now'}
-            </button>
-            <button onClick={toggleBackups} className="px-3 py-1.5 text-xs border border-[#e8e4de] dark:border-[#2a2724] rounded-lg text-[#57534e] dark:text-[#a8a09a] hover:bg-[#f8f6f2] dark:hover:bg-[#141210] transition-all">
-              {showBackups ? 'Hide Backups' : `View Backups (${backups.length})`}
-            </button>
-          </div>
-          {showBackups && backups.length > 0 && (
-            <div className="max-h-40 overflow-y-auto space-y-1 pt-1">
-              {backups.map(b => (
-                <div key={b.name} className="flex items-center justify-between text-[11px] bg-[#f8f6f2] dark:bg-[#141210] px-2 py-1 rounded">
-                  <span className="text-[#1c1917] dark:text-[#f0ece6] font-mono truncate">{b.name}</span>
-                  <span className="text-[#8a8075] dark:text-[#87807a] whitespace-nowrap ml-2">{b.size} · {new Date(b.date).toLocaleDateString()}</span>
+          {/* 💼 Business Info */}
+          {card('Business Info', <Briefcase className="size-4 text-[#2b6f4c] dark:text-[#4ade80]" />,
+            <>
+              <div className="grid sm:grid-cols-3 gap-3 text-xs">
+                <div>
+                  <label className="text-[#8a8075] dark:text-[#87807a]">Business Name</label>
+                  <input type="text" value={settings.businessName} onChange={e => updateSetting('businessName', e.target.value)}
+                    className="w-full mt-1 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg px-3 py-2 text-xs text-[#1c1917] dark:text-[#f0ece6] outline-none focus:border-emerald-500" />
                 </div>
-              ))}
-            </div>
+                <SelectField label="Business Type" value={settings.businessType} onChange={v => updateSetting('businessType', v)}
+                  options={[['SaaS', 'SaaS'], ['E-commerce', 'E-commerce'], ['Agency', 'Agency'], ['Consulting', 'Consulting'], ['Education', 'Education'], ['Healthcare', 'Healthcare'], ['Other', 'Other']]} />
+                <div>
+                  <label className="text-[#8a8075] dark:text-[#87807a]">Active Product</label>
+                  <input type="text" value={settings.activeProduct} onChange={e => updateSetting('activeProduct', e.target.value)}
+                    className="w-full mt-1 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg px-3 py-2 text-xs text-[#1c1917] dark:text-[#f0ece6] outline-none focus:border-emerald-500" />
+                </div>
+              </div>
+              <p className="text-[10px] text-[#8a8075] dark:text-[#87807a]">The AI uses this info to give better answers about your business.</p>
+              <div className="flex items-center gap-3">
+                <button onClick={handleSaveSettings} className="px-3 py-1.5 text-xs bg-[#2b6f4c] dark:bg-[#4ade80] text-white dark:text-[#141210] rounded-lg font-medium hover:opacity-90">Save Business Info</button>
+                {settingsMsg && <span className="text-xs text-emerald-600 dark:text-emerald-400">{settingsMsg}</span>}
+              </div>
+            </>
           )}
-          {showBackups && backups.length === 0 && (
-            <p className="text-xs text-[#8a8075] dark:text-[#87807a]">No backups yet. Click "Backup Now" to create one.</p>
-          )}
-        </>
-      )}
 
-      {/* 🏢 Organization */}
-      {card('Organization', <Building2 className="size-4 text-[#2b6f4c] dark:text-[#4ade80]" />,
-        <>
-          <div className="grid sm:grid-cols-2 gap-3 text-xs">
-            <div><span className="text-[#8a8075] dark:text-[#87807a]">Name</span><p className="text-[#1c1917] dark:text-[#f0ece6] font-medium">{currentOrg?.name || '-'}</p></div>
-            <div><span className="text-[#8a8075] dark:text-[#87807a]">Slug</span><p className="text-[#1c1917] dark:text-[#f0ece6] font-medium font-mono">{currentOrg?.slug || '-'}</p></div>
-          </div>
-          {organizations.length > 1 && (
-            <div className="flex flex-wrap gap-2 pt-1">
-              {organizations.map(org => (
-                <button key={org.id} onClick={() => switchOrg(org.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs border transition-all ${org.id === currentOrg?.id ? 'border-emerald-500 dark:border-emerald-400 bg-emerald-500/5 text-emerald-600 dark:text-emerald-400 font-medium' : 'border-[#e8e4de] dark:border-[#2a2724] text-[#57534e] dark:text-[#a8a09a] hover:bg-[#f8f6f2] dark:hover:bg-[#141210]'}`}>{org.name}</button>
-              ))}
-            </div>
+          {/* 🔔 Notifications */}
+          {card('Notifications', <Bell className="size-4 text-[#2b6f4c] dark:text-[#4ade80]" />,
+            <>
+              <div className="space-y-2 text-xs">
+                <ToggleRow label="Approval Requests" checked={settings.notifyApprovals} onChange={v => updateSetting('notifyApprovals', v)} />
+                <ToggleRow label="Agent Errors & Warnings" checked={settings.notifyErrors} onChange={v => updateSetting('notifyErrors', v)} />
+                <ToggleRow label="Security Alerts" checked={settings.notifySecurity} onChange={v => updateSetting('notifySecurity', v)} />
+              </div>
+              <div className="flex items-center gap-3 pt-1">
+                <button onClick={handleSaveSettings} className="px-3 py-1.5 text-xs bg-[#2b6f4c] dark:bg-[#4ade80] text-white dark:text-[#141210] rounded-lg font-medium hover:opacity-90">Save Notifications</button>
+              </div>
+            </>
           )}
-          <button onClick={() => setShowCreateOrg(true)} className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline">+ Create Organization</button>
-          {showCreateOrg && (
-            <div className="flex items-center gap-2 mt-2">
-              <input type="text" placeholder="Org name" value={newOrgName} onChange={e => { setNewOrgName(e.target.value); setNewOrgSlug(e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')); }}
-                className="flex-1 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg px-3 py-1.5 text-xs text-[#1c1917] dark:text-[#f0ece6] outline-none focus:border-emerald-500" />
-              <input type="text" placeholder="slug" value={newOrgSlug} onChange={e => setNewOrgSlug(e.target.value)}
-                className="w-28 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg px-3 py-1.5 text-xs font-mono text-[#1c1917] dark:text-[#f0ece6] outline-none focus:border-emerald-500" />
-              <button onClick={handleCreateOrg} className="px-3 py-1.5 text-xs bg-emerald-600 dark:bg-emerald-400 text-white dark:text-[#141210] rounded-lg font-medium hover:opacity-90">Create</button>
-              <button onClick={() => setShowCreateOrg(false)} className="px-3 py-1.5 text-xs border border-[#e8e4de] dark:border-[#2a2724] rounded-lg text-[#57534e] dark:text-[#a8a09a]">Cancel</button>
-            </div>
-          )}
-        </>
-      )}
 
-      {/* ⚡ Quick Actions */}
-      {card('Quick Actions', <RefreshCw className="size-4 text-[#2b6f4c] dark:text-[#4ade80]" />,
-        <div className="flex flex-wrap gap-2">
-          <button onClick={handleExport} disabled={exporting}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs border border-[#e8e4de] dark:border-[#2a2724] rounded-lg text-[#57534e] dark:text-[#a8a09a] hover:bg-[#f8f6f2] dark:hover:bg-[#141210] transition-all">
-            <Download className="size-3" /> {exporting ? 'Exporting...' : 'Export All Data'}
-          </button>
-          <button onClick={handleRestart} disabled={restarting}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs border border-[#e8e4de] dark:border-[#2a2724] rounded-lg text-[#57534e] dark:text-[#a8a09a] hover:bg-[#f8f6f2] dark:hover:bg-[#141210] transition-all">
-            <RefreshCw className="size-3" /> {restarting ? 'Restarting...' : 'Restart All Agents'}
-          </button>
-          <button onClick={handleHealth}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs border border-[#e8e4de] dark:border-[#2a2724] rounded-lg text-[#57534e] dark:text-[#a8a09a] hover:bg-[#f8f6f2] dark:hover:bg-[#141210] transition-all">
-            <Globe className="size-3" /> System Health Check
-          </button>
+          {/* 💾 Data & Storage */}
+          {card('Data & Storage', <Database className="size-4 text-[#2b6f4c] dark:text-[#4ade80]" />,
+            <>
+              <div className="grid sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <span className="text-[#8a8075] dark:text-[#87807a]">Directory</span>
+                  <p className="text-[#1c1917] dark:text-[#f0ece6] font-mono text-[11px]">{sysStatus?.dataDir || '~/.business-os/'}</p>
+                </div>
+                <div>
+                  <span className="text-[#8a8075] dark:text-[#87807a]">Disk Usage</span>
+                  <p className="text-[#1c1917] dark:text-[#f0ece6]">{sysStatus?.dataSize || '—'}</p>
+                </div>
+              </div>
+              <SelectField label="Storage Backend" value={settings.storageBackend} onChange={v => updateSetting('storageBackend', v)}
+                options={[['memory', 'In-Memory (fast, resets on restart)'], ['sqlite', 'SQLite (persistent, recommended)'], ['supabase', 'Supabase (cloud DB)']]} />
+              <div className="flex items-center gap-2 pt-1">
+                <button onClick={handleSaveSettings} className="px-3 py-1.5 text-xs bg-[#2b6f4c] dark:bg-[#4ade80] text-white dark:text-[#141210] rounded-lg font-medium hover:opacity-90">Save Storage</button>
+              </div>
+            </>
+          )}
+
         </div>
       )}
 
-      {/* Health Check Results */}
-      {showHealth && health && (
-        <div className="glass-card rounded-xl p-4 border border-[#e8e4de] dark:border-[#2a2724] space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm font-medium text-[#1c1917] dark:text-[#f0ece6]">
-              <Globe className="size-4 text-[#2b6f4c] dark:text-[#4ade80]" />
-              Health Check Results
-            </div>
-            <span className={`text-xs font-medium px-2 py-0.5 rounded ${health.status === 'healthy' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300' : health.status === 'setup' ? 'bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300' : 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300'}`}>
-              {health.status === 'healthy' ? '✅ All Good' : health.status === 'setup' ? 'ℹ️ Setup Needed' : '⚠️ Degraded'}
-            </span>
-          </div>
-          <div className="space-y-1.5 text-xs">
-            {(Object.entries(health.checks) as [string, { ok: boolean; detail: string }][]).map(([key, check]) => (
-              <div key={key} className="flex items-center gap-2">
-                {StatusDot(check.ok)}
-                <span className="text-[#8a8075] dark:text-[#87807a] capitalize">{key.replace(/([A-Z])/g, ' $1').trim()}:</span>
-                <span className="text-[#1c1917] dark:text-[#f0ece6]">{check.detail}</span>
+      {/* ─── AI PROVIDERS TAB ──────────────────────────────────── */}
+      {activeTab === 'providers' && (
+        <div className="space-y-4">
+
+          {/* 🔑 API Keys */}
+          {card('AI Provider Keys', <Key className="size-4 text-[#2b6f4c] dark:text-[#4ade80]" />,
+            <>
+              <div className="flex items-center gap-2 text-xs">
+                {providerStatus.anthropic ? <span className="text-emerald-600 dark:text-emerald-400">✅ Anthropic</span> : <span className="text-[#8a8075] dark:text-[#87807a]">⚪ Anthropic</span>}
+                {providerStatus.openai ? <span className="text-emerald-600 dark:text-emerald-400">✅ OpenAI</span> : <span className="text-[#8a8075] dark:text-[#87807a]">⚪ OpenAI</span>}
+                {providerStatus.gemini ? <span className="text-emerald-600 dark:text-emerald-400">✅ Google</span> : <span className="text-[#8a8075] dark:text-[#87807a]">⚪ Google</span>}
               </div>
-            ))}
-          </div>
-          <button onClick={() => setShowHealth(false)} className="text-xs text-[#57534e] dark:text-[#a8a09a] hover:underline">Close</button>
+              <div className="space-y-3 pt-1">
+                <KeyInputRow label="Anthropic (Claude)" placeholder="sk-ant-..." value={apiKeyAnthropic} onChange={setApiKeyAnthropic} configured={providerStatus.anthropic} onRemove={() => handleDeleteKey('anthropic')} />
+                <KeyInputRow label="OpenAI (GPT)" placeholder="sk-proj-..." value={apiKeyOpenAI} onChange={setApiKeyOpenAI} configured={providerStatus.openai} onRemove={() => handleDeleteKey('openai')} />
+                <KeyInputRow label="Google (Gemini)" placeholder="AIza..." value={apiKeyGemini} onChange={setApiKeyGemini} configured={providerStatus.gemini} onRemove={() => handleDeleteKey('gemini')} />
+                <div className="flex items-center gap-3">
+                  <button onClick={handleSaveKeys} className="px-3 py-1.5 text-xs bg-[#2b6f4c] dark:bg-[#4ade80] text-white dark:text-[#141210] rounded-lg font-medium hover:opacity-90">Save Keys</button>
+                  {keysSaveMsg && <span className="text-xs text-emerald-600 dark:text-emerald-400">{keysSaveMsg}</span>}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* 🤖 Default Agent Config */}
+          {card('Default Agent Configuration', <Bot className="size-4 text-[#2b6f4c] dark:text-[#4ade80]" />,
+            <>
+              <div className="grid sm:grid-cols-3 gap-3 text-xs">
+                <SelectField label="Active Provider" value={activeProvider} onChange={setActiveProvider}
+                  options={[['anthropic', 'Anthropic (Claude)'], ['openai', 'OpenAI (GPT)'], ['gemini', 'Google (Gemini)']]} />
+                <SelectField label="Default Model" value={defaultModel} onChange={setDefaultModel}
+                  options={[
+                    ['claude-opus-4', 'Claude Opus 4'], ['claude-sonnet-4', 'Claude Sonnet 4'], ['claude-haiku-4', 'Claude Haiku 4'],
+                    ['gpt-4o', 'GPT-4o'], ['gpt-o3', 'OpenAI o3'], ['gemini-pro', 'Gemini 2.5 Pro'], ['gemini-flash', 'Gemini 2.0 Flash'],
+                  ]} />
+                <div>
+                  <label className="text-[#8a8075] dark:text-[#87807a]">Daily Budget ($)</label>
+                  <input type="number" value={defaultBudget} onChange={e => setDefaultBudget(Number(e.target.value))}
+                    className="w-full mt-1 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg px-3 py-2 text-xs text-[#1c1917] dark:text-[#f0ece6] outline-none focus:border-emerald-500" />
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="flex-1">
+                  <label className="text-[#8a8075] dark:text-[#87807a] text-xs">Autonomy Level (1-10)</label>
+                  <div className="flex items-center gap-2 mt-1">
+                    <input type="range" min="1" max="10" value={defaultAutonomy} onChange={e => setDefaultAutonomy(Number(e.target.value))}
+                      className="flex-1 accent-emerald-600 dark:accent-emerald-400" />
+                    <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400 w-4">{defaultAutonomy}</span>
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <button onClick={handleSaveDefaults} className="px-3 py-1.5 text-xs bg-[#2b6f4c] dark:bg-[#4ade80] text-white dark:text-[#141210] rounded-lg font-medium hover:opacity-90">Save Defaults</button>
+                {saveMsg && <span className="text-xs text-emerald-600 dark:text-emerald-400">{saveMsg}</span>}
+              </div>
+            </>
+          )}
+
+        </div>
+      )}
+
+      {/* ─── BACKUP TAB ────────────────────────────────────────── */}
+      {activeTab === 'backup' && (
+        <div className="space-y-4">
+
+          {card('Backup & Disaster Recovery', <HardDrive className="size-4 text-[#2b6f4c] dark:text-[#4ade80]" />,
+            <>
+              {/* Health Status */}
+              {backupHealth && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-[#f8f6f2] dark:bg-[#141210] p-2.5 rounded-lg">
+                  <div>
+                    <span className="text-[#8a8075] dark:text-[#87807a]">Status</span>
+                    <p className={`font-medium ${backupHealth.healthy ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                      {backupHealth.healthy ? '✅ Active' : '⚠️ No backups'}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-[#8a8075] dark:text-[#87807a]">Total</span>
+                    <p className="text-[#1c1917] dark:text-[#f0ece6]">{backupHealth.totalBackups} backups</p>
+                  </div>
+                  <div>
+                    <span className="text-[#8a8075] dark:text-[#87807a]">Total Size</span>
+                    <p className="text-[#1c1917] dark:text-[#f0ece6]">{backupHealth.totalSize}</p>
+                  </div>
+                  <div>
+                    <span className="text-[#8a8075] dark:text-[#87807a]">Encryption</span>
+                    <p className="text-emerald-600 dark:text-emerald-400 font-medium">🔐 AES-256-GCM</p>
+                  </div>
+                  {backupHealth.lastBackup && (
+                    <div className="col-span-2">
+                      <span className="text-[#8a8075] dark:text-[#87807a]">Last Backup</span>
+                      <p className="text-[#1c1917] dark:text-[#f0ece6]">{new Date(backupHealth.lastBackup).toLocaleString()}</p>
+                    </div>
+                  )}
+                  {backupHealth.schedule?.nextRun && (
+                    <div className="col-span-2">
+                      <span className="text-[#8a8075] dark:text-[#87807a]">Next Auto-Backup</span>
+                      <p className="text-[#1c1917] dark:text-[#f0ece6]">{new Date(backupHealth.schedule.nextRun).toLocaleString()}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Schedule */}
+              <div className="grid sm:grid-cols-3 gap-3 text-xs">
+                <ToggleRow label="Enable Auto-Backup" checked={backupScheduleEnabled} onChange={setBackupScheduleEnabled} />
+                <div>
+                  <label className="text-[#8a8075] dark:text-[#87807a]">Every (hours)</label>
+                  <input type="number" min="1" max="168" value={backupIntervalHours} onChange={e => setBackupIntervalHours(Number(e.target.value))}
+                    className="w-full mt-1 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg px-3 py-2 text-xs text-[#1c1917] dark:text-[#f0ece6] outline-none focus:border-emerald-500" />
+                </div>
+                <div>
+                  <label className="text-[#8a8075] dark:text-[#87807a]">Keep Last</label>
+                  <input type="number" min="1" max="365" value={backupRetention} onChange={e => setBackupRetention(Number(e.target.value))}
+                    className="w-full mt-1 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg px-3 py-2 text-xs text-[#1c1917] dark:text-[#f0ece6] outline-none focus:border-emerald-500" />
+                </div>
+              </div>
+
+              {/* Actions Row */}
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button onClick={handleBackupNow} disabled={backupRunning}
+                  className="px-3 py-1.5 text-xs bg-[#2b6f4c] dark:bg-[#4ade80] text-white dark:text-[#141210] rounded-lg font-medium hover:opacity-90 flex items-center gap-1.5">
+                  <Clock className="size-3" /> {backupRunning ? 'Backing up...' : 'Backup Now'}
+                </button>
+                <button onClick={handleSaveSchedule}
+                  className="px-3 py-1.5 text-xs border border-[#e8e4de] dark:border-[#2a2724] rounded-lg text-[#57534e] dark:text-[#a8a09a] hover:bg-[#f8f6f2] dark:hover:bg-[#141210] transition-all">
+                  Save Schedule
+                </button>
+                <button onClick={handleRefreshHealth}
+                  className="px-3 py-1.5 text-xs border border-[#e8e4de] dark:border-[#2a2724] rounded-lg text-[#57534e] dark:text-[#a8a09a] hover:bg-[#f8f6f2] dark:hover:bg-[#141210] transition-all">
+                  Refresh Status
+                </button>
+              </div>
+              {backupMsg && <p className="text-xs text-emerald-600 dark:text-emerald-400">{backupMsg}</p>}
+
+              {/* Backup List with Actions */}
+              <div className="flex items-center justify-between pt-2">
+                <span className="text-xs font-medium text-[#8a8075] dark:text-[#87807a]">Backup Files</span>
+                <button onClick={toggleBackups} className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline">
+                  {showBackups ? 'Hide' : `${backups.length > 0 ? `Show (${backups.length})` : 'Show'}`}
+                </button>
+              </div>
+              {showBackups && backups.length > 0 && (
+                <div className="max-h-48 overflow-y-auto space-y-1.5">
+                  {backups.map(b => (
+                    <div key={b.name} className="flex items-center justify-between text-[11px] bg-[#f8f6f2] dark:bg-[#141210] px-2.5 py-1.5 rounded gap-2">
+                      <div className="flex-1 min-w-0">
+                        <div className="text-[#1c1917] dark:text-[#f0ece6] font-mono truncate">{b.name}</div>
+                        <div className="text-[#8a8075] dark:text-[#87807a]">{b.size} · {new Date(b.date).toLocaleDateString()}</div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button onClick={() => handleVerifyBackup(b.name)}
+                          className="px-2 py-1 text-[10px] border border-[#e8e4de] dark:border-[#2a2724] rounded text-[#57534e] dark:text-[#a8a09a] hover:bg-[#f8f6f2] dark:hover:bg-[#141210]">
+                          Verify
+                        </button>
+                        <button onClick={() => handleRestoreBackup(b.name)}
+                          className="px-2 py-1 text-[10px] border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-400 rounded hover:bg-amber-50 dark:hover:bg-amber-950/20">
+                          Restore
+                        </button>
+                        <button onClick={() => handleUploadOffsite(b.name)}
+                          className="px-2 py-1 text-[10px] border border-[#e8e4de] dark:border-[#2a2724] rounded text-[#57534e] dark:text-[#a8a09a] hover:bg-[#f8f6f2] dark:hover:bg-[#141210]">
+                          Upload
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {showBackups && backups.length === 0 && (
+                <p className="text-xs text-[#8a8075] dark:text-[#87807a]">No backups yet. Click "Backup Now" to create one.</p>
+              )}
+
+              {/* Verify Result */}
+              {verifyResult && (
+                <div className={`text-xs p-2.5 rounded-lg border ${verifyResult.ok ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20' : 'border-rose-200 dark:border-rose-800 bg-rose-50/50 dark:bg-rose-950/20'}`}>
+                  <p className={verifyResult.ok ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}>
+                    {verifyResult.ok ? '✅ Backup verified — integrity OK' : `❌ ${verifyResult.error}`}
+                  </p>
+                  {verifyResult.details && (
+                    <div className="mt-1 text-[#8a8075] dark:text-[#87807a]">
+                      {Object.entries(verifyResult.details).map(([k, v]) => (
+                        <span key={k} className="mr-3">{k}: {String(v)}</span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Restore Confirmation */}
+              {restoreConfirm && (
+                <div className="text-xs p-3 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50/50 dark:bg-rose-950/20 space-y-2">
+                  <p className="text-rose-700 dark:text-rose-300 font-medium">⚠️ Restore will overwrite current data</p>
+                  <p className="text-[#57534e] dark:text-[#a8a09a]">A pre-restore snapshot will be created automatically. You can undo.</p>
+                  <div className="flex gap-2">
+                    <button onClick={() => handleConfirmRestore(restoreConfirm)}
+                      className="px-3 py-1.5 text-xs bg-rose-600 text-white rounded-lg font-medium hover:opacity-90">Confirm Restore</button>
+                    <button onClick={() => setRestoreConfirm(null)}
+                      className="px-3 py-1.5 text-xs border border-[#e8e4de] dark:border-[#2a2724] rounded-lg text-[#57534e] dark:text-[#a8a09a]">Cancel</button>
+                  </div>
+                </div>
+              )}
+
+              {/* Offsite Storage Configuration */}
+              <div className="border-t border-[#e8e4de] dark:border-[#2a2724] pt-3 mt-2">
+                <p className="text-[10px] font-medium text-[#8a8075] dark:text-[#87807a] uppercase tracking-wider mb-2">☁️ Offsite Backup</p>
+                <div className="grid sm:grid-cols-2 gap-3 text-xs">
+                  <SelectField label="Provider" value={offsiteProvider} onChange={setOffsiteProvider}
+                    options={[['none', 'None (local only)'], ['r2', 'Cloudflare R2'], ['b2', 'Backblaze B2']]} />
+                  <div>
+                    <label className="text-[#8a8075] dark:text-[#87807a]">Bucket Name</label>
+                    <input type="text" value={offsiteBucket} onChange={e => setOffsiteBucket(e.target.value)}
+                      className="w-full mt-1 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg px-3 py-2 text-xs text-[#1c1917] dark:text-[#f0ece6] outline-none focus:border-emerald-500" />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="text-[#8a8075] dark:text-[#87807a]">Endpoint URL</label>
+                    <input type="text" value={offsiteEndpoint} onChange={e => setOffsiteEndpoint(e.target.value)}
+                      placeholder="https://your-account.r2.cloudflarestorage.com"
+                      className="w-full mt-1 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg px-3 py-2 text-xs text-[#1c1917] dark:text-[#f0ece6] outline-none focus:border-emerald-500 font-mono" />
+                  </div>
+                  <div>
+                    <label className="text-[#8a8075] dark:text-[#87807a]">Access Key ID</label>
+                    <input type="password" value={offsiteAccessKey} onChange={e => setOffsiteAccessKey(e.target.value)}
+                      className="w-full mt-1 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg px-3 py-2 text-xs text-[#1c1917] dark:text-[#f0ece6] outline-none focus:border-emerald-500 font-mono" />
+                  </div>
+                  <div>
+                    <label className="text-[#8a8075] dark:text-[#87807a]">Secret Access Key</label>
+                    <input type="password" value={offsiteSecret} onChange={e => setOffsiteSecret(e.target.value)}
+                      className="w-full mt-1 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg px-3 py-2 text-xs text-[#1c1917] dark:text-[#f0ece6] outline-none focus:border-emerald-500 font-mono" />
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 mt-2">
+                  <button onClick={handleSaveOffsite}
+                    className="px-3 py-1.5 text-xs bg-[#2b6f4c] dark:bg-[#4ade80] text-white dark:text-[#141210] rounded-lg font-medium hover:opacity-90">Save Offsite Config</button>
+                  {offsiteConfigured && <span className="text-[10px] text-emerald-600 dark:text-emerald-400">✅ Configured</span>}
+                </div>
+              </div>
+            </>
+          )}
+
+        </div>
+      )}
+
+      {/* ─── SYSTEM TAB ────────────────────────────────────────── */}
+      {activeTab === 'system' && (
+        <div className="space-y-4">
+
+          {/* ⚡ Quick Actions */}
+          {card('Quick Actions', <RefreshCw className="size-4 text-[#2b6f4c] dark:text-[#4ade80]" />,
+            <div className="flex flex-wrap gap-2">
+              <button onClick={handleExport} disabled={exporting}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs border border-[#e8e4de] dark:border-[#2a2724] rounded-lg text-[#57534e] dark:text-[#a8a09a] hover:bg-[#f8f6f2] dark:hover:bg-[#141210] transition-all">
+                <Download className="size-3" /> {exporting ? 'Exporting...' : 'Export All Data'}
+              </button>
+              <button onClick={handleRestart} disabled={restarting}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs border border-[#e8e4de] dark:border-[#2a2724] rounded-lg text-[#57534e] dark:text-[#a8a09a] hover:bg-[#f8f6f2] dark:hover:bg-[#141210] transition-all">
+                <RefreshCw className="size-3" /> {restarting ? 'Restarting...' : 'Restart All Agents'}
+              </button>
+              <button onClick={handleHealth}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs border border-[#e8e4de] dark:border-[#2a2724] rounded-lg text-[#57534e] dark:text-[#a8a09a] hover:bg-[#f8f6f2] dark:hover:bg-[#141210] transition-all">
+                <Globe className="size-3" /> System Health Check
+              </button>
+            </div>
+          )}
+
+          {/* Health Check Results */}
+          {showHealth && health && (
+            <div className="glass-card rounded-xl p-4 border border-[#e8e4de] dark:border-[#2a2724] space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm font-medium text-[#1c1917] dark:text-[#f0ece6]">
+                  <Globe className="size-4 text-[#2b6f4c] dark:text-[#4ade80]" />
+                  Health Check Results
+                </div>
+                <span className={`text-xs font-medium px-2 py-0.5 rounded ${health.status === 'healthy' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300' : health.status === 'setup' ? 'bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300' : 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300'}`}>
+                  {health.status === 'healthy' ? '✅ All Good' : health.status === 'setup' ? 'ℹ️ Setup Needed' : '⚠️ Degraded'}
+                </span>
+              </div>
+              <div className="space-y-1.5 text-xs">
+                {(Object.entries(health.checks) as [string, { ok: boolean; detail: string }][]).map(([key, check]) => (
+                  <div key={key} className="flex items-center gap-2">
+                    {StatusDot(check.ok)}
+                    <span className="text-[#8a8075] dark:text-[#87807a] capitalize">{key.replace(/([A-Z])/g, ' $1').trim()}:</span>
+                    <span className="text-[#1c1917] dark:text-[#f0ece6]">{check.detail}</span>
+                  </div>
+                ))}
+              </div>
+              <button onClick={() => setShowHealth(false)} className="text-xs text-[#57534e] dark:text-[#a8a09a] hover:underline">Close</button>
+            </div>
+          )}
+
         </div>
       )}
 

@@ -9,23 +9,23 @@
 - [x] **#1 — DATA SOVEREIGNTY & LOCAL-FIRST AI ARCHITECTURE**
   ALL business data (memory, context, knowledge, SOPs, customer data, company info, prompts, history) lives ONLY on local infrastructure. AI providers are stateless API endpoints — they receive queries and return responses, NEVER store or access business memory. Enables instant vendor switching without data loss. Provider API key = only thing shared. Switch Anthropic ↔ OpenAI ↔ Google ↔ Open-source with one config change. No training on your data. No vendor lock-in. Breach at provider = zero exposure of business intelligence.
 
-- [ ] **#2 — UNIFIED SETTINGS HUB (Central Configuration)**
+- [x] **#2 — UNIFIED SETTINGS HUB (Central Configuration)**
   Every API key, database key, model provider key, storage key, encryption key, and configuration setting lives in ONE place — the Settings page. One UI to add/remove/switch any key. Change Anthropic to OpenAI in 30 seconds. Swap database. Swap backup provider. No digging through code, no config files, no environment variables. All encrypted at rest. All validated. All hot-swappable without restart. This is the control center for the entire OS.
 
-- [ ] **#3 — BACKUP & DISASTER RECOVERY**
-  Automated encrypted backups of ALL local data (vector DB, SQLite, configs, prompts, memory, knowledge, SOPs, event logs). Offsite backup to encrypted cloud storage (B2/R2). One-click restore. Integrity verification. Backup health monitoring. Backup frequency: daily full, hourly incremental. Ransomware protection. Without this, local-first data sovereignty is a single point of failure.
+- [x] **#3 — BACKUP & DISASTER RECOVERY**
+  Automated encrypted backups of ALL local data (`~/.business-os/` all subdirs). AES-256-GCM encrypted + gzip compressed `.bos-backup` format. Offsite backup to encrypted cloud storage (R2/B2) with PUT upload. One-click restore with pre-restore snapshot. Integrity verification (SHA-256 hash in header + AES-GCM auth tag). Auto-scheduler with configurable interval (hours). Retention policy auto-cleanup. Backup health monitoring dashboard. Ransomware protection via encryption + immutable offsite storage. Full Settings UI with backup list, verify, restore, upload, schedule config, offsite config. Implemented in 6 files: `server/backup.ts` (core engine), `server/routes/config.ts` (11 endpoints), `src/api/client.ts` (new methods), `src/components/Settings.tsx` (enhanced UI), `server/index.ts` (scheduler init).
 
-- [ ] **#4 — SOP ENGINE**
-  Standard Operating Procedure system: CRUD, execution engine, seed SOPs for every department, trigger-based execution.
+- [x] **#4 — SOP ENGINE** ✅
+  Standard Operating Procedure system: CRUD, execution engine, seed SOPs for every department, trigger-based execution. *Phase 1: 18 seed SOPs across 5 existing departments. Remaining departments + full SOP catalog deferred — see #67.*
 
-- [ ] **#5 — AI GOVERNANCE & PERMISSION SYSTEM**
-  Role hierarchy, permission matrix, spending limits, action authority levels, audit log, human override.
+- [x] **#5 — AI GOVERNANCE & PERMISSION SYSTEM** ✅
+  Role hierarchy (founder, orchestrator, dept-head, worker, auditor, guest), permission matrix (26 actions × 6 roles, default-deny), spending limits (daily/per-action/monthly per agent with lock/unlock), action authority levels (L1-L6), append-only audit log (10K cap), human override (founder bypasses all), file-persisted with atomic writes.
 
-- [ ] **#6 — DECISION PRIORITY SYSTEM**
-  AI conflict resolution hierarchy: Security > Finance > Trust > Strategy > Growth. Priority scoring. Override rules.
+- [x] **#6 — DECISION PRIORITY SYSTEM** ✅
+  AI conflict resolution hierarchy: Security > Finance > Trust > Strategy > Growth. Priority scoring. Override rules. Production-hardened with mutex concurrency, corrupt file recovery, health endpoint, safe date parsing, structured logging, auto-expiry sweep, override undo window. Built: `server/priority/` (types, store, engine, override), `routes/priority.ts`, `PriorityDashboard.tsx` UI.
 
-- [ ] **#7 — UNIVERSAL EVENT SYSTEM**
-  Standardized event types: Acquisition, Activation, Engagement, Revenue, Retention, Churn Risk, Trust, Support, Incident, Reputation, Product Insight, Quality, Security, Growth. Event bus. Producer/consumer contracts.
+- [x] **#7 — UNIVERSAL EVENT SYSTEM** ✅
+  Central event bus for system-to-system communication. Publish/subscribe with pattern matching (glob-style). Production-hardened: rate limiter (200/sec), depth guard (3 hops), idempotency dedup, 5s timeout, exponential backoff retry, Dead Letter Queue, write-ahead persistence, restart replay from cursor, per-file mutex, corrupt file recovery. Built: `server/events/` (types, store, bus), `routes/events.ts` (12 endpoints), `EventFeed.tsx` UI.
 
 - [ ] **#8 — FOUNDER CONTROL DASHBOARD (Single Pane of Glass)**
   Unified dashboard: Revenue, Costs, API spending, Model quality, Hallucination rate, Customer satisfaction, Security alerts, Marketing ROI, Ad spend, Conversions, Growth, Server health, Incidents, Agent performance.
@@ -244,9 +244,29 @@
 - [ ] **#66 — AI VENDOR UPGRADE PATH**
   Replace AI vendors easily. Add new models. Upgrade systems. Switch providers. Transfer ownership. Sell business. Avoid technical debt.
 
+- [ ] **#67 — END-TO-END MOCKUP VALIDATION**
+  Run one full mockup business (all 66 systems configured and operating) to validate every system works correctly end-to-end. Catch all errors, edge cases, broken integrations, and schema issues in a single pass. Fix everything found. Final greenlight before production use.
+  **⚠️ REMINDER: After #67 completes, come back and finish #4 — add remaining departments (HR, Legal, Ops, Design, etc.) + their full SOP catalogs. Phase 1 built only 18 SOPs across 5 depts.**
+  **⚠️ REMINDER #2: Fix remaining 5 SOP Engine production gaps during this mockup: (1) alerts beyond UI (email/SMS), (2) step rollback on failure, (3) dry-run mode for testing, (4) pause/resume mid-execution, (5) SOP variables ({{customer_name}} etc.)**
+
+- [ ] **#68 — THE BUSINESS OS BIBLE (Complete System Playbook)**
+  One exhaustive document — the single source of truth for everything. Covers all 67 systems in order, from scratch to advanced, with:
+  - Plain language explanations (15-year-old readable) + full technical depth (CTO-grade)
+  - Every system: purpose, architecture, data flow, schema, API endpoints, encryption, dependencies
+  - Setup instructions: prerequisites, install, configure, verify — step by step from zero
+  - Every agent prompt, context source, model assignment, temperature setting
+  - Every API route with request/response schema
+  - Every database table and relation
+  - Every env var with example values
+  - Every backup/restore procedure
+  - Decision trees + troubleshooting per system
+  - Architecture diagrams (Mermaid)
+  - Chapter-by-chapter, phase-by-phase organization mirroring the build order
+  - Literally nothing missing — the Bible of Business OS
+
 ---
 
-**Total: 66 systems**
+**Total: 68 systems**
 
 > Process: Build one → Update this file (mark [x]) → Ask approval for next → Move on.
 > Founder approval required before each build.

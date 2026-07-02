@@ -1,6 +1,5 @@
-import { eq, inArray, and } from 'drizzle-orm';
-import type { Agent, Log, Approval, Organization } from './types';
-import { DEFAULT_ORG_ID } from './types';
+import { eq, inArray } from 'drizzle-orm';
+import type { Agent, Log, Approval } from './types';
 import { getDb, isConfigured, schema, type Db } from './db';
 import { ALL_AGENTS } from './seed-data';
 import { hasAnyKeys } from './keystore';
@@ -12,30 +11,12 @@ async function withDb<T>(fn: (db: Db) => Promise<T>): Promise<T | null> {
   return fn(db);
 }
 
-// ─── In-Memory Fallback Store ───────────────────────────────────────
-
-function withDefaultOrg<T extends { organizationId?: string }>(items: T[], orgId?: string): T[] {
-  if (!orgId) return items;
-  return items.filter(i => i.organizationId === orgId || !i.organizationId);
-}
-
-function tagOrg<T extends { organizationId?: string }>(item: T, orgId?: string): T {
-  if (orgId) item.organizationId = orgId;
-  return item;
-}
-
-let memoryOrganizations: Organization[] = [
-  { id: DEFAULT_ORG_ID, name: 'Sanju Hardy', slug: 'sanju-hardy', plan: 'free', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' },
-];
-
-let memoryAgents: Agent[] = ALL_AGENTS.map(a => ({ ...a, organizationId: a.organizationId || DEFAULT_ORG_ID }));
+let memoryAgents: Agent[] = ALL_AGENTS.map(a => ({ ...a }));
 
 let memoryApprovals: Approval[] = [
   { id: 'appr-001', department: 'Email Assistant', risk: 'LOW', action: 'Send bulk response to tier-1 billing inquiries', summary: 'Auto-draft replies to 23 pending billing tickets using approved templates.', costImpact: '$0.18', confidence: 97, details: 'All 23 tickets match known billing patterns. Templates pre-approved by finance.', risks: 'Low — all responses use verified templates. No financial impact.', alternatives: 'Manual review (~45 min) or queue for supervisor approval.', rollbackPlan: 'Recipients can reply "UNSURE" to trigger manual review.' },
   { id: 'appr-002', department: 'Customer Support', risk: 'HIGH', action: 'Escalate refund request over $500 threshold', summary: 'Customer #2847 requesting $750 refund for service outage. Exceeds auto-handle limit.', costImpact: '$750.00', confidence: 82, details: 'Customer reported 6-hour outage on May 28. SLA was 99.9%. Outage exceeded window by 3.2 hours.', risks: 'Setting precedent for outage refunds above policy limit. Customer has 14 months with no prior refunds.', alternatives: 'Offer $500 credit + 1 month free ($87). Total $587 vs requested $750.', rollbackPlan: 'Refund can be reversed within 48 hours if rejected by finance.' },
 ];
-
-memoryApprovals = memoryApprovals.map(a => ({ ...a, organizationId: DEFAULT_ORG_ID }));
 
 let memoryLogs: Log[] = [
   { timestamp: '14:31:02', department: 'Voice Assistant', message: 'Call #882 sentiment dropped to 0.31 — alert sent', type: 'warning', color: 'amber' },
@@ -55,61 +36,7 @@ let memoryLogs: Log[] = [
   { timestamp: '14:00:00', department: 'Quality Monitor', message: 'Agent paused — compliance audit in progress', type: 'warning', color: 'amber' },
 ];
 
-memoryLogs = memoryLogs.map(l => ({ ...l, organizationId: DEFAULT_ORG_ID }));
-
-// ─── Organization Store ────────────────────────────────────────────
-
-export async function getOrganizations(): Promise<Organization[]> {
-  const result = await withDb(db => db.select().from(schema.organizations) as unknown as Promise<Organization[]>);
-  if (result) return result;
-  return memoryOrganizations;
-}
-
-export async function getOrganization(id: string): Promise<Organization | undefined> {
-  const result = await withDb(async db => {
-    const rows = await db.select().from(schema.organizations).where(eq(schema.organizations.id, id)).limit(1);
-    return rows[0] as unknown as Organization | undefined;
-  });
-  if (result !== null) return result;
-  return memoryOrganizations.find(o => o.id === id);
-}
-
-export async function createOrganization(data: Omit<Organization, 'createdAt' | 'updatedAt'>): Promise<Organization> {
-  const org = { ...data, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
-  const inserted = await withDb(async db => {
-    await db.insert(schema.organizations).values(org as any);
-    return org as Organization;
-  });
-  if (inserted) return inserted;
-  memoryOrganizations.push(org as Organization);
-  return org as Organization;
-}
-
-export async function updateOrganization(id: string, updates: Partial<Organization>): Promise<Organization | undefined> {
-  const updated = await withDb(async db => {
-    const payload = { ...updates, updatedAt: new Date().toISOString() };
-    await db.update(schema.organizations).set(payload as any).where(eq(schema.organizations.id, id));
-    return getOrganization(id);
-  });
-  if (updated !== null) return updated;
-  const idx = memoryOrganizations.findIndex(o => o.id === id);
-  if (idx === -1) return undefined;
-  memoryOrganizations[idx] = { ...memoryOrganizations[idx], ...updates, updatedAt: new Date().toISOString() };
-  return memoryOrganizations[idx];
-}
-
-export async function deleteOrganization(id: string): Promise<boolean> {
-  const deleted = await withDb(async db => {
-    await db.delete(schema.organizations).where(eq(schema.organizations.id, id));
-    return true;
-  });
-  if (deleted) return true;
-  const len = memoryOrganizations.length;
-  memoryOrganizations = memoryOrganizations.filter(o => o.id !== id);
-  return memoryOrganizations.length < len;
-}
-
-// ─── Public Store API (scoped by orgId) ────────────────────────────
+// ─── Public Store API ─────────────────────────────────────────
 
 function applyOfflineStatus(agent: Agent): Agent {
   if (!hasAnyKeys()) {
@@ -122,15 +49,12 @@ export function isDemoMode(): boolean {
   return !hasAnyKeys();
 }
 
-export async function wakeAgentsIfConfigured(orgId?: string): Promise<number> {
+export async function wakeAgentsIfConfigured(): Promise<number> {
   if (!hasAnyKeys()) return 0;
 
   const dbConn = await getDb();
   if (dbConn && isConfigured()) {
-    const rows = orgId
-      ? await dbConn.select().from(schema.agents).where(eq(schema.agents.organizationId, orgId))
-      : await dbConn.select().from(schema.agents);
-
+    const rows = await dbConn.select().from(schema.agents);
     let woken = 0;
     for (const row of rows) {
       const agent = rowToAgent(row);
@@ -139,7 +63,7 @@ export async function wakeAgentsIfConfigured(orgId?: string): Promise<number> {
           status: 'active',
           lastAction: 'Activated',
           lastActionTime: new Date().toLocaleTimeString(),
-        }, orgId);
+        });
         woken++;
       }
     }
@@ -147,7 +71,7 @@ export async function wakeAgentsIfConfigured(orgId?: string): Promise<number> {
   }
 
   let woken = 0;
-  for (const agent of withDefaultOrg(memoryAgents, orgId)) {
+  for (const agent of memoryAgents) {
     if (agent.status !== 'offline') continue;
     const idx = memoryAgents.findIndex(a => a.id === agent.id);
     if (idx === -1) continue;
@@ -162,42 +86,37 @@ export async function wakeAgentsIfConfigured(orgId?: string): Promise<number> {
   return woken;
 }
 
-export async function getAgents(orgId?: string): Promise<Agent[]> {
+export async function getAgents(): Promise<Agent[]> {
   const result = await withDb(async db => {
-    const query = orgId
-      ? await db.select().from(schema.agents).where(eq(schema.agents.organizationId, orgId))
-      : await db.select().from(schema.agents);
+    const query = await db.select().from(schema.agents);
     return query.map(rowToAgent).map(applyOfflineStatus);
   });
   if (result) return result;
-  return withDefaultOrg(memoryAgents, orgId).map(applyOfflineStatus);
+  return memoryAgents.map(applyOfflineStatus);
 }
 
-export async function getAgent(id: string, orgId?: string): Promise<Agent | undefined> {
+export async function getAgent(id: string): Promise<Agent | undefined> {
   const result = await withDb(async db => {
-    const query = orgId
-      ? await db.select().from(schema.agents).where(and(eq(schema.agents.id, id), eq(schema.agents.organizationId, orgId))).limit(1)
-      : await db.select().from(schema.agents).where(eq(schema.agents.id, id)).limit(1);
+    const query = await db.select().from(schema.agents).where(eq(schema.agents.id, id)).limit(1);
     return query[0] ? applyOfflineStatus(rowToAgent(query[0])) : undefined;
   });
   if (result !== null) return result;
   const agent = memoryAgents.find(a => a.id === id);
-  if (!agent || (orgId && agent.organizationId !== orgId)) return undefined;
+  if (!agent) return undefined;
   return applyOfflineStatus(agent);
 }
 
-export async function addAgent(agent: Agent, orgId?: string): Promise<Agent> {
-  const tagged = tagOrg(agent, orgId || DEFAULT_ORG_ID);
+export async function addAgent(agent: Agent): Promise<Agent> {
   const inserted = await withDb(async db => {
-    await db.insert(schema.agents).values(agentToRow(tagged));
-    return tagged;
+    await db.insert(schema.agents).values(agentToRow(agent));
+    return agent;
   });
   if (inserted) return inserted;
-  memoryAgents.unshift(tagged);
-  return tagged;
+  memoryAgents.unshift(agent);
+  return agent;
 }
 
-export async function updateAgent(id: string, updates: Partial<Agent>, orgId?: string): Promise<Agent | undefined> {
+export async function updateAgent(id: string, updates: Partial<Agent>): Promise<Agent | undefined> {
   const updated = await withDb(async db => {
     const rowUpdates: Record<string, any> = {};
     if (updates.name !== undefined) rowUpdates.name = updates.name;
@@ -218,76 +137,58 @@ export async function updateAgent(id: string, updates: Partial<Agent>, orgId?: s
     if (updates.accentColor !== undefined) rowUpdates.accent_color = updates.accentColor;
     if (updates.useSystemKey !== undefined) rowUpdates.use_system_key = updates.useSystemKey;
     if (updates.apiKey !== undefined) rowUpdates.api_key = updates.apiKey;
-    if (updates.organizationId !== undefined) rowUpdates.organization_id = updates.organizationId;
     rowUpdates.updated_at = new Date();
 
-    const where = orgId
-      ? and(eq(schema.agents.id, id), eq(schema.agents.organizationId, orgId))
-      : eq(schema.agents.id, id);
-    await db.update(schema.agents).set(rowUpdates).where(where);
-    return getAgent(id, orgId);
+    await db.update(schema.agents).set(rowUpdates).where(eq(schema.agents.id, id));
+    return getAgent(id);
   });
   if (updated !== null) return updated;
   const idx = memoryAgents.findIndex(a => a.id === id);
   if (idx === -1) return undefined;
-  if (orgId && memoryAgents[idx].organizationId !== orgId) return undefined;
   memoryAgents[idx] = { ...memoryAgents[idx], ...updates };
   return memoryAgents[idx];
 }
 
-export async function deleteAgent(id: string, orgId?: string): Promise<boolean> {
+export async function deleteAgent(id: string): Promise<boolean> {
   const deleted = await withDb(async db => {
-    const where = orgId
-      ? and(eq(schema.agents.id, id), eq(schema.agents.organizationId, orgId))
-      : eq(schema.agents.id, id);
-    await db.delete(schema.agents).where(where);
+    await db.delete(schema.agents).where(eq(schema.agents.id, id));
     return true;
   });
   if (deleted) return true;
   const len = memoryAgents.length;
-  memoryAgents = memoryAgents.filter(a => a.id !== id || (orgId && a.organizationId !== orgId));
+  memoryAgents = memoryAgents.filter(a => a.id !== id);
   return memoryAgents.length < len;
 }
 
-export async function getApprovals(orgId?: string): Promise<Approval[]> {
+export async function getApprovals(): Promise<Approval[]> {
   const result = await withDb(async db => {
-    const query = orgId
-      ? await db.select().from(schema.approvals).where(eq(schema.approvals.organizationId, orgId))
-      : await db.select().from(schema.approvals);
-    return query as unknown as Approval[];
+    return await db.select().from(schema.approvals) as unknown as Approval[];
   });
   if (result) return result;
   return memoryApprovals as unknown as Approval[];
 }
 
-export async function getApproval(id: string, orgId?: string): Promise<Approval | undefined> {
+export async function getApproval(id: string): Promise<Approval | undefined> {
   const result = await withDb(async db => {
-    const query = orgId
-      ? await db.select().from(schema.approvals).where(and(eq(schema.approvals.id, id), eq(schema.approvals.organizationId, orgId))).limit(1)
-      : await db.select().from(schema.approvals).where(eq(schema.approvals.id, id)).limit(1);
+    const query = await db.select().from(schema.approvals).where(eq(schema.approvals.id, id)).limit(1);
     return query[0] as unknown as Approval | undefined;
   });
   if (result !== null) return result;
-  const approval = memoryApprovals.find(a => a.id === id);
-  if (!approval || (orgId && (approval as any).organizationId !== orgId)) return undefined;
-  return approval;
+  return memoryApprovals.find(a => a.id === id);
 }
 
-export async function removeApproval(id: string, orgId?: string): Promise<boolean> {
+export async function removeApproval(id: string): Promise<boolean> {
   const removed = await withDb(async db => {
-    const where = orgId
-      ? and(eq(schema.approvals.id, id), eq(schema.approvals.organizationId, orgId))
-      : eq(schema.approvals.id, id);
-    await db.delete(schema.approvals).where(where);
+    await db.delete(schema.approvals).where(eq(schema.approvals.id, id));
     return true;
   });
   if (removed) return true;
   const len = memoryApprovals.length;
-  memoryApprovals = memoryApprovals.filter(a => a.id !== id || (orgId && (a as any).organizationId !== orgId));
+  memoryApprovals = memoryApprovals.filter(a => a.id !== id);
   return memoryApprovals.length < len;
 }
 
-export async function getLogs(type?: string, orgId?: string): Promise<Log[]> {
+export async function getLogs(type?: string): Promise<Log[]> {
   const result = await withDb(async db => {
     const filterMap: Record<string, string[]> = {
       ERROR: ['error', 'warning'],
@@ -300,15 +201,7 @@ export async function getLogs(type?: string, orgId?: string): Promise<Log[]> {
     const types = (type && type !== 'ALL') ? filterMap[type] || [type.toLowerCase()] : undefined;
 
     let rows;
-    if (orgId && types) {
-      rows = await db.select().from(schema.logs)
-        .where(and(eq(schema.logs.organizationId, orgId), inArray(schema.logs.type, types)))
-        .orderBy(schema.logs.createdAt).limit(200);
-    } else if (orgId) {
-      rows = await db.select().from(schema.logs)
-        .where(eq(schema.logs.organizationId, orgId))
-        .orderBy(schema.logs.createdAt).limit(200);
-    } else if (types) {
+    if (types) {
       rows = await db.select().from(schema.logs)
         .where(inArray(schema.logs.type, types))
         .orderBy(schema.logs.createdAt).limit(200);
@@ -318,36 +211,33 @@ export async function getLogs(type?: string, orgId?: string): Promise<Log[]> {
     return rows.map(rowToLog);
   });
   if (result) return result;
-  const filtered = withDefaultOrg(memoryLogs, orgId);
-  if (!type || type === 'ALL') return filtered;
+  if (!type || type === 'ALL') return memoryLogs;
   const filterMap: Record<string, string[]> = {
     ERROR: ['error', 'warning'], APPROVAL: ['approval'], SECURITY: ['security'],
     COST: ['cost'], WARNING: ['warning'], INFO: ['info'],
   };
   const types = filterMap[type] || [type.toLowerCase()];
-  return filtered.filter(l => types.includes(l.type));
+  return memoryLogs.filter(l => types.includes(l.type));
 }
 
-export async function addLog(log: Log, orgId?: string): Promise<Log> {
-  const tagged = { ...log, organizationId: orgId || DEFAULT_ORG_ID };
+export async function addLog(log: Log): Promise<Log> {
   const inserted = await withDb(async db => {
     await db.insert(schema.logs).values({
-      timestamp: tagged.timestamp,
-      department: tagged.department,
-      message: tagged.message,
-      type: tagged.type,
-      color: tagged.color,
-      organizationId: tagged.organizationId,
+      timestamp: log.timestamp,
+      department: log.department,
+      message: log.message,
+      type: log.type,
+      color: log.color,
     });
-    return tagged;
+    return log;
   });
   if (inserted) return inserted;
-  memoryLogs.unshift(tagged);
+  memoryLogs.unshift(log);
   if (memoryLogs.length > 200) memoryLogs = memoryLogs.slice(0, 200);
-  return tagged;
+  return log;
 }
 
-// ─── Row ↔ Agent conversion ───────────────────────────────────────
+// ─── Row ↔ Agent conversion ───────────────────────────────────
 
 function rowToAgent(row: any): Agent {
   return {
@@ -373,7 +263,6 @@ function rowToAgent(row: any): Agent {
     accentColor: row.accent_color || 'teal',
     useSystemKey: row.use_system_key,
     apiKey: row.api_key,
-    organizationId: row.organization_id,
   };
 }
 
@@ -401,7 +290,6 @@ function agentToRow(agent: Agent): any {
     accent_color: agent.accentColor || 'teal',
     use_system_key: agent.useSystemKey,
     api_key: agent.apiKey,
-    organization_id: agent.organizationId,
   };
 }
 

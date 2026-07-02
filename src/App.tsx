@@ -1,7 +1,6 @@
 import * as React from 'react';
 import { Department, LiveLog, Approval } from './types';
 import { api } from './api/client';
-import { OrgProvider, useOrg } from './context/OrgContext';
 
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
@@ -14,6 +13,10 @@ import { AuditLogs } from './components/AuditLogs';
 import { ModelEvaluation } from './components/ModelEvaluation';
 import { FinOpsOverview } from './components/FinOpsOverview';
 import { ApprovalQueue } from './components/ApprovalQueue';
+import { SOPList } from './components/SOPList';
+import { GovernanceDashboard } from './components/GovernanceDashboard';
+import { PriorityDashboard } from './components/PriorityDashboard';
+import { EventFeed } from './components/EventFeed';
 import { ErrorLog } from './components/ErrorLog';
 import { AddDepartmentModal } from './components/AddDepartmentModal';
 import { DepartmentDetailModal } from './components/DepartmentDetailModal';
@@ -266,6 +269,30 @@ function AppContent() {
           </ErrorBoundary>
         )}
 
+        {activeView === 'sops' && (
+          <ErrorBoundary>
+            <SOPList />
+          </ErrorBoundary>
+        )}
+
+        {activeView === 'governance' && (
+          <ErrorBoundary>
+            <GovernanceDashboard />
+          </ErrorBoundary>
+        )}
+
+        {activeView === 'priority' && (
+          <ErrorBoundary>
+            <PriorityDashboard />
+          </ErrorBoundary>
+        )}
+
+        {activeView === 'events' && (
+          <ErrorBoundary>
+            <EventFeed />
+          </ErrorBoundary>
+        )}
+
         {activeView === 'all-departments' && (
           <ErrorBoundary>
             <AllDepartments
@@ -411,9 +438,5 @@ function AppContent() {
 }
 
 export default function App() {
-  return (
-    <OrgProvider>
-      <AppContent />
-    </OrgProvider>
-  );
+  return <AppContent />;
 }

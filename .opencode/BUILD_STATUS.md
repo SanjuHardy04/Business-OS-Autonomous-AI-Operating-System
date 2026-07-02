@@ -1,4 +1,4 @@
-# BUILD STATUS — 66 Systems Progress Tracker
+# BUILD STATUS — 68 Systems Progress Tracker
 
 > Updated after each system build. Auto-loaded by OpenCode.
 
@@ -22,11 +22,86 @@
   - `server/routes/config.ts` — Settings, health, export, backup endpoints
   - `src/components/Settings.tsx` — Full command center UI
 
-- [ ] **#3 — BACKUP & DISASTER RECOVERY** ⬜ NEXT
-- [ ] **#4 — SOP ENGINE** ⬜
-- [ ] **#5 — AI GOVERNANCE & PERMISSION SYSTEM** ⬜
-- [ ] **#6 — DECISION PRIORITY SYSTEM** ⬜
-- [ ] **#7 — UNIVERSAL EVENT SYSTEM** ⬜
+- [x] **#3 — BACKUP & DISASTER RECOVERY** ✅
+  - `server/backup.ts` — Core engine: encrypted `.bos-backup` format, verify, restore, scheduler, offsite storage config
+  - `server/routes/config.ts` — 11 backup endpoints (run, list, verify, restore, cleanup, health, schedule, storage, offsite upload)
+  - `src/api/client.ts` — 8 new API methods for backup operations
+  - `src/components/Settings.tsx` — Enhanced backup UI with health dashboard, schedule config, offsite config, verify/restore/upload per backup
+  - `server/index.ts` — Auto-start backup scheduler on boot
+
+- [x] **#4 — SOP ENGINE** ✅ (Production-Hardened)
+  - `server/sop/types.ts` — SOP data models (Zod-validated)
+  - `server/sop/store.ts` — File-persisted CRUD store (`~/.business-os/config/sops.json`)
+  - `server/sop/engine.ts` — **Production execution engine with all worst-case protections:**
+    - 💾 File persistence (SOPs + executions survive server restart)
+    - 🤖 Real AI execution via provider router with **multi-provider fallback** (tries Anthropic → OpenAI → Gemini if one fails)
+    - 🔒 **Dual concurrency guards** (in-memory Set + file-based lock at `sop-running.lock` — prevents double execution even across server restarts)
+    - ⏰ Cron scheduler with catch-up (checks every 60s, supports all standard cron patterns)
+    - 🛡️ **Total execution timeout** (30 min max — auto-kills runaway SOPs)
+    - 💿 Disk space check before any SOP run
+    - 🧠 **Safe condition evaluator** (supports AND/OR/==/!=/>/</>=/<= — no eval(), no code injection)
+    - 📢 **System log integration** (every SOP start/complete/failure logged to main feed)
+    - 🔄 **Orphan recovery** on server boot (auto-detects "running" executions from crashed session, marks them as failed, releases stale locks)
+    - 📉 Exponential backoff between retries (1s → 2s → 4s → up to 30s)
+  - `server/sop/seeds/index.ts` — 18 seed SOPs across 5 departments
+  - `server/routes/sops.ts` — 11 REST endpoints (CRUD + run + executions + reset + health), 409 conflict on running SOP delete
+  - `server/index.ts` — Mounted `/api/sops` routes, auto-starts `startSopScheduler()` with orphan recovery
+  - `src/api/client.ts` — 9 SOP API methods
+  - `src/components/SOPList.tsx` — Full UI with execution history
+  - `src/components/Sidebar.tsx` — "SOP Engine" nav item
+  - `src/App.tsx` — SOP Engine view routing
+
+- [x] **#5 — AI GOVERNANCE & PERMISSION SYSTEM** ✅ (Production-Hardened)
+  - `server/governance/types.ts` — Roles (founder→guest), actions (26 types), authority levels (L1-L6), budget/audit types + Zod
+  - `server/governance/matrix.ts` — Default-deny permission matrix (role × action → authority level), file-persisted with atomic writes
+  - `server/governance/budget.ts` — Per-agent daily/per-action/monthly spending caps with lock/unlock, auto date rollover, file-persisted
+  - `server/governance/audit.ts` — Append-only audit log (10K cap), file-persisted
+  - `server/governance/enforcer.ts` — The gate: checks role → permission → authority level → budget → logs result, multi-AI-provider fallback
+  - `server/routes/governance.ts` — 11 REST endpoints (matrix CRUD, budgets, audit, enforce, complete, health)
+  - `server/index.ts` — Mounted `/api/governance`
+  - `src/api/client.ts` — 10 governance API methods
+  - `src/components/GovernanceDashboard.tsx` — 3-tab UI: matrix editor (toggle perms), budget dashboard (usage bars), audit log (real-time feed)
+  - `src/components/Sidebar.tsx` — "Governance" nav item with Shield icon
+  - `src/App.tsx` — Governance view routing
+- [x] **#6 — DECISION PRIORITY SYSTEM** ✅ (Production-Hardened)
+  - `server/priority/types.ts` — 5-level hierarchy (Security > Finance > Trust > Strategy > Growth), proposal/conflict/override types + Zod
+  - `server/priority/store.ts` — **Shared production persistence layer:**
+    - 🔒 **In-memory mutex** (per-file promise queue) — serializes all writes, preventing concurrent data loss
+    - 💾 **Atomic writes** (.tmp → rename) with backup file copy before overwrite
+    - 🛡️ **Corrupt file recovery** — tries `.bak` on load failure, saves corrupt file as `.corrupt.TIMESTAMP` for forensics, logs all errors — never silently returns `[]`
+    - 📉 **Cap enforcement** (500 conflicts, 200 overrides) at persist time with log
+    - 🩺 **Health check** (file exists, valid JSON, record count, file size)
+  - `server/priority/engine.ts` — Conflict resolver with priority rank → confidence → cost impact → agentId tiebreaker, escalation triggers for high-impact/low-confidence conflicts, auto-expiry after 7 days, 5-minute expiry sweep, safe date parsing, engine-level preconditions
+  - `server/priority/override.ts` — Founder override with 30-second undo window, 90-day stale purge via 5-minute sweep, safe date parsing, cap at 200
+  - `server/routes/priority.ts` — 9 REST endpoints (resolve, override, undo, list, get, stats, overrides, levels, health) with try/catch error boundaries on all endpoints
+  - `server/index.ts` — Mounted `/api/priority`
+  - `src/api/client.ts` — 8 priority API methods
+  - `src/components/PriorityDashboard.tsx` — Conflict feed, proposal comparison, override actions, undo support, stats dashboard, priority hierarchy bar
+  - **Structured logging:** All operations logged with `[TIMESTAMP] [PRIORITY] [LEVEL] msg {extra}` format
+- [x] **#7 — UNIVERSAL EVENT SYSTEM** ✅ (Production-Hardened)
+  - `server/events/types.ts` — BusEvent, Subscription, DeliveryRecord, DlqEntry types + Zod schemas, depth/max/retry/rate-limit constants
+  - `server/events/store.ts` — Shared production persistence layer (same pattern as priority #6):
+    - 🔒 Per-file mutex for concurrent write safety
+    - 💾 Atomic writes (.tmp → rename) with `.bak` backup before overwrite
+    - 🛡️ Corrupt file recovery: tries `.bak` → saves corrupt as `.corrupt.TIMESTAMP` → starts fresh — never silently returns `[]`
+    - 📉 Cap enforcement with log
+    - 🩺 Health check (file exists, valid JSON, record count, size, backup exists)
+  - `server/events/bus.ts` — **Production event bus core:**
+    - 📡 **Publish:** Zod-validated, write-ahead persistence (persist BEFORE delivery), seq-numbered
+    - 🔒 **Rate limiter** (200 events/sec token bucket) — rejects with 429 when exceeded
+    - 🔗 **Depth guard** (max 3 hops) — prevents circular event storms
+    - 🔑 **Idempotency** — deduplicates by idempotencyKey, clears set at 10K
+    - 📬 **Pattern matching:** `sop.*`, `*.completed`, `sop.**`, exact match
+    - 🔄 **Delivery:** concurrent per-subscriber with **5-second timeout**, exponential backoff retry (1s→2s→4s→8s→16s, 5 max)
+    - 💀 **Dead Letter Queue:** auto-moves events after max retries, DLQ retry with full delivery pipeline
+    - 💾 **Restart replay:** re-delivers from `lastDeliveredEventId` cursor on boot
+    - 📝 **Structured logging:** `[TIMESTAMP] [EVENTS] [LEVEL] msg {extra}` on every operation
+  - `server/routes/events.ts` — 12 REST endpoints (publish, subscribe, unsubscribe, subscriptions, events list/get, DLQ list/retry/clear, replay, health, stats) with try/catch on all endpoints, typed error codes (400, 404, 409, 422, 429, 500, 503)
+  - `server/index.ts` — Mounted `/api/events`, bus inits stores on import
+  - `src/api/client.ts` — 12 event API methods
+  - `src/components/EventFeed.tsx` — 3-tab UI: event feed with type/source filters + expand payload, DLQ with retry/clear, stats dashboard with health bar
+  - `src/components/Sidebar.tsx` — "Event Feed" nav item with Radio icon in OPERATIONS section
+  - `src/App.tsx` — Event Feed view routing inside ErrorBoundary
 - [ ] **#8 — FOUNDER CONTROL DASHBOARD** ⬜
 - [ ] **#9 — AI POLICY ENGINE** ⬜
 - [ ] **#10 — HUMAN APPROVAL WORKFLOW** ⬜
@@ -119,7 +194,7 @@
 
 ---
 
-**Progress:** 2/66 complete (3%)
+**Progress:** 7/68 complete (10.3%)
 **Current Phase:** 1 — Foundation
-**Next System:** #3 — Backup & Disaster Recovery
-**Status:** Awaiting founder approval to build
+**Next System:** #8 — Founder Control Dashboard
+**Status:** Building — #7 Universal Event System completed

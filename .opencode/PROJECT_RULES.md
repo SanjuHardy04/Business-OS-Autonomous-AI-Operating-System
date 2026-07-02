@@ -64,6 +64,25 @@
 - **Encrypted storage** for API keys (AES-256-GCM)
 - **No secrets in .env** committed to git
 
+## SKILL GATE — AI Tool Suggestion Protocol
+
+- **I never auto-run any skill or tool** without explicit Boss approval
+- **After every task**, I may *propose* running a skill with:
+  - **What** the skill is and what it does
+  - **Why** it's relevant to what was just built
+  - **How** it works (what it checks, analyzes, or tests)
+- Boss says yes/no. Only then I run it.
+- This applies to all skills: `/cso`, `/review`, `/design-review`, `/benchmark`, `/plan-eng-review`, `/qa`, `/investigate`, etc.
+- This rule is permanent. Not removable unless Boss explicitly says so.
+
+## SESSION MEMORY — Cross-Session Continuity
+
+- **No static memory files** — I analyze the project fresh each session
+- `PROJECT_MEMORY.md`, `.opencode/PROJECT_RULES.md`, `.opencode/BUILD_STATUS.md` exist as reference but I don't treat them as canonical
+- I read actual source files, configs, and git state to understand current state
+- At end of each session: update `SESSION_CONTEXT.md` with what happened, decisions made, next steps
+- The 66-system roadmap (`MISSING_FEATURES_TODO.md`) is the master plan — I reference this
+
 ## BUILD PROCESS
 
 - **One system at a time** — complete before starting next

@@ -1,5 +1,4 @@
 import type { Agent, DepartmentId } from './types';
-import { DEFAULT_ORG_ID } from './types';
 
 function a(
   id: string, name: string, role: string,
@@ -15,7 +14,7 @@ function a(
     metrics: [], costToday: 0, dailyBudget: 25,
     lastAction: 'Initialized', lastActionTime: '',
     logs: [{ timestamp: new Date().toTimeString().slice(0, 8), message: `${name} deployed — awaiting API keys`, type: 'info' }],
-    icon, accentColor: accent, useSystemKey: true, organizationId: DEFAULT_ORG_ID,
+    icon, accentColor: accent, useSystemKey: true,
   };
 }
 

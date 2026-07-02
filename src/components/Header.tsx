@@ -1,7 +1,6 @@
 import * as React from 'react';
-import { Shield, Bell, Cpu, AlertTriangle, Menu, Clock, ChevronDown, Building2 } from 'lucide-react';
+import { Cpu, AlertTriangle, Menu, Clock } from 'lucide-react';
 import { Department } from '../types';
-import { useOrg } from '../context/OrgContext';
 
 interface HeaderProps {
   departments: Department[];
@@ -18,19 +17,6 @@ export function Header({
   onOpenNotifications,
   onToggleSidebarMobile
 }: HeaderProps) {
-  const { currentOrg, organizations, switchOrg } = useOrg();
-  const [orgDropdownOpen, setOrgDropdownOpen] = React.useState(false);
-  const orgDropdownRef = React.useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (orgDropdownRef.current && !orgDropdownRef.current.contains(e.target as Node)) {
-        setOrgDropdownOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, []);
   const [currentTime, setCurrentTime] = React.useState('');
 
   React.useEffect(() => {
@@ -79,38 +65,10 @@ export function Header({
         </div>
       </div>
 
-      {/* Center: Org Switcher */}
-      <div className="hidden lg:flex items-center gap-4">
-        <div className="relative" ref={orgDropdownRef}>
-          <button
-            onClick={() => setOrgDropdownOpen(!orgDropdownOpen)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 bg-[#f8f6f2] dark:bg-[#1c1917] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg text-xs text-[#57534e] dark:text-[#a8a09a] hover:text-[#1c1917] dark:hover:text-[#f0ece6] transition-colors"
-          >
-            <Building2 className="size-3 text-[#2b6f4c] dark:text-[#4ade80]" />
-            <span className="max-w-[120px] truncate">{currentOrg?.name || 'Org'}</span>
-            <ChevronDown className="size-3" />
-          </button>
-          {orgDropdownOpen && (
-            <div className="absolute top-full mt-1 left-0 w-52 bg-white dark:bg-[#1c1917] border border-[#e8e4de] dark:border-[#2a2724] rounded-xl shadow-lg z-50 py-1.5 overflow-hidden">
-              {organizations.map(org => (
-                <button
-                  key={org.id}
-                  onClick={() => { switchOrg(org.id); setOrgDropdownOpen(false); }}
-                  className={`w-full flex items-center justify-between px-3 py-2 text-xs hover:bg-[#f8f6f2] dark:hover:bg-[#141210] transition-colors ${
-                    org.id === currentOrg?.id ? 'text-[#2b6f4c] dark:text-[#4ade80]' : 'text-[#57534e] dark:text-[#a8a09a]'
-                  }`}
-                >
-                  <span className="truncate">{org.name}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2 text-xs text-[#57534e] dark:text-[#a8a09a]">
-          <Clock className="size-3.5" />
-          <span className="font-mono">{currentTime || 'Loading...'}</span>
-        </div>
+      {/* Center: Clock */}
+      <div className="hidden lg:flex items-center gap-2 text-xs text-[#57534e] dark:text-[#a8a09a]">
+        <Clock className="size-3.5" />
+        <span className="font-mono">{currentTime || 'Loading...'}</span>
       </div>
 
       {/* Right: Status badges */}

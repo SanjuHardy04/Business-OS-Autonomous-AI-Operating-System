@@ -36,7 +36,6 @@ export interface Department {
   accentColor: string;
   useSystemKey?: boolean;
   apiKey?: string;
-  organizationId?: string;
 }
 
 export interface LiveLog {

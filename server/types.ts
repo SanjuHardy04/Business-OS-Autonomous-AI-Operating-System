@@ -44,7 +44,6 @@ export interface Agent {
   accentColor: string;
   useSystemKey?: boolean;
   apiKey?: string;
-  organizationId?: string;
 }
 
 export interface Log {
@@ -53,7 +52,6 @@ export interface Log {
   message: string;
   type: 'info' | 'warning' | 'error' | 'security' | 'cost' | 'approval';
   color: string;
-  organizationId?: string;
 }
 
 export interface Approval {
@@ -70,13 +68,4 @@ export interface Approval {
   rollbackPlan: string;
 }
 
-export interface Organization {
-  id: string;
-  name: string;
-  slug: string;
-  plan: 'free' | 'starter' | 'pro' | 'enterprise';
-  createdAt: string;
-  updatedAt: string;
-}
 
-export const DEFAULT_ORG_ID = 'default-org';

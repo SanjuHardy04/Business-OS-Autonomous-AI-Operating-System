@@ -1,0 +1,150 @@
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'fs';
+import { join } from 'path';
+import { homedir } from 'os';
+import type { AgentBudget, BudgetLimit } from './types';
+
+const BUDGET_FILE = join(homedir(), '.business-os', 'config', 'agent-budgets.json');
+const BUDGET_TMP = join(homedir(), '.business-os', 'config', 'agent-budgets.json.tmp');
+
+const DEFAULT_BUDGETS: Record<string, BudgetLimit> = {
+  'master-orchestrator-ai': { daily: 100, perAction: 50, monthly: 3000 },
+  'finance-head-ai': { daily: 50, perAction: 25, monthly: 1500 },
+  'security-head-ai': { daily: 30, perAction: 15, monthly: 900 },
+  'engineering-head-ai': { daily: 40, perAction: 20, monthly: 1200 },
+  'marketing-head-ai': { daily: 30, perAction: 15, monthly: 900 },
+  'sales-head-ai': { daily: 30, perAction: 15, monthly: 900 },
+};
+
+let budgets: Record<string, AgentBudget> = loadBudgets();
+let todayDate = new Date().toISOString().slice(0, 10);
+let thisMonth = new Date().toISOString().slice(0, 7);
+
+function loadBudgets(): Record<string, AgentBudget> {
+  try {
+    if (existsSync(BUDGET_FILE)) return JSON.parse(readFileSync(BUDGET_FILE, 'utf-8'));
+  } catch {}
+  const initial: Record<string, AgentBudget> = {};
+  const now = new Date().toISOString();
+  for (const [id, limits] of Object.entries(DEFAULT_BUDGETS)) {
+    initial[id] = {
+      agentId: id,
+      ...limits,
+      spentToday: 0,
+      spentThisMonth: 0,
+      locked: 0,
+      updatedAt: now,
+    };
+  }
+  return initial;
+}
+
+function persist(): void {
+  try {
+    const str = JSON.stringify(budgets, null, 2);
+    writeFileSync(BUDGET_TMP, str, 'utf-8');
+    renameSync(BUDGET_TMP, BUDGET_FILE);
+  } catch (e) {
+    console.error('Failed to save budgets:', e);
+  }
+}
+
+function checkDateRollover(): void {
+  const now = new Date();
+  const today = now.toISOString().slice(0, 10);
+  const month = now.toISOString().slice(0, 7);
+  if (today !== todayDate) {
+    for (const id of Object.keys(budgets)) {
+      budgets[id].spentToday = 0;
+      budgets[id].locked = 0;
+      budgets[id].updatedAt = now.toISOString();
+    }
+    todayDate = today;
+  }
+  if (month !== thisMonth) {
+    for (const id of Object.keys(budgets)) {
+      budgets[id].spentThisMonth = 0;
+      budgets[id].updatedAt = now.toISOString();
+    }
+    thisMonth = month;
+  }
+}
+
+export function canSpend(agentId: string, amount: number): { allowed: boolean; reason: string } {
+  checkDateRollover();
+  const budget = budgets[agentId];
+  if (!budget) return { allowed: false, reason: 'No budget configured for this agent' };
+
+  if (amount > budget.perAction) {
+    return { allowed: false, reason: `$${amount} exceeds per-action limit of $${budget.perAction}` };
+  }
+  const availableToday = budget.daily - (budget.spentToday + budget.locked);
+  if (amount > availableToday) {
+    return { allowed: false, reason: `$${amount} exceeds remaining daily budget of $${availableToday}` };
+  }
+  const availableMonthly = budget.monthly - budget.spentThisMonth;
+  if (amount > availableMonthly) {
+    return { allowed: false, reason: `$${amount} exceeds remaining monthly budget of $${availableMonthly}` };
+  }
+  return { allowed: true, reason: 'Budget available' };
+}
+
+export function lockSpend(agentId: string, amount: number): boolean {
+  const check = canSpend(agentId, amount);
+  if (!check.allowed) return false;
+  budgets[agentId].locked += amount;
+  budgets[agentId].updatedAt = new Date().toISOString();
+  persist();
+  return true;
+}
+
+export function recordSpend(agentId: string, amount: number): void {
+  if (budgets[agentId]) {
+    budgets[agentId].locked = Math.max(0, budgets[agentId].locked - amount);
+    budgets[agentId].spentToday += amount;
+    budgets[agentId].spentThisMonth += amount;
+    budgets[agentId].updatedAt = new Date().toISOString();
+    persist();
+  }
+}
+
+export function unlockSpend(agentId: string, amount: number): void {
+  if (budgets[agentId]) {
+    budgets[agentId].locked = Math.max(0, budgets[agentId].locked - amount);
+    budgets[agentId].updatedAt = new Date().toISOString();
+    persist();
+  }
+}
+
+export function getBudget(agentId: string): AgentBudget | null {
+  checkDateRollover();
+  return budgets[agentId] ? { ...budgets[agentId] } : null;
+}
+
+export function getAllBudgets(): Record<string, AgentBudget> {
+  checkDateRollover();
+  const result: Record<string, AgentBudget> = {};
+  for (const [id, b] of Object.entries(budgets)) {
+    result[id] = { ...b };
+  }
+  return result;
+}
+
+export function setBudget(agentId: string, limits: Partial<BudgetLimit>): AgentBudget | null {
+  if (!budgets[agentId]) return null;
+  if (limits.daily !== undefined) budgets[agentId].daily = Math.max(0, limits.daily);
+  if (limits.perAction !== undefined) budgets[agentId].perAction = Math.max(0, limits.perAction);
+  if (limits.monthly !== undefined) budgets[agentId].monthly = Math.max(0, limits.monthly);
+  budgets[agentId].updatedAt = new Date().toISOString();
+  persist();
+  return { ...budgets[agentId] };
+}
+
+export function resetBudgets(): void {
+  const now = new Date().toISOString();
+  for (const [id, limits] of Object.entries(DEFAULT_BUDGETS)) {
+    if (budgets[id]) {
+      budgets[id] = { ...budgets[id], ...limits, spentToday: 0, spentThisMonth: 0, locked: 0, updatedAt: now };
+    }
+  }
+  persist();
+}

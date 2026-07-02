@@ -4,6 +4,7 @@ import { setDefaults, getDefaults, refreshProviders, getActiveProviderName } fro
 import { updateContext } from '../ai/context';
 import { readSettings, writeSettings, getDataSizeBytes, formatBytes, getDataDir, getSubDir, writeDefaults } from '../config';
 import { getAgents, updateAgent, addLog, isDemoMode, wakeAgentsIfConfigured } from '../store';
+import { createBackup, listBackups, verifyBackup, restoreBackup, cleanupOldBackups, getBackupHealth, readBackupSchedule, writeBackupSchedule, readBackupStorageConfig, writeBackupStorageConfig, startBackupScheduler, stopBackupScheduler } from '../backup';
 import { readFileSync, existsSync, writeFileSync, renameSync, unlinkSync } from 'fs';
 import { join } from 'path';
 
@@ -207,58 +208,144 @@ app.post('/restart-agents', async (c) => {
 // ─── Backup ─────────────────────────────────────────────────────
 
 app.post('/backup/run', async (c) => {
-  const backupDir = getSubDir('backups');
-  const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const backupFile = join(backupDir, `backup-${timestamp}.json`);
-
-  const settings = readSettings();
-  const defaults = getDefaults();
-  const agents = await getAgents();
-
-  const backupData = {
-    backedUpAt: new Date().toISOString(),
-    settings,
-    defaults,
-    agents: agents.map(a => ({
-      id: a.id, name: a.name, role: a.role, model: a.model,
-      status: a.status, tier: a.tier, departmentId: a.departmentId,
-      autonomyLevel: a.autonomyLevel, dailyBudget: a.dailyBudget,
-    })),
-  };
-
-  let tempFile = '';
   try {
-    const json = JSON.stringify(backupData, null, 2);
-    tempFile = backupFile + '.tmp.' + Date.now() + '.' + Math.random().toString(36).slice(2);
-    writeFileSync(tempFile, json);
-    renameSync(tempFile, backupFile);
+    const result = await createBackup();
     await addLog({
       timestamp: new Date().toLocaleTimeString(),
       department: 'System',
-      message: `Backup created: ${backupFile}`,
+      message: `Backup created: ${result.path}`,
       type: 'info',
       color: 'teal',
     });
-    return c.json({ ok: true, path: backupFile });
+    return c.json({ ok: true, path: result.path, size: result.size, hash: result.hash });
   } catch (e: any) {
-    try { unlinkSync(tempFile); } catch {}
     return c.json({ ok: false, error: e.message }, 500);
   }
 });
 
 app.get('/backup/list', async (c) => {
+  const backups = listBackups();
+  return c.json({ backups });
+});
+
+app.post('/backup/verify/:name', async (c) => {
+  const { name } = c.req.param();
+  const result = verifyBackup(name);
+  return c.json(result);
+});
+
+app.post('/backup/restore/:name', async (c) => {
+  const { name } = c.req.param();
+  const result = await restoreBackup(name);
+  if (!result.ok) {
+    return c.json(result, 400);
+  }
+  return c.json(result);
+});
+
+app.post('/backup/cleanup', async (c) => {
+  const schedule = readBackupSchedule();
+  const deleted = cleanupOldBackups(schedule.retentionCount);
+  return c.json({ ok: true, deleted });
+});
+
+app.get('/backup/health', async (c) => {
+  const health = getBackupHealth();
+  const schedule = readBackupSchedule();
+  return c.json({ ...health, schedule });
+});
+
+// ─── Backup Schedule ──────────────────────────────────────────
+
+app.get('/backup/schedule', async (c) => {
+  return c.json(readBackupSchedule());
+});
+
+app.post('/backup/schedule', async (c) => {
+  const body = await c.req.json();
+  const updated = writeBackupSchedule({
+    enabled: body.enabled,
+    intervalHours: body.intervalHours,
+    retentionCount: body.retentionCount,
+  });
+
+  if (updated.enabled) {
+    startBackupScheduler();
+  } else {
+    stopBackupScheduler();
+  }
+
+  return c.json({ ok: true, schedule: updated });
+});
+
+// ─── Backup Storage (Offsite) ─────────────────────────────────
+
+app.get('/backup/storage', async (c) => {
+  const config = readBackupStorageConfig();
+  return c.json({
+    provider: config.provider,
+    bucket: config.bucket,
+    endpoint: config.endpoint,
+    configured: !!(config.bucket && config.endpoint),
+  });
+});
+
+app.post('/backup/storage', async (c) => {
+  const body = await c.req.json();
+  const updated = writeBackupStorageConfig({
+    provider: body.provider,
+    bucket: body.bucket,
+    endpoint: body.endpoint,
+    accessKeyId: body.accessKeyId,
+    secretAccessKey: body.secretAccessKey,
+  });
+  return c.json({ ok: true, provider: updated.provider, bucket: updated.bucket });
+});
+
+app.post('/backup/offsite/upload/:name', async (c) => {
+  const { name } = c.req.param();
+  const config = readBackupStorageConfig();
+  if (config.provider === 'none') {
+    return c.json({ ok: false, error: 'No offsite storage configured' }, 400);
+  }
+
   const backupDir = getSubDir('backups');
-  let files: { name: string; size: string; date: string }[] = [];
+  const fp = join(backupDir, name);
+  if (!existsSync(fp)) {
+    return c.json({ ok: false, error: 'Backup file not found' }, 404);
+  }
+
   try {
-    const { readdirSync } = await import('fs');
-    const names = readdirSync(backupDir).filter(f => f.endsWith('.json')).sort().reverse();
-    const { statSync } = await import('fs');
-    for (const name of names) {
-      const stat = statSync(join(backupDir, name));
-      files.push({ name, size: formatBytes(stat.size), date: stat.mtime.toISOString() });
+    const content = readFileSync(fp);
+    const storagePath = `business-os-backups/${name}`;
+
+    if (config.provider === 'r2' || config.provider === 'b2') {
+      const url = `${config.endpoint}/${config.bucket}/${storagePath}`;
+      const res = await fetch(url, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'Content-Length': String(content.length),
+        },
+        body: content,
+      });
+      if (!res.ok) {
+        return c.json({ ok: false, error: `Upload failed: ${res.status} ${res.statusText}` }, 500);
+      }
     }
-  } catch {}
-  return c.json({ backups: files });
+
+    await addLog({
+      timestamp: new Date().toLocaleTimeString(),
+      department: 'System',
+      message: `Offsite backup uploaded: ${name} → ${config.provider}`,
+      type: 'info',
+      color: 'teal',
+    });
+
+    return c.json({ ok: true, provider: config.provider, name });
+  } catch (e: any) {
+    return c.json({ ok: false, error: e.message }, 500);
+  }
 });
 
 export default app;

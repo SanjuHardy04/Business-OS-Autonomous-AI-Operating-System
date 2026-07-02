@@ -4,11 +4,6 @@ function getFounderKey(): string | undefined {
   return import.meta.env.VITE_FOUNDER_KEY;
 }
 
-function getOrgHeader(): Record<string, string> {
-  const orgId = localStorage.getItem('active-org-id');
-  return orgId ? { 'X-Organization-Id': orgId } : {};
-}
-
 function getAuthHeaders(): Record<string, string> {
   const key = getFounderKey();
   return key ? { 'X-Founder-Key': key } : {};
@@ -20,7 +15,6 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     headers: {
       'Content-Type': 'application/json',
       ...getAuthHeaders(),
-      ...getOrgHeader(),
       ...options?.headers,
     },
     ...options,
@@ -64,21 +58,6 @@ export const api = {
     revenue: () => request<any>('/analytics/revenue'),
     benchmarks: () => request<any>('/analytics/benchmarks'),
   },
-  orgs: {
-    list: () => request<import('../../server/types').Organization[]>('/organizations'),
-    get: (id: string) => request<import('../../server/types').Organization>(`/organizations/${id}`),
-    create: (data: Partial<import('../../server/types').Organization>) =>
-      request<import('../../server/types').Organization>('/organizations', {
-        method: 'POST',
-        body: JSON.stringify(data),
-      }),
-    update: (id: string, data: Partial<import('../../server/types').Organization>) =>
-      request<import('../../server/types').Organization>(`/organizations/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(data),
-      }),
-    delete: (id: string) => request<{ success: boolean }>(`/organizations/${id}`, { method: 'DELETE' }),
-  },
   config: {
     status: () => request<{
       demoMode: boolean;
@@ -117,7 +96,117 @@ export const api = {
     health: () => request<{ status: string; checks: Record<string, { ok: boolean; detail: string }> }>('/config/health'),
     export: () => request<Record<string, unknown>>('/config/export', { method: 'POST' }),
     restartAgents: () => request<{ ok: boolean; restarted: number }>('/config/restart-agents', { method: 'POST' }),
-    backupRun: () => request<{ ok: boolean; path?: string }>('/config/backup/run', { method: 'POST' }),
-    backupList: () => request<{ backups: { name: string; size: string; date: string }[] }>('/config/backup/list'),
+    backupRun: () => request<{ ok: boolean; path?: string; size?: number; hash?: string }>('/config/backup/run', { method: 'POST' }),
+    backupList: () => request<{ backups: { name: string; size: string; date: string; hash: string }[] }>('/config/backup/list'),
+    backupVerify: (name: string) =>
+      request<{ ok: boolean; error?: string; details?: Record<string, unknown> }>(`/config/backup/verify/${encodeURIComponent(name)}`, { method: 'POST' }),
+    backupRestore: (name: string) =>
+      request<{ ok: boolean; error?: string; path?: string }>(`/config/backup/restore/${encodeURIComponent(name)}`, { method: 'POST' }),
+    backupCleanup: () => request<{ ok: boolean; deleted: number }>('/config/backup/cleanup', { method: 'POST' }),
+    backupHealth: () => request<{
+      healthy: boolean; totalBackups: number; lastBackup: string | null;
+      totalSize: string; encrypted: boolean; offsiteConfigured: boolean;
+      schedule: { enabled: boolean; intervalHours: number; retentionCount: number; lastRun: string | null; nextRun: string | null };
+    }>('/config/backup/health'),
+    backupSchedule: () => request<{ enabled: boolean; intervalHours: number; retentionCount: number; lastRun: string | null; nextRun: string | null }>('/config/backup/schedule'),
+    backupSaveSchedule: (data: { enabled: boolean; intervalHours: number; retentionCount: number }) =>
+      request<{ ok: boolean; schedule: { enabled: boolean; intervalHours: number; retentionCount: number; lastRun: string | null; nextRun: string | null } }>('/config/backup/schedule', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    backupStorage: () => request<{ provider: string; bucket: string; endpoint: string; configured: boolean }>('/config/backup/storage'),
+    backupSaveStorage: (data: { provider: string; bucket: string; endpoint: string; accessKeyId: string; secretAccessKey: string }) =>
+      request<{ ok: boolean; provider: string; bucket: string }>('/config/backup/storage', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    backupUploadOffsite: (name: string) =>
+      request<{ ok: boolean; error?: string; provider?: string }>(`/config/backup/offsite/upload/${encodeURIComponent(name)}`, { method: 'POST' }),
+  },
+  sops: {
+    list: (departmentId?: string) =>
+      request<import('../../server/sop/types').Sop[]>(`/sops${departmentId ? `?departmentId=${departmentId}` : ''}`),
+    get: (id: string) => request<import('../../server/sop/types').Sop>(`/sops/${id}`),
+    create: (data: Record<string, unknown>) =>
+      request<import('../../server/sop/types').Sop>('/sops', { method: 'POST', body: JSON.stringify(data) }),
+    update: (id: string, data: Record<string, unknown>) =>
+      request<import('../../server/sop/types').Sop>(`/sops/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    delete: (id: string) => request<{ success: boolean }>(`/sops/${id}`, { method: 'DELETE' }),
+    run: (id: string) => request<import('../../server/sop/types').SopExecution>(`/sops/${id}/run`, { method: 'POST' }),
+    runAll: () => request<{ executed: number; results: import('../../server/sop/types').SopExecution[] }>('/sops/run-all', { method: 'POST' }),
+    executions: (sopId?: string) =>
+      request<import('../../server/sop/types').SopExecution[]>(`/sops/executions${sopId ? `?sopId=${sopId}` : ''}`),
+    getExecution: (id: string) => request<import('../../server/sop/types').SopExecution>(`/sops/executions/${id}`),
+    reset: () => request<{ success: boolean }>('/sops/reset', { method: 'POST' }),
+  },
+  governance: {
+    matrix: () => request<{
+      matrix: Record<string, Record<string, string>>;
+      defaults: Record<string, Record<string, string>>;
+      roles: string[];
+      actions: string[];
+    }>('/governance/matrix'),
+    setPermission: (role: string, action: string, level: string | null) =>
+      request<{ success: boolean }>(`/governance/matrix/${role}/${action}`, {
+        method: 'PUT', body: JSON.stringify({ level }),
+      }),
+    resetMatrix: () => request<{ success: boolean }>('/governance/matrix/reset', { method: 'POST' }),
+    budgets: () => request<{ budgets: Record<string, unknown> }>('/governance/budgets'),
+    getBudget: (agentId: string) => request<Record<string, unknown>>(`/governance/budgets/${agentId}`),
+    setBudget: (agentId: string, data: Record<string, unknown>) =>
+      request<Record<string, unknown>>(`/governance/budgets/${agentId}`, {
+        method: 'PUT', body: JSON.stringify(data),
+      }),
+    resetBudgets: () => request<{ success: boolean }>('/governance/budgets/reset', { method: 'POST' }),
+    audit: (action?: string, result?: string, limit?: number) => {
+      const params = new URLSearchParams();
+      if (action) params.set('action', action);
+      if (result) params.set('result', result);
+      if (limit) params.set('limit', String(limit));
+      return request<{ entries: unknown[] }>(`/governance/audit?${params}`);
+    },
+    clearAudit: () => request<{ success: boolean }>('/governance/audit', { method: 'DELETE' }),
+    enforce: (data: Record<string, unknown>) =>
+      request<{ allowed: boolean; reason: string; escalated: boolean }>('/governance/enforce', {
+        method: 'POST', body: JSON.stringify(data),
+      }),
+    health: () => request<Record<string, unknown>>('/governance/health'),
+  },
+  priority: {
+    resolve: (data: Record<string, unknown>) =>
+      request<Record<string, unknown>>('/priority/resolve', { method: 'POST', body: JSON.stringify(data) }),
+    override: (data: Record<string, unknown>) =>
+      request<Record<string, unknown>>('/priority/override', { method: 'POST', body: JSON.stringify(data) }),
+    undo: (id: string) => request<{ success: boolean; reason: string }>(`/priority/undo/${id}`, { method: 'POST' }),
+    list: (status?: string) => request<unknown[]>(`/priority${status ? `?status=${status}` : ''}`),
+    get: (id: string) => request<Record<string, unknown>>(`/priority/${id}`),
+    stats: () => request<Record<string, unknown>>('/priority/stats'),
+    overrides: (limit?: number) => request<{ overrides: unknown[] }>(`/priority/overrides${limit ? `?limit=${limit}` : ''}`),
+    levels: () => request<Record<string, unknown>>('/priority/levels'),
+  },
+  events: {
+    publish: (data: Record<string, unknown>) =>
+      request<Record<string, unknown>>('/events/publish', { method: 'POST', body: JSON.stringify(data) }),
+    list: (params?: { type?: string; source?: string; limit?: number }) => {
+      const p = new URLSearchParams();
+      if (params?.type) p.set('type', params.type);
+      if (params?.source) p.set('source', params.source);
+      if (params?.limit) p.set('limit', String(params.limit));
+      return request<{ events: unknown[] }>(`/events/events?${p}`);
+    },
+    get: (id: string) => request<Record<string, unknown>>(`/events/events/${id}`),
+    subscriptions: () => request<{ subscriptions: unknown[] }>('/events/subscriptions'),
+    subscribe: (pattern: string, label: string) =>
+      request<{ id: string }>('/events/subscribe', { method: 'POST', body: JSON.stringify({ pattern, label }) }),
+    unsubscribe: (id: string) =>
+      request<{ success: boolean }>(`/events/subscribe/${id}`, { method: 'DELETE' }),
+    dlq: (limit?: number) =>
+      request<{ entries: unknown[]; count: number }>(`/events/dlq${limit ? `?limit=${limit}` : ''}`),
+    retryDlq: (id: string) =>
+      request<{ success: boolean }>(`/events/dlq/retry/${id}`, { method: 'POST' }),
+    clearDlq: () => request<{ success: boolean }>('/events/dlq/clear', { method: 'POST' }),
+    replay: () => request<{ replayed: number; failed: number }>('/events/replay', { method: 'POST' }),
+    stats: () => request<Record<string, unknown>>('/events/stats'),
+    health: () => request<Record<string, unknown>>('/events/health'),
   },
 };
