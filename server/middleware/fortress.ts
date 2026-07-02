@@ -1,0 +1,112 @@
+import type { Context, Next } from 'hono';
+import { createHmac, timingSafeEqual } from 'crypto';
+import { env } from '../env';
+
+interface RateLimitEntry {
+  count: number;
+  resetAt: number;
+  bannedUntil?: number;
+}
+
+const rateLimitStore = new Map<string, RateLimitEntry>();
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_REQUESTS = 30;
+const BAN_DURATION_MS = 3_600_000;
+
+function getClientIp(c: Context): string {
+  return (
+    c.req.header('CF-Connecting-IP') ||
+    c.req.header('X-Forwarded-For')?.split(',')[0]?.trim() ||
+    c.req.header('X-Real-IP') ||
+    'unknown'
+  );
+}
+
+function checkRateLimit(ip: string): { allowed: boolean; retryAfter?: number } {
+  const now = Date.now();
+  const entry = rateLimitStore.get(ip);
+
+  if (entry?.bannedUntil && entry.bannedUntil > now) {
+    return { allowed: false, retryAfter: Math.ceil((entry.bannedUntil - now) / 1000) };
+  }
+
+  if (!entry || entry.resetAt <= now) {
+    rateLimitStore.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    return { allowed: true };
+  }
+
+  if (entry.count >= RATE_LIMIT_MAX_REQUESTS) {
+    entry.bannedUntil = now + BAN_DURATION_MS;
+    return { allowed: false, retryAfter: Math.ceil(BAN_DURATION_MS / 1000) };
+  }
+
+  entry.count++;
+  return { allowed: true };
+}
+
+function verifyMasterKey(key: string | undefined): boolean {
+  if (!env.FOUNDER_MASTER_KEY) return false;
+  if (!key) return false;
+  if (key.length !== env.FOUNDER_MASTER_KEY.length) return false;
+  return timingSafeEqual(Buffer.from(key), Buffer.from(env.FOUNDER_MASTER_KEY));
+}
+
+function verifyRequestSignature(c: Context): boolean {
+  if (env.REQUIRE_REQUEST_SIGNING !== 'true') return true;
+
+  const timestamp = c.req.header('X-Request-Timestamp');
+  const signature = c.req.header('X-Request-Signature');
+  const body = c.req.raw.body ? 'TODO' : '';
+
+  if (!timestamp || !signature) return false;
+
+  const now = Math.floor(Date.now() / 1000);
+  const reqTime = parseInt(timestamp, 10);
+  if (Math.abs(now - reqTime) > 300) return false;
+
+  const expectedSig = createHmac('sha256', env.FOUNDER_MASTER_KEY!)
+    .update(`${timestamp}.${body}`)
+    .digest('hex');
+
+  return timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSig));
+}
+
+function checkAllowedIps(ip: string): boolean {
+  if (!env.ALLOWED_IPS) return true;
+  const allowed = env.ALLOWED_IPS.split(',').map(s => s.trim());
+  return allowed.includes(ip);
+}
+
+export async function founderOnly(c: Context, next: Next) {
+  if (!env.FOUNDER_MASTER_KEY) {
+    return c.json({ error: 'Server misconfigured' }, 500);
+  }
+
+  const masterKey = c.req.header('X-Founder-Key');
+  if (!verifyMasterKey(masterKey)) {
+    return c.json({ error: 'Not found' }, 404);
+  }
+
+  const ip = getClientIp(c);
+
+  if (!checkAllowedIps(ip)) {
+    return c.json({ error: 'Not found' }, 404);
+  }
+
+  const rateLimit = checkRateLimit(ip);
+  if (!rateLimit.allowed) {
+    return c.json({ error: 'Not found' }, 404);
+  }
+
+  if (!verifyRequestSignature(c)) {
+    return c.json({ error: 'Not found' }, 404);
+  }
+
+  c.set('isFounder', true);
+  c.set('founderIp', ip);
+  await next();
+}
+
+export function generateRequestSignature(timestamp: string, body: string, masterKey: string): string {
+  return createHmac('sha256', masterKey).update(`${timestamp}.${body}`).digest('hex');
+}

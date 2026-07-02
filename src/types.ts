@@ -3,11 +3,15 @@ export interface Metric {
   value: string | number;
 }
 
-export interface DepartmentLog {
+export interface AgentLog {
   timestamp: string;
   message: string;
-  type?: 'info' | 'warning' | 'error' | 'security' | 'cost';
+  type?: string;
 }
+
+export type AgentTier = 'orchestrator' | 'head' | 'worker';
+
+export type DepartmentId = 'exec-ops' | 'sec-risk' | 'engineering' | 'marketing' | 'sales';
 
 export interface Department {
   id: string;
@@ -16,22 +20,23 @@ export interface Department {
   model: string;
   backupModel: string;
   autonomyLevel: 1 | 2 | 3;
-  tier?: 'orchestrator' | 'head' | 'worker';
-  departmentId?: string;
+  tier: AgentTier;
+  departmentId?: DepartmentId;
   departmentHeadId?: string;
   status: 'active' | 'paused' | 'killed' | 'error' | 'degraded' | 'offline';
   currentTask: string;
-  progress: number; // 0-100, or -1 for LIVE
-  metrics: Metric[]; // max 3
+  progress: number;
+  metrics: Metric[];
   costToday: number;
   dailyBudget: number;
   lastAction: string;
   lastActionTime: string;
-  logs: DepartmentLog[];
-  icon: string; // Emoji name or lucide icon identifier
-  accentColor: string; // Tailwind color e.g., 'teal' | 'violet' | 'amber' | 'emerald' | 'rose'
+  logs: AgentLog[];
+  icon: string;
+  accentColor: string;
   useSystemKey?: boolean;
   apiKey?: string;
+  organizationId?: string;
 }
 
 export interface LiveLog {
@@ -50,7 +55,7 @@ export interface Approval {
   summary: string;
   costImpact: string;
   confidence: number;
-  details: string; // Full AI recommendation
+  details: string;
   risks: string;
   alternatives: string;
   rollbackPlan: string;

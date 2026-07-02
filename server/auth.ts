@@ -1,12 +1,15 @@
 import type { Context, Next } from 'hono';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { env } from './env';
 
-const supabaseUrl = env.SUPABASE_URL;
-const supabaseAnonKey = env.SUPABASE_ANON_KEY;
+let supabaseClient: SupabaseClient | null = null;
+
+if (env.SUPABASE_URL && env.SUPABASE_ANON_KEY) {
+  supabaseClient = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY);
+}
 
 export async function requireAuth(c: Context, next: Next) {
-  if (!supabaseUrl || !supabaseAnonKey) {
+  if (!supabaseClient) {
     c.set('user', null);
     c.set('userId', null);
     await next();
@@ -20,8 +23,7 @@ export async function requireAuth(c: Context, next: Next) {
   }
 
   const token = authHeader.slice(7);
-  const supabase = createClient(supabaseUrl, supabaseAnonKey);
-  const { data, error } = await supabase.auth.getUser(token);
+  const { data, error } = await supabaseClient.auth.getUser(token);
 
   if (error || !data.user) {
     c.status(401);
@@ -34,7 +36,7 @@ export async function requireAuth(c: Context, next: Next) {
 }
 
 export async function optionalAuth(c: Context, next: Next) {
-  if (!supabaseUrl || !supabaseAnonKey) {
+  if (!supabaseClient) {
     c.set('user', null);
     c.set('userId', null);
     await next();
@@ -50,8 +52,7 @@ export async function optionalAuth(c: Context, next: Next) {
   }
 
   const token = authHeader.slice(7);
-  const supabase = createClient(supabaseUrl, supabaseAnonKey);
-  const { data } = await supabase.auth.getUser(token);
+  const { data } = await supabaseClient.auth.getUser(token);
 
   c.set('user', data?.user || null);
   c.set('userId', data?.user?.id || null);

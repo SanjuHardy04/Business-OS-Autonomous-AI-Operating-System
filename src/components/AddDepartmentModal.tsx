@@ -73,6 +73,7 @@ export function AddDepartmentModal({ onClose, onCreate }: AddDepartmentModalProp
       model: primaryModel,
       backupModel: backupModel,
       autonomyLevel,
+      tier: 'worker',
       status: 'active',
       currentTask: 'Initializing...',
       progress: 0,

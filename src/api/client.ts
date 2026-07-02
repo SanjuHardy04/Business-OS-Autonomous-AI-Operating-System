@@ -1,13 +1,28 @@
 const BASE = '/api';
 
+function getFounderKey(): string | undefined {
+  return import.meta.env.VITE_FOUNDER_KEY;
+}
+
 function getOrgHeader(): Record<string, string> {
   const orgId = localStorage.getItem('active-org-id');
   return orgId ? { 'X-Organization-Id': orgId } : {};
 }
 
+function getAuthHeaders(): Record<string, string> {
+  const key = getFounderKey();
+  return key ? { 'X-Founder-Key': key } : {};
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const body = options?.body ? JSON.parse(options.body as string) : undefined;
   const res = await fetch(`${BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...getOrgHeader(), ...options?.headers },
+    headers: {
+      'Content-Type': 'application/json',
+      ...getAuthHeaders(),
+      ...getOrgHeader(),
+      ...options?.headers,
+    },
     ...options,
   });
   if (!res.ok) {
@@ -63,5 +78,46 @@ export const api = {
         body: JSON.stringify(data),
       }),
     delete: (id: string) => request<{ success: boolean }>(`/organizations/${id}`, { method: 'DELETE' }),
+  },
+  config: {
+    status: () => request<{
+      demoMode: boolean;
+      anyKeysConfigured: boolean;
+      activeProvider: string;
+      activeProviderConfigured: boolean;
+      configuredProviders: string[];
+      activeAgents: number;
+      offlineAgents: number;
+      totalAgents: number;
+      dataDir: string;
+      dataSize: string;
+      settings: Record<string, unknown>;
+      defaults: Record<string, unknown>;
+    }>('/config/status'),
+    keys: () => request<{ status: { anthropic: boolean; openai: boolean; gemini: boolean }; hasAnyKeys: boolean }>('/config/keys'),
+    saveKey: (provider: string, key: string) =>
+      request<{ ok: boolean; demoMode: boolean; agentsActivated: number }>('/config/keys', {
+        method: 'POST',
+        body: JSON.stringify({ provider, key }),
+      }),
+    deleteKey: (provider: string) =>
+      request<{ ok: boolean }>(`/config/keys/${provider}`, { method: 'DELETE' }),
+    defaults: () => request<Record<string, unknown>>('/config/defaults'),
+    saveDefaults: (data: Record<string, unknown>) =>
+      request<{ ok: boolean; defaults: Record<string, unknown> }>('/config/defaults', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    settings: () => request<Record<string, unknown>>('/config/settings'),
+    saveSettings: (data: Record<string, unknown>) =>
+      request<{ ok: boolean; settings: Record<string, unknown> }>('/config/settings', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    health: () => request<{ status: string; checks: Record<string, { ok: boolean; detail: string }> }>('/config/health'),
+    export: () => request<Record<string, unknown>>('/config/export', { method: 'POST' }),
+    restartAgents: () => request<{ ok: boolean; restarted: number }>('/config/restart-agents', { method: 'POST' }),
+    backupRun: () => request<{ ok: boolean; path?: string }>('/config/backup/run', { method: 'POST' }),
+    backupList: () => request<{ backups: { name: string; size: string; date: string }[] }>('/config/backup/list'),
   },
 };

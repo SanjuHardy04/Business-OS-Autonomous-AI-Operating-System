@@ -18,7 +18,9 @@ import { ErrorLog } from './components/ErrorLog';
 import { AddDepartmentModal } from './components/AddDepartmentModal';
 import { DepartmentDetailModal } from './components/DepartmentDetailModal';
 import { SettingsPage } from './components/Settings';
+import { DemoModeBanner } from './components/DemoModeBanner';
 
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { ShieldCheck, Bell, X } from 'lucide-react';
 
 function AppContent() {
@@ -26,6 +28,8 @@ function AppContent() {
   const [approvals, setApprovals] = React.useState<Approval[]>([]);
   const [liveLogs, setLiveLogs] = React.useState<LiveLog[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
+  const [demoMode, setDemoMode] = React.useState(false);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
 
   const [activeView, setActiveView] = React.useState<string>('mission-control');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = React.useState(false);
@@ -34,26 +38,39 @@ function AppContent() {
   const [selectedDetailDept, setSelectedDetailDept] = React.useState<Department | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
   const toggleSidebar = () => setSidebarCollapsed(s => !s);
+  const prevViewRef = React.useRef(activeView);
+
+  const loadData = React.useCallback(async () => {
+    try {
+      setLoadError(null);
+      const [agents, appr, logs, status] = await Promise.all([
+        api.agents.list(),
+        api.approvals.list(),
+        api.logs.list(),
+        api.config.status(),
+      ]);
+      setDepartments(agents as unknown as Department[]);
+      setApprovals(appr as unknown as Approval[]);
+      setLiveLogs(logs as unknown as LiveLog[]);
+      setDemoMode(status.demoMode ?? !status.anyKeysConfigured);
+    } catch (err) {
+      console.error('Failed to load data:', err);
+      setLoadError(err instanceof Error ? err.message : 'Failed to connect to server');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   React.useEffect(() => {
-    async function loadData() {
-      try {
-        const [agents, appr, logs] = await Promise.all([
-          api.agents.list(),
-          api.approvals.list(),
-          api.logs.list(),
-        ]);
-        setDepartments(agents as unknown as Department[]);
-        setApprovals(appr as unknown as Approval[]);
-        setLiveLogs(logs as unknown as LiveLog[]);
-      } catch (err) {
-        console.error('Failed to load initial data:', err);
-      } finally {
-        setIsLoading(false);
-      }
-    }
     loadData();
-  }, []);
+  }, [loadData]);
+
+  React.useEffect(() => {
+    if (prevViewRef.current === 'settings' && activeView !== 'settings') {
+      loadData();
+    }
+    prevViewRef.current = activeView;
+  }, [activeView, loadData]);
 
   const activeAlarms = React.useMemo(() => {
     return departments
@@ -206,88 +223,126 @@ function AppContent() {
 
       <main className={`pt-20 px-4 sm:px-6 max-w-[1700px] mx-auto min-h-screen pb-20 md:pb-8 transition-all duration-300 ${sidebarCollapsed ? 'md:pl-4' : 'md:pl-64'}`}>
 
-        {activeView === 'mission-control' && (
-          <MissionControl
-            departments={departments}
-            approvals={approvals}
-            liveLogs={liveLogs}
-            onApprove={handleApprove}
-            onReject={handleReject}
-            onOpenDeptDetail={handleOpenDeptDetailFromId}
-          />
+        {loadError && (
+          <div className="mb-4 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/80 dark:bg-rose-950/20 px-4 py-3 text-xs text-rose-800 dark:text-rose-200">
+            Cannot reach server: {loadError}. Run <code className="font-mono">npm run dev:all</code> and refresh.
+          </div>
         )}
 
-        {activeView === 'approvals' && (
-          <div className="space-y-6 pt-2 select-none">
-            <div className="border-b border-[#e8e4de] dark:border-[#2a2724] pb-3">
-              <h2 className="text-xl font-semibold text-[#1c1917] dark:text-[#f0ece6] tracking-tight flex items-center gap-2">
-                Approval Queue
-              </h2>
-              <p className="text-xs text-[#57534e] dark:text-[#a8a09a] mt-1">Review and authorize agent decisions</p>
-            </div>
-            <ApprovalQueue
-              approvals={approvals}
+        {demoMode && activeView !== 'settings' && (
+          <DemoModeBanner onGoToSettings={() => setActiveView('settings')} />
+        )}
+
+        {activeView === 'mission-control' && (
+          <ErrorBoundary>
+            <MissionControl
               departments={departments}
+              approvals={approvals}
+              liveLogs={liveLogs}
               onApprove={handleApprove}
               onReject={handleReject}
               onOpenDeptDetail={handleOpenDeptDetailFromId}
             />
-          </div>
+          </ErrorBoundary>
+        )}
+
+        {activeView === 'approvals' && (
+          <ErrorBoundary>
+            <div className="space-y-6 pt-2 select-none">
+              <div className="border-b border-[#e8e4de] dark:border-[#2a2724] pb-3">
+                <h2 className="text-xl font-semibold text-[#1c1917] dark:text-[#f0ece6] tracking-tight flex items-center gap-2">
+                  Approval Queue
+                </h2>
+                <p className="text-xs text-[#57534e] dark:text-[#a8a09a] mt-1">Review and authorize agent decisions</p>
+              </div>
+              <ApprovalQueue
+                approvals={approvals}
+                departments={departments}
+                onApprove={handleApprove}
+                onReject={handleReject}
+                onOpenDeptDetail={handleOpenDeptDetailFromId}
+              />
+            </div>
+          </ErrorBoundary>
         )}
 
         {activeView === 'all-departments' && (
-          <AllDepartments
-            departments={departments}
-            onOpenAddModal={() => setIsAddDeptModalOpen(true)}
-            onPauseToggle={handlePauseToggle}
-            onKillToggle={handleKillToggle}
-            onOpenDetailModal={setSelectedDetailDept}
-          />
+          <ErrorBoundary>
+            <AllDepartments
+              departments={departments}
+              onOpenAddModal={() => setIsAddDeptModalOpen(true)}
+              onPauseToggle={handlePauseToggle}
+              onKillToggle={handleKillToggle}
+              onOpenDetailModal={setSelectedDetailDept}
+            />
+          </ErrorBoundary>
         )}
 
         {activeView === 'revenue-finance' && (
-          <RevenueFinance departments={departments} />
+          <ErrorBoundary>
+            <RevenueFinance departments={departments} />
+          </ErrorBoundary>
         )}
 
         {activeView === 'kill-switches' && (
-          <KillSwitches
-            departments={departments}
-            onGlobalPause={handleGlobalPause}
-            onGlobalRevive={handleGlobalRevive}
-            onGlobalKill={handleGlobalKill}
-            onKillToggle={handleKillToggle}
-          />
+          <ErrorBoundary>
+            <KillSwitches
+              departments={departments}
+              onGlobalPause={handleGlobalPause}
+              onGlobalRevive={handleGlobalRevive}
+              onGlobalKill={handleGlobalKill}
+              onKillToggle={handleKillToggle}
+            />
+          </ErrorBoundary>
         )}
 
         {activeView === 'security-center' && (
-          <SecurityCenter securityLogs={liveLogs} />
+          <ErrorBoundary>
+            <SecurityCenter securityLogs={liveLogs} />
+          </ErrorBoundary>
         )}
 
         {activeView === 'audit-logs' && (
-          <AuditLogs auditLogs={liveLogs} />
+          <ErrorBoundary>
+            <AuditLogs auditLogs={liveLogs} />
+          </ErrorBoundary>
         )}
 
         {activeView === 'error-logs' && (
-          <ErrorLog logs={liveLogs} />
+          <ErrorBoundary>
+            <ErrorLog logs={liveLogs} />
+          </ErrorBoundary>
         )}
 
         {activeView === 'analytics' && (
-          <RevenueFinance departments={departments} />
+          <ErrorBoundary>
+            <RevenueFinance departments={departments} />
+          </ErrorBoundary>
         )}
 
         {activeView === 'competitive' && (
-          <SecurityCenter securityLogs={liveLogs} />
+          <ErrorBoundary>
+            <SecurityCenter securityLogs={liveLogs} />
+          </ErrorBoundary>
         )}
 
         {activeView === 'model-evaluation' && (
-          <ModelEvaluation departments={departments} />
+          <ErrorBoundary>
+            <ModelEvaluation departments={departments} />
+          </ErrorBoundary>
         )}
 
         {activeView === 'finops' && (
-          <FinOpsOverview departments={departments} onUpdateBudget={handleUpdateBudget} />
+          <ErrorBoundary>
+            <FinOpsOverview departments={departments} onUpdateBudget={handleUpdateBudget} />
+          </ErrorBoundary>
         )}
 
-        {activeView === 'settings' && <SettingsPage />}
+        {activeView === 'settings' && (
+          <ErrorBoundary>
+            <SettingsPage onConfigChange={loadData} />
+          </ErrorBoundary>
+        )}
 
       </main>
 
