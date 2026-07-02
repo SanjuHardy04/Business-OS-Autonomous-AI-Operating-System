@@ -28,7 +28,7 @@
   Central event bus for system-to-system communication. Publish/subscribe with pattern matching (glob-style). Production-hardened: rate limiter (200/sec), depth guard (3 hops), idempotency dedup, 5s timeout, exponential backoff retry, Dead Letter Queue, write-ahead persistence, restart replay from cursor, per-file mutex, corrupt file recovery. Built: `server/events/` (types, store, bus), `routes/events.ts` (12 endpoints), `EventFeed.tsx` UI.
 
 - [ ] **#8 — FOUNDER CONTROL DASHBOARD (Single Pane of Glass)**
-  Unified dashboard: Revenue, Costs, API spending, Model quality, Hallucination rate, Customer satisfaction, Security alerts, Marketing ROI, Ad spend, Conversions, Growth, Server health, Incidents, Agent performance.
+  Unified dashboard: Revenue, Costs, API spending, Model quality, Hallucination rate, Customer satisfaction, Security alerts, Marketing ROI, Ad spend, Conversions, Growth, Server health, Incidents, Agent performance,.....
 
 - [ ] **#9 — AI POLICY ENGINE**
   Global policy layer: rules every AI agent must follow. Never fabricate, always cite evidence, ask before major actions, never overspend, never expose secrets.
