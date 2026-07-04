@@ -50,7 +50,7 @@
 
 ## PHASE 2 — INTELLIGENCE (Data & Learning)
 
-- [ ] **#11 — AI TRUST GRADUATION SYSTEM**
+- [x] **#11 — AI TRUST GRADUATION SYSTEM**
   AI earns autonomy level by level through proven performance — never granted on day one. L1 Read Only → L2 Draft & Suggest → L3 Auto Low-Risk → L4 Auto Medium-Risk → L5 Full Autonomous. Each level has promotion criteria (e.g., 100 approved responses with ≥95% founder approval to graduate). Every action logged and scored. If accuracy drops below threshold, auto-demote. You sleep well because the AI has to EARN your trust, not assume it.
 
 - [ ] **#12 — AI ACCOUNTABILITY SCORE**
