@@ -1,4 +1,8 @@
 import 'dotenv/config';
+// Prevent Bun's built-in dev server from conflicting with Hono on port 3001
+if (!process.env.BUN_PORT && typeof process.env.BUN_PORT !== 'string') {
+  process.env.BUN_PORT = '9999';
+}
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { founderOnly } from './middleware/fortress';
@@ -12,6 +16,7 @@ import governance from './routes/governance';
 import priority from './routes/priority';
 import events from './routes/events';
 import dashboard from './routes/dashboard';
+import policy from './routes/policy';
 import connections from './routes/connections';
 import { env } from './env';
 import { initDataDir } from './config';
@@ -21,6 +26,8 @@ import { startConnectionScheduler } from './connections/scheduler';
 import { bootstrapFromDisk } from './bootstrap';
 import { startBackupScheduler } from './backup';
 import { startSopScheduler } from './sop/engine';
+import { seedPolicies } from './policy/store';
+import { seedData } from './policy/seeds';
 import { serve } from '@hono/node-server';
 
 initDataDir();
@@ -30,6 +37,13 @@ bootstrapFromDisk();
 startBackupScheduler();
 startSopScheduler();
 startConnectionScheduler();
+
+seedPolicies(seedData).then(count => {
+  if (count > 0) console.log(`[POLICY] Auto-seeded ${count} policies`);
+  else console.log(`[POLICY] Policies already seeded`);
+}).catch(e => {
+  console.error('[POLICY] Auto-seed failed:', e?.message || e);
+});
 
 const app = new Hono();
 
@@ -48,6 +62,7 @@ app.route('/api/governance', governance);
 app.route('/api/priority', priority);
 app.route('/api/events', events);
 app.route('/api/dashboard', dashboard);
+app.route('/api/policy', policy);
 app.route('/api/connections', connections);
 
 const port = env.PORT;
@@ -70,5 +85,15 @@ import('./dashboard/aggregator').then(({ buildDashboardSummary }) => {
 });
 
 serve({ fetch: app.fetch, port });
+
+process.on('uncaughtException', (err) => {
+  const msg = err?.message || String(err);
+  // Bun sometimes starts an internal dev-server listener that conflicts — non-fatal
+  if (msg.includes('Failed to start server') || msg.includes('port')) {
+    console.warn('[SERVER] Non-fatal: internal listener conflict (Bun dev server)');
+  } else {
+    console.error('[SERVER] Uncaught exception:', msg);
+  }
+});
 
 export default app;

@@ -23,6 +23,8 @@ import { DepartmentDetailModal } from './components/DepartmentDetailModal';
 import { SettingsPage } from './components/Settings';
 import { DemoModeBanner } from './components/DemoModeBanner';
 import { FounderDashboard } from './components/Dashboard/FounderDashboard';
+import { OrgChart } from './components/OrgChart';
+import { PolicyEngine } from './components/PolicyEngine';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ShieldCheck, Bell, X } from 'lucide-react';
@@ -294,6 +296,12 @@ function AppContent() {
           </ErrorBoundary>
         )}
 
+        {activeView === 'policy' && (
+          <ErrorBoundary>
+            <PolicyEngine />
+          </ErrorBoundary>
+        )}
+
         {activeView === 'events' && (
           <ErrorBoundary>
             <EventFeed />
@@ -309,6 +317,12 @@ function AppContent() {
               onKillToggle={handleKillToggle}
               onOpenDetailModal={setSelectedDetailDept}
             />
+          </ErrorBoundary>
+        )}
+
+        {activeView === 'org-chart' && (
+          <ErrorBoundary>
+            <OrgChart />
           </ErrorBoundary>
         )}
 

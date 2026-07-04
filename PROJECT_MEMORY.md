@@ -16,7 +16,7 @@
 
 Business OS is **not a SaaS product**. It is an **AI operating system that runs one person's SaaS business autonomously**.
 
-You build or have a SaaS product (any app with customers) → connect its dashboard/API to Business OS → 30+ AI agents read customer data, revenue, feedback, bugs, logs — then automatically fix bugs, reply to support tickets, run marketing campaigns, write code, deploy updates, track finances, and make operational decisions. The founder reviews ~5 minutes of top decisions per day and approves critical actions. Everything else runs autonomously.
+You build or have a SaaS product (any app with customers) → connect its dashboard/API to Business OS → 35 AI agents read customer data, revenue, feedback, bugs, logs — then automatically fix bugs, reply to support tickets, run marketing campaigns, write code, deploy updates, track finances, and make operational decisions. The founder reviews ~5 minutes of top decisions per day and approves critical actions. Everything else runs autonomously.
 
 ### What This Project IS NOT
 
@@ -29,7 +29,7 @@ You build or have a SaaS product (any app with customers) → connect its dashbo
 
 1. **One founder, one laptop, one active product at a time** — Business OS is designed to run exactly ONE SaaS product per instance
 2. **Local-first** — ALL business data stays on local disk (`~/.business-os/`). AI providers (Anthropic, OpenAI, Gemini) are stateless API endpoints — they never store business memory
-3. **30+ AI agents work together like a company** — each agent has a department, role, tools, and autonomy level
+3. **35 AI agents work together like a company** — each agent has a department, role, tools, and autonomy level
 4. **The founder steers, the agents execute** — agents make decisions within their autonomy level, escalate when needed
 
 ---
@@ -91,7 +91,7 @@ You build or have a SaaS product (any app with customers) → connect its dashbo
 │                           │                                         │
 │                           ▼                                         │
 │  ┌──────────────────────────────────────────────────────────────┐   │
-│  │             30+ AI AGENTS (organized by department)          │   │
+│  │             35 AI AGENTS (organized by department)          │   │
 │  │                                                              │   │
 │  │  👑 EXECUTIVE        🛠️ ENGINEERING      📢 MARKETING      │   │
 │  │  ├ Founder Orch.     ├ Bug Fixer         ├ Content Writer   │   │
@@ -180,67 +180,80 @@ Customer writes: "Export feature crashes on large files" ──┐
 
 ---
 
-## 5. THE 30+ AI AGENTS — Detailed
+## 5. THE 35 AI AGENTS — Detailed
 
-### 👑 Executive Department (Orchestrators)
+**Source of truth:** `server/seed-data.ts` (`AGENT_COUNT = ALL_AGENTS.length; // 35`)
 
-| Agent | Role | Workflow |
-|---|---|---|
-| **Founder Orchestrator** | CEO agent. Monitors all other agents. If any agent is stuck, errors, or makes bad decisions, it steps in. Decides what to escalate to the human founder. Runs quarterly strategy reviews. | Every hour: checks health of all agents → reviews decisions queue → flags anomalies → reports to dashboard |
-| **Head of Engineering** | Manages all code agents. Decides bug priority vs feature requests. Reviews code quality metrics. Assigns tasks to Bug Fixer, Feature Builder, Code Reviewer. | When a bug is reported: assesses severity → assigns to Bug Fixer → tracks fix time → reports metrics |
-| **Head of Marketing** | Manages campaigns, SEO, content calendar. Decides marketing budget allocation across channels. Reviews ROAS weekly. | Weekly: reviews ad performance → reallocates budget → tells Content Writer what to create → reports to dashboard |
-| **Head of Sales** | Manages leads, pricing experiments, upsell campaigns. Tracks conversion funnel and customer acquisition cost. | Daily: reviews new leads → assigns follow-ups → monitors sales pipeline → adjusts pricing if needed |
-| **Head of Operations** | Manages infrastructure costs, AI API costs, subscription billing. Keeps the business running under budget. | Daily: checks costs vs budget → alerts if over → recommends optimizations → pauses unnecessary spend |
+All 35 agents organized by department with hierarchical structure (1 Head + N Workers per dept).
 
-### 🛠️ Engineering Department
+### 👑 Master Orchestrator (Top-Level)
 
-| Agent | Workflow |
-|---|---|
-| **Bug Fixer** 🐛 | Watches bug reports → reads logs → reproduces → writes fix → creates PR → runs tests → deploys (based on autonomy level) |
-| **Feature Builder** ✨ | Watches feature requests (from feedback, founder input, market analysis) → designs solution → codes → tests → submits for review |
-| **Code Reviewer** 👁️ | Reviews every PR for: security vulnerabilities, performance issues, code style, test coverage → approves or sends back with comments |
-| **Testing Agent** 🧪 | Writes unit tests + integration tests for all new code → runs test suite → reports failures → blocks deployment if tests fail |
-| **Deployment Agent** 🚀 | Takes approved PR → deploys to production → monitors error rates for 15 min → rollback if errors spike → notifies founder |
-| **Infrastructure Agent** ☁️ | Monitors server CPU/RAM/disk → scales up/down → checks SSL certs → monitors CDN → alerts on cost anomalies |
-| **Security Agent** 🔒 | Scans dependencies for CVEs → checks for leaked keys → monitors login attempts → rotates keys on schedule → blocks suspicious IPs |
+| Agent | Role | Model | Autonomy |
+|---|---|---|---|
+| **Master Orchestrator** | Monitors all 5 department heads. Prevents duplicate work across departments. Decides what reaches the founder and what gets handled autonomously. Generates the daily founder briefing. The only AI that talks directly to the founder dashboard. | Claude Opus 4 | Level 3 |
 
-### 📢 Marketing Department
+### 🏢 Dept 1: Executive & Financial Operations (6 agents)
 
-| Agent | Workflow |
-|---|---|
-| **Content Writer** ✍️ | Writes blog posts (product updates, tutorials, case studies) → creates email sequences → drafts social posts → tracks engagement |
-| **SEO Agent** 🔍 | Monitors keyword rankings → audits site for SEO issues → suggests content improvements → tracks backlinks → reports traffic trends |
-| **Ad Manager** 📺 | Runs Facebook/Google/LinkedIn ads → sets budget → A/B tests creatives → optimizes bids → tracks ROAS → pauses underperforming |
-| **Email Marketing Agent** 📧 | Sends onboarding sequences → drip campaigns → re-engagement emails → newsletter → tracks open rates → A/B tests subject lines |
-| **Social Media Agent** 📱 | Posts product updates → engages with followers → monitors brand mentions → replies to comments → tracks follower growth |
+| Tier | Agent | Role | Model | Autonomy |
+|---|---|---|---|---|
+| Head | **ExecOps Head AI** | Monitors all 5 agents below. Routes financial and strategic escalations to Master Orchestrator. Owns department daily cost report and weekly performance summary. | Claude Sonnet 4 | Level 2 |
+| Worker | **CEO AI** 👑 | Strategic oversight, decision routing, weekly founder briefings | Claude Opus 4 | Level 3 |
+| Worker | **CFO AI** 💵 | Financial monitoring, reporting, ledger syncs, budget control | Claude Sonnet 4 | Level 2 |
+| Worker | **CTO AI** 🚀 | Architecture decisions, code reviews, tech stack upgrades | Claude Opus 4 | Level 2 |
+| Worker | **FinOps AI** 📉 | Real-time API cost optimization, token spend anomaly detection | Claude Haiku 4.5 | Level 3 |
+| Worker | **Vendor AI** 🤝 | Vendor SLA tracking, cost benchmarking, exit playbook maintenance, third-party contract monitoring, vendor risk scoring | Claude Sonnet 4 | Level 2 |
 
-### 🤝 Sales & Support Department
+### 🛡️ Dept 2: Security, Risk & Compliance (6 agents)
 
-| Agent | Workflow |
-|---|---|
-| **Customer Support Agent** 🎧 | Reads every support ticket → auto-replies to common questions → escalates bugs with full context → follows up after resolution → measures CSAT |
-| **Sales Agent** 💼 | Follows up with trial users → sends quotes → handles onboarding calls (AI voicemail or script) → tracks deal stage → alerts on stalled deals |
-| **Success Agent** 🌟 | Monitors customer health score (login frequency, feature usage, ticket volume) → reaches out to at-risk customers → suggests improvements |
-| **Feedback Analyzer** 📊 | Reads ALL customer feedback (tickets, emails, reviews, surveys) → categorizes → finds patterns → generates priority-ranked improvement list |
+| Tier | Agent | Role | Model | Autonomy |
+|---|---|---|---|---|
+| Head | **SecRisk Head AI** | Monitors all 5 agents below. Only department head with Level 3 override authority — can pause any agent during verified security incident. Routes all breach events directly to Master Orchestrator + founder. | Claude Opus 4 | Level 3 |
+| Worker | **Security AI** 🔒 | Threat scanning, prompt injection detection, API rate limit enforcement | Claude Sonnet 4 | Level 3 |
+| Worker | **Risk AI** 🎯 | Concentration metrics, dependency risk scoring, monthly simulation runs | Claude Sonnet 4 | Level 2 |
+| Worker | **Compliance AI** ⚖️ | UAE PDPL / GDPR privacy frameworks, regulatory change monitoring | Claude Sonnet 4 | Level 2 |
+| Worker | **Incident AI** 🚨 | Automatic incident isolation, telemetry analysis, remediation coordination | Claude Haiku 4.5 | Level 3 |
+| Worker | **Legal AI** 📜 | Contract review, IP protection, UAE corporate governance, vendor agreement risk, consumer protection compliance | Claude Opus 4 | Level 2 |
 
-### 💰 Finance Department
+### ⚙️ Dept 3: Core Engineering & Product Delivery (8 agents)
 
-| Agent | Workflow |
-|---|---|
-| **Revenue Tracker** 💵 | Monitors MRR, ARR, churn rate, upsells, downgrades from connected payment processor (Stripe/PayPal) → shows on dashboard → alerts on drops |
-| **Cost Tracker** 💸 | Tracks AI API spend per provider, server costs, marketing spend per channel → compares to budget → flags anomalies |
-| **Budget Agent** 📋 | Ensures every agent stays within its budget → pauses/resumes agents based on spend → allocates remaining monthly budget |
-| **Invoice Agent** 🧾 | Generates invoices for customers (if billing is handled through Business OS) → sends payment reminders → marks overdue accounts |
+| Tier | Agent | Role | Model | Autonomy |
+|---|---|---|---|---|
+| Head | **Engineering Head AI** | Monitors all 7 agents below. Owns the deployment gate — no code reaches production without sign-off after QA AI passes and CTO AI reviews. | Claude Sonnet 4 | Level 2 |
+| Worker | **Engineering AI** 💻 | Code generation, algorithmic fixes, pull request delivery | Claude Sonnet 4 | Level 2 |
+| Worker | **Infrastructure AI** 🌐 | Edge network monitoring, regional server load, auto-scaling | Claude Haiku 4.5 | Level 3 |
+| Worker | **Voice AI** 🎙️ | ElevenLabs synthesis, voice cloning, latency tuning | Claude Haiku 4.5 | Level 2 |
+| Worker | **QA AI** ✅ | Output validation — code testing, content safety, campaign compliance | Claude Sonnet 4 | Level 2 |
+| Worker | **Model Eval AI** 🧪 | Real-time benchmarking of GPT-4 / Claude / Gemini for cost and accuracy | Claude Opus 4 | Level 3 |
+| Worker | **Product AI** 📋 | Product roadmap, feature prioritization, user feedback → Engineering AI pipeline | Claude Sonnet 4 | Level 2 |
+| Worker | **Data AI** 📊 | ETL pipeline management, data quality monitoring, warehouse governance, data freshness scoring | Claude Sonnet 4 | Level 2 |
 
-### ⚙️ Internal Systems (Infrastructure)
+### 📈 Dept 4: Marketing, Growth & Analytics (8 agents)
 
-| System | Role |
-|---|---|
-| **SOP Engine** 📋 | Standard Operating Procedures — written playbooks that tell every agent HOW to do its job. SOPs cover: bug fix protocol, deployment checklist, customer reply templates, marketing campaign structure, etc. Agents read SOPs before acting. |
-| **Governance System** ⚖️ | Permission matrix — defines which agents can do what, with what budget, at what autonomy level. Enforces: no agent can exceed budget, no agent can deploy without tests, no agent can access keystore. |
-| **Priority System** 🔢 | Decides what's urgent vs important across ALL agents. Uses: severity (critical/high/medium/low), impact ($), deadline, customer tier, frequency. Top 3 decisions shown to founder every day. |
-| **Event System** 📡 | Internal message bus. Every agent publishes events ("bug fixed", "customer replied", "deployment complete"). Other agents subscribe to relevant events. Decoupled architecture — agents don't call each other directly. |
-| **Backup & DR** 💾 | Daily encrypted backups of entire `~/.business-os/` → offsite storage. Automatic recovery on corruption. Integrity verification via hash. |
+| Tier | Agent | Role | Model | Autonomy |
+|---|---|---|---|---|
+| Head | **Marketing Head AI** | Monitors all 7 agents below. Owns the content QA gate — nothing publishes without clearance after QA AI review. Routes budget escalations to ExecOps Head AI and reputation crises to SecRisk Head AI. | Claude Sonnet 4 | Level 2 |
+| Worker | **Marketing AI** 📢 | Ad creative strategy, multi-channel campaign management, Meta/Google optimization | Claude Sonnet 4 | Level 2 |
+| Worker | **Content AI** ✍️ | SEO copy, email sequences, brand voice consistency | Claude Sonnet 4 | Level 2 |
+| Worker | **Social Media AI** 📱 | Platform scheduling, audience analysis, organic growth | Claude Haiku 4.5 | Level 3 |
+| Worker | **Growth AI** 📈 | Landing page A/B tests, referral loops, churn analytics | Claude Sonnet 4 | Level 2 |
+| Worker | **Analytics AI** 📊 | Multi-source behavioral dashboards, SQL query engine pipelines | Claude Sonnet 4 | Level 2 |
+| Worker | **Creative AI** 🎬 | UGC video generation, AI avatar/influencer production, reel creation, visual asset pipeline | Claude Haiku 4.5 | Level 2 |
+| Worker | **Reputation AI** 🕵️ | Brand sentiment monitoring across Reddit/X/Google Reviews, crisis detection, brand risk scoring | Claude Sonnet 4 | Level 3 |
+
+### 🤝 Dept 5: Sales, Intelligence & Support (6 agents)
+
+| Tier | Agent | Role | Model | Autonomy |
+|---|---|---|---|---|
+| Head | **Sales Head AI** | Monitors all 5 agents below. Routes high-value enterprise deal approvals to ExecOps Head AI. Routes product feedback patterns to Product AI via Engineering Head AI. | Claude Sonnet 4 | Level 2 |
+| Worker | **Sales AI** 💼 | CRM lead pipelines, custom proposals, enterprise sequences | Claude Sonnet 4 | Level 2 |
+| Worker | **Customer AI** 💬 | Ticket resolution, conversational FAQs, automated low-risk resolution | Claude Sonnet 4 | Level 2 |
+| Worker | **Research AI** 🔍 | Market intelligence, competitor footprinting, technology scouting | Claude Opus 4 | Level 3 |
+| Worker | **Competitive Intel AI** 🕵️ | Ad library monitoring, competitor roadmap tracking | Claude Sonnet 4 | Level 2 |
+| Worker | **Knowledge AI** 📚 | Vector database embedding syncs, corporate SOP indexing | Claude Haiku 4.5 | Level 3 |
+
+---
+
+**Total breakdown:** 1 Master Orchestrator + 5 Department Heads + 29 Workers = **35 agents**
 
 ---
 
@@ -346,33 +359,34 @@ Your SaaS App (ANY app — AI writing tool, CRM, task manager, analytics, etc.)
 
 ## 8. THE 68 SYSTEMS ROADMAP
 
-All 68 systems across 11 phases. Current progress: **System 8 (Phase 8.3)** — Founder Control Dashboard.
+All 68 systems across 11 phases. Current progress: **System 9** — AI Policy Engine.
 
-### PHASE 1 — Foundation (Systems 1-8)
+### Systems 1-9 (Completed)
 | # | System | Status | Key Files |
 |---|---|---|---|
-| 1 | **Data Sovereignty & Local-First AI** | ✅ DONE | `server/config.ts`, `~/.business-os/` |
-| 2 | **Unified Settings Hub** | ✅ DONE | `routes/config.ts`, `components/Settings.tsx` |
-| 3 | **Backup & Disaster Recovery** | ✅ DONE | `server/backup/` |
-| 4 | **SOP Engine** | ✅ DONE | `server/sop/` |
-| 5 | **AI Governance & Permission System** | ✅ DONE | `server/governance/` |
-| 6 | **Decision Priority System** | ✅ DONE | `server/priority/` |
-| 7 | **Universal Event System** | ✅ DONE | `server/events/` |
-| 8 | **Founder Control Dashboard** | 🏗️ Phases 8.1 ✅ 8.2 ✅ 8.3 ⬜ 8.4 ⬜ |
+| 1 | **Data Sovereignty & Local-First AI** | ✅ | `server/config.ts`, `~/.business-os/` |
+| 2 | **Unified Settings Hub** | ✅ | `routes/config.ts`, `components/Settings.tsx` |
+| 3 | **Backup & Disaster Recovery** | ✅ | `server/backup/` |
+| 4 | **SOP Engine** | ✅ | `server/sop/` |
+| 5 | **AI Governance & Permission System** | ✅ | `server/governance/` |
+| 6 | **Decision Priority System** | ✅ | `server/priority/` |
+| 7 | **Universal Event System** | ✅ | `server/events/` |
+| 8 | **Founder Control Dashboard** | ✅ | `server/dashboard/`, `src/components/Dashboard/` |
+| 9 | **AI Policy Engine** | ✅ | `server/policy/` (types, store, engine, seeds), `routes/policy.ts`, `components/PolicyEngine.tsx` |
 
-### PHASE 2 — Intelligence (Systems 9-18)
+### Phase 2 — Intelligence (Systems 10-19)
 | # | System | Status |
 |---|---|---|
-| 9 | **Billing & Subscription Engine** | ⬜ |
 | 10 | **Human Approval Workflow** | ⬜ |
-| 11 | **AI Policy Engine** | ⬜ |
-| 12 | **Sprint & Release Pipeline** | ⬜ |
-| 13 | **Customer Health Engine** | ⬜ |
-| 14 | **Marketing Automation** | ⬜ |
-| 15 | **Competitive Intelligence** | ⬜ |
-| 16 | **Churn Prediction** | ⬜ |
-| 17 | **Revenue Forecasting** | ⬜ |
-| 18 | **Cost Intelligence Engine** | ⬜ |
+| 11 | **AI Trust Graduation System** | ⬜ |
+| 12 | **AI Accountability Score** | ⬜ |
+| 13 | **Knowledge System (Business Brain)** | ⬜ |
+| 14 | **Self-Learning Sandbox** | ⬜ |
+| 15 | **Hallucination Prevention System** | ⬜ |
+| 16 | **Model Routing System** | ⬜ |
+| 17 | **Model Evaluation Lab** | ⬜ |
+| 18 | **AI Memory & Context System** | ⬜ |
+| 19 | **Observability & Logging System** | ⬜ |
 
 ### PHASE 3 — Multi-Agent Orchestration (Systems 19-28)
 - Agent discovery, routing, team-forming, conflict resolution, context sharing, etc.
@@ -457,7 +471,7 @@ All 68 systems across 11 phases. Current progress: **System 8 (Phase 8.3)** — 
 - Privacy: sensitive data (customer revenue, strategy) never leaves your machine
 - One founder, one laptop — no need for cloud scaling
 
-### Why 30+ agents instead of one big agent?
+### Why 35 agents instead of one big agent?
 - **Fault isolation** — one agent crashing doesn't stop the business
 - **Specialization** — each agent has focused tools and knowledge
 - **Autonomy levels** — critical agents (deployment, finance) have lower autonomy, support agents have higher
@@ -513,6 +527,15 @@ All 68 systems across 11 phases. Current progress: **System 8 (Phase 8.3)** — 
 | `router.ts` | Provider router — switches by Settings |
 | `context.ts` | Business context packer — injects company data into AI requests |
 
+### Policy System (`server/policy/`)
+| File | Lines | What it does |
+|---|---|---|
+| `types.ts` | 125 | Zod schemas: Policy, Violation, Evaluation, 9 categories, severity/action enums |
+| `store.ts` | 340 | FileStore with mutex, atomic writes, backup recovery, CRUD, seeding |
+| `engine.ts` | 1038 | Evaluation engine: 9 category checkers, 60 rule implementations, block/warn/pass logic |
+| `seeds.ts` | 260 | 60 seed policies: 35 critical, 16 high, 9 medium; 37 block, 21 warn, 2 log |
+| `routes/policy.ts` | 180 | 12 endpoints: health, list, get, create, update, toggle, delete, evaluate, seed, reset, violations, clear |
+
 ### Other Server Modules
 | Path | What it does |
 |---|---|
@@ -530,14 +553,16 @@ All 68 systems across 11 phases. Current progress: **System 8 (Phase 8.3)** — 
 | `server/routes/governance.ts` | Matrix, budgets, audit, enforce |
 | `server/routes/priority.ts` | Resolve, override, undo, stats |
 | `server/routes/events.ts` | Publish, subscribe, DLQ, stats |
+| `server/routes/policy.ts` | Policy CRUD, evaluate, stats, violations, seed, reset |
 
 ### Frontend (`src/`)
 | File | What it does |
 |---|---|
 | `App.tsx` | Main app — view routing, data loading, notification panel, modals |
 | `main.tsx` | Entry point |
-| `api/client.ts` | API client with auth headers — all endpoints |
+| `api/client.ts` | API client with auth headers — all endpoints (14 policy methods) |
 | `components/Dashboard/` | Founder Dashboard — 18 files, 14 widgets, keyboard shortcuts |
+| `components/PolicyEngine.tsx` | Policy Engine UI — category browser, CRUD, toggle, violation log, test evaluator |
 | `components/Settings.tsx` | Command center — API keys, defaults, backup, business info |
 | `components/MissionControl.tsx` | Original main dashboard |
 | `components/KillSwitches.tsx` | Emergency shutdown — global pause/kill/revive |

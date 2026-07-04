@@ -3,7 +3,7 @@ import {
   Home, DollarSign, LayoutGrid, Cpu, CheckSquare,
   Power, CreditCard, BarChart3, ShieldAlert, FlaskConical,
   Shield, FileText, AlertTriangle, Plus, Settings as SettingsIcon, X, LogOut, ChevronRight,
-  ChevronLeft, PanelLeftOpen, Scale, Gavel, Radio, LayoutDashboard
+  ChevronLeft, PanelLeftOpen, Scale, Gavel, Radio, LayoutDashboard, GitBranch, ScrollText
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -33,6 +33,7 @@ const NAV_SECTIONS = [
       { id: 'mission-control', label: 'Mission Control', icon: Home },
       { id: 'revenue-finance', label: 'Revenue & Finance', icon: DollarSign },
       { id: 'all-departments', label: 'All Agents', icon: LayoutGrid },
+      { id: 'org-chart', label: 'Org Chart', icon: GitBranch },
     ]
   },
   {
@@ -42,6 +43,7 @@ const NAV_SECTIONS = [
       { id: 'sops', label: 'SOP Engine', icon: FileText },
       { id: 'governance', label: 'Governance', icon: Shield },
       { id: 'priority', label: 'Priority System', icon: Gavel },
+      { id: 'policy', label: 'Policy Engine', icon: ScrollText },
       { id: 'events', label: 'Event Feed', icon: Radio },
       { id: 'kill-switches', label: 'Emergency Controls', icon: Power, isCritical: true },
       { id: 'finops', label: 'Costs & Budgets', icon: CreditCard },

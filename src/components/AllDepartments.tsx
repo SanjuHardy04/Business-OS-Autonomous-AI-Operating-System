@@ -162,7 +162,7 @@ export function AllDepartments({
               <div key={deptId} className="solid-card rounded-xl overflow-hidden">
                 <div className="px-4 py-3 bg-[var(--color-bg)] border-b border-[var(--color-border)] flex items-center justify-between">
                   <h3 className="text-xs font-bold text-[var(--color-text)] tracking-wider uppercase">{deptNames[deptId] || deptId}</h3>
-                  <span className="text-[9px] font-mono text-[var(--color-muted)]">{workers.length} agents</span>
+                  <span className="text-[9px] font-mono text-[var(--color-muted)]">{deptAgents.length} agents</span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 p-4">
                   {deptHead && (
@@ -207,7 +207,7 @@ export function AllDepartments({
 
           {/* Workers without dept */}
           {(() => {
-            const unassigned = filteredDepartments.filter(d => !d.departmentId && d.tier !== 'orchestrator');
+            const unassigned = filteredDepartments.filter(d => !d.departmentId);
             if (unassigned.length === 0) return null;
             return (
               <div className="solid-card rounded-xl overflow-hidden">

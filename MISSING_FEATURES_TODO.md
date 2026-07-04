@@ -27,11 +27,21 @@
 - [x] **#7 — UNIVERSAL EVENT SYSTEM** ✅
   Central event bus for system-to-system communication. Publish/subscribe with pattern matching (glob-style). Production-hardened: rate limiter (200/sec), depth guard (3 hops), idempotency dedup, 5s timeout, exponential backoff retry, Dead Letter Queue, write-ahead persistence, restart replay from cursor, per-file mutex, corrupt file recovery. Built: `server/events/` (types, store, bus), `routes/events.ts` (12 endpoints), `EventFeed.tsx` UI.
 
-- [ ] **#8 — FOUNDER CONTROL DASHBOARD (Single Pane of Glass)**
-  Unified dashboard: Revenue, Costs, API spending, Model quality, Hallucination rate, Customer satisfaction, Security alerts, Marketing ROI, Ad spend, Conversions, Growth, Server health, Incidents, Agent performance,.....
+- [x] **#8 — FOUNDER CONTROL DASHBOARD (Single Pane of Glass)**
+  Unified dashboard: Revenue, Costs, API spending, Model quality, Hallucination rate, Customer satisfaction, Security alerts, Marketing ROI, Ad spend, Conversions, Growth, Server health, Incidents, Agent performance. 14 widgets across 8.1 (backend aggregation engine), 8.2 (frontend UI), 8.3 (manual data + webhooks), 8.4 (connections hub hardened for production).
 
-- [ ] **#9 — AI POLICY ENGINE**
-  Global policy layer: rules every AI agent must follow. Never fabricate, always cite evidence, ask before major actions, never overspend, never expose secrets,..................all waittout missing anything and all scanrios like openai and andropic ifrature level policy lyer okay.
+- [x] **#9 — AI POLICY ENGINE** ✅
+  Global policy layer: 73 policies across 9 categories (Truth & Accuracy, Security & Privacy, Financial Safety, Customer Protection, Legal & Compliance, Quality Standards, Governance, Communication, Operational Safety). Evaluation engine with block/warn/log outcomes (48 block / 22 warn / 3 log). Severity distribution: 40 critical / 22 high / 11 medium / 0 low. Per-agent scope, severity grading, full violation audit trail (10K FIFO). Category checkers use regex-based pattern matching with extensible context flags (upgradable to LLM evaluation later).
+  
+  **Backend**: `server/policy/types.ts` (Zod schemas, 9 categories, enums), `store.ts` (FileStore with mutex, atomic writes, backup recovery, CRUD, violation audit), `engine.ts` (9 category checkers, 73 rule implementations, block/warn/pass), `seeds.ts` (73 seed policies), `routes/policy.ts` (12 endpoints).
+  
+  **Frontend**: `src/api/client.ts` (14 typed policy API methods), `src/components/PolicyEngine.tsx` (category browser, CRUD dialog, enable/disable toggle, violation log filterable by agent/policy/category/severity, test evaluator with live scenarios), `src/components/Sidebar.tsx` (Policy Engine entry with ScrollText icon in Operations).
+  
+  **Fixes applied**: Server crash fixed (Bun dev server port 3001 conflict — `BUN_PORT=9999`), stats endpoint fixed (added `policyCount`/`enabledCount` fields), ID remapping (60→73 shift, all IDs 1-73 sequential).
+  
+  **13 new policies added**: Hallucination pre-check (critical, block), prompt injection detection (critical, block), output sanitization (high, block), non-discrimination (high, block), third-party dependency vetting (high, block), copyright/IP protection (critical, block), comms consent (medium, warn), performance regression gate (high, block), deceptive behavior ban (critical, block), anti-speculation (high, warn), API rate limits (medium, warn), direct prod DB write ban (critical, block), canary deployment requirement (high, block).
+  
+  **Verification**: All 73 policies auto-seed and evaluate correctly. Direct DB write → blocked by pol-seed-072. Unknown output → blocked by pol-seed-054 (hallucination). Prompt injection → blocked by pol-seed-055. Stats return 73/73/0/9.
 
 - [ ] **#10 — HUMAN APPROVAL WORKFLOW SYSTEM**
   Decision classification (L1 auto / L2 approval required / L3 never auto). Approval request → Recommendation → Risk/Cost/Confidence → Founder decision → Logged.

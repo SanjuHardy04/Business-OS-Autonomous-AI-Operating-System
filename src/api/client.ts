@@ -247,6 +247,34 @@ export const api = {
     oplog: () => request<{ ops: { ts: string; op: string; type: string; ok: boolean; error?: string }[] }>('/connections/oplog'),
     retry: () => request<{ ok: boolean; message: string }>('/connections/poll', { method: 'POST' }),
   },
+  policy: {
+    list: (category?: string) => request<{ policies: import('../../server/policy/types').Policy[]; total: number }>(`/policy${category ? `?category=${category}` : ''}`),
+    get: (id: string) => request<import('../../server/policy/types').Policy>(`/policy/${id}`),
+    create: (data: import('../../server/policy/types').CreatePolicy) =>
+      request<import('../../server/policy/types').Policy>('/policy', { method: 'POST', body: JSON.stringify(data) }),
+    update: (id: string, data: Partial<import('../../server/policy/types').Policy>) =>
+      request<import('../../server/policy/types').Policy>(`/policy/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    toggle: (id: string, enabled: boolean) =>
+      request<import('../../server/policy/types').Policy>(`/policy/${id}/toggle`, { method: 'POST', body: JSON.stringify({ enabled }) }),
+    delete: (id: string) => request<{ success: boolean }>(`/policy/${id}`, { method: 'DELETE' }),
+    evaluate: (data: import('../../server/policy/types').PolicyEvaluationRequest) =>
+      request<import('../../server/policy/types').PolicyEvaluation>('/policy/evaluate', { method: 'POST', body: JSON.stringify(data) }),
+    violations: (params?: { agentId?: string; policyId?: string; category?: string; severity?: string; limit?: number }) => {
+      const p = new URLSearchParams();
+      if (params?.agentId) p.set('agentId', params.agentId);
+      if (params?.policyId) p.set('policyId', params.policyId);
+      if (params?.category) p.set('category', params.category);
+      if (params?.severity) p.set('severity', params.severity);
+      if (params?.limit) p.set('limit', String(params.limit));
+      return request<{ violations: import('../../server/policy/types').PolicyViolation[]; total: number }>(`/policy/violations?${p}`);
+    },
+    stats: () => request<Record<string, unknown>>('/policy/stats'),
+    categories: () => request<{ categories: import('../../server/policy/types').PolicyCategoryInfo[] }>('/policy/categories'),
+    seed: () => request<{ seeded: number; message: string }>('/policy/seed', { method: 'POST' }),
+    reset: () => request<{ success: boolean; message: string }>('/policy/reset', { method: 'POST' }),
+    clearViolations: () => request<{ success: boolean }>('/policy/violations', { method: 'DELETE' }),
+    health: () => request<{ status: string; policyCount: number; enabledCount: number; violationCount: number }>('/policy/health'),
+  },
   events: {
     publish: (data: Record<string, unknown>) =>
       request<Record<string, unknown>>('/events/publish', { method: 'POST', body: JSON.stringify(data) }),
