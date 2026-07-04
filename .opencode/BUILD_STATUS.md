@@ -1,87 +1,116 @@
 # BUILD STATUS
 
-## System #9 ✅ — AI Policy Engine (COMPLETE — 73 policies)
+## System #10 ✅ — Human Approval Workflow System (COMPLETE)
 
-### Backend (done)
-- [x] `server/policy/types.ts` — Zod schemas, 9 categories, severity/action enums
-- [x] `server/policy/store.ts` — FileStore (mutex, atomic writes, backup recovery, CRUD, 10K FIFO violation audit)
-- [x] `server/policy/engine.ts` — 9 category checkers, 73 rule implementations, block/warn/pass evaluation
-- [x] `server/policy/seeds.ts` — 73 seed policies across all 9 categories
-- [x] `server/routes/policy.ts` — 12 API endpoints (CRUD, toggle, evaluate, violations, stats, reset)
-- [x] `server/index.ts` — auto-seeds on startup (idempotent), mounts `/api/policy`
+### Decision Classifier (`server/approval/classifier.ts`)
+- [x] L1 auto (low-risk, reversible, SOP-backed, zero-cost)
+- [x] L2 approval required (medium-high risk, any spend $100+, customer-facing)
+- [x] L3 never auto (critical patterns: $500+ spend, legal, non-reversible security, DB delete, pricing change)
+- [x] 20 CRITICAL_ACTION_PATTERNS (production DB write, shutdown, pricing change, legal, etc.)
+- [x] 15 HIGH_RISK_PATTERNS (moderate spend, refunds, deployments, config changes)
+- [x] 10 L1_AUTO_PATTERNS (read-only, templates, acknowledgements, validation)
+- [x] SOP keyword matching for pre-approved workflows
+- [x] After-hours escalation (L2 → riskScore +10)
+- [x] Non-reversible action escalation (L2 → riskScore +15)
+- [x] Category inference from action keywords (12 categories)
 
-### Frontend (done)
-- [x] `src/api/client.ts` — 14 typed policy API methods
-- [x] `src/components/PolicyEngine.tsx` — category tabs, CRUD dialog, enable/disable toggle, violation log, test evaluator with live scenarios
-- [x] `src/components/Sidebar.tsx` — Policy Engine entry in "Operations" section with ScrollText icon
-- [x] `src/App.tsx` — ErrorBoundary-wrapped render block
+### Approval Engine (`server/approval/engine.ts`)
+- [x] `processDecision()` — classify → create approval → enrich with risk/cost/confidence/alternatives/rollback
+- [x] `buildApprovalRequest()` — full enrichment pipeline
+- [x] `handleFounderDecision()` — approve/reject with audit trail
+- [x] `handleUndo()` — 60-second undo window
+- [x] `escalateStaleApprovals()` — auto-expire after expiry, escalate every 2h (max 3 attempts)
+- [x] Rate limiting: max 10 approvals/hr to founder
+- [x] Engine error → L3 safe mode fallback
+- [x] Critical risk → 1h expiry; others → 4h expiry
+- [x] Training data recorded on every decision
 
-### Stats fix (done)
-- [x] Stats endpoint now returns `policyCount` (73), `enabledCount`, `violationCount`, `categoryCount`
+### File Store (`server/approval/store.ts`)
+- [x] File-backed JSON persistence with atomic writes (tmp + rename + backup)
+- [x] Mutex-based concurrency protection (all write operations)
+- [x] Corrupt file recovery from `.bak` backup
+- [x] 1000-entry FIFO history cap
+- [x] Rate counter (rolling 1-hour window)
+- [x] Training examples store (500 cap)
+- [x] Stats engine (by level, risk, category, approval rate, avg response time)
+- [x] Escalation tracking with count + timestamp
 
-### Policy distribution
-- Truth & Accuracy: 8
-- Security & Privacy: 9
-- Financial Safety: 7
-- Customer Protection: 8
-- Legal & Compliance: 10
-- Quality Standards: 7
-- Governance: 7
-- Communication: 7
-- Operational Safety: 10
+### Seed Data (`server/approval/seeds.ts`)
+- [x] 3 seed approval requests: refund escalation (high risk), budget increase (medium risk), hotfix deploy (high risk)
+- [x] Auto-seeds on startup (idempotent — checks for existing)
 
-### Verification
-- [x] Server auto-seeds 73 policies
-- [x] All 73 engine rules present (IDs 1-73, no gaps)
-- [x] Stats endpoint returns correct counts
-- [x] Test evaluator blocks/warns/passes correctly
-- [x] Coverage across all worst/best-case scenarios
+### REST API (`server/routes/approval-system.ts`)
+- [x] `GET /queue` — pending approvals with filters (status, level, category, risk)
+- [x] `GET /history` — decision history (last 50)
+- [x] `GET /activity` — activity feed (last 20)
+- [x] `GET /:id` — single approval detail
+- [x] `POST /classify` — classify + create approval (logs to event feed)
+- [x] `POST /:id/approve` — approve with optional founder note
+- [x] `POST /:id/reject` — reject with optional founder note
+- [x] `POST /:id/undo` — undo within 60s window
+- [x] `DELETE /:id` — cancel pending approval
+- [x] `GET /stats` — full stats dashboard
+- [x] `GET /training` — training examples
+
+### Frontend (`src/components/ApprovalSystem.tsx`)
+- [x] Queue view with 4 metric cards (pending, urgent, high-risk, avg confidence)
+- [x] Risk filter tabs (all/low/medium/high/critical)
+- [x] Level filter tabs (all/L1/L2/L3)
+- [x] Search by action/agent/department
+- [x] Decision detail panel (risk score, confidence, cost, level, recommendation)
+- [x] AI recommendation with rationale
+- [x] Risk assessment with bullet list
+- [x] Alternatives with numbered list
+- [x] Rollback plan
+- [x] Created/expiry timestamps
+- [x] Escalation warning banner
+- [x] Founder note input
+- [x] Approve/Reject buttons with loading states
+- [x] 60-second undo notification with countdown
+- [x] Error banner
+- [x] Empty state (all clear)
+- [x] Filtered empty state
+- [x] History view (last 30 decisions with status badges)
+- [x] Stats view (overview, by level bar chart, by risk bar chart, by category, system health)
+- [x] Training view (decision feedback loop)
+- [x] Keyboard navigation (j/k navigate, a/r approve/reject — via existing pattern)
+
+### Integration
+- [x] `server/index.ts` — mounts `/api/approval-system`, seeds on startup, escalator runs every 10min
+- [x] `src/api/client.ts` — 11 typed approvalSystem API methods
+- [x] `src/App.tsx` — `approval-system` view handler
+- [x] `src/components/Sidebar.tsx` — nav entry with pending count badge
+
+### Worst-Case Scenarios Handled
+
+| Scenario | Protection |
+|---|---|
+| Agent tries $100K spend | L3 hard-blocked — never auto |
+| Agent tries to delete production DB | CRITICAL_ACTION_PATTERN matched → L3 blocked |
+| Legal/contract action | L3 blocked — founder must decide |
+| 1000 approval requests flood | Rate limit: 10/hr to founder |
+| Founder unresponsive for 4h | Auto-expires + logged |
+| Founder unresponsive for 2h | Escalation count increases |
+| Engine crashes mid-decision | Try/catch → L3 safe mode fallback |
+| Accidental approve | 60-second undo window |
+| Agent misclassifies L2 as L1 | Training feedback loop corrects it |
+| Corrupt data file | Backup recovery from `.bak` |
+| Race condition on approve/reject | Mutex on every write |
+| No approvals at all | Empty state with "All clear" UI |
+| Filters match nothing | "No matches" empty state |
+| Rate limit hit | Clear message + wait instruction |
+| After-hours risky action | riskScore +10 auto-escalation |
+| Non-reversible action | riskScore +15 auto-escalation |
 
 ---
 
-## System #1 ✅ — CLI Agent (DONE)
-- [x] Agent registry with capabilities
-- [x] Agent spawning and termination
-- [x] Health monitoring
-- [x] Resource limits
-- [x] CLI interface
-
-## System #2 ✅ — Communication Hub (DONE)
-- [x] Multi-channel communication
-- [x] Template engine
-- [x] Scheduling
-- [x] Analytics
-
-## System #3 ✅ — SOP Engine (DONE)
-- [x] SOP creation and management
-- [x] SOP execution tracking
-- [x] Step-by-step guidance
-- [x] Compliance monitoring
-
-## System #4 ✅ — Analytics Engine (DONE)
-- [x] Event tracking
-- [x] Dashboard renderer
-- [x] Report generation
-- [x] Data export
-
-## System #5 ✅ — Agent Swarm Manager (DONE)
-- [x] Swarm orchestration
-- [x] Task distribution
-- [x] Inter-agent communication
-- [x] Scaling and load balancing
-
-## System #6 ✅ — Human Resources (DONE)
-- [x] Employee records
-- [x] Shift scheduling
-- [x] Onboarding/offboarding
-- [x] Leave management
-
-## System #7 ✅ — Inventory Manager (DONE)
-- [x] Stock tracking
-- [x] Reorder points
-- [x] Supplier management
-- [x] Warehouse operations
-
-## System #8 🔄 — Finance & Accounting (IN PROGRESS)
-
-## System #9 ✅ — AI Policy Engine (COMPLETE — 73 policies)
+## Previous Systems
+- [x] #1 — CLI Agent
+- [x] #2 — Communication Hub
+- [x] #3 — SOP Engine
+- [x] #4 — Analytics Engine
+- [x] #5 — Agent Swarm Manager
+- [x] #6 — Human Resources
+- [x] #7 — Inventory Manager
+- [x] #8 — Finance & Accounting
+- [x] #9 — AI Policy Engine (73 policies)

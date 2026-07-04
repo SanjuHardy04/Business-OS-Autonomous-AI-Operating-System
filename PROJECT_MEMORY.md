@@ -359,9 +359,9 @@ Your SaaS App (ANY app — AI writing tool, CRM, task manager, analytics, etc.)
 
 ## 8. THE 68 SYSTEMS ROADMAP
 
-All 68 systems across 11 phases. Current progress: **System 9** — AI Policy Engine.
+All 68 systems across 11 phases. Current progress: **Phase 1 COMPLETE** — Systems 1-10 done. **Phase 2** starts at System 11.
 
-### Systems 1-9 (Completed)
+### ✅ Phase 1 COMPLETE — Foundation (Systems 1-10)
 | # | System | Status | Key Files |
 |---|---|---|---|
 | 1 | **Data Sovereignty & Local-First AI** | ✅ | `server/config.ts`, `~/.business-os/` |
@@ -373,11 +373,12 @@ All 68 systems across 11 phases. Current progress: **System 9** — AI Policy En
 | 7 | **Universal Event System** | ✅ | `server/events/` |
 | 8 | **Founder Control Dashboard** | ✅ | `server/dashboard/`, `src/components/Dashboard/` |
 | 9 | **AI Policy Engine** | ✅ | `server/policy/` (types, store, engine, seeds), `routes/policy.ts`, `components/PolicyEngine.tsx` |
+| 10 | **Human Approval Workflow** | ✅ | `server/approval/` (types, classifier, engine, store, seeds), `routes/approval-system.ts`, `components/ApprovalSystem.tsx` |
 
-### Phase 2 — Intelligence (Systems 10-19)
+### Phase 2 — Intelligence (Systems 11-19)
 | # | System | Status |
 |---|---|---|
-| 10 | **Human Approval Workflow** | ⬜ |
+| 11 | **AI Trust Graduation System** | ⬜ |
 | 11 | **AI Trust Graduation System** | ⬜ |
 | 12 | **AI Accountability Score** | ⬜ |
 | 13 | **Knowledge System (Business Brain)** | ⬜ |
@@ -609,6 +610,13 @@ All 68 systems across 11 phases. Current progress: **System 9** — AI Policy En
 |---|---|
 | Vite (frontend) | 5173 |
 | Hono (backend) | 3001 |
+
+### 🔴 FOUNDER RULES — Never Violate
+- **🔴 NO INSTALLS WITHOUT APPROVAL** — Never run `npm install`, `bun add`, `pip install` without Boss's explicit verbal approval first
+- **🔴 NO LINUX-SPECIFIC DEPS** — No `@rollup/rollup-linux-*`, `@esbuild/linux-*`, or any Linux-only binary. Check `"os"` field before adding any dep
+- **🔴 NO BUN ON WINDOWS** — Boss uses Windows (native). Server script must always be `tsx server/index.ts`, never `bun server/index.ts`
+- **🔴 DETECT PLATFORM FIRST** — Before any command, confirm Windows vs Linux. Never use Unix-only syntax (`ENV_VAR=value cmd`) on Windows
+- **🔴 ASK ALWAYS** — When uncertain, ask Boss. Never assume
 
 ### Production Mandate (FINAL RULE)
 Every system, every feature, every line of code must pass:

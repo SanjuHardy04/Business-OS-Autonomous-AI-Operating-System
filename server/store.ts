@@ -46,6 +46,7 @@ function applyOfflineStatus(agent: Agent): Agent {
 }
 
 export function isDemoMode(): boolean {
+  if (process.env.DEMO_MODE === 'true' || process.env.DEMO_MODE === '1') return true;
   return !hasAnyKeys();
 }
 

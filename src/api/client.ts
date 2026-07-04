@@ -275,6 +275,34 @@ export const api = {
     clearViolations: () => request<{ success: boolean }>('/policy/violations', { method: 'DELETE' }),
     health: () => request<{ status: string; policyCount: number; enabledCount: number; violationCount: number }>('/policy/health'),
   },
+  approvalSystem: {
+    queue: (params?: { status?: string; level?: string; category?: string; risk?: string }) => {
+      const p = new URLSearchParams();
+      if (params?.status) p.set('status', params.status);
+      if (params?.level) p.set('level', params.level);
+      if (params?.category) p.set('category', params.category);
+      if (params?.risk) p.set('risk', params.risk);
+      return request<{ approvals: import('../../server/approval/types').ApprovalRequest[]; total: number; filtered: number; urgentCount: number }>(`/approval-system/queue?${p}`);
+    },
+    history: (limit?: number) =>
+      request<{ history: import('../../server/approval/types').ApprovalRequest[] }>(`/approval-system/history${limit ? `?limit=${limit}` : ''}`),
+    activity: (limit?: number) =>
+      request<{ activity: import('../../server/approval/types').ApprovalRequest[] }>(`/approval-system/activity${limit ? `?limit=${limit}` : ''}`),
+    get: (id: string) => request<import('../../server/approval/types').ApprovalRequest>(`/approval-system/${id}`),
+    classify: (data: import('../../server/approval/types').ClassificationRequest) =>
+      request<import('../../server/approval/engine').EngineResult>('/approval-system/classify', { method: 'POST', body: JSON.stringify(data) }),
+    approve: (id: string, founderNote?: string) =>
+      request<{ success: boolean; message: string; undoWindowMs: number }>(`/approval-system/${id}/approve`, { method: 'POST', body: JSON.stringify({ founderNote }) }),
+    reject: (id: string, founderNote?: string) =>
+      request<{ success: boolean; message: string; undoWindowMs: number }>(`/approval-system/${id}/reject`, { method: 'POST', body: JSON.stringify({ founderNote }) }),
+    undo: (id: string) =>
+      request<{ success: boolean; message: string }>(`/approval-system/${id}/undo`, { method: 'POST' }),
+    cancel: (id: string) =>
+      request<{ success: boolean }>(`/approval-system/${id}`, { method: 'DELETE' }),
+    stats: () => request<Record<string, unknown>>('/approval-system/stats'),
+    training: (limit?: number) =>
+      request<{ examples: unknown[] }>(`/approval-system/training${limit ? `?limit=${limit}` : ''}`),
+  },
   events: {
     publish: (data: Record<string, unknown>) =>
       request<Record<string, unknown>>('/events/publish', { method: 'POST', body: JSON.stringify(data) }),

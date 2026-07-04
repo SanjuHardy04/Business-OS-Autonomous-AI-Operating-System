@@ -12,7 +12,6 @@ import { SecurityCenter } from './components/SecurityCenter';
 import { AuditLogs } from './components/AuditLogs';
 import { ModelEvaluation } from './components/ModelEvaluation';
 import { FinOpsOverview } from './components/FinOpsOverview';
-import { ApprovalQueue } from './components/ApprovalQueue';
 import { SOPList } from './components/SOPList';
 import { GovernanceDashboard } from './components/GovernanceDashboard';
 import { PriorityDashboard } from './components/PriorityDashboard';
@@ -25,9 +24,27 @@ import { DemoModeBanner } from './components/DemoModeBanner';
 import { FounderDashboard } from './components/Dashboard/FounderDashboard';
 import { OrgChart } from './components/OrgChart';
 import { PolicyEngine } from './components/PolicyEngine';
+import { ApprovalSystem } from './components/ApprovalSystem';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ShieldCheck, Bell, X } from 'lucide-react';
+import type { ApprovalRequest } from '../server/approval/types';
+
+function mapNewApprovals(requests: ApprovalRequest[]): Approval[] {
+  return requests.map(r => ({
+    id: r.id,
+    department: r.department,
+    risk: (r.riskLevel === 'critical' ? 'HIGH' : r.riskLevel.toUpperCase()) as 'LOW' | 'MEDIUM' | 'HIGH',
+    action: r.action,
+    summary: r.description || '',
+    costImpact: `$${r.estimatedCost.toFixed(2)}`,
+    confidence: r.confidence,
+    details: r.recommendationRationale || '',
+    risks: r.risks?.join('\n') || '',
+    alternatives: r.alternatives?.join('\n') || '',
+    rollbackPlan: r.rollbackPlan || '',
+  }));
+}
 
 function AppContent() {
   const [departments, setDepartments] = React.useState<Department[]>([]);
@@ -51,12 +68,12 @@ function AppContent() {
       setLoadError(null);
       const [agents, appr, logs, status] = await Promise.all([
         api.agents.list(),
-        api.approvals.list(),
+        api.approvalSystem.queue(),
         api.logs.list(),
         api.config.status(),
       ]);
       setDepartments(agents as unknown as Department[]);
-      setApprovals(appr as unknown as Approval[]);
+      setApprovals(mapNewApprovals(appr.approvals));
       setLiveLogs(logs as unknown as LiveLog[]);
       setDemoMode(status.demoMode ?? !status.anyKeysConfigured);
     } catch (err) {
@@ -95,7 +112,7 @@ function AppContent() {
     const approval = approvals.find(a => a.id === id);
     if (!approval) return;
     try {
-      await api.approvals.approve(id);
+      await api.approvalSystem.approve(id, 'Approved via Mission Control');
       setApprovals(prev => prev.filter(a => a.id !== id));
       setDepartments(prev => prev.map(d =>
         d.name.toUpperCase().includes(approval.department.toUpperCase()) ||
@@ -112,7 +129,7 @@ function AppContent() {
     const approval = approvals.find(a => a.id === id);
     if (!approval) return;
     try {
-      await api.approvals.reject(id);
+      await api.approvalSystem.reject(id, 'Rejected via Mission Control');
       setApprovals(prev => prev.filter(a => a.id !== id));
     } catch (err) {
       console.error('Reject failed:', err);
@@ -260,21 +277,7 @@ function AppContent() {
 
         {activeView === 'approvals' && (
           <ErrorBoundary>
-            <div className="space-y-6 pt-2 select-none">
-              <div className="border-b border-[#e8e4de] dark:border-[#2a2724] pb-3">
-                <h2 className="text-xl font-semibold text-[#1c1917] dark:text-[#f0ece6] tracking-tight flex items-center gap-2">
-                  Approval Queue
-                </h2>
-                <p className="text-xs text-[#57534e] dark:text-[#a8a09a] mt-1">Review and authorize agent decisions</p>
-              </div>
-              <ApprovalQueue
-                approvals={approvals}
-                departments={departments}
-                onApprove={handleApprove}
-                onReject={handleReject}
-                onOpenDeptDetail={handleOpenDeptDetailFromId}
-              />
-            </div>
+            <ApprovalSystem />
           </ErrorBoundary>
         )}
 
@@ -299,6 +302,12 @@ function AppContent() {
         {activeView === 'policy' && (
           <ErrorBoundary>
             <PolicyEngine />
+          </ErrorBoundary>
+        )}
+
+        {activeView === 'approval-system' && (
+          <ErrorBoundary>
+            <ApprovalSystem />
           </ErrorBoundary>
         )}
 

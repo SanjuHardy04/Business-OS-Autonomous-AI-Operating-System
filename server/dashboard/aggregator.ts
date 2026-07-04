@@ -1,4 +1,5 @@
-import { getAgents, getApprovals, getLogs, isDemoMode } from '../store';
+import { getAgents, getLogs, isDemoMode } from '../store';
+import { getPendingApprovals } from '../approval/store';
 import { readSettings, readDefaults, getDataSizeBytes, getDataDir, getSubDir } from '../config';
 import { hasAnyKeys, listConfiguredProviders } from '../keystore';
 import { getAllSops, getAllExecutions } from '../sop/store';
@@ -246,12 +247,14 @@ function computeAgentPerformance(agents: Agent[], sopExecs: SopExecution[]): Age
 function computeApprovalData(approvals: Record<string, unknown>[]): ApprovalsSection {
   const pending = approvals.map(a => {
     const createdAt = (a as any).createdAt ? new Date((a as any).createdAt).getTime() : Date.now();
+    const riskLevel = (a as any).riskLevel ?? (a as any).risk ?? 'LOW';
+    const costStr = String((a as any).estimatedCost ?? (a as any).costImpact ?? '0').replace(/[$,]/g, '');
     return {
       id: (a as any).id ?? 'unknown',
       department: (a as any).department ?? 'unknown',
       action: (a as any).action ?? (a as any).summary ?? '',
-      risk: (a as any).risk ?? 'LOW',
-      costImpact: parseFloat(String((a as any).costImpact ?? '0').replace(/[$,]/g, '')) || 0,
+      risk: riskLevel.toUpperCase() === 'CRITICAL' ? 'HIGH' : riskLevel.toUpperCase(),
+      costImpact: parseFloat(costStr) || 0,
       ageHours: Math.round((Date.now() - createdAt) / (1000 * 60 * 60)),
       confidence: (a as any).confidence ?? 0,
     } as PendingApproval;
@@ -291,7 +294,7 @@ export async function buildDashboardSummary(): Promise<DashboardSummary> {
 
   // 1. Read all stores concurrently with individual error isolation
   const agents = await safeCall(() => getAgents(), []);
-  const approvals = await safeCall(async () => (await getApprovals()) as unknown as Record<string, unknown>[], []);
+  const approvals = await safeCall(async () => (await getPendingApprovals()) as unknown as Record<string, unknown>[], []);
   const sops = await safeCall(() => getAllSops(), []);
   const sopExecs = await safeCall(() => getAllExecutions(), []);
   const budgets = await safeCall(() => getAllBudgets(), {});

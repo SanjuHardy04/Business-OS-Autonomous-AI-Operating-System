@@ -17,6 +17,7 @@ import priority from './routes/priority';
 import events from './routes/events';
 import dashboard from './routes/dashboard';
 import policy from './routes/policy';
+import approvalSystem from './routes/approval-system';
 import connections from './routes/connections';
 import { env } from './env';
 import { initDataDir } from './config';
@@ -28,6 +29,8 @@ import { startBackupScheduler } from './backup';
 import { startSopScheduler } from './sop/engine';
 import { seedPolicies } from './policy/store';
 import { seedData } from './policy/seeds';
+import { seedApprovals } from './approval/seeds';
+import { escalateStaleApprovals } from './approval/engine';
 import { serve } from '@hono/node-server';
 
 initDataDir();
@@ -44,6 +47,16 @@ seedPolicies(seedData).then(count => {
 }).catch(e => {
   console.error('[POLICY] Auto-seed failed:', e?.message || e);
 });
+
+seedApprovals().then(count => {
+  if (count > 0) console.log(`[APPROVAL] Auto-seeded ${count} approval requests`);
+}).catch(e => {
+  console.error('[APPROVAL] Auto-seed failed:', e?.message || e);
+});
+
+setInterval(() => {
+  escalateStaleApprovals().catch(() => {});
+}, 600000);
 
 const app = new Hono();
 
@@ -63,6 +76,7 @@ app.route('/api/priority', priority);
 app.route('/api/events', events);
 app.route('/api/dashboard', dashboard);
 app.route('/api/policy', policy);
+app.route('/api/approval-system', approvalSystem);
 app.route('/api/connections', connections);
 
 const port = env.PORT;
