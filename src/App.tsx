@@ -25,6 +25,7 @@ import { FounderDashboard } from './components/Dashboard/FounderDashboard';
 import { OrgChart } from './components/OrgChart';
 import { PolicyEngine } from './components/PolicyEngine';
 import { ApprovalSystem } from './components/ApprovalSystem';
+import { TrustSystem } from './components/TrustSystem';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ShieldCheck, Bell, X } from 'lucide-react';
@@ -398,6 +399,11 @@ function AppContent() {
         {activeView === 'settings' && (
           <ErrorBoundary>
             <SettingsPage onConfigChange={loadData} />
+          </ErrorBoundary>
+        )}
+        {activeView === 'trust-system' && (
+          <ErrorBoundary>
+            <TrustSystem />
           </ErrorBoundary>
         )}
 

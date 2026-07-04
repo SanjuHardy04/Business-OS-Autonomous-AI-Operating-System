@@ -10,6 +10,7 @@ import { readBackupSchedule, readBackupStorageConfig } from '../backup';
 import { getAllResults } from '../connections/store';
 import type { Agent } from '../types';
 import type { Sop, SopExecution } from '../sop/types';
+import { getLevel } from '../trust/store';
 
 import {
   DashboardSummarySchema,
@@ -239,6 +240,7 @@ function computeAgentPerformance(agents: Agent[], sopExecs: SopExecution[]): Age
     spend: a.costToday ?? 0,
     budget: a.dailyBudget ?? 25,
     autonomyLevel: a.autonomyLevel ?? 3,
+    trustLevel: getLevel(a.id),
     priority: a.tier,
     estimatedValuePerHour: a.tier === 'orchestrator' ? 100 : a.tier === 'head' ? 50 : 25,
   }));

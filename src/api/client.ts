@@ -328,4 +328,29 @@ export const api = {
     stats: () => request<Record<string, unknown>>('/events/stats'),
     health: () => request<Record<string, unknown>>('/events/health'),
   },
+  trust: {
+    list: () => request<{ profiles: import('../../server/trust/types').TrustProfile[]; total: number }>('/trust'),
+    get: (agentId: string) => request<import('../../server/trust/types').TrustProfile>(`/trust/${agentId}`),
+    level: (agentId: string) => request<{ agentId: string; level: string; label: string }>(`/trust/${agentId}/level`),
+    stats: () => request<{ totalProfiles: number; byLevel: Record<string, number>; promoted24h: number; demoted24h: number; frozenCount: number }>('/trust/stats'),
+    events: (params?: { agentId?: string; limit?: number }) => {
+      const p = new URLSearchParams();
+      if (params?.agentId) p.set('agentId', params.agentId);
+      if (params?.limit) p.set('limit', String(params.limit));
+      return request<{ events: import('../../server/trust/types').LevelChangeEvent[] }>(`/trust/events?${p}`);
+    },
+    promote: (agentId: string) =>
+      request<{ success: boolean; from: string; to: string | null; reason: string }>(`/trust/${agentId}/promote`, { method: 'POST' }),
+    demote: (agentId: string) =>
+      request<{ success: boolean; from: string; to: string | null; reason: string }>(`/trust/${agentId}/demote`, { method: 'POST' }),
+    config: (agentId: string, data: { maxLevel?: string | null; minLevel?: string | null; frozen?: boolean }) =>
+      request<import('../../server/trust/types').TrustProfile>(`/trust/${agentId}/config`, { method: 'PUT', body: JSON.stringify(data) }),
+    checkPromotion: (agentId: string) =>
+      request<{ promoted: boolean; from: string; to: string | null; reason: string }>(`/trust/${agentId}/check-promotion`, { method: 'POST' }),
+    runChecks: () => request<{ checked: number; promoted: number; demoted: number }>('/trust/run-checks', { method: 'POST' }),
+    seed: () => request<{ seeded: number; message: string }>('/trust/seed', { method: 'POST' }),
+    recordAction: (data: { agentId: string; actionType: string; approved?: boolean; details?: string }) =>
+      request<{ success: boolean }>(`/trust/${data.agentId}/record-action`, { method: 'POST', body: JSON.stringify(data) }),
+    health: () => request<{ status: string; profileCount: number }>('/trust/health'),
+  },
 };

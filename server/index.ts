@@ -31,6 +31,10 @@ import { seedPolicies } from './policy/store';
 import { seedData } from './policy/seeds';
 import { seedApprovals } from './approval/seeds';
 import { escalateStaleApprovals } from './approval/engine';
+import trustRoutes from './routes/trust';
+import { seedTrustProfiles } from './trust/store';
+import { seedTrustProfiles as trustSeedData } from './trust/seeds';
+import { runAllPromotionChecks } from './trust/engine';
 import { serve } from '@hono/node-server';
 
 initDataDir();
@@ -54,9 +58,25 @@ seedApprovals().then(count => {
   console.error('[APPROVAL] Auto-seed failed:', e?.message || e);
 });
 
+seedTrustProfiles(trustSeedData).then(count => {
+  if (count > 0) console.log(`[TRUST] Auto-seeded ${count} trust profiles`);
+  else console.log(`[TRUST] Trust profiles already seeded`);
+}).catch(e => {
+  console.error('[TRUST] Auto-seed failed:', e?.message || e);
+});
+
 setInterval(() => {
   escalateStaleApprovals().catch(() => {});
 }, 600000);
+
+// Run promotion/demotion checks every 5 minutes
+setInterval(() => {
+  runAllPromotionChecks().then(r => {
+    if (r.promoted > 0 || r.demoted > 0) {
+      console.log(`[TRUST] Auto-check: ${r.promoted} promoted, ${r.demoted} demoted (${r.checked} checked)`);
+    }
+  }).catch(() => {});
+}, 300000);
 
 const app = new Hono();
 
@@ -78,6 +98,7 @@ app.route('/api/dashboard', dashboard);
 app.route('/api/policy', policy);
 app.route('/api/approval-system', approvalSystem);
 app.route('/api/connections', connections);
+app.route('/api/trust', trustRoutes);
 
 const port = env.PORT;
 

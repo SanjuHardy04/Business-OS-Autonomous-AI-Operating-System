@@ -44,6 +44,7 @@ const NAV_SECTIONS = [
       { id: 'governance', label: 'Governance', icon: Shield },
       { id: 'priority', label: 'Priority System', icon: Gavel },
       { id: 'policy', label: 'Policy Engine', icon: ScrollText },
+      { id: 'trust-system', label: 'Trust System', icon: Shield },
       { id: 'events', label: 'Event Feed', icon: Radio },
       { id: 'kill-switches', label: 'Emergency Controls', icon: Power, isCritical: true },
       { id: 'finops', label: 'Costs & Budgets', icon: CreditCard },

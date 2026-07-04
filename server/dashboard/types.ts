@@ -117,6 +117,7 @@ export const AgentPerformanceSchema = z.object({
   spend: z.number(),
   budget: z.number(),
   autonomyLevel: z.number(),
+  trustLevel: z.string().optional(),
   priority: z.string().optional(),
   estimatedValuePerHour: z.number().optional(),
 });

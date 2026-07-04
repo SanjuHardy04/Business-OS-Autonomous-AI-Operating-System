@@ -214,21 +214,48 @@ export async function seedPolicies(seedData: Omit<Policy, 'id' | 'createdAt' | '
   await policyMutex.acquire();
   try {
     const existing = getAllPolicies();
-    if (existing.length > 0) {
-      log('INFO', `Policies already seeded (${existing.length}), skipping`);
+    if (existing.length === 0) {
+      const now = new Date().toISOString();
+      const policies: Policy[] = seedData.map((s, i) => ({
+        ...s,
+        id: `pol-seed-${String(i + 1).padStart(3, '0')}`,
+        createdAt: now,
+        updatedAt: now,
+      }));
+      if (atomicWrite(POLICY_PATH, POLICY_TMP, POLICY_BAK, policies)) {
+        policiesCache = policies;
+        log('INFO', `Seeded ${policies.length} policies`);
+        return policies.length;
+      }
       return 0;
     }
+
+    const existingIds = new Set(existing.map(p => p.id));
     const now = new Date().toISOString();
-    const policies: Policy[] = seedData.map((s, i) => ({
-      ...s,
-      id: `pol-seed-${String(i + 1).padStart(3, '0')}`,
-      createdAt: now,
-      updatedAt: now,
-    }));
-    if (atomicWrite(POLICY_PATH, POLICY_TMP, POLICY_BAK, policies)) {
-      policiesCache = policies;
-      log('INFO', `Seeded ${policies.length} policies`);
-      return policies.length;
+    const toAdd: Policy[] = [];
+
+    for (let i = 0; i < seedData.length; i++) {
+      const expectedId = `pol-seed-${String(i + 1).padStart(3, '0')}`;
+      if (!existingIds.has(expectedId)) {
+        toAdd.push({
+          ...seedData[i],
+          id: expectedId,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+    }
+
+    if (toAdd.length === 0) {
+      log('INFO', `All ${existing.length} policies already up to date`);
+      return 0;
+    }
+
+    const merged = [...existing, ...toAdd].sort((a, b) => a.id.localeCompare(b.id));
+    if (atomicWrite(POLICY_PATH, POLICY_TMP, POLICY_BAK, merged)) {
+      policiesCache = merged;
+      log('INFO', `Added ${toAdd.length} missing policies (now ${merged.length} total)`);
+      return toAdd.length;
     }
     return 0;
   } finally {

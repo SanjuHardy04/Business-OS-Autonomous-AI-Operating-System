@@ -2,14 +2,10 @@ import { Hono } from 'hono';
 import { getAgents, getAgent, addAgent, updateAgent, deleteAgent, addLog } from '../store';
 import type { Agent } from '../types';
 
-function orgId(c: any): string | undefined {
-  return c.get('orgId') as string | undefined;
-}
-
 const app = new Hono();
 
 app.get('/', async (c) => {
-  const agents = await getAgents(orgId(c));
+  const agents = await getAgents();
   const status = c.req.query('status');
   if (status && ['active', 'paused', 'killed', 'error', 'degraded'].includes(status)) {
     return c.json(agents.filter(a => a.status === status));
@@ -18,7 +14,7 @@ app.get('/', async (c) => {
 });
 
 app.get('/:id', async (c) => {
-  const agent = await getAgent(c.req.param('id'), orgId(c));
+  const agent = await getAgent(c.req.param('id'));
   if (!agent) return c.json({ error: 'Agent not found' }, 404);
   return c.json(agent);
 });
@@ -50,14 +46,14 @@ app.post('/', async (c) => {
     apiKey: body.apiKey,
   };
 
-  const created = await addAgent(agent, orgId(c));
+  const created = await addAgent(agent);
   await addLog({
     timestamp: new Date().toTimeString().slice(0, 8),
     department: agent.name,
     message: `Agent provisioned: ${agent.name}`,
     type: 'info',
     color: 'teal',
-  }, orgId(c));
+  });
   return c.json(created, 201);
 });
 
@@ -66,46 +62,46 @@ app.patch('/:id', async (c) => {
   const body = await c.req.json<Partial<Agent>>().catch(() => null);
   if (!body) return c.json({ error: 'JSON body required' }, 400);
 
-  const updated = await updateAgent(id, body, orgId(c));
+  const updated = await updateAgent(id, body);
   if (!updated) return c.json({ error: 'Agent not found' }, 404);
   return c.json(updated);
 });
 
 app.delete('/:id', async (c) => {
-  const deleted = await deleteAgent(c.req.param('id'), orgId(c));
+  const deleted = await deleteAgent(c.req.param('id'));
   if (!deleted) return c.json({ error: 'Agent not found' }, 404);
   return c.json({ success: true });
 });
 
 app.post('/:id/pause', async (c) => {
-  const agent = await getAgent(c.req.param('id'), orgId(c));
+  const agent = await getAgent(c.req.param('id'));
   if (!agent) return c.json({ error: 'Agent not found' }, 404);
 
   const nextStatus = agent.status === 'paused' ? 'active' : 'paused';
-  const updated = await updateAgent(agent.id, { status: nextStatus }, orgId(c));
+  const updated = await updateAgent(agent.id, { status: nextStatus });
   await addLog({
     timestamp: new Date().toTimeString().slice(0, 8),
     department: agent.name,
     message: nextStatus === 'paused' ? 'Agent paused — tasks suspended' : 'Agent resumed — active',
     type: nextStatus === 'paused' ? 'warning' : 'info',
     color: nextStatus === 'paused' ? 'amber' : 'teal',
-  }, orgId(c));
+  });
   return c.json(updated);
 });
 
 app.post('/:id/kill', async (c) => {
-  const agent = await getAgent(c.req.param('id'), orgId(c));
+  const agent = await getAgent(c.req.param('id'));
   if (!agent) return c.json({ error: 'Agent not found' }, 404);
 
   const nextStatus = agent.status === 'killed' ? 'active' : 'killed';
-  const updated = await updateAgent(agent.id, { status: nextStatus, progress: nextStatus === 'killed' ? 0 : agent.progress }, orgId(c));
+  const updated = await updateAgent(agent.id, { status: nextStatus, progress: nextStatus === 'killed' ? 0 : agent.progress });
   await addLog({
     timestamp: new Date().toTimeString().slice(0, 8),
     department: agent.name,
     message: nextStatus === 'killed' ? 'Agent terminated — all tasks stopped' : 'Agent rebooted — systems restored',
     type: 'security',
     color: nextStatus === 'killed' ? 'rose' : 'teal',
-  }, orgId(c));
+  });
   return c.json(updated);
 });
 
