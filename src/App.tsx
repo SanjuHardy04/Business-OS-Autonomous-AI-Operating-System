@@ -22,6 +22,7 @@ import { AddDepartmentModal } from './components/AddDepartmentModal';
 import { DepartmentDetailModal } from './components/DepartmentDetailModal';
 import { SettingsPage } from './components/Settings';
 import { DemoModeBanner } from './components/DemoModeBanner';
+import { FounderDashboard } from './components/Dashboard/FounderDashboard';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ShieldCheck, Bell, X } from 'lucide-react';
@@ -34,7 +35,7 @@ function AppContent() {
   const [demoMode, setDemoMode] = React.useState(false);
   const [loadError, setLoadError] = React.useState<string | null>(null);
 
-  const [activeView, setActiveView] = React.useState<string>('mission-control');
+  const [activeView, setActiveView] = React.useState<string>('dashboard');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = React.useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = React.useState(false);
   const [isAddDeptModalOpen, setIsAddDeptModalOpen] = React.useState(false);
@@ -234,6 +235,12 @@ function AppContent() {
 
         {demoMode && activeView !== 'settings' && (
           <DemoModeBanner onGoToSettings={() => setActiveView('settings')} />
+        )}
+
+        {activeView === 'dashboard' && (
+          <ErrorBoundary>
+            <FounderDashboard onNavigate={setActiveView} />
+          </ErrorBoundary>
         )}
 
         {activeView === 'mission-control' && (

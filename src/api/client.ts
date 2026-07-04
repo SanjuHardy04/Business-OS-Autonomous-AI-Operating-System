@@ -11,17 +11,49 @@ function getAuthHeaders(): Record<string, string> {
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const body = options?.body ? JSON.parse(options.body as string) : undefined;
-  const res = await fetch(`${BASE}${path}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...getAuthHeaders(),
-      ...options?.headers,
-    },
-    ...options,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders(),
+        ...options?.headers,
+      },
+      signal: AbortSignal.timeout(15000),
+      ...options,
+    });
+  } catch (e: any) {
+    if (e?.name === 'TimeoutError' || e?.name === 'AbortError') {
+      throw new Error('Request timed out — server may be unreachable');
+    }
+    if (e?.cause === 'ERR_NETWORK' || e?.message?.includes('fetch')) {
+      throw new Error('Cannot reach server — check your connection');
+    }
+    throw new Error(e?.message || 'Network error');
+  }
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(err.error || `Request failed: ${res.status}`);
+    const err = await res.json().catch(() => ({ error: res.statusText, code: 'UNKNOWN' }));
+    const msg = (err as any).error || `Request failed: ${res.status}`;
+    const code = (err as any).code || 'UNKNOWN';
+    if (code === 'UNKNOWN_TYPE') {
+      throw new Error(msg);
+    }
+    if (code === 'STORE_ERROR') {
+      throw new Error(msg);
+    }
+    if (code === 'BODY_TOO_LARGE') {
+      throw new Error('Request too large — reduce input size');
+    }
+    if (res.status === 413) {
+      throw new Error('Request too large — reduce input size');
+    }
+    if (res.status === 429) {
+      throw new Error('Too many requests — please wait a moment');
+    }
+    if (res.status >= 500) {
+      throw new Error('Server error — please try again later');
+    }
+    throw new Error(msg);
   }
   return res.json();
 }
@@ -183,6 +215,37 @@ export const api = {
     stats: () => request<Record<string, unknown>>('/priority/stats'),
     overrides: (limit?: number) => request<{ overrides: unknown[] }>(`/priority/overrides${limit ? `?limit=${limit}` : ''}`),
     levels: () => request<Record<string, unknown>>('/priority/levels'),
+  },
+  dashboard: {
+    getSummary: () => request<import('../../server/dashboard/types').DashboardSummary>('/dashboard/summary'),
+    getHistory: (limit?: number) =>
+      request<{ history: import('../../server/dashboard/types').DashboardSummary[]; count: number }>(
+        `/dashboard/history${limit ? `?limit=${limit}` : ''}`
+      ),
+  },
+  connections: {
+    list: () => request<{
+      connections: { type: string; configured: boolean; status: string; error?: string; displayName?: string }[];
+      meta: Record<string, unknown>;
+      total: number;
+    }>('/connections'),
+    get: (type: string) => request<Record<string, unknown>>(`/connections/${type}`),
+    save: (type: string, config: Record<string, unknown>) =>
+      request<{ ok: boolean; status: string; error?: string }>(`/connections/${type}`, {
+        method: 'POST', body: JSON.stringify(config),
+      }),
+    remove: (type: string) => request<{ ok: boolean }>(`/connections/${type}`, { method: 'DELETE' }),
+    health: () => request<{
+      total: number; configured: number; synced: number; errored: number;
+      results: { type: string; configured: boolean; status: string }[];
+      scheduler: { status: string; uptime: number; lastCycleMs: number | null; cycleCount: number };
+    }>('/connections/health'),
+    poll: () => request<{ ok: boolean; started: boolean }>('/connections/poll', { method: 'POST' }),
+    getResult: (type: string) => request<Record<string, unknown>>(`/connections/results/${type}`),
+    stats: () => request<Record<string, unknown>>('/connections/stats'),
+    integrity: () => request<{ ok: boolean; checked: number; failed: string[]; errors: string[] }>('/connections/integrity'),
+    oplog: () => request<{ ops: { ts: string; op: string; type: string; ok: boolean; error?: string }[] }>('/connections/oplog'),
+    retry: () => request<{ ok: boolean; message: string }>('/connections/poll', { method: 'POST' }),
   },
   events: {
     publish: (data: Record<string, unknown>) =>

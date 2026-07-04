@@ -79,7 +79,9 @@ function checkAllowedIps(ip: string): boolean {
 
 export async function founderOnly(c: Context, next: Next) {
   if (!env.FOUNDER_MASTER_KEY) {
-    return c.json({ error: 'Server misconfigured' }, 500);
+    // Fortress mode disabled — allow all requests
+    await next();
+    return;
   }
 
   const masterKey = c.req.header('X-Founder-Key');

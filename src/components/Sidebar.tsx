@@ -3,7 +3,7 @@ import {
   Home, DollarSign, LayoutGrid, Cpu, CheckSquare,
   Power, CreditCard, BarChart3, ShieldAlert, FlaskConical,
   Shield, FileText, AlertTriangle, Plus, Settings as SettingsIcon, X, LogOut, ChevronRight,
-  ChevronLeft, PanelLeftOpen, Scale, Gavel, Radio
+  ChevronLeft, PanelLeftOpen, Scale, Gavel, Radio, LayoutDashboard
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -29,7 +29,8 @@ const NAV_SECTIONS = [
   {
     title: 'OVERVIEW',
     items: [
-      { id: 'mission-control', label: 'Dashboard', icon: Home },
+      { id: 'dashboard', label: 'Founder Dashboard', icon: LayoutDashboard },
+      { id: 'mission-control', label: 'Mission Control', icon: Home },
       { id: 'revenue-finance', label: 'Revenue & Finance', icon: DollarSign },
       { id: 'all-departments', label: 'All Agents', icon: LayoutGrid },
     ]
@@ -237,10 +238,10 @@ export function Sidebar({
       {/* Mobile bottom nav */}
       <nav className="fixed bottom-0 left-0 right-0 h-16 bg-white dark:bg-[#1c1917] border-t border-[#e8e4de] dark:border-[#2a2724] grid grid-cols-5 md:hidden z-30 px-1 py-1 text-[10px] text-[#8a8075] dark:text-[#87807a]">
         <button 
-          onClick={() => onNavigate('mission-control')}
-          className={`flex flex-col items-center justify-center gap-1 ${activeView === 'mission-control' ? 'text-[#2b6f4c] dark:text-[#4ade80]' : ''}`}
+          onClick={() => onNavigate('dashboard')}
+          className={`flex flex-col items-center justify-center gap-1 ${activeView === 'dashboard' ? 'text-[#2b6f4c] dark:text-[#4ade80]' : ''}`}
         >
-          <Home className="size-4.5" />
+          <LayoutDashboard className="size-4.5" />
           <span>Dashboard</span>
         </button>
         <button 

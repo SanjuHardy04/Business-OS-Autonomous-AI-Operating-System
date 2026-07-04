@@ -22,6 +22,8 @@
 /* Light Mode (default) */
 :root {
   --color-bg: #f8f6f2;
+  --color-surface: #ffffff;
+  --color-surface-secondary: #f3f1ed;
   --color-surface-solid: #ffffff;
   --color-border: #e8e4de;
   --color-border-light: rgba(0, 0, 0, 0.06);
@@ -48,6 +50,8 @@
 /* Dark Mode */
 .dark {
   --color-bg: #141210;
+  --color-surface: #1c1917;
+  --color-surface-secondary: #141210;
   --color-surface-solid: #1c1917;
   --color-border: #2a2724;
   --color-border-light: rgba(255, 255, 255, 0.06);

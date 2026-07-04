@@ -1,7 +1,7 @@
 import { existsSync, writeFileSync, readFileSync, unlinkSync, statSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
-import { getSop, createExecution, updateExecution, isSopRunning, setSopRunning } from './store';
+import { getSop, createExecution, updateExecution, isSopRunning, setSopRunning, getAllExecutions, getAllSops } from './store';
 import type { SopExecution, SopStepResult } from './types';
 import { generate } from '../ai/router';
 import { packContext } from '../ai/context';
@@ -339,7 +339,6 @@ export async function runAllEnabledSops(): Promise<SopExecution[]> {
 }
 
 export function recoverOrphanedExecutions(): void {
-  const { getAllExecutions } = require('./store');
   const execs = getAllExecutions();
   const now = new Date();
   for (const exec of execs) {
@@ -365,7 +364,6 @@ export function startSopScheduler(): void {
 
   if (schedulerInterval) return;
   schedulerInterval = setInterval(async () => {
-    const { getAllSops } = require('./store');
     const allSops = getAllSops();
     const now = new Date();
     const dayOfWeek = now.getUTCDay();

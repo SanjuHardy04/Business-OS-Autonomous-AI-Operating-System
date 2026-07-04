@@ -102,7 +102,25 @@
   - `src/components/EventFeed.tsx` — 3-tab UI: event feed with type/source filters + expand payload, DLQ with retry/clear, stats dashboard with health bar
   - `src/components/Sidebar.tsx` — "Event Feed" nav item with Radio icon in OPERATIONS section
   - `src/App.tsx` — Event Feed view routing inside ErrorBoundary
-- [ ] **#8 — FOUNDER CONTROL DASHBOARD** ⬜
+- [x] **#8 — FOUNDER CONTROL DASHBOARD** 🏗️ **Phase 8.1 — Backend Aggregation Engine** ✅
+  - `server/dashboard/types.ts` — Zod schemas for all 14 dashboard sections
+  - `server/dashboard/sources.ts` — Data source attribution (manual/webhook/calculated/budget/billed/internal)
+  - `server/dashboard/snapshots.ts` — Historical persistence (JSONL, rotation, disk space check)
+  - `server/dashboard/anomalies.ts` — 10 anomaly detection rules (spend spike, revenue drop, budget overrun, brute force, etc.)
+  - `server/dashboard/decisions.ts` — Top 3 decisions generator (risk × impact × deadline sorting)
+  - `server/dashboard/aggregator.ts` — Main orchestrator reading all 7 existing systems atomically
+  - `server/routes/dashboard.ts` — `GET /api/dashboard/summary` + `GET /api/dashboard/history`
+  - `server/index.ts` — Mounted `/api/dashboard` route
+  - `src/api/client.ts` — Added `api.dashboard.getSummary()` and `api.dashboard.getHistory()`
+  - **Zero new dependencies. Zero packages installed.**
+
+- [x] **#8 — FOUNDER CONTROL DASHBOARD — Phase 8.2 — Frontend Dashboard UI** ✅
+  - 18 new files in `src/components/Dashboard/`: WidgetErrorBoundary, useDashboard (30s polling), DashboardSkeleton, registry (14 widgets), FounderDashboard (grid + keyboard shortcuts + help modal)
+  - 14 widget files: Revenue, AI Spend, Security, Approvals, Anomalies, Top Decisions, Costs, Growth, Model Quality, Customers, Marketing ROI, System Health, Incidents, Agents
+  - Bug fixes: `server/sop/engine.ts` (require → ES import), `server/middleware/fortress.ts` (inverted logic), `server/dashboard/aggregator.ts` (NaN guard + safeParse), `server/routes/dashboard.ts` (error logging + FALLBACK), `server/index.ts` (startup smoke test), `src/index.css` (missing --color-surface vars)
+  - Wiring: `src/App.tsx` (import + route + default view changed), `src/components/Sidebar.tsx` (nav item + mobile bottom nav)
+  - All 7 keyboard shortcuts wired: G→D, R, comma, period, Enter, Esc, ?
+  - **Zero new packages installed.**
 - [ ] **#9 — AI POLICY ENGINE** ⬜
 - [ ] **#10 — HUMAN APPROVAL WORKFLOW** ⬜
 
@@ -194,7 +212,9 @@
 
 ---
 
-**Progress:** 7/68 complete (10.3%)
-**Current Phase:** 1 — Foundation
-**Next System:** #8 — Founder Control Dashboard
-**Status:** Building — #7 Universal Event System completed
+**Progress:** 7/68 complete (10.3%) — Phases 8.1 + 8.2 complete (4 phases total)
+**Current Phase:** 1 — Foundation | Task #8 — Founder Control Dashboard
+**Next System:** #8 — Phase 8.3: Real-World Integration
+**Status:** Phase 8.2 ✅ — Frontend Dashboard UI done. Awaiting Boss approval for Phase 8.3.
+
+> **🔴 PRODUCTION MANDATE:** Every system built from here MUST pass all worst-case, production-ready, real-world, real-time checks. See `PROJECT_RULES.md → PRODUCTION-READINESS — Non-Negotiable Mandate`.

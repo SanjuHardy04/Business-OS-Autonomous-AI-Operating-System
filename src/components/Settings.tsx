@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 
 import { api } from '../api/client';
+import { ConnectionCard } from './ConnectionCard';
 
 interface ProviderStatus {
   anthropic: boolean;
@@ -121,6 +122,13 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
   const [offsiteConfigured, setOffsiteConfigured] = React.useState(false);
   const [loadError, setLoadError] = React.useState<string | null>(null);
 
+  // Connections
+  const [connList, setConnList] = React.useState<{ type: string; configured: boolean; status: string; displayName?: string; lastSync?: string; error?: string }[]>([]);
+  const [connMeta, setConnMeta] = React.useState<Record<string, { label: string; icon: string; description: string; agents: string[]; fields: { key: string; label: string; type: string; placeholder: string }[] }>>({});
+  const [connHealth, setConnHealth] = React.useState<{ configured: number; synced: number; errored: number } | null>(null);
+  const [connOffline, setConnOffline] = React.useState(false);
+  const [connRetrying, setConnRetrying] = React.useState(false);
+
   async function notifyChange() {
     await onConfigChange?.();
   }
@@ -132,13 +140,18 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
   async function loadAll() {
     try {
       setLoadError(null);
-      const [keysData, defaultsData, statusData, healthData, storageData] = await Promise.all([
+      const [keysData, defaultsData, statusData, healthData, storageData, connData] = await Promise.all([
         api.config.keys(),
         api.config.defaults(),
         api.config.status(),
         api.config.backupHealth().catch(() => null),
         api.config.backupStorage().catch(() => null),
+        api.connections.list().catch(() => null),
       ]);
+      if (connData) {
+        setConnList(connData.connections);
+        setConnMeta(connData.meta as typeof connMeta);
+      }
       setProviderStatus(keysData.status);
       setDefaultModel(String(defaultsData.defaultModel || 'claude-sonnet-4'));
       setDefaultBudget(Number(defaultsData.defaultBudget ?? 25));
@@ -342,6 +355,42 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
     } catch { setBackupMsg('Upload failed'); }
   }
 
+  // ─── Connections ──────────────────────────────────────────
+
+  async function handleConnSave(type: string, config: Record<string, string>) {
+    await api.connections.save(type, config);
+    await refreshConnections();
+  }
+
+  async function handleConnRemove(type: string) {
+    await api.connections.remove(type);
+    await refreshConnections();
+  }
+
+  async function refreshConnections() {
+    try {
+      const [list, health] = await Promise.all([
+        api.connections.list(),
+        api.connections.health(),
+      ]);
+      setConnList(list.connections);
+      setConnMeta(list.meta as typeof connMeta);
+      setConnHealth(health);
+      setConnOffline(false);
+    } catch {
+      setConnOffline(true);
+    }
+  }
+
+  async function handleConnRetry() {
+    setConnRetrying(true);
+    try {
+      await api.connections.retry();
+      await refreshConnections();
+    } catch {}
+    setConnRetrying(false);
+  }
+
   async function handleSaveOffsite() {
     try {
       await api.config.backupSaveStorage({
@@ -381,17 +430,24 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
 
   const [activeTab, setActiveTab] = React.useState('general');
 
+  React.useEffect(() => {
+    if (activeTab !== 'connections') return;
+    const timer = setInterval(() => { refreshConnections(); }, 10000);
+    return () => clearInterval(timer);
+  }, [activeTab]);
+
   const tabs = [
     { id: 'general', label: 'General', icon: <Briefcase className="size-3.5" /> },
     { id: 'providers', label: 'AI Providers', icon: <Bot className="size-3.5" /> },
     { id: 'backup', label: 'Backup', icon: <HardDrive className="size-3.5" /> },
+    { id: 'connections', label: 'Connections', icon: <Globe className="size-3.5" /> },
     { id: 'system', label: 'System', icon: <Shield className="size-3.5" /> },
   ];
 
   // ─── Render ───────────────────────────────────────────────
 
   return (
-    <div className="space-y-5 pt-2 select-none pb-10 max-w-3xl mx-auto">
+    <div className="space-y-5 pt-2 select-none pb-10">
 
       {/* Header */}
       <div className="border-b border-[#e8e4de] dark:border-[#2a2724] pb-3">
@@ -402,19 +458,19 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
       </div>
 
       {loadError && (
-        <div className="rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/80 dark:bg-rose-950/20 px-4 py-3 text-xs text-rose-800 dark:text-rose-200">
+        <div className="rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/80 dark:bg-rose-950/20 px-4 py-3 text-xs text-rose-800 dark:text-rose-200 mb-6">
           {loadError}
         </div>
       )}
 
       {/* Tab Bar */}
-      <div className="flex gap-1 border-b border-[#e8e4de] dark:border-[#2a2724] pb-px">
+      <div className="flex gap-1 border-b border-[#e8e4de] dark:border-[#2a2724] pb-3">
         {tabs.map(tab => (
           <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-t-lg transition-all border border-transparent -mb-px ${
+            className={`flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-full transition-all border ${
               activeTab === tab.id
-                ? 'text-emerald-700 dark:text-emerald-300 bg-white dark:bg-[#1c1917] border-[#e8e4de] dark:border-[#2a2724] border-b-white dark:border-b-[#1c1917] shadow-sm'
-                : 'text-[#8a8075] dark:text-[#87807a] hover:text-[#1c1917] dark:hover:text-[#f0ece6] hover:bg-[#f8f6f2] dark:hover:bg-[#141210]'
+                ? 'bg-emerald-50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 shadow-sm'
+                : 'text-[#8a8075] dark:text-[#87807a] hover:text-[#1c1917] dark:hover:text-[#f0ece6] hover:bg-[#f8f6f2] dark:hover:bg-[#141210] border-transparent'
             }`}>
             {tab.icon}
             {tab.label}
@@ -750,6 +806,64 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
             </>
           )}
 
+        </div>
+      )}
+
+      {/* ─── CONNECTIONS TAB ──────────────────────────────────── */}
+      {activeTab === 'connections' && (
+        <div className="space-y-4">
+          {connOffline && (
+            <div className="rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-950/20 px-4 py-3 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2">
+              <AlertCircle className="size-4 shrink-0" />
+              Server unreachable — connection status may be outdated
+            </div>
+          )}
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-[#8a8075] dark:text-[#87807a]">
+              Connect external services so agents can pull real data automatically.
+              {connHealth && !connOffline && (
+                <span className="ml-2">
+                  {connHealth.configured > 0 && <span className="text-emerald-600 dark:text-emerald-400">{connHealth.configured} connected</span>}
+                  {connHealth.errored > 0 && <span className="text-rose-600 dark:text-rose-400 ml-2">{connHealth.errored} failing</span>}
+                  {connHealth.synced > 0 && <span className="text-[#8a8075] dark:text-[#87807a] ml-2">· {connHealth.synced} synced</span>}
+                </span>
+              )}
+            </p>
+            <div className="flex items-center gap-2">
+              <button onClick={handleConnRetry} disabled={connRetrying}
+                className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1">
+                <RefreshCw className={`size-3 ${connRetrying ? 'animate-spin' : ''}`} /> {connRetrying ? 'Polling...' : 'Poll All'}
+              </button>
+              <button onClick={refreshConnections} className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1">
+                <RefreshCw className="size-3" /> Refresh
+              </button>
+            </div>
+          </div>
+          <div className="grid gap-4">
+            {connList.map(c => {
+              const meta = connMeta[c.type];
+              if (!meta) return null;
+              return (
+                <ConnectionCard
+                  key={c.type}
+                  type={c.type}
+                  label={meta.label}
+                  icon={meta.icon}
+                  description={meta.description}
+                  agents={meta.agents}
+                  displayName={c.displayName}
+                  lastSync={c.lastSync}
+                  fields={meta.fields as { key: string; label: string; type: 'text' | 'password' | 'url'; placeholder: string }[]}
+                  configured={c.configured}
+                  status={c.status as 'connected' | 'error' | 'pending' | 'disabled'}
+                  error={c.error}
+                  onSave={config => handleConnSave(c.type, config)}
+                  onRemove={() => handleConnRemove(c.type)}
+                  onRetry={c.status === 'error' ? handleConnRetry : undefined}
+                />
+              );
+            })}
+          </div>
         </div>
       )}
 
