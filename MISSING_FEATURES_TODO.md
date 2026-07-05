@@ -53,7 +53,7 @@
 - [x] **#11 — AI TRUST GRADUATION SYSTEM**
   AI earns autonomy level by level through proven performance — never granted on day one. L1 Read Only → L2 Draft & Suggest → L3 Auto Low-Risk → L4 Auto Medium-Risk → L5 Full Autonomous. Each level has promotion criteria (e.g., 100 approved responses with ≥95% founder approval to graduate). Every action logged and scored. If accuracy drops below threshold, auto-demote. You sleep well because the AI has to EARN your trust, not assume it.
 
-- [ ] **#12 — AI ACCOUNTABILITY SCORE**
+- [x] **#12 — AI ACCOUNTABILITY SCORE**
   Every AI action gets scored like a credit score. Metrics: approval rate (how often you accept AI suggestions), correction rate (how often you edit before sending), escalation quality (right things escalated?), cost efficiency (cheapest adequate model used?), founder satisfaction (weekly rating 1-10), incident involvement (AI-caused incidents). Running 30-day average. Score < 7/10 → auto-reduce autonomy by 1 level. Score < 4/10 → full revert to read-only. You always know exactly how your AI is performing.
 
 - [x] **#13 — $1B VALUATION ENGINE (Growth Architect + Psyche Marketing + AI Influencer Creator)**

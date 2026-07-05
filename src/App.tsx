@@ -26,6 +26,7 @@ import { OrgChart } from './components/OrgChart';
 import { PolicyEngine } from './components/PolicyEngine';
 import { ApprovalSystem } from './components/ApprovalSystem';
 import { TrustSystem } from './components/TrustSystem';
+import { AccountabilityScore } from './components/AccountabilityScore';
 import { GrowthArchitect } from './components/GrowthArchitect';
 import { PsycheMarketing } from './components/PsycheMarketing';
 import { AIInfluencerCreator } from './components/AIInfluencerCreator';
@@ -407,6 +408,11 @@ function AppContent() {
         {activeView === 'trust-system' && (
           <ErrorBoundary>
             <TrustSystem />
+          </ErrorBoundary>
+        )}
+        {activeView === 'accountability-score' && (
+          <ErrorBoundary>
+            <AccountabilityScore />
           </ErrorBoundary>
         )}
         {activeView === 'growth-architect' && (

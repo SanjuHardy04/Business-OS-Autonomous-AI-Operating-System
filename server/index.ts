@@ -38,6 +38,10 @@ import { runAllPromotionChecks } from './trust/engine';
 import growthRoutes from './routes/growth';
 import psycheRoutes from './routes/psyche';
 import influencerRoutes from './routes/influencer';
+import accountabilityRoutes from './routes/accountability';
+import { seedProfiles as seedAccountability } from './accountability/store';
+import { seedAccountabilityProfiles as accountabilitySeedData } from './accountability/seeds';
+import { startScheduler as startAccountabilityScheduler } from './accountability/subscriber';
 import { serve } from '@hono/node-server';
 
 initDataDir();
@@ -66,6 +70,15 @@ seedTrustProfiles(trustSeedData).then(count => {
   else console.log(`[TRUST] Trust profiles already seeded`);
 }).catch(e => {
   console.error('[TRUST] Auto-seed failed:', e?.message || e);
+});
+
+seedAccountability(accountabilitySeedData).then(count => {
+  if (count > 0) console.log(`[ACCOUNTABILITY] Auto-seeded ${count} profiles`);
+  else console.log(`[ACCOUNTABILITY] Profiles already seeded`);
+  startAccountabilityScheduler();
+}).catch(e => {
+  console.error('[ACCOUNTABILITY] Auto-seed failed:', e?.message || e);
+  startAccountabilityScheduler();
 });
 
 setInterval(() => {
@@ -105,6 +118,7 @@ app.route('/api/trust', trustRoutes);
 app.route('/api/growth', growthRoutes);
 app.route('/api/psyche', psycheRoutes);
 app.route('/api/influencer', influencerRoutes);
+app.route('/api/accountability', accountabilityRoutes);
 
 const port = env.PORT;
 

@@ -15,6 +15,7 @@ import { MarketingWidget } from './widgets/MarketingWidget';
 import { HealthWidget } from './widgets/HealthWidget';
 import { IncidentsWidget } from './widgets/IncidentsWidget';
 import { AgentsWidget } from './widgets/AgentsWidget';
+import { AccountabilityWidget } from './widgets/AccountabilityWidget';
 
 export interface WidgetDefinition {
   id: string;
@@ -40,6 +41,7 @@ export const WIDGETS: WidgetDefinition[] = [
   { id: 'health', name: 'System Health', component: HealthWidget, priority: 'medium', mobile: false },
   { id: 'incidents', name: 'Incidents', component: IncidentsWidget, priority: 'medium', mobile: false },
   { id: 'agents', name: 'Agent Performance', component: AgentsWidget, priority: 'medium', mobile: false },
+  { id: 'accountability', name: 'Accountability Score', component: AccountabilityWidget, priority: 'medium', mobile: false },
 ];
 
 export function WidgetWrapper({ widget, data }: { widget: WidgetDefinition; data: DashboardSummary }) {

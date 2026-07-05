@@ -387,4 +387,53 @@ export const api = {
       request<{ success: boolean }>(`/trust/${data.agentId}/record-action`, { method: 'POST', body: JSON.stringify(data) }),
     health: () => request<{ status: string; profileCount: number }>('/trust/health'),
   },
+  accountability: {
+    list: () => request<{ profiles: import('../../server/accountability/types').AccountabilityProfile[]; total: number }>('/accountability'),
+    get: (agentId: string) => request<{ profile: import('../../server/accountability/types').AccountabilityProfile | null; snapshot: import('../../server/accountability/types').ScoreSnapshot | null }>(`/accountability/${agentId}`),
+    summary: () => request<{
+      total: number;
+      averageScore: number;
+      byThreshold: Record<string, number>;
+      eliteCount: number;
+      lockedCount: number;
+      warningCount: number;
+      topAgents: { agentId: string; agentName: string; score: number }[];
+      bottomAgents: { agentId: string; agentName: string; score: number }[];
+    }>('/accountability/summary'),
+    history: (agentId: string, limit?: number) =>
+      request<{ agentId: string; agentName: string; history: import('../../server/accountability/types').ScoreSnapshot[]; total: number }>(
+        `/accountability/${agentId}/history${limit ? `?limit=${limit}` : ''}`
+      ),
+    config: () => request<Record<string, unknown>>('/accountability/config'),
+    updateConfig: (data: Record<string, unknown>) =>
+      request<Record<string, unknown>>('/accountability/config', { method: 'PUT', body: JSON.stringify(data) }),
+    recordEvent: (data: { agentId: string; eventType: string; value?: number; severity?: string; details?: string }) =>
+      request<{ success: boolean; snapshot: import('../../server/accountability/types').ScoreSnapshot | null }>('/accountability/record-event', { method: 'POST', body: JSON.stringify(data) }),
+    calculate: (agentId: string) =>
+      request<{ success: boolean; snapshot: import('../../server/accountability/types').ScoreSnapshot | null }>(`/accountability/calculate/${agentId}`, { method: 'POST' }),
+    calculateAll: () => request<{ calculated: number; errors: number }>('/accountability/calculate-all', { method: 'POST' }),
+    seed: () => request<{ seeded: number; message: string }>('/accountability/seed', { method: 'POST' }),
+    schedulerStart: () => request<{ success: boolean; message: string }>('/accountability/scheduler/start', { method: 'POST' }),
+    schedulerStop: () => request<{ success: boolean; message: string }>('/accountability/scheduler/stop', { method: 'POST' }),
+    schedulerRunNow: () => request<{ calculated: number; errors: number }>('/accountability/scheduler/run-now', { method: 'POST' }),
+    health: () => request<{ status: string; profileCount: number; schedulerRunning: boolean }>('/accountability/health'),
+    warnings: () => request<{
+      totalActive: number;
+      byType: Record<string, number>;
+      bySeverity: Record<string, number>;
+      warnings: import('../../server/accountability/types').ScenarioWarning[];
+      frozenCount: number;
+      zombieCount: number;
+    }>('/accountability/warnings'),
+    agentWarnings: (agentId: string) =>
+      request<{ agentId: string; agentName: string; warnings: import('../../server/accountability/types').ScenarioWarning[] }>(`/accountability/warnings/${agentId}`),
+    collisions: () => request<{ collisions: import('../../server/accountability/types').ScenarioWarning[]; total: number }>('/accountability/collisions'),
+    freezeStatus: () => request<{ frozen: { agentId: string; agentName: string; frozen: boolean }[]; total: number; paused: boolean }>('/accountability/freeze'),
+    freezeAgent: (agentId: string) =>
+      request<{ success: boolean; agentId: string; frozen: boolean }>(`/accountability/freeze/${agentId}`, { method: 'POST' }),
+    unfreezeAgent: (agentId: string) =>
+      request<{ success: boolean; agentId: string; frozen: boolean }>(`/accountability/unfreeze/${agentId}`, { method: 'POST' }),
+    schedulerPause: () => request<{ success: boolean; paused: boolean }>('/accountability/scheduler/pause', { method: 'POST' }),
+    schedulerUnpause: () => request<{ success: boolean; paused: boolean }>('/accountability/scheduler/unpause', { method: 'POST' }),
+  },
 };
