@@ -436,4 +436,22 @@ export const api = {
     schedulerPause: () => request<{ success: boolean; paused: boolean }>('/accountability/scheduler/pause', { method: 'POST' }),
     schedulerUnpause: () => request<{ success: boolean; paused: boolean }>('/accountability/scheduler/unpause', { method: 'POST' }),
   },
+  knowledge: {
+    list: () => request<{ entries: import('../../server/knowledge/types').KnowledgeEntry[]; total: number }>('/knowledge'),
+    get: (id: string) => request<import('../../server/knowledge/types').KnowledgeEntry>(`/knowledge/${id}`),
+    stats: () => request<Record<string, unknown>>('/knowledge/stats'),
+    config: () => request<Record<string, unknown>>('/knowledge/config'),
+    updateConfig: (data: Record<string, unknown>) =>
+      request<Record<string, unknown>>('/knowledge/config', { method: 'PUT', body: JSON.stringify(data) }),
+    categories: () => request<{ categories: Record<string, number>; labels: Record<string, string> }>('/knowledge/categories'),
+    search: (data: { query: string; category?: string; tags?: string[]; minConfidence?: number; maxResults?: number; agentTrustLevel?: number }) =>
+      request<{ results: import('../../server/knowledge/types').KnowledgeResult[]; totalResults: number; searchMethod: string; queryTimeMs: number }>('/knowledge/search', { method: 'POST', body: JSON.stringify(data) }),
+    write: (data: { title: string; content: string; category: string; sourceAgent: string; sourceAgentTrustLevel: number; sourceAgentScore: number; tags: string[]; accessLevel: string }) =>
+      request<{ accepted: boolean; entry?: import('../../server/knowledge/types').KnowledgeEntry; reason?: string }>('/knowledge/write', { method: 'POST', body: JSON.stringify(data) }),
+    recordGap: (topic: string, agentId?: string) =>
+      request<{ success: boolean }>('/knowledge/record-gap', { method: 'POST', body: JSON.stringify({ topic, agentId }) }),
+    seed: () => request<{ seeded: number; message: string }>('/knowledge/seed', { method: 'POST' }),
+    decay: () => request<{ decayed: number; message: string }>('/knowledge/decay', { method: 'POST' }),
+    health: () => request<Record<string, unknown>>('/knowledge/health'),
+  },
 };

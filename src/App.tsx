@@ -30,6 +30,7 @@ import { AccountabilityScore } from './components/AccountabilityScore';
 import { GrowthArchitect } from './components/GrowthArchitect';
 import { PsycheMarketing } from './components/PsycheMarketing';
 import { AIInfluencerCreator } from './components/AIInfluencerCreator';
+import KnowledgeSystem from './components/KnowledgeSystem';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ShieldCheck, Bell, X } from 'lucide-react';
@@ -428,6 +429,11 @@ function AppContent() {
         {activeView === 'influencer-creator' && (
           <ErrorBoundary>
             <AIInfluencerCreator />
+          </ErrorBoundary>
+        )}
+        {activeView === 'business-brain' && (
+          <ErrorBoundary>
+            <KnowledgeSystem />
           </ErrorBoundary>
         )}
 

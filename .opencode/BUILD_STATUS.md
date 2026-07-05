@@ -26,9 +26,9 @@
 | # | System | Status | Key Files |
 |---|--------|--------|-----------|
 | **11** | **AI Trust Graduation System** | ✅ SHIPPED | `server/trust/` — L1→L5 progression |
-| **12** | **AI Accountability Score** | ⬜ PENDING | Needs build: types, engine, store, routes, frontend |
+| **12** | **AI Accountability Score** | ✅ SHIPPED | All 10 scenario detections, freeze/zombie, dashboard widget |
 | **13** | **$1B Valuation Engine** | ✅ SHIPPED | `server/growth/`, `server/psyche/`, `server/influencer/` |
-| 14 | Knowledge System (Business Brain) | ⬜ | Vector DB for RAG |
+| **14** | **Knowledge System (Business Brain)** | 🏗️ IN PROGRESS | Backend done, frontend done, needs integration test |
 | 15 | Self-Learning Sandbox | ⬜ | Safe experimentation pipeline |
 | 16 | Hallucination Prevention System | ⬜ | Multi-layer reliability |
 | 17 | Model Routing System | ⬜ | Cost optimization by task complexity |
@@ -58,9 +58,9 @@
 
 - **Total systems:** 69 (original 68 + Accountability Score restored as #12)
 - **Phase 1:** 10/10 complete
-- **Phase 2:** 2/10 complete (#11 Trust Graduation, #13 $1B Engine)
-- **Overall progress:** 12/69 systems shipped (17.4%)
-- **Next build candidate:** #12 AI Accountability Score
+- **Phase 2:** 3/10 complete (#11 Trust, #12 Accountability, #13 $1B Engine)
+- **Overall progress:** 13/69 systems shipped (18.8%)
+- **Next phase:** Complete #14 Knowledge System (frontend integration test) → #15 Self-Learning Sandbox
 
 ## KEY DOCUMENTS
 

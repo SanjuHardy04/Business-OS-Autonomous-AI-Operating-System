@@ -42,6 +42,10 @@ import accountabilityRoutes from './routes/accountability';
 import { seedProfiles as seedAccountability } from './accountability/store';
 import { seedAccountabilityProfiles as accountabilitySeedData } from './accountability/seeds';
 import { startScheduler as startAccountabilityScheduler } from './accountability/subscriber';
+import knowledgeRoutes from './routes/knowledge';
+import { seedKnowledgeBase } from './knowledge/seeds';
+import { setEmbeddingApiKey } from './knowledge/embedding';
+import { decayConfidence } from './knowledge/sync';
 import { serve } from '@hono/node-server';
 
 initDataDir();
@@ -85,6 +89,21 @@ setInterval(() => {
   escalateStaleApprovals().catch(() => {});
 }, 600000);
 
+seedKnowledgeBase().then(count => {
+  if (count > 0) console.log(`[KNOWLEDGE] Auto-seeded ${count} knowledge entries`);
+  else console.log(`[KNOWLEDGE] Already seeded`);
+}).catch(e => {
+  console.error('[KNOWLEDGE] Auto-seed failed:', e?.message || e);
+});
+
+setInterval(() => {
+  decayConfidence().then(c => {
+    if (c > 0) console.log(`[KNOWLEDGE] Decayed ${c} stale entries`);
+  }).catch(() => {});
+}, 86400000);
+
+setEmbeddingApiKey(process.env.OPENAI_API_KEY || null);
+
 // Run promotion/demotion checks every 5 minutes
 setInterval(() => {
   runAllPromotionChecks().then(r => {
@@ -119,6 +138,7 @@ app.route('/api/growth', growthRoutes);
 app.route('/api/psyche', psycheRoutes);
 app.route('/api/influencer', influencerRoutes);
 app.route('/api/accountability', accountabilityRoutes);
+app.route('/api/knowledge', knowledgeRoutes);
 
 const port = env.PORT;
 
