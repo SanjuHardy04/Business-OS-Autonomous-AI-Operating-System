@@ -1,23 +1,23 @@
-# 🏢 Business OS — Local-First AI Operating System
+# 🏢 AethOS — Self-Sovereign AI Operating System
 
 > **Your business runs on code. Your AI runs on your terms.**
 
-A self-hosted, local-first AI operating system for solo founders. Full data sovereignty. Zero vendor lock-in. Fortress-grade security.
+A self-hosted, self-sovereign AI operating system for solo founders. Full data sovereignty. Zero vendor lock-in. Fortress-grade security.
 
 ---
 
 ## 🎯 What Is This?
 
-**Business OS** is a dashboard + API that lets you run AI agents for every department of your company — Support, Engineering, Marketing, Sales, Finance — with **complete control**:
+**AethOS** is a dashboard + API that lets you run AI agents for every department of your company — Support, Engineering, Marketing, Sales, Finance — with **complete control**:
 
-| Feature | Business OS |
+| Feature | AethOS |
 |---------|-------------|
 | **Data Sovereignty** | All data lives in `~/.business-os/` on YOUR machine/server |
 | **AI Provider Freedom** | Switch Anthropic ↔ OpenAI ↔ Gemini in Settings — no code changes |
 | **Encrypted Keys** | AES-256-GCM encrypted keystore — API keys never in env vars |
 | **Fortress Security** | Single master key + rate limiting + IP allowlist + optional HMAC signing |
 | **Multi-Org** | Run multiple businesses from one install |
-| **Local-First** | Works offline. Supabase optional. No cloud required. |
+| **Self-Sovereign** | Works offline. Supabase optional. No cloud required. |
 
 ---
 

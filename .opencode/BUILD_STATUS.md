@@ -1,6 +1,6 @@
 # BUILD STATUS
 
-> Auto-updated after every session. Reflects the current MISSING_FEATURES_TODO.md (69 systems).
+> Auto-updated after every session. Reflects the current MISSING_FEATURES_TODO.md (131 systems).
 
 ---
 
@@ -8,7 +8,7 @@
 
 | # | System | Status | Key Files |
 |---|--------|--------|-----------|
-| 1 | Data Sovereignty & Local-First AI | ✅ | Local storage, provider abstraction |
+| 1 | Data Sovereignty & Self-Sovereign AI | ✅ | Local storage, provider abstraction |
 | 2 | Unified Settings Hub | ✅ | Settings page |
 | 3 | Backup & Disaster Recovery | ✅ | `server/backup.ts` |
 | 4 | SOP Engine | ✅ | 18 seed SOPs |
@@ -38,7 +38,7 @@
 
 ---
 
-## PHASE 3-11 — PENDING
+## PHASE 3-15 — PENDING
 
 | Phase | Systems | Status |
 |-------|---------|--------|
@@ -51,16 +51,21 @@
 | 9 — Founder Systems | #58-#63 | ⬜ |
 | 10 — Legal & Compliance | #64-#65 | ⬜ |
 | 11 — Exit & Transition | #66-#69 | ⬜ |
+| 12 — Agent Intelligence & Autonomy | #70-#90 | ⬜ NEW |
+| 13 — Enterprise Security | #91-#101 | ⬜ NEW |
+| 14 — Quality & Performance | #102-#114 | ⬜ NEW |
+| 15 — Scale & Platform | #115-#131 | ⬜ NEW |
 
 ---
 
 ## SYSTEM OVERVIEW
 
-- **Total systems:** 69 (original 68 + Accountability Score restored as #12)
+- **Total systems:** 131 (14 built · 117 remaining)
 - **Phase 1:** 10/10 complete
 - **Phase 2:** 4/10 complete (#11 Trust, #12 Accountability, #13 $1B Engine, #14 Knowledge System)
-- **Overall progress:** 14/69 systems shipped (20.3%)
-- **Next phase:** #15 Self-Learning Sandbox
+- **Overall progress:** 14/131 systems shipped (10.7%)
+- **Tier 0 priorities:** #70 MCP, #110 Ponytail, #82 Per-Role LLM, #81 ActionNode, #79 Prompt Cache, #87 SKILL.md
+- **Next phase:** #15 Self-Learning Sandbox (original) or kick off Tier 0 priorities
 
 ## KEY DOCUMENTS
 

@@ -6,17 +6,17 @@
 
 ## 1. PROJECT IDENTITY
 
-**Name:** Business OS — Autonomous AI Business Operating System
+**Name:** AethOS — Autonomous AI Operating System
 **Repository Folder:** `support-analytics-dashboard`
-**Physical Location:** `/mnt/d/Projects/Business OS — Autonomous AI Operating System` (WSL mount of `D:\Projects\Business OS — Autonomous AI Operating System`)
+**Physical Location:** `/mnt/d/Projects/Business OS — Autonomous AI Operating System` (WSL mount of `D:\Projects\Business OS — Autonomous AI Operating System`) — **the project is called AethOS**
 **Founder:** Single person (Boss), Dubai, UAE
 **Environment:** Windows 11 → WSL 2 (Ubuntu/Debian) → Node 24 + tsx
 
 ### What This Project IS
 
-Business OS is **not a SaaS product**. It is an **AI operating system that runs one person's SaaS business autonomously**.
+AethOS is **not a SaaS product**. It is an **AI operating system that runs one person's SaaS business autonomously**.
 
-You build or have a SaaS product (any app with customers) → connect its dashboard/API to Business OS → 38 AI agents read customer data, revenue, feedback, bugs, logs — then automatically fix bugs, reply to support tickets, run marketing campaigns, write code, deploy updates, track finances, and make operational decisions. The founder reviews ~5 minutes of top decisions per day and approves critical actions. Everything else runs autonomously.
+You build or have a SaaS product (any app with customers) → connect its dashboard/API to AethOS → 38 AI agents read customer data, revenue, feedback, bugs, logs — then automatically fix bugs, reply to support tickets, run marketing campaigns, write code, deploy updates, track finances, and make operational decisions. The founder reviews ~5 minutes of top decisions per day and approves critical actions. Everything else runs autonomously.
 
 ### What This Project IS NOT
 
@@ -27,8 +27,8 @@ You build or have a SaaS product (any app with customers) → connect its dashbo
 
 ### Key Identity Rules
 
-1. **One founder, one laptop, one active product at a time** — Business OS is designed to run exactly ONE SaaS product per instance
-2. **Local-first** — ALL business data stays on local disk (`~/.business-os/`). AI providers (Anthropic, OpenAI, Gemini) are stateless API endpoints — they never store business memory
+1. **One founder, one laptop, one active product at a time** — AethOS is designed to run exactly ONE SaaS product per instance
+2. **Self-sovereign** — ALL business data stays on your encrypted VPS (`~/.business-os/`). AI providers (Anthropic, OpenAI, Gemini) are stateless API endpoints — they never store business memory
 3. **38 AI agents work together like a company** — each agent has a department, role, tools, and autonomy level
 4. **The founder steers, the agents execute** — agents make decisions within their autonomy level, escalate when needed
 
@@ -266,7 +266,7 @@ All 38 agents organized by department with hierarchical structure (1 Head + N Wo
 Your SaaS App (ANY app — AI writing tool, CRM, task manager, analytics, etc.)
        │
        │  Connection Method 1: API Integration 🤝
-       │  Your app exposes a dashboard API → Business OS reads:
+       │  Your app exposes a dashboard API → AethOS reads:
        │    • Revenue (MRR, ARR, transactions)
        │    • Customer count, churn, signups
        │    • Feedback tickets, ratings
@@ -360,14 +360,14 @@ Your SaaS App (ANY app — AI writing tool, CRM, task manager, analytics, etc.)
 
 ---
 
-## 8. THE 69 SYSTEMS ROADMAP
+## 8. THE 131 SYSTEMS ROADMAP
 
-All 69 systems across 11 phases. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: 4/10 done** (Systems 11-14).
+All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: 4/10 done** (Systems 11-14). Phases 12-15 (62 new systems) added from 11-repo blueprint analysis.
 
 ### ✅ Phase 1 COMPLETE — Foundation (Systems 1-10)
 | # | System | Status | Key Files |
 |---|---|---|---|
-| 1 | **Data Sovereignty & Local-First AI** | ✅ | `server/config.ts`, `~/.business-os/` |
+| 1 | **Data Sovereignty & Self-Sovereign AI** | ✅ | `server/config.ts`, `~/.business-os/` |
 | 2 | **Unified Settings Hub** | ✅ | `routes/config.ts`, `components/Settings.tsx` |
 | 3 | **Backup & Disaster Recovery** | ✅ | `server/backup/` |
 | 4 | **SOP Engine** | ✅ | `server/sop/` |
@@ -445,7 +445,7 @@ All 69 systems across 11 phases. Current progress: **Phase 1 COMPLETE** (Systems
 
 ## 10. CRITICAL DESIGN DECISIONS
 
-### Why local-first?
+### Why self-sovereign?
 - AI providers are stateless — they never see business data, only isolated API calls
 - No cloud vendor lock-in. Entire business runs from one folder (`~/.business-os/`)
 - Privacy: sensitive data (customer revenue, strategy) never leaves your machine
@@ -630,15 +630,18 @@ Every system, every feature, every line of code must pass:
 
 ---
 
-## CURRENT STATE (System #14 — Knowledge System Shipped)
+## CURRENT STATE — Blueprint Complete + AethOS Rename + 131-System Roadmap
 
-**Branch:** main (uncommitted: System #12 completion + System #14 full build)
+**Branch:** main (uncommitted: AethOS rename, FINAL_PRODUCTION_SETUP.md, 69→131 expansion, ADVANCED_BLUEPRINT.md deleted)
 **Total Agents:** 38 (2 Orchestrators + 5 Department Heads + 31 Workers)
 **Phase 1 (Systems 1-10):** ✅ 100% complete
 **Phase 2 (Systems 11-20):** ✅ 4/10 complete (Systems 11-14 all shipped)
-**Next up:** System #15 — Self-Learning Sandbox (awaiting Boss approval)
-**TypeScript:** `tsc --noEmit --skipLibCheck` passes clean
-**Roadmap:** 69 total systems across 11 phases. 14 shipped (20.3%)
+**Phases 3-15:** ⬜ All pending
+**Next up:** System #15 — Self-Learning Sandbox or Tier 0 (#70 MCP Server)
+**Architecture:** Cloudflare Pages (UI, $0) + Railway VPS (encrypted backend, $5-15/mo) + Claude/OpenAI APIs ($400/mo). No Ollama. Data encrypted via AES-256-GCM, only Boss holds decryption key.
+**Deployment Guide:** FINAL_PRODUCTION_SETUP.md — 16 sections covering architecture, Cloudflare, Railway, encryption, env vars, security, backups, cost breakdown, troubleshooting.
+**Blueprint Analysis:** 11 repos analyzed (MetaGPT, AutoGen, NeMo Toolkit, Multi-Agent Warehouse, wshobson/agents, NVIDIA/skills, anthropic/skills, OpenClaw, NemoClaw, Hermes Agent, Ponytail — 1M+ combined stars). 62 new systems added across Phases 12-15.
+**Roadmap:** 131 total systems across 15 phases. 14 shipped (10.7%).
 **Integration tests verified:**
 - System #12: All 10 scenario detections working, scheduler auto-freeze, frontend warning badges
 - System #14: Idempotent seed, 55ms vector search @ 98% relevance, QA gate rejects policy violations

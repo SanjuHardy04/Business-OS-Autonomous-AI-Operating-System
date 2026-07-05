@@ -1,4 +1,4 @@
-# PROJECT RULES — Business OS
+# PROJECT RULES — AethOS
 
 ## 🔴 CRITICAL: NEVER INSTALL WITHOUT APPROVAL
 - NEVER run `npm install`, `bun add`, `pip install`, or any package install command without **explicit verbal approval** from Boss first.

@@ -28,7 +28,7 @@ export const Logo = (props: React.ComponentProps<"svg">) => (
 export const LogoImage = ({ className, ...props }: React.ComponentProps<"img">) => (
 	<img
 		src="/logo-shield.png"
-		alt="Business OS Logo"
+		alt="AethOS Logo"
 		className={`size-6 object-contain ${className || ""}`}
 		{...props}
 	/>

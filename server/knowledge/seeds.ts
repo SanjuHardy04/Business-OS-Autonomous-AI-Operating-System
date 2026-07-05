@@ -13,7 +13,7 @@ function log(level: string, msg: string) {
 
 const seedDocs: { title: string; content: string; category: KnowledgeCategory; sourceAgent: string; trustLevel: number; score: number; tags: string[]; accessLevel: KnowledgeEntry['accessLevel'] }[] = [
   {
-    title: 'Business OS Security Policy — Credential Management',
+    title: 'AethOS Security Policy — Credential Management',
     category: 'policy',
     sourceAgent: 'secrisk-head-ai',
     trustLevel: 5,
@@ -26,7 +26,7 @@ Credential rotation occurs every 90 days. Breach notification must happen within
 Access to production credentials requires L4 clearance or higher.`,
   },
   {
-    title: 'Business OS Code Review Standards',
+    title: 'AethOS Code Review Standards',
     category: 'sop',
     sourceAgent: 'eng-head-ai',
     trustLevel: 5,
@@ -40,7 +40,7 @@ Every new feature must include error boundary tests and edge case coverage.
 Bundle size increases above 10KB require engineering lead approval.`,
   },
   {
-    title: 'Business OS AI Agent Governance Rules',
+    title: 'AethOS AI Agent Governance Rules',
     category: 'policy',
     sourceAgent: 'execops-head-ai',
     trustLevel: 5,
@@ -54,7 +54,7 @@ Agents with accountability scores below 3.0 for two consecutive weeks are automa
 Cross-department agent communication must be logged and auditable.`,
   },
   {
-    title: 'Business OS Incident Response Playbook',
+    title: 'AethOS Incident Response Playbook',
     category: 'sop',
     sourceAgent: 'incident-ai',
     trustLevel: 4,
@@ -68,7 +68,7 @@ All incidents must have a post-mortem within 24 hours of resolution.
 Severity matrix: Critical (data loss/breach), High (service outage), Medium (performance degradation), Low (cosmetic).`,
   },
   {
-    title: 'Business OS Revenue Model & Pricing',
+    title: 'AethOS Revenue Model & Pricing',
     category: 'business',
     sourceAgent: 'cfo-ai',
     trustLevel: 5,
@@ -82,7 +82,7 @@ Monthly churn rate target: <5%.
 Revenue distribution: 60% subscriptions, 30% usage-based AI credits, 10% white-label licensing.`,
   },
   {
-    title: 'Business OS LLM Cost Optimization Rules',
+    title: 'AethOS LLM Cost Optimization Rules',
     category: 'sop',
     sourceAgent: 'infra-ai',
     trustLevel: 5,
@@ -98,7 +98,7 @@ Log every LLM call with model, tokens, cost, and latency metadata.
 Monthly LLM cost budget: $2,000 soft cap, $5,000 hard cap.`,
   },
   {
-    title: 'Business OS Employee & Contractor Onboarding',
+    title: 'AethOS Employee & Contractor Onboarding',
     category: 'sop',
     sourceAgent: 'execops-head-ai',
     trustLevel: 4,
@@ -112,7 +112,7 @@ Access revocation occurs within 1 hour of contract termination.
 Monthly access audit reviews all active accounts.`,
   },
   {
-    title: 'Business OS Marketing Strategy — Q3 2025',
+    title: 'AethOS Marketing Strategy — Q3 2025',
     category: 'strategy',
     sourceAgent: 'mktg-head-ai',
     trustLevel: 4,

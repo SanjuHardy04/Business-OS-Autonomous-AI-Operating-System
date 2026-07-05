@@ -96,13 +96,13 @@ function SidebarContent({
       
       {/* Brand header */}
       <div className="p-4 border-b border-[#e8e4de] dark:border-[#2a2724] bg-[#f8f6f2]/50 dark:bg-[#141210]/50 flex items-center gap-2.5">
-        <img src="/logo-shield.png" alt="Business OS Logo" className="size-8 object-contain" />
+        <img src="/logo-shield.png" alt="AethOS Logo" className="size-8 object-contain" />
         <div>
           <div className="text-xs font-semibold text-[#2b6f4c] dark:text-[#4ade80] tracking-tight">
-            Business OS
+            AethOS
           </div>
           <div className="text-[10px] text-[#57534e] dark:text-[#a8a09a] mt-0.5">
-            Local-First AI OS
+            Self-Sovereign AI OS
           </div>
         </div>
       </div>

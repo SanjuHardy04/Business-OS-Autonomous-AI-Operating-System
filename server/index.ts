@@ -118,7 +118,7 @@ const app = new Hono();
 app.use('/*', cors());
 app.use('/api/*', founderOnly);
 
-app.get('/', (c) => c.json({ status: 'ok', service: 'business-os-api', storage: env.SUPABASE_URL ? 'supabase' : 'memory' }));
+app.get('/', (c) => c.json({ status: 'ok', service: 'aethos-api', storage: env.SUPABASE_URL ? 'supabase' : 'memory' }));
 
 app.route('/api/agents', agents);
 app.route('/api/approvals', approvals);

@@ -1,6 +1,6 @@
 # 🔐 Vercel Fortress Mode Deployment Guide
 
-> **Zero-trust security for your Business OS. One key. One command. Fortress-grade protection.**
+> **Zero-trust security for your AethOS. One key. One command. Fortress-grade protection.**
 
 ---
 
@@ -249,7 +249,7 @@ git commit --allow-empty -m "Rotate fortress key" && git push
 
 ## 🎉 You're Live!
 
-Your Business OS now runs behind a cryptographic fortress. Only you (and anyone you give the key to) can access it. Sleep well. 🛡️
+Your AethOS now runs behind a cryptographic fortress. Only you (and anyone you give the key to) can access it. Sleep well. 🛡️
 
 ---
 

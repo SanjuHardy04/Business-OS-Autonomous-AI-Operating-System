@@ -1,6 +1,6 @@
 # 🧠 SYSTEM EXPLANATION TEMPLATE — Complete 24-Section Framework
 
-> Every system in Business OS is explained with this exact template. No section skipped. Every edge case covered. Each section syncs with all others — no contradictions, no gaps.
+> Every system in AethOS is explained with this exact template. No section skipped. Every edge case covered. Each section syncs with all others — no contradictions, no gaps.
 
 ---
 
@@ -29,9 +29,9 @@ Imagine you have 38 robot assistants. This system is a rulebook that tells each 
 | Without This System | The Consequence | How The System Fixes It |
 |---------------------|-----------------|------------------------|
 | Specific problem that exists today | What damage it causes | How this system eliminates it |
-| (real Business OS example) | (measurable impact) | (mechanism that prevents it) |
+| (real AethOS example) | (measurable impact) | (mechanism that prevents it) |
 
-**Rule:** Every row must reference a real agent, real data, or real scenario from Business OS. No hypothetical "what if" without grounding.
+**Rule:** Every row must reference a real agent, real data, or real scenario from AethOS. No hypothetical "what if" without grounding.
 
 
 
@@ -77,7 +77,7 @@ Concrete formula or logic with real numbers.
 Example calculation shown step by step.
 ```
 
-**Business OS Real Example:** Specific agent, specific action, specific outcome.
+**AethOS Real Example:** Specific agent, specific action, specific outcome.
 
 **Why This Metric/Component Exists:** The deeper reason — what failure mode does it prevent?
 
@@ -736,4 +736,4 @@ Before any system is approved for build:
 - [ ] Phase + number justified (why this system, why now)
 - [ ] TL;DR passes the 15-year-old test
 - [ ] No contradictions between sections
-- [ ] References real Business OS agents, data, and scenarios
+- [ ] References real AethOS agents, data, and scenarios

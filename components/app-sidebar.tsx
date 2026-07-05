@@ -19,7 +19,7 @@ export function AppSidebar() {
 	return (
 		<Sidebar collapsible="icon" variant="inset">
 			<SidebarHeader className="h-14 justify-center">
-				<SidebarMenuButton render={<a href="#link" />}><LogoImage className="size-6 mr-1" /><span className="font-medium font-semibold tracking-wide">Business OS</span></SidebarMenuButton>
+				<SidebarMenuButton render={<a href="#link" />}><LogoImage className="size-6 mr-1" /><span className="font-medium font-semibold tracking-wide">AethOS</span></SidebarMenuButton>
 			</SidebarHeader>
 			<SidebarContent>
 				<SidebarGroup>
