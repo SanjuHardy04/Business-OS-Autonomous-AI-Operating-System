@@ -4,9 +4,11 @@
 
 ---
 
+
 ## TOTAL: 24 SECTIONS
 
 ---
+
 
 ## 1️⃣ 🎯 MAIN GOAL — *One Sentence*
 
@@ -16,12 +18,11 @@ The single purpose of this system in one clear sentence. A 15-year-old must unde
 
 
 
-Imagine you have 38 robot assistants. This system is a rulebook that tells each one exactly what they're supposed to do in one sentence. If you can't explain a robot's job in one sentence, the robot is too complicated — split it into two robots. 🤖
-
 ### 🧒 For Everyone
-
 Imagine you have 38 robot assistants. This system is a rulebook that tells each one exactly what they're supposed to do in one sentence. If you can't explain a robot's job in one sentence, the robot is too complicated — split it into two robots. 🤖
+
 ---
+
 
 ## 2️⃣ 🤷 THE PROBLEM IT SOLVES
 
@@ -34,12 +35,11 @@ Imagine you have 38 robot assistants. This system is a rulebook that tells each 
 
 
 
-This table shows "what goes wrong if we DON'T build this" on the left, and "how this system fixes it" on the right. Like a before/after photo of your business. Every problem listed here has actually happened or WILL happen without this system. 📸
-
 ### 🧒 For Everyone
-
 This table shows "what goes wrong if we DON'T build this" on the left, and "how this system fixes it" on the right. Like a before/after photo of your business. Every problem listed here has actually happened or WILL happen without this system. 📸
+
 ---
+
 
 ## 3️⃣ 🧩 PREREQUISITES — *What Must Exist First*
 
@@ -56,18 +56,18 @@ This table shows "what goes wrong if we DON'T build this" on the left, and "how 
 
 
 
-Think of this like building a LEGO castle 🏗️. You can't put the roof on before the walls are built. This section lists which LEGO pieces (other systems) must already exist before this one can work. If a prerequisite is missing, this system will crash like a roof with no walls.
-
 ### 🧒 For Everyone
-
 Think of this like building a LEGO castle 🏗️. You can't put the roof on before the walls are built. This section lists which LEGO pieces (other systems) must already exist before this one can work. If a prerequisite is missing, this system will crash like a roof with no walls.
+
 ---
+
 
 ## 4️⃣ 📊 CORE METRICS / COMPONENTS
 
 For EACH metric/component:
 
-### Metric/Component #1: [Name] [emoji]
+#
+## Metric/Component #1: [Name] [emoji]
 
 **What It Measures:** One sentence. 15-year-old level.
 
@@ -92,12 +92,11 @@ Example calculation shown step by step.
 
 
 
-Each robot's performance is tracked like a video game scoreboard 🎮. This section lists every stat we track, how it's calculated, and what happens in edge cases (like "what if the robot does nothing today?"). Minimum 4 edge cases per metric because real life always finds the one case you didn't think of.
-
 ### 🧒 For Everyone
-
 Each robot's performance is tracked like a video game scoreboard 🎮. This section lists every stat we track, how it's calculated, and what happens in edge cases (like "what if the robot does nothing today?"). Minimum 4 edge cases per metric because real life always finds the one case you didn't think of.
+
 ---
+
 
 ## 5️⃣ 📐 DATA FLOW — *ASCII Pipeline*
 
@@ -122,12 +121,11 @@ Persistence Path: ~/.business-os/...
 
 
 
-This diagram shows how information travels through this system — like a flowchart in a factory 🏭. Raw data goes in one end (input), gets processed in the middle (engine), and a finished product comes out the other end (output). Every arrow has a label so you know what data is moving.
-
 ### 🧒 For Everyone
-
 This diagram shows how information travels through this system — like a flowchart in a factory 🏭. Raw data goes in one end (input), gets processed in the middle (engine), and a finished product comes out the other end (output). Every arrow has a label so you know what data is moving.
+
 ---
+
 
 ## 6️⃣ 📐 THE FORMULA — *If Scoring System*
 
@@ -152,12 +150,11 @@ Total Score = (Metric1 × Weight1) + (Metric2 × Weight2) + ...
 
 
 
-If this system calculates scores, this is the exact recipe 🧁. Like baking a cake: 20% flour (approval rate) + 15% sugar (correction rate) = final score. The table explains WHY each ingredient has its specific amount. If a metric has no data, the recipe adjusts automatically — like substituting eggs when you run out.
-
 ### 🧒 For Everyone
-
 If this system calculates scores, this is the exact recipe 🧁. Like baking a cake: 20% flour (approval rate) + 15% sugar (correction rate) = final score. The table explains WHY each ingredient has its specific amount. If a metric has no data, the recipe adjusts automatically — like substituting eggs when you run out.
+
 ---
+
 
 ## 7️⃣ 🚦 THRESHOLDS — *What Happens at Each Level*
 
@@ -177,18 +174,18 @@ Time estimates for each transition.
 
 
 
-This is the traffic light system for robot permissions 🚦. Green (9-10) = robot is amazing, give it more freedom. Yellow (6-6.9) = warning, watch closely. Red (< 4) = robot goes into timeout — can only watch, can't act. The recovery path shows how a robot earns its way back from timeout.
-
 ### 🧒 For Everyone
-
 This is the traffic light system for robot permissions 🚦. Green (9-10) = robot is amazing, give it more freedom. Yellow (6-6.9) = warning, watch closely. Red (< 4) = robot goes into timeout — can only watch, can't act. The recovery path shows how a robot earns its way back from timeout.
+
 ---
+
 
 ## 8️⃣ 🎯 REAL EXAMPLE — *Full Trace Walkthrough*
 
 **Agent:** [Name] | **Time Period:** [Duration]
 
-### Period 1: [Name/Description]
+#
+## Period 1: [Name/Description]
 
 | Metric | Score | Notes |
 |--------|-------|-------|
@@ -196,11 +193,13 @@ This is the traffic light system for robot permissions 🚦. Green (9-10) = robo
 
 **Period 1 Total:** Calculation → Result → Color Status
 
-### Period 2: [Name/Description]
+#
+## Period 2: [Name/Description]
 
 ...same structure...
 
-### Final Result: [Summary]
+#
+## Final Result: [Summary]
 
 What the system did, what the agent learned, what the founder saw.
 
@@ -208,12 +207,11 @@ What the system did, what the agent learned, what the founder saw.
 
 
 
-This section follows one specific robot over several weeks — like a reality TV show 📺. We watch its score go up, down, and sideways. You see exactly WHY the score changed and what the robot learned. At least 3 time periods because one week could be luck — three weeks shows a real pattern.
-
 ### 🧒 For Everyone
-
 This section follows one specific robot over several weeks — like a reality TV show 📺. We watch its score go up, down, and sideways. You see exactly WHY the score changed and what the robot learned. At least 3 time periods because one week could be luck — three weeks shows a real pattern.
+
 ---
+
 
 ## 9️⃣ 🔥 WORST-CASE SCENARIOS — *Every Failure Mode*
 
@@ -235,12 +233,11 @@ This section follows one specific robot over several weeks — like a reality TV
 
 
 
-The "what if everything goes wrong" section 👻. 10 nightmare scenarios are required: robots cheating the system, you going on vacation, multiple things breaking at once, a robot that seems perfect but hides problems, etc. Each one has a specific defense. No blind spots.
-
 ### 🧒 For Everyone
-
 The "what if everything goes wrong" section 👻. 10 nightmare scenarios are required: robots cheating the system, you going on vacation, multiple things breaking at once, a robot that seems perfect but hides problems, etc. Each one has a specific defense. No blind spots.
+
 ---
+
 
 ## 🔟 🏆 BEST-CASE SCENARIOS — *Every Reward Pattern*
 
@@ -257,10 +254,13 @@ The "what if everything goes wrong" section 👻. 10 nightmare scenarios are req
 6. 🏅 Perfect team (all agents performing well)
 
 
-### 🧒 For Everyone
+#
+## 🧒 For Everyone
 
+### 🧒 For Everyone
 The "what if everything goes right" section ⭐. 6 happy scenarios: a robot that's consistently excellent, one that recovers from failure, one that fixes itself before you ask, one that saves you money, one that confesses mistakes, and the dream team where all robots perform well.
 ---
+
 
 ## 1️⃣1️⃣ 💥 SYSTEM FAILURE MODES — *What If This System Breaks?*
 
@@ -280,10 +280,13 @@ The "what if everything goes right" section ⭐. 6 happy scenarios: a robot that
 **Rule:** Every system MUST have a documented failure mode. "It never breaks" is not acceptable.
 
 
-### 🧒 For Everyone
+#
+## 🧒 For Everyone
 
+### 🧒 For Everyone
 "What if THIS system itself breaks?" 🛡️ Every system has a fail-safe default — like an elevator that auto-brakes if the cable snaps. This documents: what breaks, what the safe default is, and how to recover. "It never breaks" is NOT acceptable — everything breaks eventually.
 ---
+
 
 ## 1️⃣2️⃣ 🚫 DELIBERATE EXCLUSIONS — *What We Didn't Build and Why*
 
@@ -294,20 +297,25 @@ The "what if everything goes right" section ⭐. 6 happy scenarios: a robot that
 **Rule:** Cover the top 5 questions someone would ask. This prevents "why didn't you add X?" in every review.
 
 
-### 🧒 For Everyone
+#
+## 🧒 For Everyone
 
+### 🧒 For Everyone
 "What COOL feature did you NOT build and why?" 🎯 This saves time by answering objections before they're asked. Top 5 questions: "Why doesn't it do X?" → "Because Y. We'll add it when Z happens." Prevents the same argument in every review.
 ---
 
+
 ## 1️⃣3️⃣ 🔗 SYSTEM INTERACTIONS — *Inputs and Outputs*
 
-### Inputs (Data This System Consumes)
+#
+## Inputs (Data This System Consumes)
 
 | Data | Source System (#) | Format | Frequency | Latency Requirement |
 |------|-------------------|--------|-----------|-------------------|
 | Specific data field | System #X | JSON/event/etc | Real-time/daily/on-demand | Max delay before stale |
 
-### Outputs (Data This System Produces)
+#
+## Outputs (Data This System Produces)
 
 | Data | Destination System (#) | Format | Effect on Destination |
 |------|-----------------------|--------|----------------------|
@@ -316,10 +324,13 @@ The "what if everything goes right" section ⭐. 6 happy scenarios: a robot that
 **Rule:** Every input must have a source system that exists. Every output must have a destination system that consumes it. No orphan data.
 
 
-### 🧒 For Everyone
+#
+## 🧒 For Everyone
 
+### 🧒 For Everyone
 Every system talks to other systems 🔌. This maps WHO talks to WHO, WHAT data they exchange, HOW OFTEN, and HOW FAST. If data comes from a system that doesn't exist yet, that's a problem. No orphan data — every output goes somewhere that uses it.
 ---
+
 
 ## 1️⃣4️⃣ 📊 COST OF DELAY — *What 1 Month Without This System Costs*
 
@@ -333,10 +344,13 @@ Every system talks to other systems 🔌. This maps WHO talks to WHO, WHAT data 
 **Rule:** Every cost must have a traceable formula. No made-up numbers. Reference actual agent counts and actual model pricing.
 
 
-### 🧒 For Everyone
+#
+## 🧒 For Everyone
 
+### 🧒 For Everyone
 "Every month we delay costs us real money" 💰. This section does the math: wasted AI fees, your time fixing robot mistakes, risk of things going wrong. Every number has a real formula — no made-up figures. Shows why building NOW is cheaper than building LATER.
 ---
+
 
 ## 1️⃣5️⃣ ⚙️ IMPLEMENTATION SCOPE
 
@@ -355,10 +369,13 @@ Every system talks to other systems 🔌. This maps WHO talks to WHO, WHAT data 
 **Rule:** Always include frontend AND backend scope. "Just backend" creates half a system.
 
 
-### 🧒 For Everyone
+#
+## 🧒 For Everyone
 
+### 🧒 For Everyone
 "What files do we need and how hard?" 📋 A count of every file to create, by complexity (easy/medium/hard). Frontend AND backend — backend without UI is a car engine without a steering wheel. Includes estimated build time from past similar systems.
 ---
+
 
 ## 1️⃣6️⃣ ⚙️ CONFIGURATION & ENV VARS — *Where Are the Knobs?*
 
@@ -388,14 +405,18 @@ server/[system]/config.ts  (or Settings UI tab)
 **Rule:** A founder should be able to change any threshold or weight in under 60 seconds without reading code.
 
 
-### 🧒 For Everyone
+#
+## 🧒 For Everyone
 
+### 🧒 For Everyone
 "Where are the knobs and dials?" ⚙️ All settings live in ONE place — not scattered across 27 files. Want to change a threshold from 7 to 6.5? 30 seconds, one file. Every setting has a default, valid range, and description. Bad values are caught before they break anything.
 ---
 
+
 ## 1️⃣7️⃣ 🧪 TESTING STRATEGY — *How Do You Know It Works?*
 
-### Test Files
+#
+## Test Files
 
 | File | What It Tests | Type |
 |------|--------------|------|
@@ -404,7 +425,8 @@ server/[system]/config.ts  (or Settings UI tab)
 | `store.test.ts` | File persistence — read/write/backup/corrupt recovery | Integration |
 | `engine.test.ts` | All edge cases, all branches | Unit |
 
-### Test Scenarios Checklist
+#
+## Test Scenarios Checklist
 
 | Scenario | Input | Expected Output | Why It Matters |
 |----------|-------|----------------|----------------|
@@ -416,13 +438,15 @@ server/[system]/config.ts  (or Settings UI tab)
 | Corrupt data | Garbage file | Recovery / reset | Production survival |
 | Malicious input | Script injection | Rejected | Security |
 
-### Coverage Target
+#
+## Coverage Target
 
 - Core engine: **100%** branch coverage (no untested code paths)
 - Routes: **90%** endpoint coverage (every endpoint tested at least once)
 - Store: **95%** — including corrupt file, missing file, lock contention
 
-### Mocking Strategy
+#
+## Mocking Strategy
 
 - File system: mock or use temp directory
 - External APIs: mock all (never call real APIs in tests)
@@ -431,14 +455,18 @@ server/[system]/config.ts  (or Settings UI tab)
 **Rule:** If a line of code doesn't have a test, it doesn't exist. Assume it will fail in production.
 
 
-### 🧒 For Everyone
+#
+## 🧒 For Everyone
 
+### 🧒 For Everyone
 "How do we know this works?" 📝 Before any code goes live, we test it with known inputs and check outputs — like checking homework with an answer key. Goal is 100% code coverage. If a line has no test, it doesn't exist. Assume it'll fail until proven otherwise.
 ---
 
+
 ## 1️⃣8️⃣ 📡 MONITORING & HEALTH — *How Do You Know It's Running?*
 
-### Health Check Endpoint
+#
+## Health Check Endpoint
 
 ```
 GET /api/[system]/health
@@ -451,7 +479,8 @@ GET /api/[system]/health
 - Data corruption detected → DEGRADED
 - All agents missing from tracking → CRITICAL
 
-### Metrics to Track
+#
+## Metrics to Track
 
 | Metric | Where | Alert Threshold | Severity |
 |--------|-------|----------------|----------|
@@ -461,7 +490,8 @@ GET /api/[system]/health
 | Config validation failures | Log | > 0 in 24 hours | Info |
 | Storage write latency | Log | > 1 second | Warning |
 
-### Alert Destinations
+#
+## Alert Destinations
 
 | Severity | Who Gets Notified | How |
 |----------|-------------------|-----|
@@ -469,7 +499,8 @@ GET /api/[system]/health
 | Warning | Master Orchestrator | Dashboard alert |
 | Info | Log only | None |
 
-### Logging Requirements
+#
+## Logging Requirements
 
 Every significant event is logged with structured JSON:
 ```json
@@ -481,14 +512,18 @@ Every significant event is logged with structured JSON:
 **Rule:** If an event matters enough to act on, it matters enough to log. If it's not logged, it didn't happen.
 
 
-### 🧒 For Everyone
+#
+## 🧒 For Everyone
 
+### 🧒 For Everyone
 "How do we know it's running at 3 AM?" 📊 A health check acts like a heartbeat monitor. If the heart stops, an alert fires. Critical = wake you now. Warning = tell the system. Info = log it. If it matters enough to act on, it's logged. Not logged = never happened.
 ---
 
+
 ## 1️⃣9️⃣ 🔐 PERMISSIONS & ACCESS — *Who Can Touch This System's Data?*
 
-### Permission Matrix
+#
+## Permission Matrix
 
 | Action | Founder | Master Orch | Dept Head | Worker | Auditor |
 |--------|---------|-------------|-----------|--------|---------|
@@ -504,7 +539,8 @@ Every significant event is logged with structured JSON:
 
 **Default-Deny Principle:** If an action is not explicitly listed as ALLOWED, it is DENIED. No implicit permissions.
 
-### Audit Trail
+#
+## Audit Trail
 
 Every permission-sensitive action is logged:
 ```
@@ -515,7 +551,8 @@ timestamp | actorId | action | targetId | oldValue | newValue | allowed
 
 **Tamper Evidence:** Audit log is append-only. Previous entries cannot be modified or deleted. If tampering is detected → CRITICAL alert.
 
-### Isolation Boundaries
+#
+## Isolation Boundaries
 
 - Score data: Worker agents can ONLY read their own score
 - Configuration: Only Founder can modify
@@ -525,14 +562,18 @@ timestamp | actorId | action | targetId | oldValue | newValue | allowed
 **Rule:** A scoring system that agents can modify is WORSE than no scoring system. Every permission boundary must be enforced at the system level, not as a "please don't" convention.
 
 
-### 🧒 For Everyone
+#
+## 🧒 For Everyone
 
+### 🧒 For Everyone
 "Who can touch what?" 🔒 A clear table: who reads scores, who changes them, who can't. If it's not ALLOWED, it's DENIED. A robot should NEVER change its own report card. Every permission check is logged. Tampering detected → instant alert.
 ---
 
+
 ## 2️⃣0️⃣ 🔄 ROLLBACK & DATA MIGRATION — *What If the First Run Breaks Everything?*
 
-### First-Run Initialization
+#
+## First-Run Initialization
 
 When this system is deployed for the first time with existing agents:
 
@@ -545,7 +586,8 @@ When this system is deployed for the first time with existing agents:
 
 **Safe Default:** If any initialization step fails, the system starts with ALL agents at baseline 5/10. Never crash on startup.
 
-### Rollback Procedure
+#
+## Rollback Procedure
 
 ```
 1. Stop the new system service
@@ -565,14 +607,16 @@ When this system is deployed for the first time with existing agents:
 
 **Rollback Window:** 30 minutes from deploy. After 30 minutes, the system has generated enough new data that a full restore may lose work. After 24 hours, a rollback requires manual data merge.
 
-### Backward Compatibility
+#
+## Backward Compatibility
 
 | Old Format | New Format | Compatibility Handling |
 |-----------|------------|----------------------|
 | None (first version) | v1 JSON | N/A |
 | — | — | New system stores scores in SEPARATE files from existing agent data. Old agent data files are NEVER modified. Other systems continue reading old files without changes. |
 
-### Migration Scripts
+#
+## Migration Scripts
 
 | Script | When to Run | What It Does |
 |--------|-------------|--------------|
@@ -583,30 +627,39 @@ When this system is deployed for the first time with existing agents:
 **Rule:** Every deploy must have a rollback script. If you can't roll back, you can't deploy safely.
 
 
-### 🧒 For Everyone
+#
+## 🧒 For Everyone
 
+### 🧒 For Everyone
 "What if the first run goes wrong?" ⏪ When a new system starts, it gives every robot a neutral score (5/10) instead of crashing. If it breaks mid-deploy, one command undoes it. Every deploy has a rollback script. Can't roll back? Can't deploy.
 ---
 
+
 ## 2️⃣1️⃣ 🔄 WHY THIS PHASE + THIS NUMBER
 
-### What the Previous Phase Built
+#
+## What the Previous Phase Built
 Systems X through Y focused on [capability]. They established [foundation].
 
-### Why This Specific Number
+#
+## Why This Specific Number
 - System [N-2] built [capability] — needed for this system
 - System [N-1] built [capability] — feeds data into this system
 - **System [N] — THE GAP:** Without this, [N-1] is incomplete. The data from [N-1] has nowhere to go.
 - System [N+1] needs THIS system's output to function
 
-### What Breaks Without It
+#
+## What Breaks Without It
 The specific system that would malfunction if this one doesn't exist.
 
 
-### 🧒 For Everyone
+#
+## 🧒 For Everyone
 
+### 🧒 For Everyone
 "Why THIS system and why NOW?" 📖 Each system is a book chapter — later chapters need earlier ones. This explains: what came before, what THIS adds, and what the NEXT needs from it. The gap only this system can fill.
 ---
+
 
 ## 2️⃣2️⃣ 🏭 SCALING NOTES — *38 → 380 → 3,800 Agents*
 
@@ -619,10 +672,13 @@ The specific system that would malfunction if this one doesn't exist.
 **Rule:** Be honest about where the current architecture fails. Don't claim "it scales infinitely."
 
 
-### 🧒 For Everyone
+#
+## 🧒 For Everyone
 
+### 🧒 For Everyone
 "What happens when we grow?" 🏗️ Today: 38 robots. What about 380? 3,800? This is honest about where things break. At 38: works. At 380: some parts slow. At 3,800: some parts need redesign. No pretending it scales infinitely.
 ---
+
 
 ## 2️⃣3️⃣ 📈 WHY THIS MATTERS FOR THE $1B GOAL
 
@@ -633,10 +689,13 @@ The specific system that would malfunction if this one doesn't exist.
 **Rule:** Connect every contribution to a line item an investor would ask about.
 
 
-### 🧒 For Everyone
+#
+## 🧒 For Everyone
 
+### 🧒 For Everyone
 "How does this help us hit $1B?" 📈 Every system connects to what investors ask about: operational excellence, cost control, risk management, scalability. This shows exactly how THIS system contributes to THAT number.
 ---
+
 
 ## 2️⃣4️⃣ 🎯 TL;DR — *One Paragraph Summary*
 
@@ -648,10 +707,13 @@ The specific system that would malfunction if this one doesn't exist.
 
 The "what if everything goes right" section ⭐. 6 happy scenarios: a robot that's consistently excellent, one that recovers from failure, one that fixes itself before you ask, one that saves you money, one that confesses mistakes, and the dream team where all robots perform well.
 
-### 🧒 For Everyone
+#
+## 🧒 For Everyone
 
+### 🧒 For Everyone
 The TL;DR is already the simple version 🎯. If it's longer than 5 sentences, the system is too complex. A busy person reads only this and understands everything they need.
 ---
+
 
 ## ✅ FINAL VERIFICATION CHECKLIST
 
