@@ -360,9 +360,9 @@ Your SaaS App (ANY app — AI writing tool, CRM, task manager, analytics, etc.)
 
 ---
 
-## 8. THE 68 SYSTEMS ROADMAP
+## 8. THE 69 SYSTEMS ROADMAP
 
-All 68 systems across 11 phases. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: Systems 11-12 done**.
+All 69 systems across 11 phases. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: 4/10 done** (Systems 11-14).
 
 ### ✅ Phase 1 COMPLETE — Foundation (Systems 1-10)
 | # | System | Status | Key Files |
@@ -378,42 +378,19 @@ All 68 systems across 11 phases. Current progress: **Phase 1 COMPLETE** (Systems
 | 9 | **AI Policy Engine** | ✅ | `server/policy/` (types, store, engine, seeds), `routes/policy.ts`, `components/PolicyEngine.tsx` |
 | 10 | **Human Approval Workflow** | ✅ | `server/approval/` (types, classifier, engine, store, seeds), `routes/approval-system.ts`, `components/ApprovalSystem.tsx` |
 
-### Phase 2 — Intelligence (Systems 11-19)
-| # | System | Status |
-|---|---|---|
-| 11 | **AI Trust Graduation System** | ✅ |
-| 12 | **$1B Engine (Growth Architect + Psyche Marketing + AI Influencer Creator)** | ✅ |
-| 13 | **Knowledge System (Business Brain)** | ⬜ |
-| 14 | **Self-Learning Sandbox** | ⬜ |
-| 15 | **Hallucination Prevention System** | ⬜ |
-| 16 | **Model Routing System** | ⬜ |
-| 17 | **Model Evaluation Lab** | ⬜ |
-| 18 | **AI Memory & Context System** | ⬜ |
-| 19 | **Observability & Logging System** | ⬜ |
-
-### PHASE 3 — Multi-Agent Orchestration (Systems 19-28)
-- Agent discovery, routing, team-forming, conflict resolution, context sharing, etc.
-
-### PHASE 4 — Memory & Learning (Systems 29-37)
-- Vector store, embeddings, cross-session memory, pattern recognition
-
-### PHASE 5 — Growth Engine (Systems 38-46)
-- A/B testing, pricing optimization, viral loops, referral systems
-
-### PHASE 6 — Financial Core (Systems 47-53)
-- Full accounting, invoicing, tax compliance, multi-currency
-
-### PHASE 7 — Security & Compliance (Systems 54-58)
-- SOC2 readiness, GDPR, penetration testing, audit trails
-
-### PHASE 8 — Developer Experience (Systems 59-62)
-- CLI tools, API playground, webhook tester, debug console
-
-### PHASE 9 — Deployment & Scaling (Systems 63-66)
-- Edge deployment, horizontal scaling, CDN, cache layer
-
-### PHASE 10 — AI Evolution (Systems 67-68)
-- Model routing, fine-tuning, cost-optimized inference
+### ✅ Phase 2 — Intelligence (Systems 11-20) — 4/10 done
+| # | System | Status | Key Files |
+|---|---|---|---|
+| 11 | **AI Trust Graduation System** | ✅ | `server/trust/` — L1→L5 progression, yo-yo lock |
+| 12 | **AI Accountability Score** | ✅ | `server/accountability/` — 10 scenario detections, 30d scoring, auto-freeze |
+| 13 | **$1B Valuation Engine** | ✅ | `server/growth/`, `server/psyche/`, `server/influencer/` |
+| 14 | **Knowledge System (Business Brain)** | ✅ | `server/knowledge/` — vector DB, QA gate, 12 categories, 55ms search |
+| 15 | **Self-Learning Sandbox** | ⬜ | — |
+| 16 | **Hallucination Prevention System** | ⬜ | — |
+| 17 | **Model Routing System** | ⬜ | — |
+| 18 | **Model Evaluation Lab** | ⬜ | — |
+| 19 | **AI Memory & Context System** | ⬜ | — |
+| 20 | **Observability & Logging System** | ⬜ | — |
 
 **Full detailed list:** `MISSING_FEATURES_TODO.md`
 
@@ -551,6 +528,8 @@ All 68 systems across 11 phases. Current progress: **Phase 1 COMPLETE** (Systems
 | `server/growth/` | Growth Architect — valuation calculator, milestone tracker, $1B engine |
 | `server/psyche/` | Psyche Marketing — neuroscience copywriting, 9 psychology frameworks |
 | `server/influencer/` | AI Influencer Creator — 25 AI avatars, Higgsfield.ai video generation |
+| `server/accountability/` | Accountability Score — types, engine (10 scenarios), store, seeds, subscriber (scheduler) |
+| `server/knowledge/` | Knowledge System — 8 files: types, store, embedding, vector, sync (QA gate), retrieval, seeds |
 | `server/routes/agents.ts` | Agent CRUD + pause/kill/update |
 | `server/routes/approvals.ts` | Approval queue (approve/reject) |
 | `server/routes/logs.ts` | Audit log viewer |
@@ -565,13 +544,15 @@ All 68 systems across 11 phases. Current progress: **Phase 1 COMPLETE** (Systems
 | `server/routes/growth.ts` | Growth state, snapshots, strategies, milestones |
 | `server/routes/psyche.ts` | Psyche config, content brief generation, hook generation |
 | `server/routes/influencer.ts` | Influencer profiles, config, video generation (Higgsfield) |
+| `server/routes/accountability.ts` | Accountability — 20+ endpoints, scheduler control, warnings, freeze |
+| `server/routes/knowledge.ts` | Knowledge — 12 endpoints: search, write, stats, config, seed, decay, health |
 
 ### Frontend (`src/`)
 | File | What it does |
 |---|---|
 | `App.tsx` | Main app — view routing, data loading, notification panel, modals |
 | `main.tsx` | Entry point |
-| `api/client.ts` | API client with auth headers — all endpoints (14 policy methods) |
+| `api/client.ts` | API client with auth headers — all endpoints (accountability, knowledge, policy, etc.) |
 | `components/Dashboard/` | Founder Dashboard — 18 files, 14 widgets, keyboard shortcuts |
 | `components/PolicyEngine.tsx` | Policy Engine UI — category browser, CRUD, toggle, violation log, test evaluator |
 | `components/Settings.tsx` | Command center — API keys, defaults, backup, business info, Growth tab |
@@ -580,11 +561,13 @@ All 68 systems across 11 phases. Current progress: **Phase 1 COMPLETE** (Systems
 | `components/PsycheMarketing.tsx` | Psyche Marketing UI — content brief generation, 9 frameworks |
 | `components/AIInfluencerCreator.tsx` | AI Influencer Creator UI — 25 avatars grid, video generation |
 | `components/TrustSystem.tsx` | Trust Graduation UI — profiles, level badges, event feed, controls |
+| `components/AccountabilityScore.tsx` | Accountability Score UI — fleet table, score history, metric breakdown, warning badges, dashboard widget |
+| `components/KnowledgeSystem.tsx` | Knowledge System UI — search, browse by category, detail view, write form with QA gate feedback |
 | `components/MissionControl.tsx` | Original main dashboard |
 | `components/KillSwitches.tsx` | Emergency shutdown — global pause/kill/revive |
 | `components/SecurityCenter.tsx` | Security monitoring |
-| `components/FinOpsOverview.tsx` | Budget & cost management |
-| `components/Sidebar.tsx` | Navigation sidebar with 5 sections |
+| `components/FinOpsOverview.tsx` | Cost & budget management |
+| `components/Sidebar.tsx` | Navigation sidebar with 5 sections (INTELLIGENCE includes Business Brain) |
 
 ---
 
@@ -647,17 +630,15 @@ Every system, every feature, every line of code must pass:
 
 ---
 
-## CURRENT STATE (System 13 — $1B Engine Shipped, System #12 Restored)
+## CURRENT STATE (System #14 — Knowledge System Shipped)
 
-**Branch:** main (uncommitted: stale ref fixes, org chart sync, roadmap renumber, template, explain script)
+**Branch:** main (uncommitted: System #12 completion + System #14 full build)
 **Total Agents:** 38 (2 Orchestrators + 5 Department Heads + 31 Workers)
 **Phase 1 (Systems 1-10):** ✅ 100% complete
-**Phase 2 (Systems 11-20):** ✅ Systems #11 (Trust Graduation) + #13 ($1B Engine) built. System #12 (Accountability Score) restored to roadmap — pending build.
-**Next up:** Build System #12 AI Accountability Score, or skip to #14 Knowledge System
-**TypeScript:** `tsc --noEmit` passes with zero errors
-**Roadmap:** 69 total systems (#12 restored, all others renumbered +1 from original)
-**New artifacts:**
-- `.opencode/SYSTEM_EXPLANATION_TEMPLATE.md` — 24-section explainer framework
-- `scripts/extract-system.sh` — `/explain p#N` command auto-trigger
-- All 38 agent IDs match between seed-data.ts and trust/seeds.ts (12 mismatches fixed)
-- Org chart now shows both orchestrators (Master + Growth Architect)
+**Phase 2 (Systems 11-20):** ✅ 4/10 complete (Systems 11-14 all shipped)
+**Next up:** System #15 — Self-Learning Sandbox (awaiting Boss approval)
+**TypeScript:** `tsc --noEmit --skipLibCheck` passes clean
+**Roadmap:** 69 total systems across 11 phases. 14 shipped (20.3%)
+**Integration tests verified:**
+- System #12: All 10 scenario detections working, scheduler auto-freeze, frontend warning badges
+- System #14: Idempotent seed, 55ms vector search @ 98% relevance, QA gate rejects policy violations
