@@ -26,6 +26,9 @@ import { OrgChart } from './components/OrgChart';
 import { PolicyEngine } from './components/PolicyEngine';
 import { ApprovalSystem } from './components/ApprovalSystem';
 import { TrustSystem } from './components/TrustSystem';
+import { GrowthArchitect } from './components/GrowthArchitect';
+import { PsycheMarketing } from './components/PsycheMarketing';
+import { AIInfluencerCreator } from './components/AIInfluencerCreator';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ShieldCheck, Bell, X } from 'lucide-react';
@@ -404,6 +407,21 @@ function AppContent() {
         {activeView === 'trust-system' && (
           <ErrorBoundary>
             <TrustSystem />
+          </ErrorBoundary>
+        )}
+        {activeView === 'growth-architect' && (
+          <ErrorBoundary>
+            <GrowthArchitect />
+          </ErrorBoundary>
+        )}
+        {activeView === 'psyche-marketing' && (
+          <ErrorBoundary>
+            <PsycheMarketing />
+          </ErrorBoundary>
+        )}
+        {activeView === 'influencer-creator' && (
+          <ErrorBoundary>
+            <AIInfluencerCreator />
           </ErrorBoundary>
         )}
 

@@ -35,6 +35,9 @@ import trustRoutes from './routes/trust';
 import { seedTrustProfiles } from './trust/store';
 import { seedTrustProfiles as trustSeedData } from './trust/seeds';
 import { runAllPromotionChecks } from './trust/engine';
+import growthRoutes from './routes/growth';
+import psycheRoutes from './routes/psyche';
+import influencerRoutes from './routes/influencer';
 import { serve } from '@hono/node-server';
 
 initDataDir();
@@ -99,6 +102,9 @@ app.route('/api/policy', policy);
 app.route('/api/approval-system', approvalSystem);
 app.route('/api/connections', connections);
 app.route('/api/trust', trustRoutes);
+app.route('/api/growth', growthRoutes);
+app.route('/api/psyche', psycheRoutes);
+app.route('/api/influencer', influencerRoutes);
 
 const port = env.PORT;
 

@@ -328,6 +328,40 @@ export const api = {
     stats: () => request<Record<string, unknown>>('/events/stats'),
     health: () => request<Record<string, unknown>>('/events/health'),
   },
+  growth: {
+    state: () => request<import('../../server/growth/types').GrowthState>('/growth'),
+    nextAction: () => request<{ action: string }>('/growth/next-action'),
+    updateConfig: (config: import('../../server/growth/types').GrowthConfig) =>
+      request<import('../../server/growth/types').GrowthState>('/growth/config', { method: 'PUT', body: JSON.stringify(config) }),
+    snapshot: (data: { arr: number; mrr: number; growthRate: number; retention: number; grossMargin: number; concentration: number }) =>
+      request<import('../../server/growth/types').ValuationSnapshot>('/growth/snapshot', { method: 'POST', body: JSON.stringify(data) }),
+    addStrategy: (data: import('../../server/growth/types').GrowthStrategy) =>
+      request<import('../../server/growth/types').GrowthState>('/growth/strategies', { method: 'POST', body: JSON.stringify(data) }),
+    updateStrategy: (id: string, data: Partial<import('../../server/growth/types').GrowthStrategy>) =>
+      request<import('../../server/growth/types').GrowthState>(`/growth/strategies/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    updateMilestone: (id: string, data: Partial<import('../../server/growth/types').Milestone>) =>
+      request<import('../../server/growth/types').GrowthState>(`/growth/milestones/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  },
+  psyche: {
+    state: () => request<import('../../server/psyche/types').PsycheState>('/psyche'),
+    updateConfig: (config: import('../../server/psyche/types').PsycheConfig) =>
+      request<import('../../server/psyche/types').PsycheState>('/psyche/config', { method: 'PUT', body: JSON.stringify(config) }),
+    brief: (data: { productName: string; targetAudience: string; goal: string; channel: string }) =>
+      request<import('../../server/psyche/types').ContentBrief>('/psyche/brief', { method: 'POST', body: JSON.stringify(data) }),
+    hooks: (data: { productName?: string; painPoint?: string; channel: string; count?: number }) =>
+      request<{ hooks: import('../../server/psyche/types').Hook[]; count: number }>('/psyche/hooks', { method: 'POST', body: JSON.stringify(data) }),
+  },
+  influencer: {
+    state: () => request<import('../../server/influencer/types').InfluencerState>('/influencer'),
+    updateConfig: (config: import('../../server/influencer/types').InfluencerConfig) =>
+      request<import('../../server/influencer/types').InfluencerState>('/influencer/config', { method: 'PUT', body: JSON.stringify(config) }),
+    addInfluencer: (profile: import('../../server/influencer/types').InfluencerProfile) =>
+      request<import('../../server/influencer/types').InfluencerState>('/influencer/influencers', { method: 'POST', body: JSON.stringify(profile) }),
+    updateInfluencer: (id: string, updates: Partial<import('../../server/influencer/types').InfluencerProfile>) =>
+      request<import('../../server/influencer/types').InfluencerState>(`/influencer/influencers/${id}`, { method: 'PUT', body: JSON.stringify(updates) }),
+    generate: (data: import('../../server/influencer/types').VideoGenerationRequest) =>
+      request<import('../../server/influencer/types').VideoGenerationResult>('/influencer/generate', { method: 'POST', body: JSON.stringify(data) }),
+  },
   trust: {
     list: () => request<{ profiles: import('../../server/trust/types').TrustProfile[]; total: number }>('/trust'),
     get: (agentId: string) => request<import('../../server/trust/types').TrustProfile>(`/trust/${agentId}`),

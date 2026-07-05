@@ -34,5 +34,6 @@
 - Old `server/approval/engine.ts` LSP error (unrelated)
 
 ### Next Steps
-1. ⬜ **Boss picks next system** from MISSING_FEATURES_TODO.md Phase 2
-2. ⬜ Candidates: #11 AI Trust Graduation, #12 AI Accountability Score, #13 Knowledge System
+1. ⬜ **Fix AI Accountability Score (#12)** — needs actual implementation (backend + frontend)
+2. ⬜ **Boss picks next system** from MISSING_FEATURES_TODO.md Phase 2
+3. ⬜ Candidates: #12 AI Accountability Score (build), #14 Knowledge System

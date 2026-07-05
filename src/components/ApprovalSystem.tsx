@@ -300,7 +300,7 @@ export function ApprovalSystem() {
               <div className="space-y-1">
                 <h3 className="text-lg font-heading font-black text-[var(--color-accent)] uppercase tracking-wider">All Decisions Made</h3>
                 <p className="text-xs text-[var(--color-text-secondary)] max-w-md font-mono leading-relaxed">
-                  The approval queue is empty. All 35 agents are operating within their allowed autonomy levels.
+                  The approval queue is empty. All 38 agents are operating within their allowed autonomy levels.
                 </p>
               </div>
             </div>

@@ -152,13 +152,13 @@ export function OrgChart() {
     return () => { clearInterval(iv); document.removeEventListener('visibilitychange', vis); };
   }, [fetch]);
 
-  const master = agents.find(a => a.tier === 'orchestrator');
+  const orchestrators = agents.filter(a => a.tier === 'orchestrator');
   const heads = agents.filter(a => a.tier === 'head');
   const deptMap: Record<string, Department[]> = { 'exec-ops': [], 'sec-risk': [], engineering: [], marketing: [], sales: [] };
   const noDept: Department[] = [];
 
   for (const a of agents) {
-    if (a.id === master?.id || a.tier === 'head') continue;
+    if (a.tier === 'orchestrator' || a.tier === 'head') continue;
     if (a.departmentId && deptMap[a.departmentId]) deptMap[a.departmentId].push(a);
     else noDept.push(a);
   }
@@ -186,25 +186,29 @@ export function OrgChart() {
         </div>
       </div>
 
-      {/* ─── ORCHESTRATOR ─── */}
-      {master && (
+      {/* ─── ORCHESTRATORS ─── */}
+      {orchestrators.length > 0 && (
         <div className="flex flex-col items-center">
-          <button onClick={() => setSelected(master)} className="group relative z-10 inline-flex items-center gap-3 px-5 py-3 rounded-xl border-2 border-amber-200/50 dark:border-amber-500/20 bg-gradient-to-b from-amber-50/40 to-transparent dark:from-amber-950/10 hover:from-amber-50/80 dark:hover:from-amber-950/20 transition-all">
-            <span className="text-2xl">{master.icon}</span>
-            <div className="text-left">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-amber-700 dark:text-amber-400">{master.name}</span>
-                <Dot status={master.status} />
-                <span className="text-[9px] text-[var(--color-muted)]">{statusLabel(master.status)}</span>
-              </div>
-              <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-[9px] text-[var(--color-text-secondary)]">{master.model}</span>
-                <AutonomyBadge level={master.autonomyLevel} />
-              </div>
-            </div>
-          </button>
+          <div className="flex items-center justify-center gap-4 flex-wrap">
+            {orchestrators.map(o => (
+              <button key={o.id} onClick={() => setSelected(o)} className="group relative z-10 inline-flex items-center gap-3 px-5 py-3 rounded-xl border-2 border-amber-200/50 dark:border-amber-500/20 bg-gradient-to-b from-amber-50/40 to-transparent dark:from-amber-950/10 hover:from-amber-50/80 dark:hover:from-amber-950/20 transition-all">
+                <span className="text-2xl">{o.icon}</span>
+                <div className="text-left">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-amber-700 dark:text-amber-400">{o.name}</span>
+                    <Dot status={o.status} />
+                    <span className="text-[9px] text-[var(--color-muted)]">{statusLabel(o.status)}</span>
+                  </div>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-[9px] text-[var(--color-text-secondary)]">{o.model}</span>
+                    <AutonomyBadge level={o.autonomyLevel} />
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
 
-          {/* Vertical connector from orchestrator */}
+          {/* Vertical connector from orchestrators */}
           <div className="relative flex flex-col items-center">
             <div className="w-[2px] h-7 bg-gradient-to-b from-amber-400/60 to-amber-400/30" />
             <div className="absolute -bottom-0.5 size-2 rounded-full bg-amber-400/60 ring-2 ring-amber-200 dark:ring-amber-600" />

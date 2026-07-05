@@ -184,6 +184,17 @@ export const SummaryErrorSchema = z.object({
   message: z.string(),
 });
 
+export const ValuationSectionSchema = z.object({
+  currentValuation: z.number(),
+  targetValuation: z.number(),
+  progressPercent: z.number(),
+  currentMultiple: z.number(),
+  currentMilestone: z.string(),
+  timeToTarget: z.string().optional(),
+  nextAction: z.string().optional(),
+  source: DataSourceSchema,
+});
+
 export const DashboardSummarySchema = z.object({
   timestamp: z.string(),
   stale: z.boolean(),
@@ -202,6 +213,7 @@ export const DashboardSummarySchema = z.object({
   approvals: ApprovalsSectionSchema,
   anomalies: z.array(AnomalySchema),
   topDecisions: z.array(TopDecisionSchema),
+  valuation: ValuationSectionSchema,
 });
 
 export type DataSource = z.infer<typeof DataSourceSchema>;

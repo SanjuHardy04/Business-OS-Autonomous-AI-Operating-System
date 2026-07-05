@@ -11,6 +11,7 @@ import { getAllResults } from '../connections/store';
 import type { Agent } from '../types';
 import type { Sop, SopExecution } from '../sop/types';
 import { getLevel } from '../trust/store';
+import { getState as getGrowthState } from '../growth/store';
 
 import {
   DashboardSummarySchema,
@@ -212,6 +213,33 @@ function computeHealth(agents: Agent[], backup: Record<string, unknown>): Health
   };
 }
 
+function computeValuationSection(): {
+  currentValuation: number; targetValuation: number; progressPercent: number;
+  currentMultiple: number; currentMilestone: string; timeToTarget?: string; nextAction?: string;
+  source: { type: 'internal'; component: string };
+} {
+  try {
+    const state = getGrowthState();
+    const ms = state.milestones.find(m => m.status === 'next' || m.status === 'on_track') || state.milestones[state.milestones.length - 1];
+    const yearsLeft = state.config.timelineYears - (new Date().getFullYear() - new Date(state.updatedAt).getFullYear());
+    return {
+      currentValuation: state.currentValuation,
+      targetValuation: state.config.targetValuation,
+      progressPercent: state.progressPercent,
+      currentMultiple: state.currentMultiple,
+      currentMilestone: ms?.name ?? 'Unknown',
+      timeToTarget: `${Math.max(0, yearsLeft)} years`,
+      source: { type: 'internal', component: 'growth-engine' },
+    };
+  } catch {
+    return {
+      currentValuation: 0, targetValuation: 0, progressPercent: 0,
+      currentMultiple: 0, currentMilestone: 'Unknown',
+      source: { type: 'internal', component: 'growth-engine' },
+    };
+  }
+}
+
 function computeIncidents(agents: Agent[]): IncidentsSection {
   const errored = agents.filter(a => a.status === 'error' || a.status === 'degraded');
   return {
@@ -325,6 +353,7 @@ export async function buildDashboardSummary(): Promise<DashboardSummary> {
   const marketing = computeMarketing(connResults);
   const health = computeHealth(agents, backupHealth);
   const incidents = computeIncidents(agents);
+  const valuation = computeValuationSection();
   const agentsPerf: AgentsSection = {
     total: agents.length,
     active: agents.filter(a => a.status === 'active').length,
@@ -356,6 +385,7 @@ export async function buildDashboardSummary(): Promise<DashboardSummary> {
     approvals: approvalsData,
     anomalies: [],
     topDecisions: [],
+    valuation,
   };
 
   // 4. Run anomaly detection against history

@@ -124,7 +124,7 @@ const dept3Workers: Agent[] = [
 // ─── Dept 4: Marketing, Growth & Analytics ─────────────────────────
 const dept4Head: Agent = {
   ...a('mktg-head-ai', 'Marketing Head AI',
-    'Monitors all 7 agents below. Owns the content QA gate — nothing publishes without Marketing Head AI clearance after QA AI review. Routes budget escalations to ExecOps Head AI. Routes reputation crises to SecRisk Head AI.',
+    'Monitors all 9 agents below. Owns the content QA gate — nothing publishes without Marketing Head AI clearance after QA AI review. Routes budget escalations to ExecOps Head AI. Routes reputation crises to SecRisk Head AI.',
     'head', 'Claude Sonnet 4', 'GPT-4o', 2, '📈', 'amber', 'marketing'),
   currentTask: 'Reviewing Q3 campaign performance', progress: 40, dailyBudget: 60,
   metrics: [{ label: 'Campaigns', value: 6 }, { label: 'Engagement', value: '+23%' }, { label: 'CTR', value: '3.2%' }],
@@ -150,6 +150,10 @@ const dept4Workers: Agent[] = [
     'worker', 'Claude Haiku 4.5', 'Gemini 2.0 Flash', 2, '🎬', 'rose', 'marketing', 'mktg-head-ai'),
   a('reputation-ai', 'Reputation AI', 'Brand sentiment monitoring across Reddit/X/Google Reviews, crisis detection, brand risk scoring',
     'worker', 'Claude Sonnet 4', 'GPT-4o', 3, '🕵️', 'amber', 'marketing', 'mktg-head-ai'),
+  a('psyche-marketing-ai', 'Psyche Marketing Architect', 'Neuroscience copywriting, psychology frameworks (Cialdini, AIDA, PAS), hook generation, content brief creation',
+    'worker', 'Claude Sonnet 4', 'GPT-4o', 2, '🧪', 'rose', 'marketing', 'mktg-head-ai'),
+  a('ai-influencer-creator', 'AI Influencer Creator', 'Manages 25 AI avatars via Higgsfield.ai, generates reels/ads/posts with lip-sync video, batch content creation',
+    'worker', 'Claude Sonnet 4', 'GPT-4o mini', 2, '🎭', 'violet', 'marketing', 'mktg-head-ai'),
 ];
 
 // ─── Dept 5: Sales, Intelligence & Support ─────────────────────────
@@ -179,9 +183,26 @@ const dept5Workers: Agent[] = [
     'worker', 'Claude Haiku 4.5', 'Gemini 2.0 Flash', 3, '📚', 'indigo', 'sales', 'sales-head-ai'),
 ];
 
+// ─── Growth Architect (Orchestrator) ───────────────────────────────
+const growthArchitect: Agent = {
+  ...a(
+    'growth-architect', 'Growth Architect',
+    'Sets strategy toward $1B valuation. Calculates valuation hourly using configurable formula. Tracks milestones (Seed → IPO). Generates growth recommendations. Runs autonomously at L4+ trust level.',
+    'orchestrator', 'Claude Opus 4', 'GPT-4o', 3, '🧠', 'cyan',
+  ),
+  currentTask: 'Calculating current valuation and growth trajectory',
+  progress: 30, dailyBudget: 75,
+  metrics: [{ label: 'Valuation', value: '$0' }, { label: 'Multiple', value: '8x' }, { label: 'Progress', value: '0%' }],
+  lastAction: 'Growth engine initialized — awaiting revenue data', lastActionTime: 'Just now',
+  logs: [
+    { timestamp: new Date().toTimeString().slice(0, 8), message: 'Growth Architect deployed — monitoring valuation', type: 'info' },
+  ],
+};
+
 // ─── All Agents ────────────────────────────────────────────────────
 export const ALL_AGENTS: Agent[] = [
   masterOrchestrator,
+  growthArchitect,
   dept1Head, ...dept1Workers,
   dept2Head, ...dept2Workers,
   dept3Head, ...dept3Workers,
@@ -189,7 +210,7 @@ export const ALL_AGENTS: Agent[] = [
   dept5Head, ...dept5Workers,
 ];
 
-export const AGENT_COUNT = ALL_AGENTS.length; // 35
+export const AGENT_COUNT = ALL_AGENTS.length; // 38
 
 export function getDepartmentHeads(): Agent[] {
   return ALL_AGENTS.filter(a => a.tier === 'head');

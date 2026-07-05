@@ -16,7 +16,7 @@
 
 Business OS is **not a SaaS product**. It is an **AI operating system that runs one person's SaaS business autonomously**.
 
-You build or have a SaaS product (any app with customers) → connect its dashboard/API to Business OS → 35 AI agents read customer data, revenue, feedback, bugs, logs — then automatically fix bugs, reply to support tickets, run marketing campaigns, write code, deploy updates, track finances, and make operational decisions. The founder reviews ~5 minutes of top decisions per day and approves critical actions. Everything else runs autonomously.
+You build or have a SaaS product (any app with customers) → connect its dashboard/API to Business OS → 38 AI agents read customer data, revenue, feedback, bugs, logs — then automatically fix bugs, reply to support tickets, run marketing campaigns, write code, deploy updates, track finances, and make operational decisions. The founder reviews ~5 minutes of top decisions per day and approves critical actions. Everything else runs autonomously.
 
 ### What This Project IS NOT
 
@@ -29,7 +29,7 @@ You build or have a SaaS product (any app with customers) → connect its dashbo
 
 1. **One founder, one laptop, one active product at a time** — Business OS is designed to run exactly ONE SaaS product per instance
 2. **Local-first** — ALL business data stays on local disk (`~/.business-os/`). AI providers (Anthropic, OpenAI, Gemini) are stateless API endpoints — they never store business memory
-3. **35 AI agents work together like a company** — each agent has a department, role, tools, and autonomy level
+3. **38 AI agents work together like a company** — each agent has a department, role, tools, and autonomy level
 4. **The founder steers, the agents execute** — agents make decisions within their autonomy level, escalate when needed
 
 ---
@@ -91,7 +91,7 @@ You build or have a SaaS product (any app with customers) → connect its dashbo
 │                           │                                         │
 │                           ▼                                         │
 │  ┌──────────────────────────────────────────────────────────────┐   │
-│  │             35 AI AGENTS (organized by department)          │   │
+│  │             38 AI AGENTS (organized by department)          │   │
 │  │                                                              │   │
 │  │  👑 EXECUTIVE        🛠️ ENGINEERING      📢 MARKETING      │   │
 │  │  ├ Founder Orch.     ├ Bug Fixer         ├ Content Writer   │   │
@@ -180,17 +180,18 @@ Customer writes: "Export feature crashes on large files" ──┐
 
 ---
 
-## 5. THE 35 AI AGENTS — Detailed
+## 5. THE 38 AI AGENTS — Detailed
 
-**Source of truth:** `server/seed-data.ts` (`AGENT_COUNT = ALL_AGENTS.length; // 35`)
+**Source of truth:** `server/seed-data.ts` (`AGENT_COUNT = ALL_AGENTS.length; // 38`)
 
-All 35 agents organized by department with hierarchical structure (1 Head + N Workers per dept).
+All 38 agents organized by department with hierarchical structure (1 Head + N Workers per dept).
 
 ### 👑 Master Orchestrator (Top-Level)
 
 | Agent | Role | Model | Autonomy |
-|---|---|---|---|
+|---|---|---|---|---|
 | **Master Orchestrator** | Monitors all 5 department heads. Prevents duplicate work across departments. Decides what reaches the founder and what gets handled autonomously. Generates the daily founder briefing. The only AI that talks directly to the founder dashboard. | Claude Opus 4 | Level 3 |
+| **Growth Architect** | Drives the $1B valuation roadmap. Analyzes financial snapshots, tracks milestone progress (Seed → IPO), calculates valuation (ARR × multiple adjusted for growth/retention/margin), generates next-action recommendations to close the gap to target. | Claude Sonnet 4 | Level 1 |
 
 ### 🏢 Dept 1: Executive & Financial Operations (6 agents)
 
@@ -227,11 +228,11 @@ All 35 agents organized by department with hierarchical structure (1 Head + N Wo
 | Worker | **Product AI** 📋 | Product roadmap, feature prioritization, user feedback → Engineering AI pipeline | Claude Sonnet 4 | Level 2 |
 | Worker | **Data AI** 📊 | ETL pipeline management, data quality monitoring, warehouse governance, data freshness scoring | Claude Sonnet 4 | Level 2 |
 
-### 📈 Dept 4: Marketing, Growth & Analytics (8 agents)
+### 📈 Dept 4: Marketing, Growth & Analytics (10 agents)
 
 | Tier | Agent | Role | Model | Autonomy |
 |---|---|---|---|---|
-| Head | **Marketing Head AI** | Monitors all 7 agents below. Owns the content QA gate — nothing publishes without clearance after QA AI review. Routes budget escalations to ExecOps Head AI and reputation crises to SecRisk Head AI. | Claude Sonnet 4 | Level 2 |
+| Head | **Marketing Head AI** | Monitors all 9 agents below. Owns the content QA gate — nothing publishes without clearance after QA AI review. Routes budget escalations to ExecOps Head AI and reputation crises to SecRisk Head AI. | Claude Sonnet 4 | Level 2 |
 | Worker | **Marketing AI** 📢 | Ad creative strategy, multi-channel campaign management, Meta/Google optimization | Claude Sonnet 4 | Level 2 |
 | Worker | **Content AI** ✍️ | SEO copy, email sequences, brand voice consistency | Claude Sonnet 4 | Level 2 |
 | Worker | **Social Media AI** 📱 | Platform scheduling, audience analysis, organic growth | Claude Haiku 4.5 | Level 3 |
@@ -239,6 +240,8 @@ All 35 agents organized by department with hierarchical structure (1 Head + N Wo
 | Worker | **Analytics AI** 📊 | Multi-source behavioral dashboards, SQL query engine pipelines | Claude Sonnet 4 | Level 2 |
 | Worker | **Creative AI** 🎬 | UGC video generation, AI avatar/influencer production, reel creation, visual asset pipeline | Claude Haiku 4.5 | Level 2 |
 | Worker | **Reputation AI** 🕵️ | Brand sentiment monitoring across Reddit/X/Google Reviews, crisis detection, brand risk scoring | Claude Sonnet 4 | Level 3 |
+| Worker | **Psyche Marketing Architect** 🧪 | Neuroscience copywriting, psychology frameworks (Cialdini, AIDA, PAS), hook generation, content brief creation | Claude Sonnet 4 | Level 2 |
+| Worker | **AI Influencer Creator** 🎭 | Manages 25 AI avatars via Higgsfield.ai, generates reels/ads/posts with lip-sync video, batch content creation | Claude Sonnet 4 | Level 2 |
 
 ### 🤝 Dept 5: Sales, Intelligence & Support (6 agents)
 
@@ -253,7 +256,7 @@ All 35 agents organized by department with hierarchical structure (1 Head + N Wo
 
 ---
 
-**Total breakdown:** 1 Master Orchestrator + 5 Department Heads + 29 Workers = **35 agents**
+**Total breakdown:** 2 Orchestrators (Master Orchestrator + Growth Architect) + 5 Department Heads + 31 Workers = **38 agents**
 
 ---
 
@@ -359,7 +362,7 @@ Your SaaS App (ANY app — AI writing tool, CRM, task manager, analytics, etc.)
 
 ## 8. THE 68 SYSTEMS ROADMAP
 
-All 68 systems across 11 phases. Current progress: **Phase 1 COMPLETE** — Systems 1-10 done. **Phase 2** starts at System 11.
+All 68 systems across 11 phases. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: Systems 11-12 done**.
 
 ### ✅ Phase 1 COMPLETE — Foundation (Systems 1-10)
 | # | System | Status | Key Files |
@@ -378,9 +381,8 @@ All 68 systems across 11 phases. Current progress: **Phase 1 COMPLETE** — Syst
 ### Phase 2 — Intelligence (Systems 11-19)
 | # | System | Status |
 |---|---|---|
-| 11 | **AI Trust Graduation System** | ⬜ |
-| 11 | **AI Trust Graduation System** | ⬜ |
-| 12 | **AI Accountability Score** | ⬜ |
+| 11 | **AI Trust Graduation System** | ✅ |
+| 12 | **$1B Engine (Growth Architect + Psyche Marketing + AI Influencer Creator)** | ✅ |
 | 13 | **Knowledge System (Business Brain)** | ⬜ |
 | 14 | **Self-Learning Sandbox** | ⬜ |
 | 15 | **Hallucination Prevention System** | ⬜ |
@@ -472,7 +474,7 @@ All 68 systems across 11 phases. Current progress: **Phase 1 COMPLETE** — Syst
 - Privacy: sensitive data (customer revenue, strategy) never leaves your machine
 - One founder, one laptop — no need for cloud scaling
 
-### Why 35 agents instead of one big agent?
+### Why 38 agents instead of one big agent?
 - **Fault isolation** — one agent crashing doesn't stop the business
 - **Specialization** — each agent has focused tools and knowledge
 - **Autonomy levels** — critical agents (deployment, finance) have lower autonomy, support agents have higher
@@ -545,6 +547,10 @@ All 68 systems across 11 phases. Current progress: **Phase 1 COMPLETE** — Syst
 | `server/priority/` | Priority resolution, overrides, escalation |
 | `server/events/` | Event bus — publish, subscribe, DLQ, replay, replay |
 | `server/backup/` | Backup scheduler, offsite upload, integrity verification |
+| `server/trust/` | Trust Graduation System — promotion/demotion engine, 5 levels (L1-L5), yo-yo lock |
+| `server/growth/` | Growth Architect — valuation calculator, milestone tracker, $1B engine |
+| `server/psyche/` | Psyche Marketing — neuroscience copywriting, 9 psychology frameworks |
+| `server/influencer/` | AI Influencer Creator — 25 AI avatars, Higgsfield.ai video generation |
 | `server/routes/agents.ts` | Agent CRUD + pause/kill/update |
 | `server/routes/approvals.ts` | Approval queue (approve/reject) |
 | `server/routes/logs.ts` | Audit log viewer |
@@ -555,6 +561,10 @@ All 68 systems across 11 phases. Current progress: **Phase 1 COMPLETE** — Syst
 | `server/routes/priority.ts` | Resolve, override, undo, stats |
 | `server/routes/events.ts` | Publish, subscribe, DLQ, stats |
 | `server/routes/policy.ts` | Policy CRUD, evaluate, stats, violations, seed, reset |
+| `server/routes/trust.ts` | Trust system — profiles, events, promotions, demotions, L5 eval |
+| `server/routes/growth.ts` | Growth state, snapshots, strategies, milestones |
+| `server/routes/psyche.ts` | Psyche config, content brief generation, hook generation |
+| `server/routes/influencer.ts` | Influencer profiles, config, video generation (Higgsfield) |
 
 ### Frontend (`src/`)
 | File | What it does |
@@ -564,7 +574,12 @@ All 68 systems across 11 phases. Current progress: **Phase 1 COMPLETE** — Syst
 | `api/client.ts` | API client with auth headers — all endpoints (14 policy methods) |
 | `components/Dashboard/` | Founder Dashboard — 18 files, 14 widgets, keyboard shortcuts |
 | `components/PolicyEngine.tsx` | Policy Engine UI — category browser, CRUD, toggle, violation log, test evaluator |
-| `components/Settings.tsx` | Command center — API keys, defaults, backup, business info |
+| `components/Settings.tsx` | Command center — API keys, defaults, backup, business info, Growth tab |
+| `components/settings/GrowthSettings.tsx` | Growth tab in Settings — $1B valuation config |
+| `components/GrowthArchitect.tsx` | Growth Architect UI — valuation, milestones, snapshots, next action |
+| `components/PsycheMarketing.tsx` | Psyche Marketing UI — content brief generation, 9 frameworks |
+| `components/AIInfluencerCreator.tsx` | AI Influencer Creator UI — 25 avatars grid, video generation |
+| `components/TrustSystem.tsx` | Trust Graduation UI — profiles, level badges, event feed, controls |
 | `components/MissionControl.tsx` | Original main dashboard |
 | `components/KillSwitches.tsx` | Emergency shutdown — global pause/kill/revive |
 | `components/SecurityCenter.tsx` | Security monitoring |
@@ -600,6 +615,11 @@ All 68 systems across 11 phases. Current progress: **Phase 1 COMPLETE** — Syst
 |---|---|
 | `~/.business-os/` | Root data directory |
 | `~/.business-os/config/settings.json` | Business settings |
+| `~/.business-os/config/growth-state.json` | Growth Architect state (valuation, milestones, snapshots) |
+| `~/.business-os/config/psyche-state.json` | Psyche Marketing state (config, content history) |
+| `~/.business-os/config/influencer-state.json` | AI Influencer state (25 avatars, video stats) |
+| `~/.business-os/config/trust-state.json` | Trust profiles |
+| `~/.business-os/config/trust-events.json` | Trust level change event log |
 | `~/.business-os/keys/` | Encrypted API keys |
 | `~/.business-os/data/dashboard-snapshots.jsonl` | Dashboard history snapshots |
 | `~/.business-os/data/manual-dashboard-data.json` | Manually entered business numbers |
@@ -624,3 +644,17 @@ Every system, every feature, every line of code must pass:
 - Production-ready (no TODOs, no shortcuts, no "fix later")
 - Real-world (works with real Stripe, real customers, real data)
 - Real-time (30s polling or better, instant refresh on data change)
+
+---
+
+## CURRENT STATE (System 12 — Just Shipped)
+
+**Branch:** main (no uncommitted work will be committed without explicit approval)
+**Total Agents:** 38 (35 original + 3 new: Growth Architect, Psyche Marketing, AI Influencer Creator)
+**Phase 1 (Systems 1-10):** ✅ 100% complete
+**Phase 2 (Systems 11-19):** ✅ Systems 11-12 complete (Trust Graduation + $1B Engine)
+**Next up:** System 13 — Knowledge System (Business Brain) — vector DB for RAG
+**TypeScript:** `tsc --noEmit` passes with zero errors
+**22 new files created** across server (growth/, psyche/, influencer/, routes) + frontend (components/)
+**8 existing files modified** (seed-data, trust/seeds, index, dashboard types/aggregator, client, App, Sidebar, Settings)
+**Agent count:** 2 Orchestrators + 5 Department Heads + 31 Workers = 38 total

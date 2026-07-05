@@ -3,7 +3,8 @@ import {
   Home, DollarSign, LayoutGrid, Cpu, CheckSquare,
   Power, CreditCard, BarChart3, ShieldAlert, FlaskConical,
   Shield, FileText, AlertTriangle, Plus, Settings as SettingsIcon, X, LogOut, ChevronRight,
-  ChevronLeft, PanelLeftOpen, Scale, Gavel, Radio, LayoutDashboard, GitBranch, ScrollText, UserCheck
+  ChevronLeft, PanelLeftOpen, Scale, Gavel, Radio, LayoutDashboard, GitBranch, ScrollText, UserCheck,
+  TrendingUp, Brain, Users,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -53,6 +54,9 @@ const NAV_SECTIONS = [
   {
     title: 'INTELLIGENCE',
     items: [
+      { id: 'growth-architect', label: 'Growth Architect', icon: TrendingUp },
+      { id: 'psyche-marketing', label: 'Psyche Marketing', icon: Brain },
+      { id: 'influencer-creator', label: 'AI Influencer Creator', icon: Users },
       { id: 'analytics', label: 'Analytics', icon: BarChart3 },
       { id: 'competitive', label: 'Competitive Intel', icon: ShieldAlert },
       { id: 'model-evaluation', label: 'Model Evaluation', icon: FlaskConical },
