@@ -1,116 +1,70 @@
 # BUILD STATUS
 
-## System #10 ✅ — Human Approval Workflow System (COMPLETE)
-
-### Decision Classifier (`server/approval/classifier.ts`)
-- [x] L1 auto (low-risk, reversible, SOP-backed, zero-cost)
-- [x] L2 approval required (medium-high risk, any spend $100+, customer-facing)
-- [x] L3 never auto (critical patterns: $500+ spend, legal, non-reversible security, DB delete, pricing change)
-- [x] 20 CRITICAL_ACTION_PATTERNS (production DB write, shutdown, pricing change, legal, etc.)
-- [x] 15 HIGH_RISK_PATTERNS (moderate spend, refunds, deployments, config changes)
-- [x] 10 L1_AUTO_PATTERNS (read-only, templates, acknowledgements, validation)
-- [x] SOP keyword matching for pre-approved workflows
-- [x] After-hours escalation (L2 → riskScore +10)
-- [x] Non-reversible action escalation (L2 → riskScore +15)
-- [x] Category inference from action keywords (12 categories)
-
-### Approval Engine (`server/approval/engine.ts`)
-- [x] `processDecision()` — classify → create approval → enrich with risk/cost/confidence/alternatives/rollback
-- [x] `buildApprovalRequest()` — full enrichment pipeline
-- [x] `handleFounderDecision()` — approve/reject with audit trail
-- [x] `handleUndo()` — 60-second undo window
-- [x] `escalateStaleApprovals()` — auto-expire after expiry, escalate every 2h (max 3 attempts)
-- [x] Rate limiting: max 10 approvals/hr to founder
-- [x] Engine error → L3 safe mode fallback
-- [x] Critical risk → 1h expiry; others → 4h expiry
-- [x] Training data recorded on every decision
-
-### File Store (`server/approval/store.ts`)
-- [x] File-backed JSON persistence with atomic writes (tmp + rename + backup)
-- [x] Mutex-based concurrency protection (all write operations)
-- [x] Corrupt file recovery from `.bak` backup
-- [x] 1000-entry FIFO history cap
-- [x] Rate counter (rolling 1-hour window)
-- [x] Training examples store (500 cap)
-- [x] Stats engine (by level, risk, category, approval rate, avg response time)
-- [x] Escalation tracking with count + timestamp
-
-### Seed Data (`server/approval/seeds.ts`)
-- [x] 3 seed approval requests: refund escalation (high risk), budget increase (medium risk), hotfix deploy (high risk)
-- [x] Auto-seeds on startup (idempotent — checks for existing)
-
-### REST API (`server/routes/approval-system.ts`)
-- [x] `GET /queue` — pending approvals with filters (status, level, category, risk)
-- [x] `GET /history` — decision history (last 50)
-- [x] `GET /activity` — activity feed (last 20)
-- [x] `GET /:id` — single approval detail
-- [x] `POST /classify` — classify + create approval (logs to event feed)
-- [x] `POST /:id/approve` — approve with optional founder note
-- [x] `POST /:id/reject` — reject with optional founder note
-- [x] `POST /:id/undo` — undo within 60s window
-- [x] `DELETE /:id` — cancel pending approval
-- [x] `GET /stats` — full stats dashboard
-- [x] `GET /training` — training examples
-
-### Frontend (`src/components/ApprovalSystem.tsx`)
-- [x] Queue view with 4 metric cards (pending, urgent, high-risk, avg confidence)
-- [x] Risk filter tabs (all/low/medium/high/critical)
-- [x] Level filter tabs (all/L1/L2/L3)
-- [x] Search by action/agent/department
-- [x] Decision detail panel (risk score, confidence, cost, level, recommendation)
-- [x] AI recommendation with rationale
-- [x] Risk assessment with bullet list
-- [x] Alternatives with numbered list
-- [x] Rollback plan
-- [x] Created/expiry timestamps
-- [x] Escalation warning banner
-- [x] Founder note input
-- [x] Approve/Reject buttons with loading states
-- [x] 60-second undo notification with countdown
-- [x] Error banner
-- [x] Empty state (all clear)
-- [x] Filtered empty state
-- [x] History view (last 30 decisions with status badges)
-- [x] Stats view (overview, by level bar chart, by risk bar chart, by category, system health)
-- [x] Training view (decision feedback loop)
-- [x] Keyboard navigation (j/k navigate, a/r approve/reject — via existing pattern)
-
-### Integration
-- [x] `server/index.ts` — mounts `/api/approval-system`, seeds on startup, escalator runs every 10min
-- [x] `src/api/client.ts` — 11 typed approvalSystem API methods
-- [x] `src/App.tsx` — `approval-system` view handler
-- [x] `src/components/Sidebar.tsx` — nav entry with pending count badge
-
-### Worst-Case Scenarios Handled
-
-| Scenario | Protection |
-|---|---|
-| Agent tries $100K spend | L3 hard-blocked — never auto |
-| Agent tries to delete production DB | CRITICAL_ACTION_PATTERN matched → L3 blocked |
-| Legal/contract action | L3 blocked — founder must decide |
-| 1000 approval requests flood | Rate limit: 10/hr to founder |
-| Founder unresponsive for 4h | Auto-expires + logged |
-| Founder unresponsive for 2h | Escalation count increases |
-| Engine crashes mid-decision | Try/catch → L3 safe mode fallback |
-| Accidental approve | 60-second undo window |
-| Agent misclassifies L2 as L1 | Training feedback loop corrects it |
-| Corrupt data file | Backup recovery from `.bak` |
-| Race condition on approve/reject | Mutex on every write |
-| No approvals at all | Empty state with "All clear" UI |
-| Filters match nothing | "No matches" empty state |
-| Rate limit hit | Clear message + wait instruction |
-| After-hours risky action | riskScore +10 auto-escalation |
-| Non-reversible action | riskScore +15 auto-escalation |
+> Auto-updated after every session. Reflects the current MISSING_FEATURES_TODO.md (69 systems).
 
 ---
 
-## Previous Systems
-- [x] #1 — CLI Agent
-- [x] #2 — Communication Hub
-- [x] #3 — SOP Engine
-- [x] #4 — Analytics Engine
-- [x] #5 — Agent Swarm Manager
-- [x] #6 — Human Resources
-- [x] #7 — Inventory Manager
-- [x] #8 — Finance & Accounting
-- [x] #9 — AI Policy Engine (73 policies)
+## PHASE 1 — FOUNDATION ✅ 100% COMPLETE
+
+| # | System | Status | Key Files |
+|---|--------|--------|-----------|
+| 1 | Data Sovereignty & Local-First AI | ✅ | Local storage, provider abstraction |
+| 2 | Unified Settings Hub | ✅ | Settings page |
+| 3 | Backup & Disaster Recovery | ✅ | `server/backup.ts` |
+| 4 | SOP Engine | ✅ | 18 seed SOPs |
+| 5 | AI Governance & Permission System | ✅ | Permission matrix, 26 actions |
+| 6 | Decision Priority System | ✅ | `server/priority/` |
+| 7 | Universal Event System | ✅ | `server/events/` |
+| 8 | Founder Control Dashboard | ✅ | 14 widgets |
+| 9 | AI Policy Engine | ✅ | 73 policies |
+| 10 | Human Approval Workflow | ✅ | `server/approval/` + `ApprovalSystem.tsx` |
+
+---
+
+## PHASE 2 — INTELLIGENCE (Data & Learning)
+
+| # | System | Status | Key Files |
+|---|--------|--------|-----------|
+| **11** | **AI Trust Graduation System** | ✅ SHIPPED | `server/trust/` — L1→L5 progression |
+| **12** | **AI Accountability Score** | ⬜ PENDING | Needs build: types, engine, store, routes, frontend |
+| **13** | **$1B Valuation Engine** | ✅ SHIPPED | `server/growth/`, `server/psyche/`, `server/influencer/` |
+| 14 | Knowledge System (Business Brain) | ⬜ | Vector DB for RAG |
+| 15 | Self-Learning Sandbox | ⬜ | Safe experimentation pipeline |
+| 16 | Hallucination Prevention System | ⬜ | Multi-layer reliability |
+| 17 | Model Routing System | ⬜ | Cost optimization by task complexity |
+| 18 | Model Evaluation Lab | ⬜ | Continuous model benchmarking |
+| 19 | AI Memory & Context System | ⬜ | Long-term memory with expiration |
+| 20 | Observability & Logging System | ⬜ | Real-time dashboard, alerts, RCA |
+
+---
+
+## PHASE 3-11 — PENDING
+
+| Phase | Systems | Status |
+|-------|---------|--------|
+| 3 — Operations | #21-#31 | ⬜ |
+| 4 — Growth | #32-#37 | ⬜ |
+| 5 — Security & Resilience | #38-#43 | ⬜ |
+| 6 — Department AI | #44-#46 | ⬜ |
+| 7 — Advanced Systems | #47-#52 | ⬜ |
+| 8 — App Connection Layer | #53-#57 | ⬜ |
+| 9 — Founder Systems | #58-#63 | ⬜ |
+| 10 — Legal & Compliance | #64-#65 | ⬜ |
+| 11 — Exit & Transition | #66-#69 | ⬜ |
+
+---
+
+## SYSTEM OVERVIEW
+
+- **Total systems:** 69 (original 68 + Accountability Score restored as #12)
+- **Phase 1:** 10/10 complete
+- **Phase 2:** 2/10 complete (#11 Trust Graduation, #13 $1B Engine)
+- **Overall progress:** 12/69 systems shipped (17.4%)
+- **Next build candidate:** #12 AI Accountability Score
+
+## KEY DOCUMENTS
+
+- `MISSING_FEATURES_TODO.md` — Full roadmap with all descriptions
+- `.opencode/SYSTEM_EXPLANATION_TEMPLATE.md` — 24-section explainer framework
+- `scripts/extract-system.sh` — Auto-extractor for `/explain p#N` command
+- `PROJECT_MEMORY.md` — Full project context (agents, architecture, files map)

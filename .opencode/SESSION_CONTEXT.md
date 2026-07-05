@@ -4,36 +4,47 @@
 
 ---
 
-## SESSION: 2026-07-04 — Phase 1 Complete ✓
+## SESSION: 2026-07-05 — Systems 11-13 Synced + Org Chart + Template Completed
 
 ### What Happened
-1. **Phase 1 of MISSING_FEATURES_TODO.md COMPLETE** — all 10 systems shipped and verified
-2. **Merged old Approval Queue → new Approval System** — one centralized data pipeline
-   - `Sidebar.tsx` — removed duplicate "Approval Queue" entry, single "Approval System" with badge
-   - `App.tsx` — `loadData` now fetches from `api.approvalSystem.queue()`, maps to old `Approval` type for Mission Control compatibility
-   - `App.tsx` — `handleApprove`/`handleReject` use new `api.approvalSystem.approve()`/`.reject()` APIs
-   - `App.tsx` — `activeView === 'approvals'` renders `<ApprovalSystem />` instead of old `<ApprovalQueue />`
-   - `server/dashboard/aggregator.ts` — `computeApprovalData` now reads from `getPendingApprovals()` in new store, with field mapping (`riskLevel`→`risk`, `estimatedCost`→`costImpact`)
-3. **Fixed Windows cross-platform issues**
-   - `package.json` — removed `BUN_PORT=9999` prefix (Unix-only syntax), server script now `"tsx server/index.ts"`
-   - Removed `@rollup/rollup-linux-x64-gnu` from dependencies (blocked `npm install` on Windows)
-   - Removed duplicate `vite` from dependencies
-   - `.env` created with `DEMO_MODE=true`
-   - `server/store.ts` — `isDemoMode()` also checks `process.env.DEMO_MODE`
-4. **Added permanent critical rules**
-   - `~/.config/opencode/AGENTS.md` — 4 critical rules at top (no installs without approval, no Linux deps, no bun on Windows, detect platform first)
-   - `.opencode/PROJECT_RULES.md` — created with same critical rules
-5. **Celebrated Phase 1 complete** 🚀
+1. **Synced stale agent count references across codebase**
+   - `PROJECT_MEMORY.md:19` — `35 AI agents` → `38 AI agents`
+   - `PROJECT_MEMORY.md:194` — Added **Growth Architect** row to orchestrator table
+   - `PROJECT_MEMORY.md:230` — `Marketing (8 agents)` → `(10 agents)`
+   - `PROJECT_MEMORY.md:234` — `Monitors all 7 agents` → `all 9 agents below`
+   - `PROJECT_MEMORY.md:242-243` — Added **Psyche Marketing Architect** + **AI Influencer Creator** worker rows
+   - `server/seed-data.ts:127` — `Monitors all 7 agents` → `all 9 agents below`
+   - `src/components/ApprovalSystem.tsx:303` — `All 35 agents` → `All 38 agents`
+
+2. **Fixed Org Chart to show both orchestrators**
+   - Changed from single `master` find to `orchestrators` array
+   - **Master Orchestrator** + **Growth Architect** now both displayed at top
+   - Growth Architect no longer shows as "Unassigned"
+
+3. **Restored AI Accountability Score as #12 in roadmap**
+   - Originally overwritten by $1B Valuation Engine. Now restored.
+   - Renumbered $1B Engine → #13, Knowledge System → #14, ... Bible → #69
+   - All 69 systems sequentially numbered. Total updated.
+
+4. **Created 24-Section System Explanation Template**
+   - `.opencode/SYSTEM_EXPLANATION_TEMPLATE.md` — 551 lines, 24 sections
+   - Added 5 new critical sections: Config/Env Vars, Testing Strategy, Monitoring & Health, Permissions & Access, Rollback & Migration
+   - 19 original sections preserved and renumbered
+
+5. **Created `/explain` command system**
+   - `scripts/extract-system.sh` — extracts any system info from MISSING_FEATURES_TODO.md
+   - Command format: `/explain p{phase}#{number}` (e.g., `/explain p2#12`)
+   - Auto-triggers full 24-section explanation with real Business OS context
+   - Documented in `~/.config/opencode/AGENTS.md`
 
 ### Git State
 - **Branch:** `main`
-- **Uncommitted:** All changes from this session (merge, cross-platform fixes, rules)
+- **Uncommitted:** All changes from this session (stale ref fixes, org chart, roadmap renumber, template, explain script)
 
 ### Known Issues (Pre-existing)
 - Old `server/routes/approvals.ts` has pre-existing function argument mismatches (unrelated, not routed to)
 - Old `server/approval/engine.ts` LSP error (unrelated)
 
 ### Next Steps
-1. ⬜ **Fix AI Accountability Score (#12)** — needs actual implementation (backend + frontend)
-2. ⬜ **Boss picks next system** from MISSING_FEATURES_TODO.md Phase 2
-3. ⬜ Candidates: #12 AI Accountability Score (build), #14 Knowledge System
+1. ⬜ **Build AI Accountability Score (#12)** — full backend (types, engine, store, routes) + frontend (dashboard, settings)
+2. ⬜ **Boss picks next system** from MISSING_FEATURES_TODO.md Phase 2 (#14 Knowledge System onward)

@@ -647,14 +647,17 @@ Every system, every feature, every line of code must pass:
 
 ---
 
-## CURRENT STATE (System 12 — Just Shipped)
+## CURRENT STATE (System 13 — $1B Engine Shipped, System #12 Restored)
 
-**Branch:** main (no uncommitted work will be committed without explicit approval)
-**Total Agents:** 38 (35 original + 3 new: Growth Architect, Psyche Marketing, AI Influencer Creator)
+**Branch:** main (uncommitted: stale ref fixes, org chart sync, roadmap renumber, template, explain script)
+**Total Agents:** 38 (2 Orchestrators + 5 Department Heads + 31 Workers)
 **Phase 1 (Systems 1-10):** ✅ 100% complete
-**Phase 2 (Systems 11-19):** ✅ Systems 11-12 complete (Trust Graduation + $1B Engine)
-**Next up:** System 13 — Knowledge System (Business Brain) — vector DB for RAG
+**Phase 2 (Systems 11-20):** ✅ Systems #11 (Trust Graduation) + #13 ($1B Engine) built. System #12 (Accountability Score) restored to roadmap — pending build.
+**Next up:** Build System #12 AI Accountability Score, or skip to #14 Knowledge System
 **TypeScript:** `tsc --noEmit` passes with zero errors
-**22 new files created** across server (growth/, psyche/, influencer/, routes) + frontend (components/)
-**8 existing files modified** (seed-data, trust/seeds, index, dashboard types/aggregator, client, App, Sidebar, Settings)
-**Agent count:** 2 Orchestrators + 5 Department Heads + 31 Workers = 38 total
+**Roadmap:** 69 total systems (#12 restored, all others renumbered +1 from original)
+**New artifacts:**
+- `.opencode/SYSTEM_EXPLANATION_TEMPLATE.md` — 24-section explainer framework
+- `scripts/extract-system.sh` — `/explain p#N` command auto-trigger
+- All 38 agent IDs match between seed-data.ts and trust/seeds.ts (12 mismatches fixed)
+- Org chart now shows both orchestrators (Master + Growth Architect)
