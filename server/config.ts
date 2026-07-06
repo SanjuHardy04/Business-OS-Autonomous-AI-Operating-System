@@ -34,8 +34,15 @@ export function readConfigFile(name: string): string | null {
   return readFileSync(fp, 'utf-8');
 }
 
+let _onWrite: ((name: string, data: string) => void) | null = null;
+
+export function onConfigWrite(cb: (name: string, data: string) => void): void {
+  _onWrite = cb;
+}
+
 export function writeConfigFile(name: string, data: string) {
   writeFileSync(join(BUSINESS_OS_DIR, 'config', name), data, 'utf-8');
+  try { _onWrite?.(name, data); } catch {}
 }
 
 export interface GeneralSettings {

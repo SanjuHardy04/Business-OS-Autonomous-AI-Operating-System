@@ -154,6 +154,22 @@ export const api = {
       }),
     backupUploadOffsite: (name: string) =>
       request<{ ok: boolean; error?: string; provider?: string }>(`/config/backup/offsite/upload/${encodeURIComponent(name)}`, { method: 'POST' }),
+    backupDownload: async (name: string) => {
+      const res = await fetch(`${BASE}/config/backup/download/${encodeURIComponent(name)}`, {
+        headers: { ...getAuthHeaders() },
+      });
+      if (!res.ok) throw new Error('Download failed');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(url);
+    },
+    backupRestoreWithReplay: (name: string) =>
+      request<{ ok: boolean; message: string; filesRestored: number; replayedEntries: number; errors: string[] }>(`/config/backup/restore-with-replay/${encodeURIComponent(name)}`, { method: 'POST' }),
+    backupJournal: () => request<{ ok: boolean; totalEntries: number; oldestEntry: string | null; newestEntry: string | null }>('/config/backup/journal'),
   },
   sops: {
     list: (departmentId?: string) =>

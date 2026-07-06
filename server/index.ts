@@ -47,11 +47,18 @@ import { seedKnowledgeBase } from './knowledge/seeds';
 import { setEmbeddingApiKey } from './knowledge/embedding';
 import { decayConfidence } from './knowledge/sync';
 import { serve } from '@hono/node-server';
+import { onConfigWrite } from './config';
+import { logDataWrite, truncateJournal } from './journal';
 
 initDataDir();
 initKeystore();
 initConnectionsStore();
 bootstrapFromDisk();
+
+// Wire up the operation journal for zero-loss recovery
+onConfigWrite((name, data) => logDataWrite(`config/${name}`, data));
+truncateJournal();
+
 startBackupScheduler();
 startSopScheduler();
 startConnectionScheduler();

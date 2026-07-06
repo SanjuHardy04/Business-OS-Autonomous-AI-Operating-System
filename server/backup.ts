@@ -135,7 +135,14 @@ export async function createBackup(): Promise<{ path: string; hash: string; size
   const finalBuf = Buffer.concat([headerBuf, encrypted]);
 
   const backupDir = getSubDir('backups');
-  const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const h12 = d.getHours() % 12 || 12;
+  const ampm = d.getHours() < 12 ? 'AM' : 'PM';
+  const offset = -d.getTimezoneOffset();
+  const sign = offset >= 0 ? '+' : '-';
+  const tz = `${sign}${pad(Math.floor(Math.abs(offset) / 60))}${pad(Math.abs(offset) % 60)}`;
+  const timestamp = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(h12)}-${pad(d.getMinutes())}-${pad(d.getSeconds())}${ampm}${tz}`;
   const filename = `backup-${timestamp}-${hash.slice(0, 12)}${BACKUP_EXT}`;
   const backupPath = join(backupDir, filename);
 
@@ -413,9 +420,8 @@ export function writeBackupSchedule(schedule: Partial<BackupSchedule>): BackupSc
   const updated = { ...current, ...schedule };
 
   if (updated.enabled && updated.intervalHours > 0) {
-    const next = new Date();
-    next.setHours(next.getHours() + updated.intervalHours);
-    updated.nextRun = next.toISOString();
+    const ms = updated.intervalHours * 60 * 60 * 1000;
+    updated.nextRun = new Date(Date.now() + ms).toISOString();
   } else {
     updated.nextRun = null;
   }
@@ -425,6 +431,21 @@ export function writeBackupSchedule(schedule: Partial<BackupSchedule>): BackupSc
 }
 
 let schedulerTimer: ReturnType<typeof setInterval> | null = null;
+
+export function getBackupPath(name: string): string | null {
+  const fp = join(getSubDir('backups'), name);
+  return existsSync(fp) ? fp : null;
+}
+
+export function getBackupTimestamp(name: string): string | null {
+  const fp = getBackupPath(name);
+  if (!fp) return null;
+  try {
+    return statSync(fp).mtime.toISOString();
+  } catch {
+    return null;
+  }
+}
 
 export function startBackupScheduler() {
   stopBackupScheduler();
@@ -436,6 +457,7 @@ export function startBackupScheduler() {
     try {
       const result = await createBackup();
       cleanupOldBackups(schedule.retentionCount);
+      try { (await import('./journal')).truncateJournal(); } catch {}
       const sched = readBackupSchedule();
       sched.lastRun = new Date().toISOString();
       sched.nextRun = new Date(Date.now() + ms).toISOString();

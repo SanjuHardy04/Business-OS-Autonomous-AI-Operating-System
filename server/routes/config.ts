@@ -4,7 +4,8 @@ import { setDefaults, getDefaults, refreshProviders, getActiveProviderName } fro
 import { updateContext } from '../ai/context';
 import { readSettings, writeSettings, getDataSizeBytes, formatBytes, getDataDir, getSubDir, writeDefaults } from '../config';
 import { getAgents, updateAgent, addLog, isDemoMode, wakeAgentsIfConfigured } from '../store';
-import { createBackup, listBackups, verifyBackup, restoreBackup, cleanupOldBackups, getBackupHealth, readBackupSchedule, writeBackupSchedule, readBackupStorageConfig, writeBackupStorageConfig, startBackupScheduler, stopBackupScheduler } from '../backup';
+import { createBackup, listBackups, verifyBackup, restoreBackup, cleanupOldBackups, getBackupHealth, getBackupPath, getBackupTimestamp, readBackupSchedule, writeBackupSchedule, readBackupStorageConfig, writeBackupStorageConfig, startBackupScheduler, stopBackupScheduler } from '../backup';
+import { getEntriesSince, replayJournalEntries, getJournalStats, truncateJournal } from '../journal';
 import { readFileSync, existsSync, writeFileSync, renameSync, unlinkSync } from 'fs';
 import { join } from 'path';
 
@@ -236,11 +237,24 @@ app.post('/backup/verify/:name', async (c) => {
 
 app.post('/backup/restore/:name', async (c) => {
   const { name } = c.req.param();
-  const result = await restoreBackup(name);
-  if (!result.ok) {
-    return c.json(result, 400);
+
+  if (restoreLock) {
+    return c.json({ ok: false, error: 'A restore is already in progress. Wait for it to complete.' }, 429);
   }
-  return c.json(result);
+
+  restoreLock = true;
+  try {
+    const result = await restoreBackup(name);
+    if (!result.ok) {
+      return c.json(result, 400);
+    }
+    return c.json(result);
+  } catch (e: any) {
+    return c.json({ ok: false, error: e.message }, 500);
+  } finally {
+    restoreLock = false;
+    restoreLastRun = Date.now();
+  }
 });
 
 app.post('/backup/cleanup', async (c) => {
@@ -346,6 +360,92 @@ app.post('/backup/offsite/upload/:name', async (c) => {
   } catch (e: any) {
     return c.json({ ok: false, error: e.message }, 500);
   }
+});
+
+app.get('/backup/download/:name', async (c) => {
+  const { name } = c.req.param();
+  const fp = getBackupPath(name);
+  if (!fp) {
+    return c.json({ ok: false, error: 'Backup file not found' }, 404);
+  }
+  try {
+    const content = readFileSync(fp);
+    return c.newResponse(content, 200, {
+      'Content-Type': 'application/octet-stream',
+      'Content-Disposition': `attachment; filename="${name}"`,
+      'Content-Length': String(content.length),
+    });
+  } catch (e: any) {
+    return c.json({ ok: false, error: e.message }, 500);
+  }
+});
+
+// Restore concurrency lock — one restore at a time
+let restoreLock = false;
+let restoreLastRun = 0;
+const RESTORE_COOLDOWN_MS = 30_000;
+
+app.post('/backup/restore-with-replay/:name', async (c) => {
+  const { name } = c.req.param();
+
+  if (restoreLock) {
+    return c.json({ ok: false, error: 'A restore is already in progress. Wait for it to complete.' }, 429);
+  }
+
+  const now = Date.now();
+  if (now - restoreLastRun < RESTORE_COOLDOWN_MS) {
+    return c.json({ ok: false, error: `Please wait ${Math.ceil((RESTORE_COOLDOWN_MS - (now - restoreLastRun)) / 1000)}s before another restore.` }, 429);
+  }
+
+  const backupTs = getBackupTimestamp(name);
+  if (!backupTs) {
+    return c.json({ ok: false, error: 'Backup file not found' }, 404);
+  }
+
+  restoreLock = true;
+  try {
+    const restoreResult = await restoreBackup(name);
+    if (!restoreResult.ok) {
+      restoreLock = false;
+      return c.json({ ok: false, error: `Restore failed: ${restoreResult.error}` }, 500);
+    }
+
+    const entries = getEntriesSince(backupTs);
+    if (entries.length === 0) {
+      restoreLastRun = Date.now();
+      restoreLock = false;
+      return c.json({ ok: true, message: 'Restored from backup — no journal entries to replay', filesRestored: 0, replayedEntries: 0, errors: [] });
+    }
+
+    const replayResult = replayJournalEntries(entries, getDataDir());
+
+    await addLog({
+      timestamp: new Date().toLocaleTimeString(),
+      department: 'System',
+      message: `Restored with replay: ${name}. Backup: ${backupTs}. Replayed ${replayResult.filesRestored} files from journal.`,
+      type: 'info',
+      color: 'teal',
+    });
+
+    return c.json({
+      ok: true,
+      message: `Restored from ${name} + replayed ${replayResult.filesRestored} files from operation journal`,
+      filesRestored: replayResult.filesRestored,
+      replayedEntries: entries.length,
+      errors: replayResult.errors,
+      backupTimestamp: backupTs,
+    });
+  } catch (e: any) {
+    return c.json({ ok: false, error: `Restore failed: ${e.message}` }, 500);
+  } finally {
+    restoreLock = false;
+    restoreLastRun = Date.now();
+  }
+});
+
+app.get('/backup/journal', async (c) => {
+  const stats = getJournalStats();
+  return c.json({ ok: true, ...stats });
 });
 
 export default app;

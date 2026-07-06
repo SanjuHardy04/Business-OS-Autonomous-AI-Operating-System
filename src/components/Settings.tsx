@@ -108,13 +108,15 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
   const [backups, setBackups] = React.useState<BackupFile[]>([]);
   const [showBackups, setShowBackups] = React.useState(false);
   const [backupRunning, setBackupRunning] = React.useState(false);
+  const [restoreRunning, setRestoreRunning] = React.useState(false);
   const [backupHealth, setBackupHealth] = React.useState<any>(null);
   const [backupScheduleEnabled, setBackupScheduleEnabled] = React.useState(false);
-  const [backupIntervalHours, setBackupIntervalHours] = React.useState(24);
+  const [backupIntervalMinutes, setBackupIntervalMinutes] = React.useState(60);
   const [backupRetention, setBackupRetention] = React.useState(30);
   const [backupMsg, setBackupMsg] = React.useState('');
   const [verifyResult, setVerifyResult] = React.useState<{ ok: boolean; error?: string; details?: Record<string, unknown> } | null>(null);
   const [restoreConfirm, setRestoreConfirm] = React.useState<string | null>(null);
+  const [restoreReplayConfirm, setRestoreReplayConfirm] = React.useState<string | null>(null);
   const [offsiteProvider, setOffsiteProvider] = React.useState('none');
   const [offsiteBucket, setOffsiteBucket] = React.useState('');
   const [offsiteEndpoint, setOffsiteEndpoint] = React.useState('');
@@ -167,7 +169,7 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
       if (healthData) {
         setBackupHealth(healthData);
         setBackupScheduleEnabled(healthData.schedule?.enabled ?? false);
-        setBackupIntervalHours(healthData.schedule?.intervalHours ?? 24);
+        setBackupIntervalMinutes(Math.round((healthData.schedule?.intervalHours ?? 1) * 60));
         setBackupRetention(healthData.schedule?.retentionCount ?? 30);
       }
       if (storageData) {
@@ -302,7 +304,7 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
     try {
       const result = await api.config.backupSaveSchedule({
         enabled: backupScheduleEnabled,
-        intervalHours: backupIntervalHours,
+        intervalHours: backupIntervalMinutes / 60,
         retentionCount: backupRetention,
       });
       setBackupMsg('Schedule saved');
@@ -316,7 +318,7 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
       const health = await api.config.backupHealth();
       setBackupHealth(health);
       setBackupScheduleEnabled(health.schedule?.enabled ?? false);
-      setBackupIntervalHours(health.schedule?.intervalHours ?? 24);
+      setBackupIntervalMinutes(Math.round((health.schedule?.intervalHours ?? 1) * 60));
       setBackupRetention(health.schedule?.retentionCount ?? 30);
     } catch {}
   }
@@ -333,8 +335,13 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
     setRestoreConfirm(name);
   }
 
+  async function handleRestoreWithReplay(name: string) {
+    setRestoreReplayConfirm(name);
+  }
+
   async function handleConfirmRestore(name: string) {
     setRestoreConfirm(null);
+    setRestoreRunning(true);
     setBackupMsg('Restoring...');
     try {
       const result = await api.config.backupRestore(name);
@@ -343,8 +350,25 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
       } else {
         setBackupMsg(`Restore failed: ${result.error}`);
       }
-      setTimeout(() => setBackupMsg(''), 6000);
+      setTimeout(() => setBackupMsg(''), 8000);
     } catch { setBackupMsg('Restore request failed'); }
+    finally { setRestoreRunning(false); }
+  }
+
+  async function handleConfirmRestoreWithReplay(name: string) {
+    setRestoreReplayConfirm(null);
+    setRestoreRunning(true);
+    setBackupMsg('Restoring with replay...');
+    try {
+      const result = await api.config.backupRestoreWithReplay(name);
+      if (result.ok) {
+        setBackupMsg(`✅ ${result.message}`);
+      } else {
+        setBackupMsg('Restore with replay failed');
+      }
+      setTimeout(() => setBackupMsg(''), 10000);
+    } catch { setBackupMsg('Restore with replay request failed'); }
+    finally { setRestoreRunning(false); }
   }
 
   async function handleUploadOffsite(name: string) {
@@ -354,6 +378,14 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
       setBackupMsg(`Uploaded ${name} to offsite storage`);
       setTimeout(() => setBackupMsg(''), 4000);
     } catch { setBackupMsg('Upload failed'); }
+  }
+
+  async function handleDownloadBackup(name: string) {
+    try {
+      await api.config.backupDownload(name);
+    } catch {
+      setBackupMsg('Download failed');
+    }
   }
 
   // ─── Connections ──────────────────────────────────────────
@@ -676,8 +708,8 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
               <div className="grid sm:grid-cols-3 gap-3 text-xs">
                 <ToggleRow label="Enable Auto-Backup" checked={backupScheduleEnabled} onChange={setBackupScheduleEnabled} />
                 <div>
-                  <label className="text-[#8a8075] dark:text-[#87807a]">Every (hours)</label>
-                  <input type="number" min="1" max="168" value={backupIntervalHours} onChange={e => setBackupIntervalHours(Number(e.target.value))}
+                  <label className="text-[#8a8075] dark:text-[#87807a]">Every (minutes)</label>
+                  <input type="number" min="15" max="10080" step="15" value={backupIntervalMinutes} onChange={e => setBackupIntervalMinutes(Number(e.target.value))}
                     className="w-full mt-1 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg px-3 py-2 text-xs text-[#1c1917] dark:text-[#f0ece6] outline-none focus:border-emerald-500" />
                 </div>
                 <div>
@@ -720,16 +752,24 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
                         <div className="text-[#8a8075] dark:text-[#87807a]">{b.size} · {new Date(b.date).toLocaleDateString()}</div>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
-                        <button onClick={() => handleVerifyBackup(b.name)}
-                          className="px-2 py-1 text-[10px] border border-[#e8e4de] dark:border-[#2a2724] rounded text-[#57534e] dark:text-[#a8a09a] hover:bg-[#f8f6f2] dark:hover:bg-[#141210]">
+                        <button onClick={() => handleVerifyBackup(b.name)} disabled={restoreRunning || backupRunning}
+                          className="px-2 py-1 text-[10px] border border-[#e8e4de] dark:border-[#2a2724] rounded text-[#57534e] dark:text-[#a8a09a] hover:bg-[#f8f6f2] dark:hover:bg-[#141210] disabled:opacity-40 disabled:cursor-not-allowed">
                           Verify
                         </button>
-                        <button onClick={() => handleRestoreBackup(b.name)}
-                          className="px-2 py-1 text-[10px] border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-400 rounded hover:bg-amber-50 dark:hover:bg-amber-950/20">
+                        <button onClick={() => handleRestoreBackup(b.name)} disabled={restoreRunning || backupRunning}
+                          className="px-2 py-1 text-[10px] border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-400 rounded hover:bg-amber-50 dark:hover:bg-amber-950/20 disabled:opacity-40 disabled:cursor-not-allowed">
                           Restore
                         </button>
-                        <button onClick={() => handleUploadOffsite(b.name)}
-                          className="px-2 py-1 text-[10px] border border-[#e8e4de] dark:border-[#2a2724] rounded text-[#57534e] dark:text-[#a8a09a] hover:bg-[#f8f6f2] dark:hover:bg-[#141210]">
+                        <button onClick={() => handleRestoreWithReplay(b.name)} disabled={restoreRunning || backupRunning}
+                          className="px-2 py-1 text-[10px] border border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-400 rounded hover:bg-emerald-50 dark:hover:bg-emerald-950/20 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1">
+                          <RefreshCw className="size-3" /> {restoreRunning ? 'Restoring...' : 'Replay'}
+                        </button>
+                        <button onClick={() => handleDownloadBackup(b.name)} disabled={restoreRunning || backupRunning}
+                          className="px-2 py-1 text-[10px] border border-[#e8e4de] dark:border-[#2a2724] rounded text-[#57534e] dark:text-[#a8a09a] hover:bg-[#f8f6f2] dark:hover:bg-[#141210] disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1">
+                          <Download className="size-3" /> Save
+                        </button>
+                        <button onClick={() => handleUploadOffsite(b.name)} disabled={restoreRunning || backupRunning}
+                          className="px-2 py-1 text-[10px] border border-[#e8e4de] dark:border-[#2a2724] rounded text-[#57534e] dark:text-[#a8a09a] hover:bg-[#f8f6f2] dark:hover:bg-[#141210] disabled:opacity-40 disabled:cursor-not-allowed">
                           Upload
                         </button>
                       </div>
@@ -766,6 +806,20 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
                     <button onClick={() => handleConfirmRestore(restoreConfirm)}
                       className="px-3 py-1.5 text-xs bg-rose-600 text-white rounded-lg font-medium hover:opacity-90">Confirm Restore</button>
                     <button onClick={() => setRestoreConfirm(null)}
+                      className="px-3 py-1.5 text-xs border border-[#e8e4de] dark:border-[#2a2724] rounded-lg text-[#57534e] dark:text-[#a8a09a]">Cancel</button>
+                  </div>
+                </div>
+              )}
+
+              {/* Restore + Replay Confirmation (Zero-Loss) */}
+              {restoreReplayConfirm && (
+                <div className="text-xs p-3 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20 space-y-2">
+                  <p className="text-emerald-700 dark:text-emerald-300 font-medium">🔄 Restore with Replay — Zero Data Loss</p>
+                  <p className="text-[#57534e] dark:text-[#a8a09a]">Restores from backup then replays all operations from the journal to recover data added after the backup. Pre-restore snapshot created automatically.</p>
+                  <div className="flex gap-2">
+                    <button onClick={() => handleConfirmRestoreWithReplay(restoreReplayConfirm)}
+                      className="px-3 py-1.5 text-xs bg-emerald-600 text-white rounded-lg font-medium hover:opacity-90">Confirm Restore + Replay</button>
+                    <button onClick={() => setRestoreReplayConfirm(null)}
                       className="px-3 py-1.5 text-xs border border-[#e8e4de] dark:border-[#2a2724] rounded-lg text-[#57534e] dark:text-[#a8a09a]">Cancel</button>
                   </div>
                 </div>
