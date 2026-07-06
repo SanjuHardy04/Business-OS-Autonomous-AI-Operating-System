@@ -11,3 +11,10 @@ coverage/
 scripts/dev-all.cjs
 scripts/run-server.cjs
 server/bun-types.d.ts
+
+# Runtime artifacts (test payloads, auto-generated metadata)
+body.json
+metadata.json
+
+# npm lockfile — Bun is the primary package manager (bun.lock is tracked)
+package-lock.json
