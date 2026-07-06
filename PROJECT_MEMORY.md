@@ -362,7 +362,7 @@ Your SaaS App (ANY app — AI writing tool, CRM, task manager, analytics, etc.)
 
 ## 8. THE 131 SYSTEMS ROADMAP
 
-All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: 4/10 done** (Systems 11-14). Phases 12-15 (62 new systems) added from 11-repo blueprint analysis.
+All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: 4/10 done** (Systems 11-14) + **Phase 15: 1/4 done** (#131 Business OS Bible). Phases 12-15 (62 new systems) added from 11-repo blueprint analysis.
 
 ### ✅ Phase 1 COMPLETE — Foundation (Systems 1-10)
 | # | System | Status | Key Files |
@@ -391,6 +391,14 @@ All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (System
 | 18 | **Model Evaluation Lab** | ⬜ | — |
 | 19 | **AI Memory & Context System** | ⬜ | — |
 | 20 | **Observability & Logging System** | ⬜ | — |
+
+### ✅ Phase 15 — Exit & Transition (Systems 128-131) — 1/4 done
+| # | System | Status | Key Files |
+|---|---|---|---|
+| 128 | **Exit Scenario Engine** | ⬜ | — |
+| 129 | **AI Vendor Upgrade Path** | ⬜ | — |
+| 130 | **End-to-End Mockup Validation** | ⬜ | — |
+| 131 | **THE BUSINESS OS BIBLE** | ✅ | `docs/THE_BUSINESS_OS_BIBLE.md` — 39 sections, 131 systems documented |
 
 **Full detailed list:** `MISSING_FEATURES_TODO.md`
 
@@ -547,6 +555,11 @@ All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (System
 | `server/routes/accountability.ts` | Accountability — 20+ endpoints, scheduler control, warnings, freeze |
 | `server/routes/knowledge.ts` | Knowledge — 12 endpoints: search, write, stats, config, seed, decay, health |
 
+### Documentation
+| File | What it does |
+|---|---|
+| `docs/THE_BUSINESS_OS_BIBLE.md` | Complete system playbook — 39 sections, 8 parts, all 131 systems documented. Single source of truth. |
+
 ### Frontend (`src/`)
 | File | What it does |
 |---|---|
@@ -579,6 +592,7 @@ All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (System
 | `npm run lint` fails | `@esbuild/linux-x64` not installed | Run `npm install @esbuild/linux-x64 --save-dev` in WSL |
 | 19 TS errors in routes (agents, analytics, approvals, logs) | Multi-tenant org params added to routes but not implemented in store functions | Pre-existing — not caused by phase 8 work |
 | Server port is 3001, not 3000 | PORT env var set in `vite.config.ts` proxy target | Vite proxy already points to 3001 in config |
+| `Cannot find module 'bun:test'` in `server/connections/__tests__/*.test.ts` | Tests written for Bun runtime but project runs on Node/tsx | Replace with Node-compatible test runner or remove test files |
 
 ---
 
@@ -630,18 +644,20 @@ Every system, every feature, every line of code must pass:
 
 ---
 
-## CURRENT STATE — Blueprint Complete + AethOS Rename + 131-System Roadmap
+## CURRENT STATE — Business OS Bible Delivered
 
-**Branch:** main (uncommitted: AethOS rename, FINAL_PRODUCTION_SETUP.md, 69→131 expansion, ADVANCED_BLUEPRINT.md deleted)
+**Branch:** main (uncommitted: Bible, SESSION_CONTEXT, previous session's backup/journal/Settings changes)
 **Total Agents:** 38 (2 Orchestrators + 5 Department Heads + 31 Workers)
 **Phase 1 (Systems 1-10):** ✅ 100% complete
 **Phase 2 (Systems 11-20):** ✅ 4/10 complete (Systems 11-14 all shipped)
-**Phases 3-15:** ⬜ All pending
-**Next up:** System #15 — Self-Learning Sandbox or Tier 0 (#70 MCP Server)
+**Phases 3-14:** ⬜ All pending
+**Phase 15 (Systems 128-131):** ✅ 1/4 complete (#131 Business OS Bible)
+**Next up:** Ready for Boss to choose next system
 **Architecture:** Cloudflare Pages (UI, $0) + Railway VPS (encrypted backend, $5-15/mo) + Claude/OpenAI APIs ($400/mo). No Ollama. Data encrypted via AES-256-GCM, only Boss holds decryption key.
 **Deployment Guide:** FINAL_PRODUCTION_SETUP.md — 16 sections covering architecture, Cloudflare, Railway, encryption, env vars, security, backups, cost breakdown, troubleshooting.
 **Blueprint Analysis:** 11 repos analyzed (MetaGPT, AutoGen, NeMo Toolkit, Multi-Agent Warehouse, wshobson/agents, NVIDIA/skills, anthropic/skills, OpenClaw, NemoClaw, Hermes Agent, Ponytail — 1M+ combined stars). 62 new systems added across Phases 12-15.
-**Roadmap:** 131 total systems across 15 phases. 14 shipped (10.7%).
+**Bible:** `docs/THE_BUSINESS_OS_BIBLE.md` — 39 sections, 8 parts, all 131 systems documented. Includes story, philosophy, architecture, agents, governance, security, daily ops, troubleshooting, cost projections ($65-$5,290/mo).
+**Roadmap:** 131 total systems across 15 phases. 15 shipped (11.5%).
 **Integration tests verified:**
 - System #12: All 10 scenario detections working, scheduler auto-freeze, frontend warning badges
 - System #14: Idempotent seed, 55ms vector search @ 98% relevance, QA gate rejects policy violations
