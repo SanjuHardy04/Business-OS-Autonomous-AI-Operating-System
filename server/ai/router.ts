@@ -1,8 +1,15 @@
-import type { AIProvider, AIResponse } from './provider';
+import type { AIProvider, AIResponse, GenerateOptions } from './provider';
 import { createAnthropicProvider } from './anthropic';
 import { createOpenAIProvider } from './openai';
 import { createGeminiProvider } from './gemini';
 import { getProviderKey } from '../keystore';
+import { classifyTask, getNextTier } from './token-budgets';
+import type { TaskType } from './token-budgets';
+import { resolveModel } from './model-router';
+import { checkRateLimit, recordRequest } from './circuit-breaker';
+import { costManager } from './cost-manager';
+import { responseCache, isTimeSensitive, TTL_BY_TASK, buildCacheKey } from './response-cache';
+import { checkBudget } from './budget-enforcer';
 
 interface ProviderDefaults {
   activeProvider: string;
@@ -60,15 +67,8 @@ export function refreshProviders() {
   }
 }
 
-export async function generate(
-  prompt: string,
-  system?: string,
-  model?: string,
-  providerOverride?: string,
-): Promise<AIResponse> {
-  const providerName = providerOverride || defaults.activeProvider;
+function getProviderOrThrow(providerName: string): AIProvider {
   let provider = providerInstances[providerName];
-
   if (!provider) {
     provider = buildProvider(providerName);
     if (!provider) {
@@ -76,10 +76,153 @@ export async function generate(
     }
     providerInstances[providerName] = provider;
   }
+  return provider;
+}
 
-  const modelId = model || defaults.defaultModel;
+function pickModel(
+  providerName: string,
+  taskType: TaskType,
+  explicitModel?: string,
+): string {
+  if (explicitModel) return explicitModel;
+  const route = resolveModel(providerName, taskType);
+  return route.model;
+}
 
-  return provider.generate(prompt, system, modelId);
+function getModelFallbacks(providerName: string, taskType: TaskType): string[] {
+  const route = resolveModel(providerName, taskType);
+  return route.fallbacks || [];
+}
+
+export async function generate(
+  prompt: string,
+  system?: string,
+  model?: string,
+  providerOverride?: string,
+  options?: GenerateOptions,
+): Promise<AIResponse> {
+  const providerName = providerOverride || defaults.activeProvider;
+  const provider = getProviderOrThrow(providerName);
+  const agentId = options?.agentId || 'unknown';
+  const taskType: TaskType = options?.taskType || classifyTask(prompt, system);
+  const modelId = pickModel(providerName, taskType, model);
+  const genOptions: GenerateOptions = { taskType, agentId, ...options };
+
+  const cacheable = !isTimeSensitive(prompt, system) && TTL_BY_TASK[taskType] > 0;
+  const cacheKey = cacheable ? buildCacheKey(prompt, system, modelId, taskType) : '';
+
+  if (cacheKey) {
+    const cached = responseCache.get(cacheKey);
+    if (cached) return cached;
+  }
+
+  const budgetCheck = checkBudget(agentId);
+  if (!budgetCheck.allowed) {
+    throw new Error(`Agent "${agentId}" blocked: ${budgetCheck.reason}`);
+  }
+
+  const rateCheck = checkRateLimit(agentId);
+  if (!rateCheck.allowed) {
+    throw new Error(`Agent "${agentId}" blocked: ${rateCheck.reason}`);
+  }
+
+  recordRequest(agentId);
+
+  if (model) {
+    const response = await provider.generate(prompt, system, model, genOptions);
+    const truncated = response.truncated || false;
+    if (truncated) {
+      const nextTier = getNextTier(taskType);
+      if (nextTier && genOptions.taskType !== nextTier) {
+        const escalatedModel = pickModel(providerName, nextTier, model);
+        const retryOptions: GenerateOptions = {
+          ...genOptions,
+          taskType: nextTier,
+          maxTokens: undefined,
+        };
+        const retryResponse = await provider.generate(prompt, system, escalatedModel, retryOptions);
+        costManager.recordRequest({
+          agentId, taskType, model: response.model,
+          inputTokens: response.usage.input, outputTokens: response.usage.output,
+          truncated: true, retried: true,
+          cacheCreatedInput: response.cacheCreatedInput,
+          cacheReadInput: response.cacheReadInput,
+        });
+        costManager.recordRequest({
+          agentId, taskType: nextTier, model: retryResponse.model,
+          inputTokens: retryResponse.usage.input, outputTokens: retryResponse.usage.output,
+          truncated: retryResponse.truncated || false, retried: false,
+          cacheCreatedInput: retryResponse.cacheCreatedInput,
+          cacheReadInput: retryResponse.cacheReadInput,
+        });
+        if (cacheKey) responseCache.set(cacheKey, retryResponse, nextTier);
+        return retryResponse;
+      }
+    }
+    costManager.recordRequest({
+      agentId, taskType, model: response.model,
+      inputTokens: response.usage.input, outputTokens: response.usage.output,
+      truncated, retried: false,
+      cacheCreatedInput: response.cacheCreatedInput,
+      cacheReadInput: response.cacheReadInput,
+    });
+    if (cacheKey) responseCache.set(cacheKey, response, taskType);
+    return response;
+  }
+
+  let lastError: Error | null = null;
+  const modelsToTry = [modelId, ...getModelFallbacks(providerName, taskType)];
+
+  for (const attemptModel of modelsToTry) {
+    try {
+      const response = await provider.generate(prompt, system, attemptModel, genOptions);
+      const truncated = response.truncated || false;
+
+      if (truncated) {
+        const nextTier = getNextTier(taskType);
+        if (nextTier && genOptions.taskType !== nextTier) {
+          const escalatedModel = pickModel(providerName, nextTier);
+          const retryOptions: GenerateOptions = {
+            ...genOptions,
+            taskType: nextTier,
+            maxTokens: undefined,
+          };
+          const retryResponse = await provider.generate(prompt, system, escalatedModel, retryOptions);
+          costManager.recordRequest({
+            agentId, taskType, model: response.model,
+            inputTokens: response.usage.input, outputTokens: response.usage.output,
+            truncated: true, retried: true,
+            cacheCreatedInput: response.cacheCreatedInput,
+            cacheReadInput: response.cacheReadInput,
+          });
+          costManager.recordRequest({
+            agentId, taskType: nextTier, model: retryResponse.model,
+            inputTokens: retryResponse.usage.input, outputTokens: retryResponse.usage.output,
+            truncated: retryResponse.truncated || false, retried: false,
+            cacheCreatedInput: retryResponse.cacheCreatedInput,
+            cacheReadInput: retryResponse.cacheReadInput,
+          });
+          if (cacheKey) responseCache.set(cacheKey, retryResponse, nextTier);
+          return retryResponse;
+        }
+      }
+
+      costManager.recordRequest({
+        agentId, taskType, model: response.model,
+        inputTokens: response.usage.input, outputTokens: response.usage.output,
+        truncated, retried: false,
+        cacheCreatedInput: response.cacheCreatedInput,
+        cacheReadInput: response.cacheReadInput,
+      });
+
+      if (cacheKey) responseCache.set(cacheKey, response, taskType);
+      return response;
+    } catch (e: any) {
+      lastError = e;
+    }
+  }
+
+  throw lastError || new Error(`All models failed for provider "${providerName}"`);
 }
 
 export function getActiveProviderName(): string {

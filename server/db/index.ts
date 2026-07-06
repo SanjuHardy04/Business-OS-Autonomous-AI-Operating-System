@@ -1,16 +1,13 @@
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import * as schema from './schema';
 import { env } from '../env';
+import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
-export type Db = ReturnType<typeof drizzle>;
+export type Db = PostgresJsDatabase<Record<string, unknown>>;
 
 const CONNECT_TIMEOUT_MS = 10_000;
 
 let db: Db | null = null;
 let supabase: SupabaseClient | null = null;
-let postgresClient: ReturnType<typeof postgres> | null = null;
 let initPromise: Promise<void> | null = null;
 let initFailed = false;
 
@@ -22,12 +19,17 @@ async function initializeDatabase(): Promise<void> {
   if (!isConfigured()) return;
 
   try {
+    const { createClient } = await import('@supabase/supabase-js');
     supabase = createClient(env.SUPABASE_URL!, env.SUPABASE_ANON_KEY!);
 
     const databaseUrl = env.DATABASE_URL?.trim();
     if (!databaseUrl) return;
 
-    postgresClient = postgres(databaseUrl, {
+    const postgres = (await import('postgres')).default;
+    const { drizzle } = await import('drizzle-orm/postgres-js');
+    const schema = await import('./schema');
+
+    const postgresClient = postgres(databaseUrl, {
       prepare: false,
       connect_timeout: 10,
       idle_timeout: 20,
@@ -41,16 +43,12 @@ async function initializeDatabase(): Promise<void> {
       }),
     ]);
 
-    db = drizzle(postgresClient, { schema });
+    db = drizzle(postgresClient, { schema }) as unknown as Db;
   } catch (err) {
     initFailed = true;
     console.warn('⚠️ Database initialization failed — falling back to in-memory storage');
     console.warn(`  ${err instanceof Error ? err.message : String(err)}`);
 
-    if (postgresClient) {
-      await postgresClient.end({ timeout: 1 }).catch(() => {});
-      postgresClient = null;
-    }
     db = null;
     supabase = null;
   }
@@ -76,5 +74,3 @@ export async function isDatabaseReady(): Promise<boolean> {
   await ensureDatabase();
   return db !== null;
 }
-
-export { schema };

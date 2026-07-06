@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { getAgents } from '../store';
+import { costManager } from '../ai/cost-manager';
 
 const app = new Hono();
 
@@ -16,14 +17,30 @@ app.get('/health', async (c) => {
 
 app.get('/costs', async (c) => {
   const agents = await getAgents();
+  const costStats = costManager.getStats();
+
   const totalSpend = agents.reduce((s, a) => s + a.costToday, 0);
+  const realTotalSpend = costStats.totalCost;
   const totalBudget = agents.reduce((s, a) => s + a.dailyBudget, 0);
+
   const byDept = agents.map(a => ({
     id: a.id, name: a.name, icon: a.icon,
-    costToday: a.costToday, dailyBudget: a.dailyBudget,
-    usagePct: Math.round((a.costToday / a.dailyBudget) * 100),
+    costToday: a.costToday,
+    dailyBudget: a.dailyBudget,
+    usagePct: a.dailyBudget > 0 ? Math.round((a.costToday / a.dailyBudget) * 100) : 0,
   }));
-  return c.json({ totalSpend, totalBudget, byDept });
+
+  return c.json({
+    totalSpend: realTotalSpend || totalSpend,
+    totalBudget,
+    savings: {
+      totalSaved: Math.round(costStats.costSaved * 100) / 100,
+      savingsPercent: costStats.savingsPercent,
+      tokensSaved: costStats.tokensSaved,
+      totalRequests: costStats.totalRequests,
+    },
+    byDept,
+  });
 });
 
 app.get('/revenue', (c) => {

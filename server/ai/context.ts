@@ -38,7 +38,7 @@ Autonomy level: ${ctx.settings.autonomyLevel}/10
 Default model: ${ctx.settings.defaultModel}
 
 Rules:
-1. Be concise and direct.
+1. Be extremely concise. Use the minimum words needed. Every extra word costs money.
 2. Never fabricate information — say "I don't know" if unsure.
 3. Always cite sources when providing data.
 4. Flag any request that could be risky, expensive, or irreversible.

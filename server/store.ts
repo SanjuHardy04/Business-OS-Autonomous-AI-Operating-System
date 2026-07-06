@@ -1,14 +1,15 @@
-import { eq, inArray } from 'drizzle-orm';
 import type { Agent, Log, Approval } from './types';
-import { getDb, isConfigured, schema, type Db } from './db';
+import { getDb, isConfigured, type Db } from './db';
 import { ALL_AGENTS } from './seed-data';
 import { hasAnyKeys } from './keystore';
 
-async function withDb<T>(fn: (db: Db) => Promise<T>): Promise<T | null> {
+async function withDb<T>(fn: (db: Db, tools: { eq: <T>(a: any, b: any) => any; inArray: (a: any, b: any) => any; schema: any }) => Promise<T>): Promise<T | null> {
   if (!isConfigured()) return null;
   const db = await getDb();
   if (!db) return null;
-  return fn(db);
+  const { eq, inArray } = await import('drizzle-orm');
+  const schema = await import('./db/schema');
+  return fn(db, { eq, inArray, schema });
 }
 
 let memoryAgents: Agent[] = ALL_AGENTS.map(a => ({ ...a }));
@@ -36,8 +37,6 @@ let memoryLogs: Log[] = [
   { timestamp: '14:00:00', department: 'Quality Monitor', message: 'Agent paused — compliance audit in progress', type: 'warning', color: 'amber' },
 ];
 
-// ─── Public Store API ─────────────────────────────────────────
-
 function applyOfflineStatus(agent: Agent): Agent {
   if (!hasAnyKeys()) {
     return { ...agent, status: 'offline', progress: 0, lastActionTime: '' };
@@ -55,6 +54,7 @@ export async function wakeAgentsIfConfigured(): Promise<number> {
 
   const dbConn = await getDb();
   if (dbConn && isConfigured()) {
+    const schema = await import('./db/schema');
     const rows = await dbConn.select().from(schema.agents);
     let woken = 0;
     for (const row of rows) {
@@ -88,7 +88,7 @@ export async function wakeAgentsIfConfigured(): Promise<number> {
 }
 
 export async function getAgents(): Promise<Agent[]> {
-  const result = await withDb(async db => {
+  const result = await withDb(async (db, { schema }) => {
     const query = await db.select().from(schema.agents);
     return query.map(rowToAgent).map(applyOfflineStatus);
   });
@@ -97,7 +97,7 @@ export async function getAgents(): Promise<Agent[]> {
 }
 
 export async function getAgent(id: string): Promise<Agent | undefined> {
-  const result = await withDb(async db => {
+  const result = await withDb(async (db, { eq, schema }) => {
     const query = await db.select().from(schema.agents).where(eq(schema.agents.id, id)).limit(1);
     return query[0] ? applyOfflineStatus(rowToAgent(query[0])) : undefined;
   });
@@ -108,7 +108,7 @@ export async function getAgent(id: string): Promise<Agent | undefined> {
 }
 
 export async function addAgent(agent: Agent): Promise<Agent> {
-  const inserted = await withDb(async db => {
+  const inserted = await withDb(async (db, { schema }) => {
     await db.insert(schema.agents).values(agentToRow(agent));
     return agent;
   });
@@ -118,7 +118,7 @@ export async function addAgent(agent: Agent): Promise<Agent> {
 }
 
 export async function updateAgent(id: string, updates: Partial<Agent>): Promise<Agent | undefined> {
-  const updated = await withDb(async db => {
+  const updated = await withDb(async (db, { eq, schema }) => {
     const rowUpdates: Record<string, any> = {};
     if (updates.name !== undefined) rowUpdates.name = updates.name;
     if (updates.role !== undefined) rowUpdates.role = updates.role;
@@ -151,7 +151,7 @@ export async function updateAgent(id: string, updates: Partial<Agent>): Promise<
 }
 
 export async function deleteAgent(id: string): Promise<boolean> {
-  const deleted = await withDb(async db => {
+  const deleted = await withDb(async (db, { eq, schema }) => {
     await db.delete(schema.agents).where(eq(schema.agents.id, id));
     return true;
   });
@@ -162,7 +162,7 @@ export async function deleteAgent(id: string): Promise<boolean> {
 }
 
 export async function getApprovals(): Promise<Approval[]> {
-  const result = await withDb(async db => {
+  const result = await withDb(async (db, { schema }) => {
     return await db.select().from(schema.approvals) as unknown as Approval[];
   });
   if (result) return result;
@@ -170,7 +170,7 @@ export async function getApprovals(): Promise<Approval[]> {
 }
 
 export async function getApproval(id: string): Promise<Approval | undefined> {
-  const result = await withDb(async db => {
+  const result = await withDb(async (db, { eq, schema }) => {
     const query = await db.select().from(schema.approvals).where(eq(schema.approvals.id, id)).limit(1);
     return query[0] as unknown as Approval | undefined;
   });
@@ -179,7 +179,7 @@ export async function getApproval(id: string): Promise<Approval | undefined> {
 }
 
 export async function removeApproval(id: string): Promise<boolean> {
-  const removed = await withDb(async db => {
+  const removed = await withDb(async (db, { eq, schema }) => {
     await db.delete(schema.approvals).where(eq(schema.approvals.id, id));
     return true;
   });
@@ -190,7 +190,7 @@ export async function removeApproval(id: string): Promise<boolean> {
 }
 
 export async function getLogs(type?: string): Promise<Log[]> {
-  const result = await withDb(async db => {
+  const result = await withDb(async (db, { inArray, schema }) => {
     const filterMap: Record<string, string[]> = {
       ERROR: ['error', 'warning'],
       APPROVAL: ['approval'],
@@ -222,7 +222,7 @@ export async function getLogs(type?: string): Promise<Log[]> {
 }
 
 export async function addLog(log: Log): Promise<Log> {
-  const inserted = await withDb(async db => {
+  const inserted = await withDb(async (db, { schema }) => {
     await db.insert(schema.logs).values({
       timestamp: log.timestamp,
       department: log.department,
@@ -237,8 +237,6 @@ export async function addLog(log: Log): Promise<Log> {
   if (memoryLogs.length > 200) memoryLogs = memoryLogs.slice(0, 200);
   return log;
 }
-
-// ─── Row ↔ Agent conversion ───────────────────────────────────
 
 function rowToAgent(row: any): Agent {
   return {

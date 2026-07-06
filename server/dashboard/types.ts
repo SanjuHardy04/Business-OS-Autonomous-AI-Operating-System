@@ -184,6 +184,21 @@ export const SummaryErrorSchema = z.object({
   message: z.string(),
 });
 
+export const CostSavingsSectionSchema = z.object({
+  totalSaved: z.number(),
+  totalCost: z.number(),
+  savingsPercent: z.number(),
+  tokensSaved: z.number(),
+  totalRequests: z.number(),
+  avgTokensPerRequest: z.number(),
+  truncationsResolved: z.number(),
+  byModel: z.record(z.string(), z.object({
+    requests: z.number(),
+    outputTokens: z.number(),
+    cost: z.number(),
+  })).optional(),
+});
+
 export const ValuationSectionSchema = z.object({
   currentValuation: z.number(),
   targetValuation: z.number(),
@@ -214,6 +229,7 @@ export const DashboardSummarySchema = z.object({
   anomalies: z.array(AnomalySchema),
   topDecisions: z.array(TopDecisionSchema),
   valuation: ValuationSectionSchema,
+  costSavings: CostSavingsSectionSchema.optional(),
 });
 
 export type DataSource = z.infer<typeof DataSourceSchema>;
@@ -235,3 +251,4 @@ export type TopDecision = z.infer<typeof TopDecisionSchema>;
 export type SummaryError = z.infer<typeof SummaryErrorSchema>;
 export type AgentPerformance = z.infer<typeof AgentPerformanceSchema>;
 export type PendingApproval = z.infer<typeof PendingApprovalSchema>;
+export type CostSavingsSection = z.infer<typeof CostSavingsSectionSchema>;

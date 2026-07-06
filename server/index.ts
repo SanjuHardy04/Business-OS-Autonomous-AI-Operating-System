@@ -43,6 +43,7 @@ import { seedProfiles as seedAccountability } from './accountability/store';
 import { seedAccountabilityProfiles as accountabilitySeedData } from './accountability/seeds';
 import { startScheduler as startAccountabilityScheduler } from './accountability/subscriber';
 import knowledgeRoutes from './routes/knowledge';
+import aiCostRoutes from './routes/ai-cost';
 import { seedKnowledgeBase } from './knowledge/seeds';
 import { setEmbeddingApiKey } from './knowledge/embedding';
 import { decayConfidence } from './knowledge/sync';
@@ -146,6 +147,7 @@ app.route('/api/psyche', psycheRoutes);
 app.route('/api/influencer', influencerRoutes);
 app.route('/api/accountability', accountabilityRoutes);
 app.route('/api/knowledge', knowledgeRoutes);
+app.route('/api/ai-cost', aiCostRoutes);
 
 const port = env.PORT;
 

@@ -1,4 +1,6 @@
-import type { AIProvider, AIResponse } from './provider';
+import type { AIProvider, AIResponse, GenerateOptions } from './provider';
+import type { TaskType } from './token-budgets';
+import { getTokenBudget, getNextTier } from './token-budgets';
 
 const ANTHROPIC_API = 'https://api.anthropic.com/v1/messages';
 
@@ -11,14 +13,21 @@ const MODEL_MAP: Record<string, string> = {
 export function createAnthropicProvider(apiKey: string): AIProvider {
   return {
     name: 'anthropic',
-    async generate(prompt: string, system?: string, model?: string): Promise<AIResponse> {
+    async generate(prompt: string, system?: string, model?: string, options?: GenerateOptions): Promise<AIResponse> {
       const modelId = model ? (MODEL_MAP[model] || model) : 'claude-sonnet-4-20250514';
+      const budget = options?.taskType ? getTokenBudget(options.taskType) : 4096;
+      const maxTokens = options?.maxTokens ?? budget;
+
+      const systemContent = system
+        ? [{ type: 'text' as const, text: system, cache_control: { type: 'ephemeral' as const } }]
+        : undefined;
+
       const body: Record<string, unknown> = {
         model: modelId,
-        max_tokens: 4096,
+        max_tokens: maxTokens,
         messages: [{ role: 'user', content: prompt }],
       };
-      if (system) body.system = system;
+      if (systemContent) body.system = systemContent;
 
       const res = await fetch(ANTHROPIC_API, {
         method: 'POST',
@@ -32,14 +41,25 @@ export function createAnthropicProvider(apiKey: string): AIProvider {
 
       if (!res.ok) {
         const err = await res.text();
+        if (res.status === 429) {
+          throw new Error(`Anthropic rate limited (429): ${err}`);
+        }
         throw new Error(`Anthropic API error (${res.status}): ${err}`);
       }
 
       const data = await res.json();
+      const content = data.content?.[0]?.text || '';
+      const stopReason = data.stop_reason;
+      const truncated = stopReason === 'max_tokens' && content.length > 0;
+      const usage = data.usage || {};
+
       return {
-        content: data.content?.[0]?.text || '',
+        content,
         model: data.model || modelId,
-        usage: { input: data.usage?.input_tokens || 0, output: data.usage?.output_tokens || 0 },
+        usage: { input: usage.input_tokens || 0, output: usage.output_tokens || 0 },
+        truncated,
+        cacheCreatedInput: usage.cache_creation_input_tokens || undefined,
+        cacheReadInput: usage.cache_read_input_tokens || undefined,
       };
     },
   };

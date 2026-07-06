@@ -13,6 +13,7 @@ import type { Sop, SopExecution } from '../sop/types';
 import { getLevel } from '../trust/store';
 import { getState as getGrowthState } from '../growth/store';
 
+import { costManager } from '../ai/cost-manager';
 import {
   DashboardSummarySchema,
 } from './types';
@@ -20,7 +21,7 @@ import type {
   DashboardSummary, RevenueSection, CostSection, AiSpendSection,
   GrowthSection, ModelQualitySection, SecuritySection, CustomerSection,
   MarketingSection, HealthSection, IncidentsSection, AgentsSection,
-  ApprovalsSection, AgentPerformance, PendingApproval,
+  ApprovalsSection, AgentPerformance, PendingApproval, CostSavingsSection,
 } from './types';
 import { calculated, internal, manual, budget, aura } from './sources';
 import { writeSnapshot, readRecentSnapshots } from './snapshots';
@@ -366,6 +367,21 @@ export async function buildDashboardSummary(): Promise<DashboardSummary> {
   };
   const approvalsData = computeApprovalData(approvals);
 
+  // 2.5. Compute cost savings (Layer 1 + Layer 2 combined)
+  const costStats = costManager.getStats();
+  const costSavings: CostSavingsSection = {
+    totalSaved: Math.round(costStats.costSaved * 100) / 100,
+    totalCost: Math.round(costStats.totalCost * 100) / 100,
+    savingsPercent: costStats.savingsPercent,
+    tokensSaved: costStats.tokensSaved,
+    totalRequests: costStats.totalRequests,
+    avgTokensPerRequest: costStats.totalRequests > 0
+      ? Math.round(costStats.totalOutputTokens / costStats.totalRequests)
+      : 0,
+    truncationsResolved: costStats.truncationsResolved,
+    byModel: costStats.byModel,
+  };
+
   // 3. Build snapshot for anomaly detection
   const summary: DashboardSummary = {
     timestamp: new Date().toISOString(),
@@ -386,6 +402,7 @@ export async function buildDashboardSummary(): Promise<DashboardSummary> {
     anomalies: [],
     topDecisions: [],
     valuation,
+    costSavings,
   };
 
   // 4. Run anomaly detection against history
