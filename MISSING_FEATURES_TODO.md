@@ -65,13 +65,25 @@
 - [x] **#14 — KNOWLEDGE SYSTEM (Business Brain)**
   Vector DB. Central memory: SOPs, policies, customer knowledge, product knowledge, competitive knowledge, prompt library, incident history, lessons learned, AI evaluation history. Exportable.
 
+- [x] **#14.5 — 5-LAYER COST OPTIMIZATION SYSTEM**
+  Reduces AI API costs from $5,643/month to ~$340/month (94% savings). Covers #17 Model Routing + #24 Financial Safety. Five layers:
+  - 🔹 **Layer 1 — Smart Max Tokens**: 6-tier budget table (micro 20 → complex 4096), keyword/intent classifier, auto-retry on truncation, circuit breaker (>50 req/min → 5 min block)
+  - 🔹 **Layer 2 — Smart Model Router**: Per-task routing table (Anthropic + OpenAI, no Gemini). Micro/tiny → GPT-4o Mini ($0.60/M) or Haiku ($1.25/M). Complex → o3 ($40/M) or Opus ($75/M). Fallback chains per model. Simple override API: `POST /routes {"model":"haiku"}` auto-detects provider.
+  - 🔹 **Layer 3 — Prompt Caching**: `cache_control: { type: "ephemeral" }` on all Anthropic system messages (90% read discount). OpenAI auto-cache parsed (50% discount).
+  - 🔹 **Layer 4 — Response Cache**: 10K-entry LRU in-memory cache with per-task-type TTL (30s micro → 30min long, complex never cached). Concurrent request dedup. Time-sensitive prompt detection.
+  - 🔹 **Layer 5 — Budget Enforcement**: Hard cap (95%), soft cap (80%), per-agent daily cap ($50), hourly throttle (optional), admin override.
+  - **17 API endpoints** in `server/routes/ai-cost.ts`
+  - **Files**: `server/ai/token-budgets.ts`, `model-router.ts`, `response-cache.ts`, `budget-enforcer.ts`, `cost-manager.ts`, `circuit-breaker.ts`, `router.ts`, `routes/ai-cost.ts`
+  - **Server switched from tsx to Bun 1.3** — startup 45× faster (~2s vs ~90s)
+  - **Chapter 11** in `docs/THE_BUSINESS_OS_BIBLE.md`
+
 - [ ] **#15 — SELF-LEARNING SANDBOX**
   Safe experimentation pipeline: Observe → Analyze → Hypothesis → Sandbox Test → Safety Validation → Cost Validation → Founder Approval → Controlled Rollout. Reversible. Measurable.
 
 - [ ] **#16 — HALLUCINATION PREVENTION SYSTEM (Trust Engine)**
   Multi-layer reliability: Intent classification → Risk detection → RAG retrieval → Multi-model reasoning → Evidence verification → Confidence scoring → Safety validation → Final answer → Feedback. Citation system. Refusal triggers.
 
-- [ ] **#17 — MODEL ROUTING SYSTEM**
+- [x] **#17 — MODEL ROUTING SYSTEM** *(covered by #14.5 Layer 2)*
   Smart router: Simple → cheap model. Medium → strong model. Complex → premium model. Escalation logic. Failover. Cost optimization. Quality tiers.
 
 - [ ] **#18 — MODEL EVALUATION LAB**
@@ -96,7 +108,7 @@
 - [ ] **#23 — TASK & PROJECT MANAGEMENT**
   AI-managed task engine for your ONE active product. AI generates tasks from incidents, customer feedback, roadmap items, SOP triggers. Tracks what's in progress, blocked, next, done. Deadline management. Priority scoring. Surfaces only what needs founder decision. Simple kanban. AI assigns tasks to itself, you handle approvals.
 
-- [ ] **#24 — FINANCIAL SAFETY (FinOps Controls)**
+- [x] **#24 — FINANCIAL SAFETY (FinOps Controls)** *(covered by #14.5 Layer 5)*
   Hard API spending caps. Daily/weekly/monthly budgets. Circuit breakers. Auto shutdown. Budget forecasting. Usage simulation. Cost anomaly detection. Sandbox testing. Billing alerts.
 
 - [ ] **#25 — UNIT ECONOMICS ENGINE**

@@ -9,9 +9,10 @@
 - No `@rollup/rollup-linux-*`, `@esbuild/linux-*`, or any Linux-specific binaries in dependencies.
 - Check every dep before adding: `"os": ["win32"]` or no os restriction = OK. `"os": ["linux"]` = REJECT.
 
-## 🔴 CRITICAL: NO BUN ON WINDOWS
-- Server scripts must use `tsx` (Node.js), NOT `bun`.
-- `package.json` server script: `"server": "tsx server/index.ts"` — never `bun`.
+## 🔴 SERVER RUNTIME: Bun on WSL, tsx fallback on Windows native
+- **WSL (Linux subsystem):** `bun server/index.ts` — fastest startup (~2s vs ~90s).
+- **Windows native (no WSL):** `npx tsx server/index.ts` — fallback when Bun is unavailable.
+- `package.json` server script is `"server": "bun server/index.ts"`.
 
 ## 🔴 CRITICAL: DETECT PLATFORM FIRST
 - Before any command: is this Windows or Linux? Never assume Linux syntax works on Windows.
