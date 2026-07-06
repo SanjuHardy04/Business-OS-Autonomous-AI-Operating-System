@@ -49,12 +49,12 @@
 | 7 — Advanced Systems | #47-#52 | ⬜ |
 | 8 — App Connection Layer | #53-#57 | ⬜ |
 | 9 — Founder Systems | #58-#63 | ⬜ |
-| 10 — Legal & Compliance | #64-#65 | ⬜ |
-| 11 — Exit & Transition | #66-#69 | ⬜ |
-| 12 — Agent Intelligence & Autonomy | #70-#90 | ⬜ NEW |
-| 13 — Enterprise Security | #91-#101 | ⬜ NEW |
-| 14 — Quality & Performance | #102-#114 | ⬜ NEW |
-| 15 — Scale & Platform | #115-#131 | ⬜ NEW |
+| 10 — Agent Intelligence & Autonomy | #64-#84 | ⬜ |
+| 11 — Enterprise Security | #85-#95 | ⬜ |
+| 12 — Quality & Performance | #96-#108 | ⬜ |
+| 13 — Scale & Platform | #109-#125 | ⬜ |
+| 14 — Legal & Compliance | #126-#127 | ⬜ |
+| 15 — Exit & Transition | #128-#131 | ⬜ |
 
 ---
 

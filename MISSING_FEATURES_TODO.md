@@ -16,7 +16,7 @@
   Automated encrypted backups of ALL local data (`~/.business-os/` all subdirs). AES-256-GCM encrypted + gzip compressed `.bos-backup` format. Offsite backup to encrypted cloud storage (R2/B2) with PUT upload. One-click restore with pre-restore snapshot. Integrity verification (SHA-256 hash in header + AES-GCM auth tag). Auto-scheduler with configurable interval (hours). Retention policy auto-cleanup. Backup health monitoring dashboard. Ransomware protection via encryption + immutable offsite storage. Full Settings UI with backup list, verify, restore, upload, schedule config, offsite config. Implemented in 6 files: `server/backup.ts` (core engine), `server/routes/config.ts` (11 endpoints), `src/api/client.ts` (new methods), `src/components/Settings.tsx` (enhanced UI), `server/index.ts` (scheduler init).
 
 - [x] **#4 — SOP ENGINE** ✅
-  Standard Operating Procedure system: CRUD, execution engine, seed SOPs for every department, trigger-based execution. *Phase 1: 18 seed SOPs across 5 existing departments. Remaining departments + full SOP catalog deferred — see #67.*
+  Standard Operating Procedure system: CRUD, execution engine, seed SOPs for every department, trigger-based execution. *Phase 1: 18 seed SOPs across 5 existing departments. Remaining departments + full SOP catalog deferred.*
 
 - [x] **#5 — AI GOVERNANCE & PERMISSION SYSTEM** ✅
   Role hierarchy (founder, orchestrator, dept-head, worker, auditor, guest), permission matrix (26 actions × 6 roles, default-deny), spending limits (daily/per-action/monthly per agent with lock/unlock), action authority levels (L1-L6), append-only audit log (10K cap), human override (founder bypasses all), file-persisted with atomic writes.
@@ -242,31 +242,233 @@
 
 ---
 
-## PHASE 10 — LEGAL & COMPLIANCE
+## PHASE 10 — AGENT INTELLIGENCE & AUTONOMY
 
-- [ ] **#64 — LEGAL & JURISDICTION SYSTEM (UAE/DUBAI)**
+- [ ] **#64 — MCP SERVER + CLIENT**
+  Every AI tool in the world speaks MCP (Model Context Protocol). AethOS agents use MCP to discover and call ANY external tool instantly — databases, APIs, file systems, SaaS platforms. MCP Server exposes AethOS's internal tools to external AI agents. MCP Client lets AethOS agents consume tools from any MCP server. This is the UNIVERSAL PLUG interface. Without it, every tool integration is custom-built.
+
+- [ ] **#65 — SELF-IMPROVING SKILLS ENGINE**
+  Agent completes a task → saves the successful approach as a reusable skill → next time a similar task appears, the agent loads the saved skill and does it faster/better → the skill is shared with other agents. The system compounds in value automatically. Inspired by Hermes Agent's self-improvement loop + MetaGPT's Experience Pool.
+
+- [ ] **#66 — SUBAGENT DELEGATION SYSTEM**
+  Main agent spawns child agents to work in parallel. "Analyze 1000 customer reviews" → orchestrator spawns 10 subagents, each analyzing 100 reviews → results merge into a single report. 10x speedup on batch tasks. Hermes + AutoGen pattern.
+
+- [ ] **#67 — SCRIPT INJECTION & PREPROCESSING**
+  Python/JS script gathers and preprocesses data → agent REASONS about the structured result. Cheaper (script does mechanical work), better (agent focuses on strategy), safer (validated inputs). Hermes pattern.
+
+- [ ] **#68 — PLUGIN ECOSYSTEM & MARKETPLACE**
+  Community and third-party developers build plugins that extend AethOS. Stripe plugin, Shopify plugin, Google Analytics plugin — all built by others, installed in one click. wshobson/agents + OpenClaw + Anthropic pattern.
+
+- [ ] **#69 — LIVE AGENT CANVAS (A2UI)**
+  Agent draws interactive UI components inside the chat — refund forms, live charts, data tables, confirmation dialogs. User interacts without leaving the conversation. OpenClaw Live Canvas pattern.
+
+- [ ] **#70 — AGENT PROFILING & OPTIMIZATION**
+  Watch every agent action: LLM calls, tool executions, latencies, token usage, costs, errors. Find bottlenecks automatically. Suggest optimizations. Like a fitness tracker for agents. NeMo Toolkit pattern.
+
+- [ ] **#71 — PREDICTION TRIE (AGENT TELEMETRY TREE)**
+  Visual map of how agents work — a tree showing every decision branch, API call, and tool use. Predicts future cost: "This agent will cost $47 next month based on current usage patterns." NeMo Toolkit innovation.
+
+- [ ] **#72 — WEBHOOK AUTOMATION ENGINE**
+  GitHub push → auto-build. Stripe charge → auto-accounting entry. Form submission → auto-email reply. Events trigger agent workflows automatically. OpenClaw + Hermes event-driven pattern.
+
+- [ ] **#73 — PROMPT CACHE OPTIMIZATION**
+  Cache repeated conversation prefixes and system prompts. 90% cost reduction on multi-turn conversations. At $10K/mo API spend → saves $9K. Hermes + NeMo Toolkit pattern.
+
+- [ ] **#74 — EXPERIENCE POOL (SELF-PLAY)**
+  Every successful agent action is saved as an "experience." When a similar task arises, the agent reads past experiences to solve it faster. Free compounding improvement. MetaGPT + NeMo pattern.
+
+- [ ] **#75 — ACTIONNODE OUTPUT VALIDATION**
+  Define the exact schema/format an agent's output must follow. If output is malformed or misses required sections → auto-retry with error feedback. Never accept garbage from an LLM. MetaGPT structural pattern.
+
+- [ ] **#76 — PER-ROLE LLM CONFIGURATION**
+  Each agent role uses the cheapest adequate model. Customer Support = Haiku ($0.25/M tokens). Strategy Agent = Opus ($15/M tokens). Route each task to the optimal model. MetaGPT + wshobson tiered model pattern.
+
+- [ ] **#77 — THREE REACT MODES**
+  BY_ORDER (routine tasks — execute steps in fixed order, cheapest). REACT (complex tasks — AI decides each step dynamically). PLAN_AND_ACT (projects — plan first, then execute). Different thinking patterns for different tasks. MetaGPT pattern.
+
+- [ ] **#78 — AGENT→AGENT MESSAGE BUS**
+  Agents communicate through typed messages, not shared memory. Prevents 99% of data corruption bugs. Like office walkie-talkies — one agent talks, another listens, no one touches each other's desk. AutoGen + MetaGPT pattern.
+
+- [ ] **#79 — INTERVENTIONHANDLER PIPELINE**
+  Every agent action passes through middleware: Audit Log (record everything) → Safety Filter (block dangerous content) → Human Approval Gate (pause for review) → Rate Limiter (prevent abuse). Plug-and-play. AutoGen + Warehouse pattern.
+
+- [ ] **#80 — YAML-FIRST AGENT CONFIGURATION**
+  Define entire agent workflows in YAML — no code required. Non-technical team members can configure agent behavior, tools, and models. NeMo Toolkit + MetaGPT pattern.
+
+- [ ] **#81 — SKILL STANDARD (SKILL.md)**
+  Universal skill format based on Anthropic's official specification. Every AethOS skill follows: SKILL.md (instructions) + assets/ (supporting files) + references/ (deep material). Write once, run on any AI platform. Industry standard.
+
+- [ ] **#82 — SKILL-CREATOR (META-SKILL)**
+  A skill that teaches AethOS how to create OTHER skills. Auto-interviews you → drafts the skill → tests it against sample prompts → evaluates quality → improves → repeats until good. Anthropic's meta-skill pattern.
+
+- [ ] **#83 — PROGRESSIVE DISCLOSURE ARCHITECTURE**
+  Skills have 3 layers: metadata (always loaded, ~100 tokens), instructions (loaded on activation, ~500-2K tokens), deep material (loaded on demand, unlimited). With 100+ skills, this prevents context window overload. wshobson + Anthropic pattern.
+
+- [ ] **#84 — ADAPTER FRAMEWORK (1→MANY)**
+  Write AethOS skills once → auto-adapt to Claude Code, Cursor, OpenCode, Gemini CLI, Copilot. Each adapter rewrites model names, transforms formats, enforces platform limits. Zero rewriting. wshobson pattern.
+
+---
+
+## PHASE 11 — ENTERPRISE SECURITY
+
+- [ ] **#85 — CONTAINER SANDBOX ISOLATION**
+  Each agent runs in its own Docker jail cell. One agent compromised → zero access to other agents, host filesystem, or network. Military-grade isolation. NemoClaw + Warehouse pattern.
+
+- [ ] **#86 — NETWORK EGRESS POLICIES**
+  Per-agent internet rules. Agent CAN call Stripe API. Agent CANNOT call random websites. Agent CAN call your SaaS API (read-only). Agent CANNOT call internal servers. Whitelist-based, default-deny. NemoClaw pattern.
+
+- [ ] **#87 — SSRF PROTECTION GATEWAY**
+  Agents cannot attack your internal infrastructure. Blocks requests to localhost, private IP ranges (10.x, 172.16-31.x, 192.168.x), internal hostnames, and metadata endpoints (169.254.x.x). NemoClaw + Warehouse pattern.
+
+- [ ] **#88 — CREDENTIAL SANITIZATION LAYER**
+  API keys, passwords, and tokens NEVER appear in agent logs, memory, conversations, or responses. They are secrets, not text. Automatically detected and redacted. NemoClaw pattern.
+
+- [ ] **#89 — NEMO GUARDRAILS DUAL (88 PATTERNS)**
+  88 safety patterns across 5 categories (jailbreak, safety, security, compliance, off-topic). Dual implementation: neural AI detection + pattern matching. If one fails, the other catches it. Zero single points of failure. Warehouse pattern.
+
+- [ ] **#90 — MCP TOOL SECURITY**
+  19 blocked tool patterns (Python REPL, shell exec, code execution). 12 blocked tool names. 3 blocked capabilities. Path traversal prevention. Tool allowlist for each agent. Warehouse production pattern.
+
+- [ ] **#91 — AGENT-SCOPED TESTING FRAMEWORK**
+  Test every agent in a sandbox BEFORE giving it access to real tools. Runs simulated scenarios, catches dangerous behavior, validates tool permissions. Catches 90% of security incidents. NemoClaw + Warehouse pattern.
+
+- [ ] **#92 — DM PAIRING & IDENTITY VERIFICATION**
+  2-factor identity verification for unknown message senders. Prevents social engineering of agents. Challenge-response before executing sensitive actions for unrecognized contacts. OpenClaw pattern.
+
+- [ ] **#93 — SECURITY POSTURE PROFILES**
+  One-click switch: Dev (low security, fast iteration), Normal (medium, daily ops), Production (high, locked down), Audit (everything logged, maximum verbosity). Instant between environments. NemoClaw pattern.
+
+- [ ] **#94 — HYBRID RAG WITH EVIDENCE SCORING**
+  SQL + Vector + Knowledge Graph hybrid retrieval. Multi-factor confidence scoring: similarity (30%), authority (25%), freshness (20%), cross-reference (15%), diversity (10%). Intelligent query router decides SQL vs Vector vs Hybrid. Warehouse pattern.
+
+- [ ] **#95 — CODE SIGNING CERTIFICATE TRUST**
+  Cryptographically signed skills and plugins. Every skill carries a signature proving it came from a trusted author and hasn't been tampered with. NVIDIA enterprise security pattern.
+
+---
+
+## PHASE 12 — QUALITY & PERFORMANCE
+
+- [ ] **#96 — PLUGINEVAL 3-LAYER QUALITY FRAMEWORK**
+  Every skill/plugin goes through 3 quality gates: Layer 1 — Static Analysis (<2 sec, free, checks structure/frontmatter/tokens), Layer 2 — LLM Judge (~30 sec, $0.01, evaluates quality on 4 dimensions), Layer 3 — Monte Carlo (~5 min, $0.10, 50 random prompts, measures activation rate and consistency). wshobson pattern.
+
+- [ ] **#97 — AGENT PERFORMANCE PRIMITIVES (APP)**
+  Static code analysis that reads agent definitions and automatically determines which steps can run in parallel. Generates optimal execution plans. Like a race team optimizing pit stops. NeMo Toolkit pattern.
+
+- [ ] **#98 — FRAMEWORK-AGNOSTIC EVAL HARNESS**
+  Evaluate ANY agent from ANY framework with the same quality metrics. Same scoring, same reporting, same improvements. Works across Claude, OpenAI, Ollama, custom agents. NeMo Toolkit pattern.
+
+- [ ] **#99 — PROFILE → EVALUATE → OPTIMIZE LOOP**
+  The improvement cycle: Measure every agent action (latency, cost, tokens) → Score quality output → Auto-find better prompts/models/configs → Measure again. Repeats until good enough. Never stagnant. NeMo Toolkit pattern.
+
+- [ ] **#100 — SQLITE STATE MIGRATION**
+  Replace JSON file storage with SQLite. 100x faster reads. Atomic transactions. Multi-agent concurrent access safe. Built-in indexing. Reliable. OpenClaw pattern.
+
+- [ ] **#101 — CONFIGURATION VERSIONING & MIGRATION**
+  Config changes auto-migrate. Never break existing state. One-click rollback to any previous configuration. Version history with diffs. OpenClaw + NVIDIA pattern.
+
+- [ ] **#102 — BATCH TRAJECTORY RECORDER**
+  Record ALL agent actions — every decision, every API call, every tool use, every thought. Stored as replayable trajectories. Used for debugging, training, audit, and improvement. Like a flight recorder. Hermes + NeMo pattern.
+
+- [ ] **#103 — MEMORY PROVIDER ARCHITECTURE**
+  Pluggable memory backends: Vector (for semantic search, current default), SQL (for structured queries), Graph (for relationship mapping), Hybrid (best of all worlds). Hot-swappable at runtime. Hermes pattern.
+
+- [ ] **#104 — PONYTAIL CODE DISCIPLINE (7-RUNG LADDER)**
+  Engineering agents must follow the 7-rung code ladder: Rung 1 — Is this needed at all? Rung 2 — Does a solution already exist? Rung 3 — Is there a stdlib function? Rung 4 — Platform built-in? Rung 5 — Light dependency? Rung 6 — Can we do it in one line? Rung 7 — Minimum viable implementation. Benchmark: 54% less code, 22% fewer tokens, 20% cheaper, 100% safe. Ponytail 🐎 proven pattern.
+
+- [ ] **#105 — NATURAL LANGUAGE CRON SCHEDULING**
+  "Every Monday at 9am send the weekly report" → automatically creates a cron job. No YAML editing, no config files, no crontab syntax. Natural language → schedule. Hermes pattern.
+
+- [ ] **#106 — DOCUMENT-DRIVEN COLLABORATION**
+  Agents hand off work via tracked documents, not real-time messages. Strategy → OKRs → Projects → Tasks → Reports. Each artifact is versioned, reviewed, and approved. No meetings. MetaGPT pattern.
+
+- [ ] **#107 — BENCHMARK-DRIVEN DEVELOPMENT**
+  Every feature ships with before/after measurements: LOC, token cost, execution time, safety score. Never guess if something improved. Data-driven decisions. Ponytail methodology.
+
+- [ ] **#108 — GRANULAR OBSERVABILITY METRICS**
+  20+ business KPIs monitored continuously. Agent response times, task completion rates, cost per task, safety scores, model quality, user satisfaction. Real-time Grafana-style dashboard. Warehouse pattern.
+
+---
+
+## PHASE 13 — SCALE & PLATFORM
+
+- [ ] **#109 — GIT-SUBDIR EXTERNAL PLUGIN SUPPORT**
+  Install plugins from separate GitHub repos directly — no copying code, no forking, no manual merge. Point to a repo subdirectory, and AethOS treats it as a native plugin. Like npm install for AI agents. wshobson pattern.
+
+- [ ] **#110 — SKILLS.SH.JSON CATALOG**
+  Schema-validated catalog of all available skills. Categories, descriptions, versions, authors. Browseable, searchable, filterable. The app store for AethOS skills. NVIDIA pattern.
+
+- [ ] **#111 — ROOT-CAUSE FIX DISCIPLINE**
+  Engineering AI fixes bugs at the ROOT cause (shared function/module), not the symptom (one caller). One fix prevents 10 downstream bugs. Ponytail proven discipline.
+
+- [ ] **#112 — "PONYTAIL:" ANNOTATION SYSTEM**
+  Track intentional shortcuts in code: `// ponytail: skip validation because schema comes from trusted internal API`. Never forget to harden later. Annotations are auditable and time-bounded. Ponytail pattern.
+
+- [ ] **#113 — 3-LEVEL INTENSITY MODE**
+  Lite (gentle nudges, minimal refactoring suggestions), Full (standard Ponytail discipline enforced), Ultra (aggressive code reduction, maximum optimization). Per-agent, per-task control. Ponytail pattern.
+
+- [ ] **#114 — TIERED MODEL STRATEGY**
+  Five model tiers: Fable (autonomous multi-hour work, opt-in only), Opus (architecture/security/critical decisions), Sonnet (complex reasoning/debugging), Haiku (fast ops/templates/SEO), Inherit (user's default choice). Every task routed to the cheapest adequate tier. wshobson + MetaGPT pattern.
+
+- [ ] **#115 — COMPOSABLE TERMINATION CONDITIONS**
+  Agent stop conditions combined like LEGOs: `stop = text_mention("done") OR max_turns(10) OR timeout(300s) AND handoff("human")`. Flexible, predictable agent termination. AutoGen pattern.
+
+- [ ] **#116 — MAKEFILE CI GATES**
+  Three standard gates run on every change: `make validate` (structure/frontmatter checks), `make garden` (drift detection — find dead links/stale artifacts), `make smoke-test` (real CLI integration tests). wshobson quality pattern.
+
+- [ ] **#117 — AGENT NAME COLLISION DETECTION**
+  Auto-detect when two plugins define the same agent name. Prevents silent overwrites that cause mysterious failures. wshobson plugin safety pattern.
+
+- [ ] **#118 — DOC GARDENER (DRIFT DETECTION)**
+  Automated system that finds dead links, stale documentation, orphaned files, outdated references. Keeps the entire system clean and accurate. wshobson pattern.
+
+- [ ] **#119 — NVIDIA ENTERPRISE GOVERNANCE PATTERNS**
+  Every skill has: source repo, issue tracker, security policy, designated owner, version pinning, auto-sync pipeline. Enterprise-grade governance for all AethOS skills. NVIDIA pattern.
+
+- [ ] **#120 — CLAUDE CODE PLUGIN MARKETPLACE**
+  `/plugin marketplace add aethos` → install any AethOS system in 2 commands. Seamless integration with Claude Code's native plugin system. Anthropic + NVIDIA pattern.
+
+- [ ] **#121 — SWARM HANDOFF PROTOCOL**
+  Agents hand off specialized sub-tasks via typed HandoffMessage. Clean transfer of control with context preservation. Orchestrator delegates, sub-agents execute, results flow back. AutoGen pattern.
+
+- [ ] **#122 — GRAPH-BASED OBSERVABILITY**
+  Gantt chart visualization of agent execution. See what ran when, for how long, which agents called which tools, where bottlenecks are, how much each step cost. NeMo Toolkit prediction trie visualization.
+
+- [ ] **#123 — MODEL ALIAS MAPPING**
+  Abstract model names (opus, sonnet, haiku) automatically map to platform-specific model IDs. Write config once, run on any AI backend without changes. wshobson pattern.
+
+- [ ] **#124 — SYNTHETIC DATA GENERATION**
+  Generate high-quality training data from real agent interaction logs. Improve agents with actual usage patterns. Privacy-preserving (all data stays encrypted on your VPS). Hermes + NeMo pattern.
+
+- [ ] **#125 — SELF-HOSTED LANGSTONE/NeMO COMPATIBLE EVAL**
+  Run all agent evaluations locally. No external service needed. ALL evaluation data stays on your infrastructure. Compatible with LangSmith and NeMo evaluation formats. NeMo Toolkit pattern.
+
+---
+
+## PHASE 14 — LEGAL & COMPLIANCE
+
+- [ ] **#126 — LEGAL & JURISDICTION SYSTEM (UAE/DUBAI)**
   Company structure, IP ownership, ToS, privacy policy, AI disclosures, customer contracts, GDPR readiness, data handling, cross-border operations, consumer protection, content liability, trademark.
 
-- [ ] **#65 — COMPLIANCE & AI GOVERNANCE FRAMEWORK**
+- [ ] **#127 — COMPLIANCE & AI GOVERNANCE FRAMEWORK**
   Permission system, role hierarchy, human override, audit logs, explainability, traceability, approval workflows, accountability, policy enforcement. No rogue AI.
 
 ---
 
-## PHASE 11 — EXIT & TRANSITION
+## PHASE 15 — EXIT & TRANSITION
 
-- [ ] **#66 — EXIT SCENARIO ENGINE**
+- [ ] **#128 — EXIT SCENARIO ENGINE**
   Scenario A: Keep forever. Scenario B: Sell company. Scenario C: Add operators. Scenario D: Franchise/licensing. Scenario E: Acquisition. Design flexibility.
 
-- [ ] **#67 — AI VENDOR UPGRADE PATH**
+- [ ] **#129 — AI VENDOR UPGRADE PATH**
   Replace AI vendors easily. Add new models. Upgrade systems. Switch providers. Transfer ownership. Sell business. Avoid technical debt.
 
-- [ ] **#68 — END-TO-END MOCKUP VALIDATION**
-  Run one full mockup business (all 66 systems configured and operating) to validate every system works correctly end-to-end. Catch all errors, edge cases, broken integrations, and schema issues in a single pass. Fix everything found. Final greenlight before production use.
-  **⚠️ REMINDER: After #67 completes, come back and finish #4 — add remaining departments (HR, Legal, Ops, Design, etc.) + their full SOP catalogs. Phase 1 built only 18 SOPs across 5 depts.**
+- [ ] **#130 — END-TO-END MOCKUP VALIDATION**
+  Run one full mockup business (all 131 systems configured and operating) to validate every system works correctly end-to-end. Catch all errors, edge cases, broken integrations, and schema issues in a single pass. Fix everything found. Final greenlight before production use.
+  **⚠️ REMINDER: After #129 completes, come back and finish #4 — add remaining departments (HR, Legal, Ops, Design, etc.) + their full SOP catalogs. Phase 1 built only 18 SOPs across 5 depts.**
   **⚠️ REMINDER #2: Fix remaining 5 SOP Engine production gaps during this mockup: (1) alerts beyond UI (email/SMS), (2) step rollback on failure, (3) dry-run mode for testing, (4) pause/resume mid-execution, (5) SOP variables ({{customer_name}} etc.)**
 
-- [ ] **#69 — THE BUSINESS OS BIBLE (Complete System Playbook)**
-  One exhaustive document — the single source of truth for everything. Covers all 67 systems in order, from scratch to advanced, with:
+- [ ] **#131 — THE BUSINESS OS BIBLE (Complete System Playbook)**
+  One exhaustive document — the single source of truth for everything. Covers all 131 systems in order, from scratch to advanced, with:
   - Plain language explanations (15-year-old readable) + full technical depth (CTO-grade)
   - Every system: purpose, architecture, data flow, schema, API endpoints, encryption, dependencies
   - Setup instructions: prerequisites, install, configure, verify — step by step from zero
@@ -279,208 +481,6 @@
   - Architecture diagrams (Mermaid)
   - Chapter-by-chapter, phase-by-phase organization mirroring the build order
   - Literally nothing missing — the Bible of AethOS
-
----
-
-## PHASE 12 — AGENT INTELLIGENCE & AUTONOMY (NEW) 🧠
-
-- [ ] **#70 — MCP SERVER + CLIENT**
-  Every AI tool in the world speaks MCP (Model Context Protocol). AethOS agents use MCP to discover and call ANY external tool instantly — databases, APIs, file systems, SaaS platforms. MCP Server exposes AethOS's internal tools to external AI agents. MCP Client lets AethOS agents consume tools from any MCP server. This is the UNIVERSAL PLUG interface. Without it, every tool integration is custom-built.
-
-- [ ] **#71 — SELF-IMPROVING SKILLS ENGINE**
-  Agent completes a task → saves the successful approach as a reusable skill → next time a similar task appears, the agent loads the saved skill and does it faster/better → the skill is shared with other agents. The system compounds in value automatically. Inspired by Hermes Agent's self-improvement loop + MetaGPT's Experience Pool.
-
-- [ ] **#72 — SUBAGENT DELEGATION SYSTEM**
-  Main agent spawns child agents to work in parallel. "Analyze 1000 customer reviews" → orchestrator spawns 10 subagents, each analyzing 100 reviews → results merge into a single report. 10x speedup on batch tasks. Hermes + AutoGen pattern.
-
-- [ ] **#73 — SCRIPT INJECTION & PREPROCESSING**
-  Python/JS script gathers and preprocesses data → agent REASONS about the structured result. Cheaper (script does mechanical work), better (agent focuses on strategy), safer (validated inputs). Hermes pattern.
-
-- [ ] **#74 — PLUGIN ECOSYSTEM & MARKETPLACE**
-  Community and third-party developers build plugins that extend AethOS. Stripe plugin, Shopify plugin, Google Analytics plugin — all built by others, installed in one click. wshobson/agents + OpenClaw + Anthropic pattern.
-
-- [ ] **#75 — LIVE AGENT CANVAS (A2UI)**
-  Agent draws interactive UI components inside the chat — refund forms, live charts, data tables, confirmation dialogs. User interacts without leaving the conversation. OpenClaw Live Canvas pattern.
-
-- [ ] **#76 — AGENT PROFILING & OPTIMIZATION**
-  Watch every agent action: LLM calls, tool executions, latencies, token usage, costs, errors. Find bottlenecks automatically. Suggest optimizations. Like a fitness tracker for agents. NeMo Toolkit pattern.
-
-- [ ] **#77 — PREDICTION TRIE (AGENT TELEMETRY TREE)**
-  Visual map of how agents work — a tree showing every decision branch, API call, and tool use. Predicts future cost: "This agent will cost $47 next month based on current usage patterns." NeMo Toolkit innovation.
-
-- [ ] **#78 — WEBHOOK AUTOMATION ENGINE**
-  GitHub push → auto-build. Stripe charge → auto-accounting entry. Form submission → auto-email reply. Events trigger agent workflows automatically. OpenClaw + Hermes event-driven pattern.
-
-- [ ] **#79 — PROMPT CACHE OPTIMIZATION**
-  Cache repeated conversation prefixes and system prompts. 90% cost reduction on multi-turn conversations. At $10K/mo API spend → saves $9K. Hermes + NeMo Toolkit pattern.
-
-- [ ] **#80 — EXPERIENCE POOL (SELF-PLAY)**
-  Every successful agent action is saved as an "experience." When a similar task arises, the agent reads past experiences to solve it faster. Free compounding improvement. MetaGPT + NeMo pattern.
-
-- [ ] **#81 — ACTIONNODE OUTPUT VALIDATION**
-  Define the exact schema/format an agent's output must follow. If output is malformed or misses required sections → auto-retry with error feedback. Never accept garbage from an LLM. MetaGPT structural pattern.
-
-- [ ] **#82 — PER-ROLE LLM CONFIGURATION**
-  Each agent role uses the cheapest adequate model. Customer Support = Haiku ($0.25/M tokens). Strategy Agent = Opus ($15/M tokens). Route each task to the optimal model. MetaGPT + wshobson tiered model pattern.
-
-- [ ] **#83 — THREE REACT MODES**
-  BY_ORDER (routine tasks — execute steps in fixed order, cheapest). REACT (complex tasks — AI decides each step dynamically). PLAN_AND_ACT (projects — plan first, then execute). Different thinking patterns for different tasks. MetaGPT pattern.
-
-- [ ] **#84 — AGENT→AGENT MESSAGE BUS**
-  Agents communicate through typed messages, not shared memory. Prevents 99% of data corruption bugs. Like office walkie-talkies — one agent talks, another listens, no one touches each other's desk. AutoGen + MetaGPT pattern.
-
-- [ ] **#85 — INTERVENTIONHANDLER PIPELINE**
-  Every agent action passes through middleware: Audit Log (record everything) → Safety Filter (block dangerous content) → Human Approval Gate (pause for review) → Rate Limiter (prevent abuse). Plug-and-play. AutoGen + Warehouse pattern.
-
-- [ ] **#86 — YAML-FIRST AGENT CONFIGURATION**
-  Define entire agent workflows in YAML — no code required. Non-technical team members can configure agent behavior, tools, and models. NeMo Toolkit + MetaGPT pattern.
-
-- [ ] **#87 — SKILL STANDARD (SKILL.md)**
-  Universal skill format based on Anthropic's official specification. Every AethOS skill follows: SKILL.md (instructions) + assets/ (supporting files) + references/ (deep material). Write once, run on any AI platform. Industry standard.
-
-- [ ] **#88 — SKILL-CREATOR (META-SKILL)**
-  A skill that teaches AethOS how to create OTHER skills. Auto-interviews you → drafts the skill → tests it against sample prompts → evaluates quality → improves → repeats until good. Anthropic's meta-skill pattern.
-
-- [ ] **#89 — PROGRESSIVE DISCLOSURE ARCHITECTURE**
-  Skills have 3 layers: metadata (always loaded, ~100 tokens), instructions (loaded on activation, ~500-2K tokens), deep material (loaded on demand, unlimited). With 100+ skills, this prevents context window overload. wshobson + Anthropic pattern.
-
-- [ ] **#90 — ADAPTER FRAMEWORK (1→MANY)**
-  Write AethOS skills once → auto-adapt to Claude Code, Cursor, OpenCode, Gemini CLI, Copilot. Each adapter rewrites model names, transforms formats, enforces platform limits. Zero rewriting. wshobson pattern.
-
----
-
-## PHASE 13 — ENTERPRISE SECURITY (NEW) 🛡️
-
-- [ ] **#91 — CONTAINER SANDBOX ISOLATION**
-  Each agent runs in its own Docker jail cell. One agent compromised → zero access to other agents, host filesystem, or network. Military-grade isolation. NemoClaw + Warehouse pattern.
-
-- [ ] **#92 — NETWORK EGRESS POLICIES**
-  Per-agent internet rules. Agent CAN call Stripe API. Agent CANNOT call random websites. Agent CAN call your SaaS API (read-only). Agent CANNOT call internal servers. Whitelist-based, default-deny. NemoClaw pattern.
-
-- [ ] **#93 — SSRF PROTECTION GATEWAY**
-  Agents cannot attack your internal infrastructure. Blocks requests to localhost, private IP ranges (10.x, 172.16-31.x, 192.168.x), internal hostnames, and metadata endpoints (169.254.x.x). NemoClaw + Warehouse pattern.
-
-- [ ] **#94 — CREDENTIAL SANITIZATION LAYER**
-  API keys, passwords, and tokens NEVER appear in agent logs, memory, conversations, or responses. They are secrets, not text. Automatically detected and redacted. NemoClaw pattern.
-
-- [ ] **#95 — NEMO GUARDRAILS DUAL (88 PATTERNS)**
-  88 safety patterns across 5 categories (jailbreak, safety, security, compliance, off-topic). Dual implementation: neural AI detection + pattern matching. If one fails, the other catches it. Zero single points of failure. Warehouse pattern.
-
-- [ ] **#96 — MCP TOOL SECURITY**
-  19 blocked tool patterns (Python REPL, shell exec, code execution). 12 blocked tool names. 3 blocked capabilities. Path traversal prevention. Tool allowlist for each agent. Warehouse production pattern.
-
-- [ ] **#97 — AGENT-SCOPED TESTING FRAMEWORK**
-  Test every agent in a sandbox BEFORE giving it access to real tools. Runs simulated scenarios, catches dangerous behavior, validates tool permissions. Catches 90% of security incidents. NemoClaw + Warehouse pattern.
-
-- [ ] **#98 — DM PAIRING & IDENTITY VERIFICATION**
-  2-factor identity verification for unknown message senders. Prevents social engineering of agents. Challenge-response before executing sensitive actions for unrecognized contacts. OpenClaw pattern.
-
-- [ ] **#99 — SECURITY POSTURE PROFILES**
-  One-click switch: Dev (low security, fast iteration), Normal (medium, daily ops), Production (high, locked down), Audit (everything logged, maximum verbosity). Instant between environments. NemoClaw pattern.
-
-- [ ] **#100 — HYBRID RAG WITH EVIDENCE SCORING**
-  SQL + Vector + Knowledge Graph hybrid retrieval. Multi-factor confidence scoring: similarity (30%), authority (25%), freshness (20%), cross-reference (15%), diversity (10%). Intelligent query router decides SQL vs Vector vs Hybrid. Warehouse pattern.
-
-- [ ] **#101 — CODE SIGNING CERTIFICATE TRUST**
-  Cryptographically signed skills and plugins. Every skill carries a signature proving it came from a trusted author and hasn't been tampered with. NVIDIA enterprise security pattern.
-
----
-
-## PHASE 14 — QUALITY & PERFORMANCE (NEW) ⚡
-
-- [ ] **#102 — PLUGINEVAL 3-LAYER QUALITY FRAMEWORK**
-  Every skill/plugin goes through 3 quality gates: Layer 1 — Static Analysis (<2 sec, free, checks structure/frontmatter/tokens), Layer 2 — LLM Judge (~30 sec, $0.01, evaluates quality on 4 dimensions), Layer 3 — Monte Carlo (~5 min, $0.10, 50 random prompts, measures activation rate and consistency). wshobson pattern.
-
-- [ ] **#103 — AGENT PERFORMANCE PRIMITIVES (APP)**
-  Static code analysis that reads agent definitions and automatically determines which steps can run in parallel. Generates optimal execution plans. Like a race team optimizing pit stops. NeMo Toolkit pattern.
-
-- [ ] **#104 — FRAMEWORK-AGNOSTIC EVAL HARNESS**
-  Evaluate ANY agent from ANY framework with the same quality metrics. Same scoring, same reporting, same improvements. Works across Claude, OpenAI, Ollama, custom agents. NeMo Toolkit pattern.
-
-- [ ] **#105 — PROFILE → EVALUATE → OPTIMIZE LOOP**
-  The improvement cycle: Measure every agent action (latency, cost, tokens) → Score quality output → Auto-find better prompts/models/configs → Measure again. Repeats until good enough. Never stagnant. NeMo Toolkit pattern.
-
-- [ ] **#106 — SQLITE STATE MIGRATION**
-  Replace JSON file storage with SQLite. 100x faster reads. Atomic transactions. Multi-agent concurrent access safe. Built-in indexing. Reliable. OpenClaw pattern.
-
-- [ ] **#107 — CONFIGURATION VERSIONING & MIGRATION**
-  Config changes auto-migrate. Never break existing state. One-click rollback to any previous configuration. Version history with diffs. OpenClaw + NVIDIA pattern.
-
-- [ ] **#108 — BATCH TRAJECTORY RECORDER**
-  Record ALL agent actions — every decision, every API call, every tool use, every thought. Stored as replayable trajectories. Used for debugging, training, audit, and improvement. Like a flight recorder. Hermes + NeMo pattern.
-
-- [ ] **#109 — MEMORY PROVIDER ARCHITECTURE**
-  Pluggable memory backends: Vector (for semantic search, current default), SQL (for structured queries), Graph (for relationship mapping), Hybrid (best of all worlds). Hot-swappable at runtime. Hermes pattern.
-
-- [ ] **#110 — PONYTAIL CODE DISCIPLINE (7-RUNG LADDER)**
-  Engineering agents must follow the 7-rung code ladder: Rung 1 — Is this needed at all? Rung 2 — Does a solution already exist? Rung 3 — Is there a stdlib function? Rung 4 — Platform built-in? Rung 5 — Light dependency? Rung 6 — Can we do it in one line? Rung 7 — Minimum viable implementation. Benchmark: 54% less code, 22% fewer tokens, 20% cheaper, 100% safe. Ponytail 🐎 proven pattern.
-
-- [ ] **#111 — NATURAL LANGUAGE CRON SCHEDULING**
-  "Every Monday at 9am send the weekly report" → automatically creates a cron job. No YAML editing, no config files, no crontab syntax. Natural language → schedule. Hermes pattern.
-
-- [ ] **#112 — DOCUMENT-DRIVEN COLLABORATION**
-  Agents hand off work via tracked documents, not real-time messages. Strategy → OKRs → Projects → Tasks → Reports. Each artifact is versioned, reviewed, and approved. No meetings. MetaGPT pattern.
-
-- [ ] **#113 — BENCHMARK-DRIVEN DEVELOPMENT**
-  Every feature ships with before/after measurements: LOC, token cost, execution time, safety score. Never guess if something improved. Data-driven decisions. Ponytail methodology.
-
-- [ ] **#114 — GRANULAR OBSERVABILITY METRICS**
-  20+ business KPIs monitored continuously. Agent response times, task completion rates, cost per task, safety scores, model quality, user satisfaction. Real-time Grafana-style dashboard. Warehouse pattern.
-
----
-
-## PHASE 15 — SCALE & PLATFORM (NEW) 🌐
-
-- [ ] **#115 — GIT-SUBDIR EXTERNAL PLUGIN SUPPORT**
-  Install plugins from separate GitHub repos directly — no copying code, no forking, no manual merge. Point to a repo subdirectory, and AethOS treats it as a native plugin. Like npm install for AI agents. wshobson pattern.
-
-- [ ] **#116 — SKILLS.SH.JSON CATALOG**
-  Schema-validated catalog of all available skills. Categories, descriptions, versions, authors. Browseable, searchable, filterable. The app store for AethOS skills. NVIDIA pattern.
-
-- [ ] **#117 — ROOT-CAUSE FIX DISCIPLINE**
-  Engineering AI fixes bugs at the ROOT cause (shared function/module), not the symptom (one caller). One fix prevents 10 downstream bugs. Ponytail proven discipline.
-
-- [ ] **#118 — "PONYTAIL:" ANNOTATION SYSTEM**
-  Track intentional shortcuts in code: `// ponytail: skip validation because schema comes from trusted internal API`. Never forget to harden later. Annotations are auditable and time-bounded. Ponytail pattern.
-
-- [ ] **#119 — 3-LEVEL INTENSITY MODE**
-  Lite (gentle nudges, minimal refactoring suggestions), Full (standard Ponytail discipline enforced), Ultra (aggressive code reduction, maximum optimization). Per-agent, per-task control. Ponytail pattern.
-
-- [ ] **#120 — TIERED MODEL STRATEGY**
-  Five model tiers: Fable (autonomous multi-hour work, opt-in only), Opus (architecture/security/critical decisions), Sonnet (complex reasoning/debugging), Haiku (fast ops/templates/SEO), Inherit (user's default choice). Every task routed to the cheapest adequate tier. wshobson + MetaGPT pattern.
-
-- [ ] **#121 — COMPOSABLE TERMINATION CONDITIONS**
-  Agent stop conditions combined like LEGOs: `stop = text_mention("done") OR max_turns(10) OR timeout(300s) AND handoff("human")`. Flexible, predictable agent termination. AutoGen pattern.
-
-- [ ] **#122 — MAKEFILE CI GATES**
-  Three standard gates run on every change: `make validate` (structure/frontmatter checks), `make garden` (drift detection — find dead links/stale artifacts), `make smoke-test` (real CLI integration tests). wshobson quality pattern.
-
-- [ ] **#123 — AGENT NAME COLLISION DETECTION**
-  Auto-detect when two plugins define the same agent name. Prevents silent overwrites that cause mysterious failures. wshobson plugin safety pattern.
-
-- [ ] **#124 — DOC GARDENER (DRIFT DETECTION)**
-  Automated system that finds dead links, stale documentation, orphaned files, outdated references. Keeps the entire system clean and accurate. wshobson pattern.
-
-- [ ] **#125 — NVIDIA ENTERPRISE GOVERNANCE PATTERNS**
-  Every skill has: source repo, issue tracker, security policy, designated owner, version pinning, auto-sync pipeline. Enterprise-grade governance for all AethOS skills. NVIDIA pattern.
-
-- [ ] **#126 — CLAUDE CODE PLUGIN MARKETPLACE**
-  `/plugin marketplace add aethos` → install any AethOS system in 2 commands. Seamless integration with Claude Code's native plugin system. Anthropic + NVIDIA pattern.
-
-- [ ] **#127 — SWARM HANDOFF PROTOCOL**
-  Agents hand off specialized sub-tasks via typed HandoffMessage. Clean transfer of control with context preservation. Orchestrator delegates, sub-agents execute, results flow back. AutoGen pattern.
-
-- [ ] **#128 — GRAPH-BASED OBSERVABILITY**
-  Gantt chart visualization of agent execution. See what ran when, for how long, which agents called which tools, where bottlenecks are, how much each step cost. NeMo Toolkit prediction trie visualization.
-
-- [ ] **#129 — MODEL ALIAS MAPPING**
-  Abstract model names (opus, sonnet, haiku) automatically map to platform-specific model IDs. Write config once, run on any AI backend without changes. wshobson pattern.
-
-- [ ] **#130 — SYNTHETIC DATA GENERATION**
-  Generate high-quality training data from real agent interaction logs. Improve agents with actual usage patterns. Privacy-preserving (all data stays encrypted on your VPS). Hermes + NeMo pattern.
-
-- [ ] **#131 — SELF-HOSTED LANGSTONE/NeMO COMPATIBLE EVAL**
-  Run all agent evaluations locally. No external service needed. ALL evaluation data stays on your infrastructure. Compatible with LangSmith and NeMo evaluation formats. NeMo Toolkit pattern.
 
 ---
 
