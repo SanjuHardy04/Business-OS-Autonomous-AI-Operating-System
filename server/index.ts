@@ -1,8 +1,4 @@
 import 'dotenv/config';
-// Prevent Bun's built-in dev server from conflicting with Hono on port 3001
-if (!process.env.BUN_PORT && typeof process.env.BUN_PORT !== 'string') {
-  process.env.BUN_PORT = '9999';
-}
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { founderOnly } from './middleware/fortress';
@@ -44,6 +40,7 @@ import { seedAccountabilityProfiles as accountabilitySeedData } from './accounta
 import { startScheduler as startAccountabilityScheduler } from './accountability/subscriber';
 import knowledgeRoutes from './routes/knowledge';
 import aiCostRoutes from './routes/ai-cost';
+import sandboxRoutes from './routes/sandbox';
 import { seedKnowledgeBase } from './knowledge/seeds';
 import { setEmbeddingApiKey } from './knowledge/embedding';
 import { decayConfidence } from './knowledge/sync';
@@ -110,6 +107,12 @@ setInterval(() => {
   }).catch(() => {});
 }, 86400000);
 
+import { runScheduledChecks as runSandboxChecks } from './sandbox/orchestrator';
+
+setInterval(() => {
+  runSandboxChecks();
+}, 60000);
+
 setEmbeddingApiKey(process.env.OPENAI_API_KEY || null);
 
 // Run promotion/demotion checks every 5 minutes
@@ -148,6 +151,7 @@ app.route('/api/influencer', influencerRoutes);
 app.route('/api/accountability', accountabilityRoutes);
 app.route('/api/knowledge', knowledgeRoutes);
 app.route('/api/ai-cost', aiCostRoutes);
+app.route('/api/sandbox', sandboxRoutes);
 
 const port = env.PORT;
 
@@ -168,16 +172,22 @@ import('./dashboard/aggregator').then(({ buildDashboardSummary }) => {
   console.error('[DASHBOARD] Import error:', e?.stack || e?.message || e);
 });
 
-serve({ fetch: app.fetch, port });
+if (typeof Bun !== 'undefined') {
+  try {
+    Bun.serve({ fetch: app.fetch, port, development: false });
+  } catch {
+    Bun.serve({ fetch: app.fetch, port, development: false });
+  }
+} else {
+  try {
+    serve({ fetch: app.fetch, port });
+  } catch {
+    serve({ fetch: app.fetch, port });
+  }
+}
 
 process.on('uncaughtException', (err) => {
-  const msg = err?.message || String(err);
-  // Bun sometimes starts an internal dev-server listener that conflicts — non-fatal
-  if (msg.includes('Failed to start server') || msg.includes('port')) {
-    console.warn('[SERVER] Non-fatal: internal listener conflict (Bun dev server)');
-  } else {
-    console.error('[SERVER] Uncaught exception:', msg);
-  }
+  console.error('[SERVER] Uncaught exception:', err?.message || String(err));
 });
 
 export default app;

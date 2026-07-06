@@ -59,6 +59,49 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  sandbox: {
+    list: (params?: { agentId?: string; status?: string }) => {
+      const p = new URLSearchParams();
+      if (params?.agentId) p.set('agentId', params.agentId);
+      if (params?.status) p.set('status', params.status);
+      return request<{ experiments: import('../../server/sandbox/types').Experiment[]; total: number }>(`/sandbox${p.toString() ? `?${p}` : ''}`);
+    },
+    get: (id: string) => request<import('../../server/sandbox/types').Experiment>(`/sandbox/${id}`),
+    create: (data: import('../../server/sandbox/types').CreateExperiment) =>
+      request<{ experiment: import('../../server/sandbox/types').Experiment }>('/sandbox', { method: 'POST', body: JSON.stringify(data) }),
+    fullPipeline: (data: import('../../server/sandbox/types').CreateExperiment) =>
+      request<{ experiment?: import('../../server/sandbox/types').Experiment; errors: string[]; warnings: string[] }>('/sandbox/full-pipeline', { method: 'POST', body: JSON.stringify(data) }),
+    runSandbox: (id: string) =>
+      request<{ experiment: import('../../server/sandbox/types').Experiment }>(`/sandbox/${id}/run-sandbox`, { method: 'POST' }),
+    validateSafety: (id: string) =>
+      request<{ experiment: import('../../server/sandbox/types').Experiment }>(`/sandbox/${id}/validate-safety`, { method: 'POST' }),
+    validateCost: (id: string) =>
+      request<{ experiment: import('../../server/sandbox/types').Experiment }>(`/sandbox/${id}/validate-cost`, { method: 'POST' }),
+    approve: (id: string, approvedBy?: string) =>
+      request<{ experiment: import('../../server/sandbox/types').Experiment }>(`/sandbox/${id}/approve`, { method: 'POST', body: JSON.stringify({ approvedBy }) }),
+    reject: (id: string, reason: string) =>
+      request<{ experiment: import('../../server/sandbox/types').Experiment }>(`/sandbox/${id}/reject`, { method: 'POST', body: JSON.stringify({ reason }) }),
+    cancel: (id: string) =>
+      request<{ experiment: import('../../server/sandbox/types').Experiment }>(`/sandbox/${id}/cancel`, { method: 'POST' }),
+    summary: () => request<import('../../server/sandbox/types').SandboxSummary>('/sandbox/summary'),
+    config: () => request<import('../../server/sandbox/types').SandboxConfig>('/sandbox/config'),
+    updateConfig: (data: Partial<import('../../server/sandbox/types').SandboxConfig>) =>
+      request<import('../../server/sandbox/types').SandboxConfig>('/sandbox/config', { method: 'PUT', body: JSON.stringify(data) }),
+    agents: () => request<{ agents: import('../../server/sandbox/types').SandboxAgentState[]; total: number }>('/sandbox/agents'),
+    getAgent: (agentId: string) => request<import('../../server/sandbox/types').SandboxAgentState>(`/sandbox/agents/${agentId}`),
+    observations: (params?: { agentId?: string; limit?: number }) => {
+      const p = new URLSearchParams();
+      if (params?.agentId) p.set('agentId', params.agentId);
+      if (params?.limit) p.set('limit', String(params.limit));
+      return request<{ observations: import('../../server/sandbox/types').Observation[]; total: number }>(`/sandbox/observations${p.toString() ? `?${p}` : ''}`);
+    },
+    recordObservation: (data: import('../../server/sandbox/types').PublishObservation) =>
+      request<{ observation: import('../../server/sandbox/types').Observation }>('/sandbox/observations', { method: 'POST', body: JSON.stringify(data) }),
+    observationStats: () => request<{ total: number; byAgent: Record<string, number>; oldest: string; newest: string }>('/sandbox/observations/stats'),
+    scheduledChecks: () => request<{ zombies: number; stale: number; audits: string[]; collisions: string[] }>('/sandbox/scheduled-checks', { method: 'POST' }),
+    reset: () => request<{ status: string }>('/sandbox/reset', { method: 'POST' }),
+    health: () => request<{ status: string; experiments: number; activeSimulations: number; agentsTracked: number }>('/sandbox/health'),
+  },
   agents: {
     list: () => request<import('../../server/types').Agent[]>('/agents'),
     get: (id: string) => request<import('../../server/types').Agent>(`/agents/${id}`),

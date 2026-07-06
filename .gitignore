@@ -6,3 +6,8 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Dev-only scripts (not needed for production/hosting)
+scripts/dev-all.cjs
+scripts/run-server.cjs
+server/bun-types.d.ts

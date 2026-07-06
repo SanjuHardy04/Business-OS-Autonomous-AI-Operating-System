@@ -31,6 +31,7 @@ import { GrowthArchitect } from './components/GrowthArchitect';
 import { PsycheMarketing } from './components/PsycheMarketing';
 import { AIInfluencerCreator } from './components/AIInfluencerCreator';
 import KnowledgeSystem from './components/KnowledgeSystem';
+import { SandboxLab } from './components/SandboxLab';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ShieldCheck, Bell, X } from 'lucide-react';
@@ -429,6 +430,11 @@ function AppContent() {
         {activeView === 'influencer-creator' && (
           <ErrorBoundary>
             <AIInfluencerCreator />
+          </ErrorBoundary>
+        )}
+        {activeView === 'sandbox-lab' && (
+          <ErrorBoundary>
+            <SandboxLab />
           </ErrorBoundary>
         )}
         {activeView === 'business-brain' && (
