@@ -466,6 +466,8 @@ All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (System
 | Sandbox route order: `/summary`, `/config`, `/agents` caught by `/:id` | Moved static routes before parameterized `/:id` |
 | HMR noise lines mixed with normal Vite output | `onLine` callback returns `'skip'` → captured by HMR box in-place using ANSI cursor movement |
 | `onLine` callback fired twice per line (line 24 + line 32 in dev-all.cjs) | Removed redundant first call, kept single call with `'skip'` return check |
+| Vite ANSI escape codes in piped output break `line.includes('Local:')` and URL regex | Strip ANSI codes via `line.replace(/\x1b\[[0-9;]*[a-zA-Z]/g, '')` before matching |
+| SOP engine `require()` calls in ESM context crash auto-SOP scheduler | Replaced `require('./store')` with imported `getExecution`/`getAllSops` at `engine.ts:253,325` |
 
 ---
 
@@ -680,9 +682,9 @@ Every system, every feature, every line of code must pass:
 
 ---
 
-## CURRENT STATE — Sandbox #15 Ticked + Cross-Platform Dev Scripts
+## CURRENT STATE — Sandbox Polish + Fortress Fixes + HMR Box
 
-**Branch:** main (uncommitted: package.json script changes, MISSING_FEATURES_TODO.md ticked #15, memory updates)
+**Branch:** main (uncommitted: package.json, MISSING_FEATURES_TODO.md (ticked #15), .opencode/* (memory updates), fortress.ts, client.ts, sandbox routes/orchestrator, Sidebar.tsx, dev-all.cjs)
 **Total Agents:** 38 (2 Orchestrators + 5 Department Heads + 31 Workers)
 **Phase 1 (Systems 1-10):** ✅ 100% complete
 **Phase 2 (Systems 11-20):** ✅ 7/10 complete (#11-#15 all shipped + #17 covered by #14.5)
@@ -692,10 +694,14 @@ Every system, every feature, every line of code must pass:
 **Architecture:** Cloudflare Pages (UI, $0) + Railway VPS (encrypted backend, $5-15/mo) + Claude/OpenAI APIs (~$340/mo with 5-layer optimization). Data encrypted via AES-256-GCM, only Boss holds decryption key.
 **Cost optimization:** 5-Layer system reduces AI API costs from $5,643/mo to ~$340/mo (94% savings). Hard cap at $500/mo prevents surprise bills.
 **Server runtime:** Bun 1.3 on WSL, fallback tsx on Windows native
-**Dev scripts:** `scripts/dev-all.cjs` (health-check, cross-platform), `dev:parallel` (concurrently), `start` (production)
+**Dev scripts:** `scripts/dev-all.cjs` (health-check, cross-platform, HMR Code Live Log box), `dev:parallel` (concurrently), `start` (production)
 **Roadmap:** 132 total systems across 15 phases. 19 shipped (14.4%).
-**Integration tests verified:**
-- System #12: All 10 scenario detections working, scheduler auto-freeze, frontend warning badges
-- System #14: Idempotent seed, 55ms vector search @ 98% relevance, QA gate rejects policy violations
-- All 5 cost layers: Live-tested via curl — budgets, routes, cache, savings, budget enforcement all return correct JSON
-- Cross-platform dev: Server → health check → Vite startup verified on Windows PowerShell
+**Recent fixes:**
+- Fortress returns meaningful HTTP codes (401/403/429) instead of blanket 404
+- Sandbox route ordering fixed — static routes before `/:id`
+- Demo mode auto-seeds 4 experiments when `DEMO_MODE=true` and file missing
+- Sidebar Option 4 styling (lift + green dot + bottom border) for active tab
+- HMR Live Log box with rolling 5-line buffer, in-place ANSI redraw
+- `prefixProcess` double-callback bug fixed (onLine called once per line, not twice)
+- Vite ANSI codes stripped before matching Local:/ready in (Windows piped output)
+- SOP engine `require()` replaced with ESM imports (fixes auto-SOP scheduler crash)

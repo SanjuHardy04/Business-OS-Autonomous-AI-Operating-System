@@ -1,7 +1,7 @@
 import { existsSync, writeFileSync, readFileSync, unlinkSync, statSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
-import { getSop, createExecution, updateExecution, isSopRunning, setSopRunning, getAllExecutions, getAllSops } from './store';
+import { getSop, getExecution, createExecution, updateExecution, isSopRunning, setSopRunning, getAllExecutions, getAllSops } from './store';
 import type { SopExecution, SopStepResult } from './types';
 import { generate } from '../ai/router';
 import { packContext } from '../ai/context';
@@ -250,7 +250,6 @@ function updateExecutionStep(execId: string, stepIdx: number, result: SopStepRes
 }
 
 function getExecutionSafe(id: string): SopExecution | null {
-  const { getExecution } = require('./store');
   return getExecution(id) || null;
 }
 
@@ -322,7 +321,6 @@ function extractNumber(ctx: string, varName: string): number {
 }
 
 export async function runAllEnabledSops(): Promise<SopExecution[]> {
-  const { getAllSops } = require('./store');
   const allSops = getAllSops();
   const results: SopExecution[] = [];
   for (const sop of allSops) {
