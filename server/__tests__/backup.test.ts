@@ -4,9 +4,10 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'fs';
 
 const TEST_DIR = join('/tmp', '.business-os-test-backup');
 
-vi.mock('os', () => ({
-  homedir: () => TEST_DIR,
-}));
+// Override config data directory at module load-time so all subsequent
+// require('./config') calls use the test directory — no vi.mock needed.
+const { setDataDirOverride } = require('../config');
+setDataDirOverride(join(TEST_DIR, '.business-os'));
 
 function cleanAll() {
   try { rmSync(TEST_DIR, { recursive: true, force: true }); } catch {}

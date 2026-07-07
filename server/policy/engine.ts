@@ -386,7 +386,7 @@ function checkFinancialSafety(req: PolicyEvaluationRequest): RuleCheck[] {
   const baselineCost = context['baselineCost'] as number | undefined ?? 0;
   const currentCost = context['currentCost'] as number | undefined ?? 0;
   const isSpendingAction = /spend|buy|purchase|pay|charge|upgrade|subscription|hire|commission/i.test(action);
-  const isPremiumModel = context['model'] === 'op-4' || context['model'] === 'opus' || context['model'] === 'claude-opus-4';
+  const isPremiumModel = context['model'] === 'op-4' || context['model'] === 'opus' || context['model'] === 'claude-opus-4' || context['model'] === 'claude-opus-4-8' || context['model'] === 'claude-fable-5';
   const isCheapModel = context['model'] === 'haiku' || context['model'] === 'haiku-4.5' || context['model'] === 'flash';
   const taskComplexity = context['complexity'] as string | undefined;
   const requiresApproval = context['requiresApproval'] === true;

@@ -4,10 +4,12 @@ import { getTokenBudget } from './token-budgets';
 const OPENAI_API = 'https://api.openai.com/v1/chat/completions';
 
 const MODEL_MAP: Record<string, string> = {
-  'gpt-4o': 'gpt-4o',
-  'gpt-4o-mini': 'gpt-4o-mini',
+  'gpt-5.4': 'gpt-5.4',
+  'gpt-5.4-mini': 'gpt-5.4-mini',
+  'gpt-5.4-nano': 'gpt-5.4-nano',
+  'gpt-4.1': 'gpt-4.1',
   'o3': 'o3',
-  'o3-mini': 'o3-mini',
+  'o4-mini': 'o4-mini',
 };
 
 export function createOpenAIProvider(apiKey: string): AIProvider {

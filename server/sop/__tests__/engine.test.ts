@@ -3,10 +3,8 @@ import { join } from 'path';
 import { existsSync, mkdirSync, rmSync } from 'fs';
 
 const TEST_DIR = join('/tmp', '.business-os-test-sop');
-
-vi.mock('os', () => ({
-  homedir: () => TEST_DIR,
-}));
+const { setDataDirOverride } = require('../../config');
+setDataDirOverride(join(TEST_DIR, '.business-os'));
 
 vi.mock('../../ai/router', () => ({ generate: async () => ({ content: 'mock output' }) }));
 vi.mock('../../ai/context', () => ({ packContext: () => ({ system: '' }) }));

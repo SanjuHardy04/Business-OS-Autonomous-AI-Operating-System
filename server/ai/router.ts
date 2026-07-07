@@ -5,12 +5,13 @@ import { createGeminiProvider } from './gemini';
 import { getProviderKey } from '../keystore';
 import { classifyTask, getNextTier } from './token-budgets';
 import type { TaskType } from './token-budgets';
-import { resolveModel } from './model-router';
+import { getRoute, detectProvider } from './model-router';
 import { checkRateLimit, recordRequest } from './circuit-breaker';
 import { costManager } from './cost-manager';
 import { responseCache, isTimeSensitive, TTL_BY_TASK, buildCacheKey } from './response-cache';
 import { checkBudget } from './budget-enforcer';
 import { runPipeline } from '../hallucination/engine';
+import { getAgentModelOverride } from './agent-models';
 
 interface ProviderDefaults {
   activeProvider: string;
@@ -21,34 +22,62 @@ interface ProviderDefaults {
 
 const defaultConfig: ProviderDefaults = {
   activeProvider: 'anthropic',
-  defaultModel: 'claude-sonnet-4',
+  defaultModel: 'claude-sonnet-5',
   defaultBudget: 25,
   autonomyLevel: 5,
 }
 
 let defaults: ProviderDefaults = { ...defaultConfig };
-let providerInstances: Record<string, AIProvider> = {};
 
-function buildProvider(name: string): AIProvider | null {
+const BUILTIN_FACTORIES: Record<string, (key: string) => AIProvider> = {
+  anthropic: (key) => createAnthropicProvider(key),
+  openai: (key) => createOpenAIProvider(key),
+  gemini: (key) => createGeminiProvider(key),
+};
+
+const customProviderInstances: Record<string, AIProvider> = {};
+let builtinProviderInstances: Record<string, AIProvider> = {};
+
+function buildBuiltinProvider(name: string): AIProvider | null {
+  const factory = BUILTIN_FACTORIES[name];
+  if (!factory) return null;
   const key = getProviderKey(name);
   if (!key) return null;
-  switch (name) {
-    case 'anthropic': return createAnthropicProvider(key);
-    case 'openai': return createOpenAIProvider(key);
-    case 'gemini': return createGeminiProvider(key);
-    default: return null;
-  }
+  return factory(key);
 }
 
-function getActiveProvider(): AIProvider | null {
-  if (providerInstances[defaults.activeProvider]) {
-    return providerInstances[defaults.activeProvider];
+function getProviderOrThrow(name: string): AIProvider {
+  if (customProviderInstances[name]) return customProviderInstances[name];
+  if (builtinProviderInstances[name]) return builtinProviderInstances[name]!;
+  const p = buildBuiltinProvider(name);
+  if (p) {
+    builtinProviderInstances[name] = p;
+    return p;
   }
-  const provider = buildProvider(defaults.activeProvider);
-  if (provider) {
-    providerInstances[defaults.activeProvider] = provider;
+  throw new Error(`AI provider "${name}" not configured. Add API key in Settings.`);
+}
+
+export function registerProvider(name: string, provider: AIProvider) {
+  customProviderInstances[name] = provider;
+}
+
+export function unregisterProvider(name: string) {
+  delete customProviderInstances[name];
+  delete builtinProviderInstances[name];
+}
+
+export function getRegisteredProviders(): string[] {
+  return [...new Set([...Object.keys(customProviderInstances), ...Object.keys(builtinProviderInstances)])];
+}
+
+export function getActiveProvider(): AIProvider | null {
+  if (customProviderInstances[defaults.activeProvider]) return customProviderInstances[defaults.activeProvider];
+  if (builtinProviderInstances[defaults.activeProvider]) return builtinProviderInstances[defaults.activeProvider];
+  const p = buildBuiltinProvider(defaults.activeProvider);
+  if (p) {
+    builtinProviderInstances[defaults.activeProvider] = p;
   }
-  return provider;
+  return p;
 }
 
 export function setDefaults(cfg: Partial<ProviderDefaults>) {
@@ -60,39 +89,11 @@ export function getDefaults(): ProviderDefaults {
 }
 
 export function refreshProviders() {
-  providerInstances = {};
-  const configured = ['anthropic', 'openai', 'gemini'];
-  for (const name of configured) {
-    const p = buildProvider(name);
-    if (p) providerInstances[name] = p;
+  builtinProviderInstances = {};
+  for (const name of Object.keys(BUILTIN_FACTORIES)) {
+    const p = buildBuiltinProvider(name);
+    if (p) builtinProviderInstances[name] = p;
   }
-}
-
-function getProviderOrThrow(providerName: string): AIProvider {
-  let provider = providerInstances[providerName];
-  if (!provider) {
-    provider = buildProvider(providerName);
-    if (!provider) {
-      throw new Error(`AI provider "${providerName}" not configured. Add API key in Settings.`);
-    }
-    providerInstances[providerName] = provider;
-  }
-  return provider;
-}
-
-function pickModel(
-  providerName: string,
-  taskType: TaskType,
-  explicitModel?: string,
-): string {
-  if (explicitModel) return explicitModel;
-  const route = resolveModel(providerName, taskType);
-  return route.model;
-}
-
-function getModelFallbacks(providerName: string, taskType: TaskType): string[] {
-  const route = resolveModel(providerName, taskType);
-  return route.fallbacks || [];
 }
 
 export async function generate(
@@ -102,15 +103,15 @@ export async function generate(
   providerOverride?: string,
   options?: GenerateOptions,
 ): Promise<AIResponse> {
-  const providerName = providerOverride || defaults.activeProvider;
-  const provider = getProviderOrThrow(providerName);
   const agentId = options?.agentId || 'unknown';
   const taskType: TaskType = options?.taskType || classifyTask(prompt, system);
-  const modelId = pickModel(providerName, taskType, model);
-  const genOptions: GenerateOptions = { taskType, agentId, ...options };
 
   const cacheable = !isTimeSensitive(prompt, system) && TTL_BY_TASK[taskType] > 0;
-  const cacheKey = cacheable ? buildCacheKey(prompt, system, modelId, taskType) : '';
+  const cacheKeyBuilder = () => {
+    const modelId = model || getRoute(taskType)[0] || defaults.defaultModel;
+    return buildCacheKey(prompt, system, modelId, taskType);
+  };
+  const cacheKey = cacheable ? cacheKeyBuilder() : '';
 
   if (cacheKey) {
     const cached = responseCache.get(cacheKey);
@@ -129,117 +130,109 @@ export async function generate(
 
   recordRequest(agentId);
 
+  if (!model) {
+    const override = getAgentModelOverride(agentId);
+    if (override) model = override;
+  }
+
   if (model) {
-    const response = await provider.generate(prompt, system, model, genOptions);
+    const providerName = detectProvider(model);
+    if (!providerName) throw new Error(`Cannot detect provider for model "${model}"`);
+    const provider = getProviderOrThrow(providerName);
+    const response = await provider.generate(prompt, system, model, options);
     const truncated = response.truncated || false;
     if (truncated) {
       const nextTier = getNextTier(taskType);
-      if (nextTier && genOptions.taskType !== nextTier) {
-        const escalatedModel = pickModel(providerName, nextTier, model);
-        const retryOptions: GenerateOptions = {
-          ...genOptions,
-          taskType: nextTier,
-          maxTokens: undefined,
-        };
-        const retryResponse = await provider.generate(prompt, system, escalatedModel, retryOptions);
-        costManager.recordRequest({
-          agentId, taskType, model: response.model,
-          inputTokens: response.usage.input, outputTokens: response.usage.output,
-          truncated: true, retried: true,
-          cacheCreatedInput: response.cacheCreatedInput,
-          cacheReadInput: response.cacheReadInput,
-        });
-        costManager.recordRequest({
-          agentId, taskType: nextTier, model: retryResponse.model,
-          inputTokens: retryResponse.usage.input, outputTokens: retryResponse.usage.output,
-          truncated: retryResponse.truncated || false, retried: false,
-          cacheCreatedInput: retryResponse.cacheCreatedInput,
-          cacheReadInput: retryResponse.cacheReadInput,
-        });
-        if (cacheKey) responseCache.set(cacheKey, retryResponse, nextTier);
-        const hcResult = runPipeline({ agentId, prompt, output: retryResponse.content, system });
-        if (hcResult.action === 'block') {
-          throw new Error(`[HALLUCINATION BLOCKED] Agent "${agentId}" output blocked: ${hcResult.refusalReason}`);
+      if (nextTier && (!options?.taskType || options.taskType !== nextTier)) {
+        const escalatedModels = getRoute(nextTier);
+        const escalatedModel = escalatedModels[0] || model;
+        const escalatedProviderName = detectProvider(escalatedModel);
+        if (escalatedProviderName) {
+          const escalatedProvider = getProviderOrThrow(escalatedProviderName);
+          const retryOptions: GenerateOptions = {
+            ...(options || {}),
+            taskType: nextTier,
+            maxTokens: undefined,
+          };
+          const retryResponse = await escalatedProvider.generate(prompt, system, escalatedModel, retryOptions);
+          recordCost(agentId, taskType, response.model, response, true, true);
+          recordCost(agentId, nextTier, retryResponse.model, retryResponse, retryResponse.truncated || false, false);
+          if (cacheKey) responseCache.set(cacheKey, retryResponse, nextTier);
+          await checkHallucination(agentId, prompt, retryResponse.content, system);
+          return retryResponse;
         }
-        return retryResponse;
       }
     }
-    costManager.recordRequest({
-      agentId, taskType, model: response.model,
-      inputTokens: response.usage.input, outputTokens: response.usage.output,
-      truncated, retried: false,
-      cacheCreatedInput: response.cacheCreatedInput,
-      cacheReadInput: response.cacheReadInput,
-    });
+    recordCost(agentId, taskType, response.model, response, truncated, false);
     if (cacheKey) responseCache.set(cacheKey, response, taskType);
-    const hcResult = runPipeline({ agentId, prompt, output: response.content, system });
-    if (hcResult.action === 'block') {
-      throw new Error(`[HALLUCINATION BLOCKED] Agent "${agentId}" output blocked: ${hcResult.refusalReason}`);
-    }
+    await checkHallucination(agentId, prompt, response.content, system);
     return response;
   }
 
   let lastError: Error | null = null;
-  const modelsToTry = [modelId, ...getModelFallbacks(providerName, taskType)];
+  const modelsToTry = getRoute(taskType);
 
   for (const attemptModel of modelsToTry) {
+    const providerName = detectProvider(attemptModel);
+    if (!providerName) {
+      lastError = new Error(`Cannot detect provider for model "${attemptModel}"`);
+      continue;
+    }
+
+    let provider: AIProvider;
     try {
-      const response = await provider.generate(prompt, system, attemptModel, genOptions);
+      provider = getProviderOrThrow(providerName);
+    } catch (e: any) {
+      lastError = e;
+      continue;
+    }
+
+    try {
+      const response = await provider.generate(prompt, system, attemptModel, options);
       const truncated = response.truncated || false;
 
       if (truncated) {
         const nextTier = getNextTier(taskType);
-        if (nextTier && genOptions.taskType !== nextTier) {
-          const escalatedModel = pickModel(providerName, nextTier);
-          const retryOptions: GenerateOptions = {
-            ...genOptions,
-            taskType: nextTier,
-            maxTokens: undefined,
-          };
-          const retryResponse = await provider.generate(prompt, system, escalatedModel, retryOptions);
-          costManager.recordRequest({
-            agentId, taskType, model: response.model,
-            inputTokens: response.usage.input, outputTokens: response.usage.output,
-            truncated: true, retried: true,
-            cacheCreatedInput: response.cacheCreatedInput,
-            cacheReadInput: response.cacheReadInput,
-          });
-          costManager.recordRequest({
-            agentId, taskType: nextTier, model: retryResponse.model,
-            inputTokens: retryResponse.usage.input, outputTokens: retryResponse.usage.output,
-            truncated: retryResponse.truncated || false, retried: false,
-            cacheCreatedInput: retryResponse.cacheCreatedInput,
-            cacheReadInput: retryResponse.cacheReadInput,
-          });
-          if (cacheKey) responseCache.set(cacheKey, retryResponse, nextTier);
-          const hcResult = runPipeline({ agentId, prompt, output: retryResponse.content, system });
-          if (hcResult.action === 'block') {
-            throw new Error(`[HALLUCINATION BLOCKED] Agent "${agentId}" output blocked: ${hcResult.refusalReason}`);
+        if (nextTier && (!options?.taskType || options.taskType !== nextTier)) {
+          const escalatedModels = getRoute(nextTier);
+          const escalatedModel = escalatedModels[0] || attemptModel;
+          const escalatedProviderName = detectProvider(escalatedModel);
+          if (escalatedProviderName) {
+            let escalatedProvider: AIProvider;
+            try {
+              escalatedProvider = getProviderOrThrow(escalatedProviderName);
+            } catch {
+              recordCost(agentId, taskType, response.model, response, true, false);
+              lastError = new Error(`Cannot get provider for escalated model "${escalatedModel}"`);
+              continue;
+            }
+            const retryOptions: GenerateOptions = {
+              ...(options || {}),
+              taskType: nextTier,
+              maxTokens: undefined,
+            };
+            const retryResponse = await escalatedProvider.generate(prompt, system, escalatedModel, retryOptions);
+            recordCost(agentId, taskType, response.model, response, true, true);
+            recordCost(agentId, nextTier, retryResponse.model, retryResponse, retryResponse.truncated || false, false);
+            if (cacheKey) responseCache.set(cacheKey, retryResponse, nextTier);
+            await checkHallucination(agentId, prompt, retryResponse.content, system);
+            return retryResponse;
           }
-          return retryResponse;
         }
       }
 
-      costManager.recordRequest({
-        agentId, taskType, model: response.model,
-        inputTokens: response.usage.input, outputTokens: response.usage.output,
-        truncated, retried: false,
-        cacheCreatedInput: response.cacheCreatedInput,
-        cacheReadInput: response.cacheReadInput,
-      });
-
+      recordCost(agentId, taskType, response.model, response, truncated, false);
       if (cacheKey) responseCache.set(cacheKey, response, taskType);
-      const hcResult = runPipeline({ agentId, prompt, output: response.content, system });
-      if (hcResult.action === 'block') {
-        throw new Error(`[HALLUCINATION BLOCKED] Agent "${agentId}" output blocked: ${hcResult.refusalReason}`);
-      }
+      await checkHallucination(agentId, prompt, response.content, system);
       return response;
+
     } catch (e: any) {
       lastError = e;
+      continue;
     }
   }
 
-  throw lastError || new Error(`All models failed for provider "${providerName}"`);
+  throw lastError || new Error(`All models in route failed for task type "${taskType}"`);
 }
 
 export function getActiveProviderName(): string {
@@ -248,4 +241,33 @@ export function getActiveProviderName(): string {
 
 export function setActiveProvider(name: string) {
   defaults.activeProvider = name;
+}
+
+function recordCost(
+  agentId: string,
+  taskType: TaskType,
+  model: string,
+  response: AIResponse,
+  truncated: boolean,
+  retried: boolean,
+) {
+  costManager.recordRequest({
+    agentId, taskType, model,
+    inputTokens: response.usage.input, outputTokens: response.usage.output,
+    truncated, retried,
+    cacheCreatedInput: response.cacheCreatedInput,
+    cacheReadInput: response.cacheReadInput,
+  });
+}
+
+async function checkHallucination(
+  agentId: string,
+  prompt: string,
+  output: string,
+  system?: string,
+): Promise<void> {
+  const hcResult = runPipeline({ agentId, prompt, output, system });
+  if (hcResult.action === 'block') {
+    throw new Error(`[HALLUCINATION BLOCKED] Agent "${agentId}" output blocked: ${hcResult.refusalReason}`);
+  }
 }

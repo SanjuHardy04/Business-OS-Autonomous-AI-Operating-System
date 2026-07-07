@@ -378,7 +378,7 @@ export async function buildDashboardSummary(): Promise<DashboardSummary> {
     notifyApprovals: true, notifyErrors: true, notifySecurity: true,
     backupEnabled: false, backupFrequency: 'daily' as const, backupRetention: 7, storageBackend: 'memory' as const,
   });
-  const defaults = await safeCall(() => readDefaults(), { activeProvider: 'anthropic', defaultModel: 'claude-sonnet-4', defaultBudget: 25, autonomyLevel: 5 });
+  const defaults = await safeCall(() => readDefaults(), { activeProvider: 'anthropic', defaultModel: 'claude-sonnet-5', defaultBudget: 25, autonomyLevel: 5 });
   const hasKeys = await safeCall(() => hasAnyKeys(), false);
   const demoMode = !hasKeys;
   const connResults = await safeCall(() => getAllResults(), {});

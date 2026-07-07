@@ -2,7 +2,12 @@ import { mkdirSync, existsSync, writeFileSync, readFileSync, readdirSync, statSy
 import { join } from 'path';
 import { homedir } from 'os';
 
-const BUSINESS_OS_DIR = join(homedir(), '.business-os');
+let BUSINESS_OS_DIR = join(homedir(), '.business-os');
+
+/** Test-only override — call with `undefined` to reset to default. */
+export function setDataDirOverride(dir?: string) {
+  BUSINESS_OS_DIR = dir ?? join(homedir(), '.business-os');
+}
 
 const SUBDIRS = ['config', 'data', 'vectors', 'keys', 'logs', 'backups'];
 
@@ -126,7 +131,7 @@ export interface ProviderDefaults {
 
 const DEFAULT_PROVIDER_DEFAULTS: ProviderDefaults = {
   activeProvider: 'anthropic',
-  defaultModel: 'claude-sonnet-4',
+  defaultModel: 'claude-sonnet-5',
   defaultBudget: 25,
   autonomyLevel: 5,
 };
@@ -147,4 +152,35 @@ export function writeDefaults(updates: Partial<ProviderDefaults>): ProviderDefau
   const updated = { ...readDefaults(), ...updates };
   writeConfigFile(DEFAULTS_FILE, JSON.stringify(updated, null, 2));
   return updated;
+}
+
+export interface CustomProviderEntry {
+  name: string;
+  baseUrl: string;
+  pricing?: { input: number; output: number };
+}
+
+const CUSTOM_PROVIDERS_FILE = 'custom-providers.json';
+
+export function readCustomProviders(): CustomProviderEntry[] {
+  const raw = readConfigFile(CUSTOM_PROVIDERS_FILE);
+  if (!raw) return [];
+  try { return JSON.parse(raw); } catch { return []; }
+}
+
+export function addCustomProvider(entry: CustomProviderEntry): void {
+  const providers = readCustomProviders();
+  const idx = providers.findIndex(p => p.name === entry.name);
+  if (idx >= 0) providers[idx] = entry;
+  else providers.push(entry);
+  writeConfigFile(CUSTOM_PROVIDERS_FILE, JSON.stringify(providers, null, 2));
+}
+
+export function removeCustomProvider(name: string): boolean {
+  const providers = readCustomProviders();
+  const idx = providers.findIndex(p => p.name === name);
+  if (idx < 0) return false;
+  providers.splice(idx, 1);
+  writeConfigFile(CUSTOM_PROVIDERS_FILE, JSON.stringify(providers, null, 2));
+  return true;
 }

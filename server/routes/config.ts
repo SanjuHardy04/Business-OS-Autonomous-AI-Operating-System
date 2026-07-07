@@ -40,7 +40,7 @@ app.post('/keys', async (c) => {
 app.get('/keys', async (c) => {
   const providers = listConfiguredProviders();
   const status: Record<string, boolean> = {};
-  for (const p of ['anthropic', 'openai', 'gemini']) {
+  for (const p of ['anthropic', 'openai', 'gemini', 'deepseek', 'zhipu']) {
     status[p] = hasProviderKey(p);
   }
   return c.json({ providers, status, hasAnyKeys: hasAnyKeys() });

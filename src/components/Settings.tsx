@@ -2,7 +2,7 @@ import * as React from 'react';
 import {
   Settings as SettingsIcon, Key, Bot, Bell, Download,
   RefreshCw, Globe, Database, Briefcase, Shield, HardDrive, Clock,
-  ExternalLink, Trash2, CheckCircle, AlertCircle, XCircle, FileJson, TrendingUp,
+  ExternalLink, Trash2, CheckCircle, AlertCircle, XCircle, FileJson, TrendingUp, Users,
 } from 'lucide-react';
 
 import { api } from '../api/client';
@@ -13,6 +13,8 @@ interface ProviderStatus {
   anthropic: boolean;
   openai: boolean;
   gemini: boolean;
+  deepseek: boolean;
+  zhipu: boolean;
 }
 
 interface SystemStatus {
@@ -76,12 +78,14 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
   const [apiKeyAnthropic, setApiKeyAnthropic] = React.useState('');
   const [apiKeyOpenAI, setApiKeyOpenAI] = React.useState('');
   const [apiKeyGemini, setApiKeyGemini] = React.useState('');
+  const [apiKeyDeepSeek, setApiKeyDeepSeek] = React.useState('');
+  const [apiKeyZhipu, setApiKeyZhipu] = React.useState('');
   const [showApiKeys, setShowApiKeys] = React.useState(false);
-  const [providerStatus, setProviderStatus] = React.useState<ProviderStatus>({ anthropic: false, openai: false, gemini: false });
+  const [providerStatus, setProviderStatus] = React.useState<ProviderStatus>({ anthropic: false, openai: false, gemini: false, deepseek: false, zhipu: false });
   const [keysSaveMsg, setKeysSaveMsg] = React.useState('');
 
   // Defaults
-  const [defaultModel, setDefaultModel] = React.useState('claude-sonnet-4');
+  const [defaultModel, setDefaultModel] = React.useState('claude-sonnet-5');
   const [defaultBudget, setDefaultBudget] = React.useState(25);
   const [defaultAutonomy, setDefaultAutonomy] = React.useState(5);
   const [activeProvider, setActiveProvider] = React.useState('anthropic');
@@ -132,6 +136,21 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
   const [connOffline, setConnOffline] = React.useState(false);
   const [connRetrying, setConnRetrying] = React.useState(false);
 
+  // Custom Providers
+  const [customProviders, setCustomProviders] = React.useState<{ name: string; baseUrl: string; pricing?: { input: number; output: number } }[]>([]);
+  const [newProviderName, setNewProviderName] = React.useState('');
+  const [newProviderBaseUrl, setNewProviderBaseUrl] = React.useState('');
+  const [newProviderApiKey, setNewProviderApiKey] = React.useState('');
+  const [newProviderInputPrice, setNewProviderInputPrice] = React.useState('0.15');
+  const [newProviderOutputPrice, setNewProviderOutputPrice] = React.useState('0.60');
+  const [providerTestResult, setProviderTestResult] = React.useState<string | null>(null);
+  const [providerMsg, setProviderMsg] = React.useState('');
+
+  // Agent Models
+  const [agentList, setAgentList] = React.useState<{ id: string; name: string; model: string }[]>([]);
+  const [agentModelOverrides, setAgentModelOverrides] = React.useState<Record<string, string>>({});
+  const [agentModelsMsg, setAgentModelsMsg] = React.useState('');
+
   async function notifyChange() {
     await onConfigChange?.();
   }
@@ -155,8 +174,8 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
         setConnList(connData.connections);
         setConnMeta(connData.meta as typeof connMeta);
       }
-      setProviderStatus(keysData.status);
-      setDefaultModel(String(defaultsData.defaultModel || 'claude-sonnet-4'));
+      setProviderStatus(keysData.status as ProviderStatus);
+      setDefaultModel(String(defaultsData.defaultModel || 'claude-sonnet-5'));
       setDefaultBudget(Number(defaultsData.defaultBudget ?? 25));
       setDefaultAutonomy(Number(defaultsData.autonomyLevel ?? 5));
       setActiveProvider(statusData.activeProvider || 'anthropic');
@@ -178,6 +197,15 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
         setOffsiteEndpoint(storageData.endpoint || '');
         setOffsiteConfigured(storageData.configured || false);
       }
+
+      const [providers, agentModels, agents] = await Promise.all([
+        api.cost.providers().catch(() => []),
+        api.cost.agentModels().catch(() => ({})),
+        api.agents.list().catch(() => []),
+      ]);
+      setCustomProviders(providers);
+      setAgentModelOverrides(agentModels);
+      setAgentList(agents as { id: string; name: string; model: string }[]);
     } catch {
       setLoadError('Could not load settings. Is the server running?');
     }
@@ -192,15 +220,19 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
       if (apiKeyAnthropic) promises.push(api.config.saveKey('anthropic', apiKeyAnthropic));
       if (apiKeyOpenAI) promises.push(api.config.saveKey('openai', apiKeyOpenAI));
       if (apiKeyGemini) promises.push(api.config.saveKey('gemini', apiKeyGemini));
+      if (apiKeyDeepSeek) promises.push(api.config.saveKey('deepseek', apiKeyDeepSeek));
+      if (apiKeyZhipu) promises.push(api.config.saveKey('zhipu', apiKeyZhipu));
       if (promises.length === 0) { setKeysSaveMsg('Enter at least one key'); return; }
       const results = await Promise.all(promises);
       const keysData = await api.config.keys();
-      setProviderStatus(keysData.status);
+      setProviderStatus(keysData.status as ProviderStatus);
       const activated = results.reduce((sum, r) => sum + (r.agentsActivated || 0), 0);
       setKeysSaveMsg(activated > 0 ? `Keys saved · ${activated} agent(s) activated` : 'Keys saved');
       setApiKeyAnthropic('');
       setApiKeyOpenAI('');
       setApiKeyGemini('');
+      setApiKeyDeepSeek('');
+      setApiKeyZhipu('');
       await notifyChange();
       setTimeout(() => setKeysSaveMsg(''), 4000);
     } catch { setKeysSaveMsg('Failed to save keys'); }
@@ -400,6 +432,93 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
     await refreshConnections();
   }
 
+  // ─── Custom Providers ──────────────────────────────────
+
+  async function handleAddProvider() {
+    if (!newProviderName || !newProviderBaseUrl || !newProviderApiKey) {
+      setProviderMsg('Fill in all fields');
+      return;
+    }
+    setProviderMsg('');
+    try {
+      const pricing = {
+        input: parseFloat(newProviderInputPrice) || 0.15,
+        output: parseFloat(newProviderOutputPrice) || 0.60,
+      };
+      await api.cost.addProvider({
+        name: newProviderName.toLowerCase().replace(/[^a-z0-9-]/g, ''),
+        baseUrl: newProviderBaseUrl,
+        apiKey: newProviderApiKey,
+        pricing,
+      });
+      setProviderMsg('Provider registered successfully');
+      setNewProviderName('');
+      setNewProviderBaseUrl('');
+      setNewProviderApiKey('');
+      setNewProviderInputPrice('0.15');
+      setNewProviderOutputPrice('0.60');
+      const providers = await api.cost.providers();
+      setCustomProviders(providers);
+    } catch (err: any) {
+      setProviderMsg(err.message || 'Failed to add provider');
+    }
+  }
+
+  async function handleTestProvider() {
+    if (!newProviderName || !newProviderBaseUrl || !newProviderApiKey) {
+      setProviderMsg('Fill in all fields');
+      return;
+    }
+    setProviderTestResult(null);
+    setProviderMsg('');
+    try {
+      const result = await api.cost.testProvider({
+        name: newProviderName,
+        baseUrl: newProviderBaseUrl,
+        apiKey: newProviderApiKey,
+      });
+      if (result.success) {
+        setProviderTestResult(`✅ Connected! Response: "${result.response}"`);
+      } else {
+        setProviderTestResult(`❌ Failed: ${result.error}`);
+      }
+    } catch (err: any) {
+      setProviderTestResult(`❌ Error: ${err.message}`);
+    }
+  }
+
+  async function handleRemoveProvider(name: string) {
+    try {
+      await api.cost.removeProvider(name);
+      setCustomProviders(prev => prev.filter(p => p.name !== name));
+      setProviderMsg(`Removed ${name}`);
+    } catch (err: any) {
+      setProviderMsg(err.message || 'Failed to remove provider');
+    }
+  }
+
+  // ─── Agent Models ──────────────────────────────────────
+
+  async function handleAgentModelChange(agentId: string, model: string | null) {
+    try {
+      if (model) {
+        await api.cost.setAgentModel(agentId, model);
+        setAgentModelOverrides(prev => ({ ...prev, [agentId]: model }));
+      } else {
+        await api.cost.resetAgentModel(agentId);
+        setAgentModelOverrides(prev => {
+          const next = { ...prev };
+          delete next[agentId];
+          return next;
+        });
+      }
+      setAgentModelsMsg(`Updated ${agentId}`);
+    } catch (err: any) {
+      setAgentModelsMsg(err.message || 'Failed to update');
+    }
+    setTimeout(() => setAgentModelsMsg(''), 3000);
+  }
+
   async function refreshConnections() {
     try {
       const [list, health] = await Promise.all([
@@ -472,6 +591,7 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
   const tabs = [
     { id: 'general', label: 'General', icon: <Briefcase className="size-3.5" /> },
     { id: 'providers', label: 'AI Providers', icon: <Bot className="size-3.5" /> },
+    { id: 'agents', label: 'Agent Models', icon: <Users className="size-3.5" /> },
     { id: 'backup', label: 'Backup', icon: <HardDrive className="size-3.5" /> },
     { id: 'growth', label: 'Growth', icon: <TrendingUp className="size-3.5" /> },
     { id: 'connections', label: 'Connections', icon: <Globe className="size-3.5" /> },
@@ -612,11 +732,15 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
                 {providerStatus.anthropic ? <span className="text-emerald-600 dark:text-emerald-400">✅ Anthropic</span> : <span className="text-[#8a8075] dark:text-[#87807a]">⚪ Anthropic</span>}
                 {providerStatus.openai ? <span className="text-emerald-600 dark:text-emerald-400">✅ OpenAI</span> : <span className="text-[#8a8075] dark:text-[#87807a]">⚪ OpenAI</span>}
                 {providerStatus.gemini ? <span className="text-emerald-600 dark:text-emerald-400">✅ Google</span> : <span className="text-[#8a8075] dark:text-[#87807a]">⚪ Google</span>}
+                {providerStatus.deepseek ? <span className="text-emerald-600 dark:text-emerald-400">✅ DeepSeek</span> : <span className="text-[#8a8075] dark:text-[#87807a]">⚪ DeepSeek</span>}
+                {providerStatus.zhipu ? <span className="text-emerald-600 dark:text-emerald-400">✅ Zhipu AI</span> : <span className="text-[#8a8075] dark:text-[#87807a]">⚪ Zhipu AI</span>}
               </div>
               <div className="space-y-3 pt-1">
                 <KeyInputRow label="Anthropic (Claude)" placeholder="sk-ant-..." value={apiKeyAnthropic} onChange={setApiKeyAnthropic} configured={providerStatus.anthropic} onRemove={() => handleDeleteKey('anthropic')} />
                 <KeyInputRow label="OpenAI (GPT)" placeholder="sk-proj-..." value={apiKeyOpenAI} onChange={setApiKeyOpenAI} configured={providerStatus.openai} onRemove={() => handleDeleteKey('openai')} />
                 <KeyInputRow label="Google (Gemini)" placeholder="AIza..." value={apiKeyGemini} onChange={setApiKeyGemini} configured={providerStatus.gemini} onRemove={() => handleDeleteKey('gemini')} />
+                <KeyInputRow label="DeepSeek" placeholder="sk-..." value={apiKeyDeepSeek} onChange={setApiKeyDeepSeek} configured={providerStatus.deepseek} onRemove={() => handleDeleteKey('deepseek')} />
+                <KeyInputRow label="Zhipu AI (GLM)" placeholder="your api key" value={apiKeyZhipu} onChange={setApiKeyZhipu} configured={providerStatus.zhipu} onRemove={() => handleDeleteKey('zhipu')} />
                 <div className="flex items-center gap-3">
                   <button onClick={handleSaveKeys} className="px-3 py-1.5 text-xs bg-[#2b6f4c] dark:bg-[#4ade80] text-white dark:text-[#141210] rounded-lg font-medium hover:opacity-90">Save Keys</button>
                   {keysSaveMsg && <span className="text-xs text-emerald-600 dark:text-emerald-400">{keysSaveMsg}</span>}
@@ -630,11 +754,14 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
             <>
               <div className="grid sm:grid-cols-3 gap-3 text-xs">
                 <SelectField label="Active Provider" value={activeProvider} onChange={setActiveProvider}
-                  options={[['anthropic', 'Anthropic (Claude)'], ['openai', 'OpenAI (GPT)'], ['gemini', 'Google (Gemini)']]} />
+                  options={[['anthropic', 'Anthropic (Claude)'], ['openai', 'OpenAI (GPT)'], ['gemini', 'Google (Gemini)'], ['deepseek', 'DeepSeek'], ['zhipu', 'Zhipu AI (GLM)']]} />
                 <SelectField label="Default Model" value={defaultModel} onChange={setDefaultModel}
                   options={[
-                    ['claude-opus-4', 'Claude Opus 4'], ['claude-sonnet-4', 'Claude Sonnet 4'], ['claude-haiku-4', 'Claude Haiku 4'],
-                    ['gpt-4o', 'GPT-4o'], ['gpt-o3', 'OpenAI o3'], ['gemini-pro', 'Gemini 2.5 Pro'], ['gemini-flash', 'Gemini 2.0 Flash'],
+                    ['claude-sonnet-5', 'Claude Sonnet 5'], ['claude-haiku-4-5', 'Claude Haiku 4.5'], ['claude-fable-5', 'Claude Fable 5'], ['claude-opus-4-8', 'Claude Opus 4.8'],
+                    ['gpt-5.4', 'GPT-5.4'], ['gpt-5.4-mini', 'GPT-5.4 Mini'], ['gpt-5.4-nano', 'GPT-5.4 Nano'], ['o3', 'o3'], ['o4-mini', 'o4-mini'], ['gpt-4.1', 'GPT-4.1'],
+                    ['gemini-3.5-flash', 'Gemini 3.5 Flash'], ['gemini-3.1-pro', 'Gemini 3.1 Pro'], ['gemini-2.5-flash', 'Gemini 2.5 Flash'],
+                    ['deepseek-v4-flash', 'DeepSeek V4 Flash'], ['deepseek-v4-pro', 'DeepSeek V4 Pro'],
+                    ['glm-5.2', 'GLM 5.2'], ['glm-4.7-flashx', 'GLM 4.7 FlashX'],
                   ]} />
                 <div>
                   <label className="text-[#8a8075] dark:text-[#87807a]">Daily Budget ($)</label>
@@ -659,6 +786,143 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
             </>
           )}
 
+          {/* 🧩 Custom Providers */}
+          {card('Custom Providers', <Globe className="size-4 text-[#2b6f4c] dark:text-[#4ade80]" />,
+            <>
+              <p className="text-[10px] text-[#8a8075] dark:text-[#87807a]">Add any OpenAI-compatible provider at runtime. No code changes needed.</p>
+              <div className="grid sm:grid-cols-2 gap-2 text-xs">
+                <div>
+                  <label className="text-[10px] text-[#8a8075] dark:text-[#87807a]">Name</label>
+                  <input type="text" placeholder="e.g. deepseek" value={newProviderName} onChange={e => setNewProviderName(e.target.value)}
+                    className="w-full mt-1 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg px-3 py-2 text-xs text-[#1c1917] dark:text-[#f0ece6] outline-none focus:border-emerald-500" />
+                </div>
+                <div>
+                  <label className="text-[10px] text-[#8a8075] dark:text-[#87807a]">Base URL</label>
+                  <input type="text" placeholder="https://api.deepseek.com/v1" value={newProviderBaseUrl} onChange={e => setNewProviderBaseUrl(e.target.value)}
+                    className="w-full mt-1 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg px-3 py-2 text-xs text-[#1c1917] dark:text-[#f0ece6] outline-none focus:border-emerald-500" />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-[10px] text-[#8a8075] dark:text-[#87807a]">API Key</label>
+                  <input type="password" placeholder="sk-..." value={newProviderApiKey} onChange={e => setNewProviderApiKey(e.target.value)}
+                    className="w-full mt-1 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg px-3 py-2 text-xs text-[#1c1917] dark:text-[#f0ece6] outline-none focus:border-emerald-500 font-mono" />
+                </div>
+                <div>
+                  <label className="text-[10px] text-[#8a8075] dark:text-[#87807a]">Input $/1M tokens</label>
+                  <input type="number" step="0.01" min="0" value={newProviderInputPrice} onChange={e => setNewProviderInputPrice(e.target.value)}
+                    className="w-full mt-1 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg px-3 py-2 text-xs text-[#1c1917] dark:text-[#f0ece6] outline-none focus:border-emerald-500" />
+                </div>
+                <div>
+                  <label className="text-[10px] text-[#8a8075] dark:text-[#87807a]">Output $/1M tokens</label>
+                  <input type="number" step="0.01" min="0" value={newProviderOutputPrice} onChange={e => setNewProviderOutputPrice(e.target.value)}
+                    className="w-full mt-1 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg px-3 py-2 text-xs text-[#1c1917] dark:text-[#f0ece6] outline-none focus:border-emerald-500" />
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button onClick={handleAddProvider}
+                  className="px-3 py-1.5 text-xs bg-[#2b6f4c] dark:bg-[#4ade80] text-white dark:text-[#141210] rounded-lg font-medium hover:opacity-90">Add Provider</button>
+                <button onClick={handleTestProvider}
+                  className="px-3 py-1.5 text-xs border border-[#e8e4de] dark:border-[#2a2724] text-[#1c1917] dark:text-[#f0ece6] rounded-lg hover:bg-[#f8f6f2] dark:hover:bg-[#141210]">Test Connection</button>
+                {providerMsg && <span className="text-xs text-emerald-600 dark:text-emerald-400">{providerMsg}</span>}
+              </div>
+              {providerTestResult && <p className="text-xs text-emerald-600 dark:text-emerald-400">{providerTestResult}</p>}
+              {customProviders.length > 0 && (
+                <div className="border-t border-[#e8e4de] dark:border-[#2a2724] pt-3 space-y-1.5">
+                  <p className="text-[10px] text-[#8a8075] dark:text-[#87807a] uppercase tracking-wider">Registered Providers</p>
+                  {customProviders.map(p => (
+                    <div key={p.name} className="flex items-center justify-between text-xs bg-[#f8f6f2] dark:bg-[#141210] rounded-lg px-3 py-2">
+                      <div>
+                        <span className="text-[#1c1917] dark:text-[#f0ece6] font-medium">{p.name}</span>
+                        <span className="text-[#8a8075] dark:text-[#87807a] ml-2 truncate max-w-[300px] inline-block align-middle">{p.baseUrl}</span>
+                        {p.pricing && <span className="text-[#8a8075] dark:text-[#87807a] ml-2">${p.pricing.input}/${p.pricing.output}/1M</span>}
+                      </div>
+                      <button onClick={() => handleRemoveProvider(p.name)}
+                        className="text-rose-500 hover:underline text-[11px]">Remove</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+        </div>
+      )}
+
+      {/* ─── AGENT MODELS TAB ──────────────────────────────────── */}
+      {activeTab === 'agents' && (
+        <div className="space-y-4">
+          {agentList.length === 0 ? (
+            <div className="text-center py-8 text-xs text-[#8a8075] dark:text-[#87807a]">
+              No agents found. Create agents first to assign specific models.
+            </div>
+          ) : (
+            agentList.map(agent => {
+              const override = agentModelOverrides[agent.id] || '';
+              return (
+                <div key={agent.id} className="glass-card rounded-xl p-4 border border-[#e8e4de] dark:border-[#2a2724] space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-sm font-medium text-[#1c1917] dark:text-[#f0ece6]">
+                      <Bot className="size-4 text-[#2b6f4c] dark:text-[#4ade80]" />
+                      {agent.name || agent.id}
+                      <span className="text-[10px] text-[#8a8075] dark:text-[#87807a] font-mono">{agent.id}</span>
+                    </div>
+                    {override && (
+                      <span className="text-[10px] bg-emerald-50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-medium">Custom</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3 text-xs">
+                    <div className="flex-1">
+                      <label className="text-[#8a8075] dark:text-[#87807a]">Model</label>
+                      <select value={override} onChange={e => handleAgentModelChange(agent.id, e.target.value || null)}
+                        className="w-full mt-1 bg-[#f8f6f2] dark:bg-[#141210] border border-[#e8e4de] dark:border-[#2a2724] rounded-lg px-3 py-2 text-xs text-[#1c1917] dark:text-[#f0ece6] outline-none focus:border-emerald-500">
+                        <option value="">Use route default</option>
+                        <optgroup label="Claude">
+                          <option value="claude-fable-5">Claude Fable 5</option>
+                          <option value="claude-opus-4-8">Claude Opus 4.8</option>
+                          <option value="claude-sonnet-5">Claude Sonnet 5</option>
+                          <option value="claude-haiku-4-5">Claude Haiku 4.5</option>
+                        </optgroup>
+                        <optgroup label="OpenAI">
+                          <option value="gpt-5.4">GPT-5.4</option>
+                          <option value="gpt-5.4-mini">GPT-5.4 Mini</option>
+                          <option value="gpt-5.4-nano">GPT-5.4 Nano</option>
+                          <option value="gpt-4.1">GPT-4.1</option>
+                          <option value="o3">o3</option>
+                          <option value="o4-mini">o4-mini</option>
+                        </optgroup>
+                        <optgroup label="Google">
+                          <option value="gemini-3.5-flash">Gemini 3.5 Flash</option>
+                          <option value="gemini-3.1-pro">Gemini 3.1 Pro</option>
+                          <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+                          <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash Lite</option>
+                        </optgroup>
+                        <optgroup label="DeepSeek">
+                          <option value="deepseek-v4-flash">DeepSeek V4 Flash</option>
+                          <option value="deepseek-v4-pro">DeepSeek V4 Pro</option>
+                        </optgroup>
+                        <optgroup label="Zhipu AI">
+                          <option value="glm-5.2">GLM 5.2</option>
+                          <option value="glm-4.7-flashx">GLM 4.7 FlashX</option>
+                          <option value="glm-4.7-flash">GLM 4.7 Flash (Free)</option>
+                        </optgroup>
+                        {customProviders.length > 0 && (
+                          <optgroup label="Custom">
+                            {customProviders.map(p => (
+                              <option key={p.name} value={`${p.name}-default`}>{p.name} (default model)</option>
+                            ))}
+                          </optgroup>
+                        )}
+                      </select>
+                    </div>
+                    {override && (
+                      <button onClick={() => handleAgentModelChange(agent.id, null)}
+                        className="mt-5 px-2 py-1 text-xs border border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950">Reset</button>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+          {agentModelsMsg && <p className="text-xs text-emerald-600 dark:text-emerald-400">{agentModelsMsg}</p>}
         </div>
       )}
 

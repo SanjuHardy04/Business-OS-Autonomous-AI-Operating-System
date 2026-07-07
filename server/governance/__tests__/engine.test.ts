@@ -1,12 +1,10 @@
-import { describe, test, expect, beforeAll, afterAll, beforeEach, vi } from 'bun:test';
+import { describe, test, expect, beforeAll, afterAll, beforeEach } from 'bun:test';
 import { join } from 'path';
 import { existsSync, mkdirSync, rmSync } from 'fs';
 
 const TEST_DIR = join('/tmp', '.business-os-test-governance');
-
-vi.mock('os', () => ({
-  homedir: () => TEST_DIR,
-}));
+const { setDataDirOverride } = require('../../config');
+setDataDirOverride(join(TEST_DIR, '.business-os'));
 
 function cleanAll() {
   try { rmSync(TEST_DIR, { recursive: true, force: true }); } catch {}

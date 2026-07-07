@@ -2,42 +2,76 @@ import type { TaskType } from './token-budgets';
 
 export const TIERS: TaskType[] = ['micro', 'tiny', 'brief', 'normal', 'long', 'complex'];
 
-export interface ModelRouteDefinition {
-  model: string;
-  fallbacks: string[];
-}
-
-const DEFAULT_ROUTES: Record<string, Partial<Record<TaskType, ModelRouteDefinition>>> = {
-  anthropic: {
-    micro:   { model: 'claude-haiku-4', fallbacks: ['claude-sonnet-4', 'claude-opus-4'] },
-    tiny:    { model: 'claude-haiku-4', fallbacks: ['claude-sonnet-4', 'claude-opus-4'] },
-    brief:   { model: 'claude-sonnet-4', fallbacks: ['claude-opus-4'] },
-    normal:  { model: 'claude-sonnet-4', fallbacks: ['claude-opus-4'] },
-    long:    { model: 'claude-sonnet-4', fallbacks: ['claude-opus-4'] },
-    complex: { model: 'claude-opus-4', fallbacks: ['claude-sonnet-4'] },
-  },
-  openai: {
-    micro:   { model: 'gpt-4o-mini', fallbacks: ['gpt-4o', 'o3'] },
-    tiny:    { model: 'gpt-4o-mini', fallbacks: ['gpt-4o', 'o3'] },
-    brief:   { model: 'gpt-4o',      fallbacks: ['o3'] },
-    normal:  { model: 'gpt-4o',      fallbacks: ['o3'] },
-    long:    { model: 'gpt-4o',      fallbacks: ['o3'] },
-    complex: { model: 'o3',          fallbacks: ['gpt-4o'] },
-  },
+/**
+ * Each tier maps to an ORDERED list of model IDs (best → last resort).
+ * Models can be from ANY provider. The first configured provider in the
+ * chain that has a valid API key will be used.
+ *
+ * To add a new model at runtime: POST /api/ai-cost/routes
+ * No code changes needed. No hardcoded provider routing.
+ */
+const DEFAULT_ROUTES: Record<TaskType, string[]> = {
+  micro:   ['claude-haiku-4-5', 'glm-4.7-flashx', 'gemini-2.5-flash-lite', 'deepseek-v4-flash'],
+  tiny:    ['claude-haiku-4-5', 'gpt-5.4-nano', 'gemini-2.5-flash-lite', 'deepseek-v4-flash'],
+  brief:   ['claude-sonnet-5', 'gpt-5.4-mini', 'gemini-2.5-flash', 'deepseek-v4-pro'],
+  normal:  ['claude-sonnet-5', 'gpt-5.4', 'gemini-3.5-flash', 'glm-5.2'],
+  long:    ['claude-sonnet-5', 'gpt-4.1', 'gemini-3.1-pro', 'glm-5.2'],
+  complex: ['claude-fable-5', 'o3', 'o4-mini', 'gemini-3.5-flash', 'claude-opus-4-8'],
 };
 
-const overrides: Record<string, Partial<Record<TaskType, ModelRouteDefinition>>> = {};
+const overrides: Partial<Record<TaskType, string[]>> = {};
 
-export function resolveModel(providerName: string, taskType: TaskType): ModelRouteDefinition {
-  const providerOverrides = overrides[providerName];
-  if (providerOverrides && providerOverrides[taskType]) {
-    return providerOverrides[taskType];
+/**
+ * Get the ordered list of models for a task type.
+ * Overrides are checked first, then defaults.
+ */
+export function getRoute(taskType: TaskType): string[] {
+  if (overrides[taskType]) return overrides[taskType]!;
+  return DEFAULT_ROUTES[taskType] || ['claude-sonnet-5'];
+}
+
+/**
+ * Set a specific route for one task type.
+ */
+export function setRoute(taskType: TaskType, models: string[]) {
+  overrides[taskType] = models;
+}
+
+/**
+ * Override all (or specific) tiers to prefer a given model.
+ * The model is moved to position 0; existing models are preserved as fallbacks.
+ * Works with ANY model name — no provider detection needed at this layer.
+ */
+export function applyModelOverride(model: string, taskTypes?: TaskType[]) {
+  const targets = taskTypes || TIERS;
+  const applied: { taskType: TaskType; models: string[] }[] = [];
+  for (const tier of targets) {
+    const current = getRoute(tier);
+    const updated = [model, ...current.filter(m => m !== model)];
+    overrides[tier] = updated;
+    applied.push({ taskType: tier, models: updated });
   }
-  const defaults = DEFAULT_ROUTES[providerName];
-  if (defaults && defaults[taskType]) {
-    return defaults[taskType];
+  return { model, applied };
+}
+
+/**
+ * Clear all overrides — reverted to DEFAULT_ROUTES.
+ */
+export function resetRoutes() {
+  for (const key of Object.keys(overrides)) {
+    delete overrides[key];
   }
-  return { model: 'claude-sonnet-4', fallbacks: ['claude-opus-4'] };
+}
+
+/**
+ * Get full routing table with overrides merged in.
+ */
+export function getAllRoutes(): Record<string, string[]> {
+  const result: Record<string, string[]> = {};
+  for (const tier of TIERS) {
+    result[tier] = getRoute(tier);
+  }
+  return result;
 }
 
 const MODEL_PROVIDERS: [string, string][] = [
@@ -46,8 +80,18 @@ const MODEL_PROVIDERS: [string, string][] = [
   ['o3', 'openai'],
   ['o4-', 'openai'],
   ['gemini-', 'gemini'],
+  ['deepseek-', 'deepseek'],
+  ['glm-', 'zhipu'],
 ];
 
+/**
+ * Detect which provider handles a given model ID.
+ * Matching is prefix-based so ANY model can be mapped:
+ *   "claude-sonnet-5" → "anthropic"
+ *   "gpt-5-super"              → "openai"
+ *   "gemini-3.0-flash"         → "gemini"
+ *   "llama-4"                  → null (not yet configured)
+ */
 export function detectProvider(model: string): string | null {
   for (const [prefix, provider] of MODEL_PROVIDERS) {
     if (model.startsWith(prefix)) return provider;
@@ -55,72 +99,10 @@ export function detectProvider(model: string): string | null {
   return null;
 }
 
-export function applyModelOverride(model: string, taskTypes?: TaskType[]) {
-  const provider = detectProvider(model);
-  if (!provider) return { error: `Cannot detect provider for model "${model}"` };
-
-  const routeDefaults = DEFAULT_ROUTES[provider];
-  if (!routeDefaults) return { error: `Unknown provider: "${provider}"` };
-
-  const targetTiers = taskTypes || TIERS;
-  const fallbackMap: Record<string, string[]> = {};
-  const applied: { taskType: TaskType; route: ModelRouteDefinition }[] = [];
-
-  for (const tier of targetTiers) {
-    const existing = routeDefaults[tier];
-    let fallbacks: string[];
-
-    if (existing) {
-      fallbacks = existing.fallbacks.filter(f => f !== model);
-      if (model !== existing.model) {
-        if (existing.fallbacks.length > 0 && !fallbacks.includes(existing.model)) {
-          fallbacks.push(existing.model);
-        }
-      }
-    } else {
-      fallbacks = [];
-    }
-
-    const route: ModelRouteDefinition = { model, fallbacks };
-    setRouteConfig(provider, tier, route);
-    applied.push({ taskType: tier, route });
-  }
-
-  return { provider, model, applied };
-}
-
-export function setRouteConfig(
-  provider: string,
-  taskType: TaskType,
-  route: ModelRouteDefinition,
-) {
-  if (!overrides[provider]) {
-    overrides[provider] = {};
-  }
-  overrides[provider][taskType] = route;
-}
-
-export function resetRoutes() {
-  for (const key of Object.keys(overrides)) {
-    delete overrides[key];
-  }
-}
-
-export function getAllRoutes(): Record<string, Record<string, ModelRouteDefinition>> {
-  const result: Record<string, Record<string, ModelRouteDefinition>> = {};
-  const allProviders = new Set([...Object.keys(DEFAULT_ROUTES), ...Object.keys(overrides)]);
-  for (const provider of allProviders) {
-    result[provider] = {};
-    for (const tier of TIERS) {
-      const providerOverrides = overrides[provider];
-      const active = providerOverrides?.[tier];
-      const def = DEFAULT_ROUTES[provider]?.[tier];
-      if (active) {
-        result[provider][tier] = active;
-      } else if (def) {
-        result[provider][tier] = def;
-      }
-    }
-  }
-  return result;
+/**
+ * Register a new model prefix → provider mapping at runtime.
+ * Allows adding support for new model families without code changes.
+ */
+export function registerModelProvider(prefix: string, provider: string) {
+  MODEL_PROVIDERS.push([prefix, provider]);
 }

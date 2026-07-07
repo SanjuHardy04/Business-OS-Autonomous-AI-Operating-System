@@ -1,5 +1,5 @@
 import { randomBytes, createCipheriv, createDecipheriv } from 'crypto';
-import { existsSync, readFileSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { getSubDir } from './config';
 
@@ -20,20 +20,22 @@ interface KeystoreData {
 
 let masterKey: Buffer | null = null;
 let cache: Record<string, string> = {};
+let _keysDirOverride: string | null = null;
 
 function keysDir(): string {
-  return getSubDir('keys');
+  return _keysDirOverride ?? getSubDir('keys');
 }
 
 function initMasterKey(): Buffer {
-  const kf = join(keysDir(), KEY_FILE);
+  const dir = keysDir();
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  const kf = join(dir, KEY_FILE);
   if (existsSync(kf)) {
     const hex = readFileSync(kf, 'utf-8').trim();
     return Buffer.from(hex, 'hex');
   }
   const key = randomBytes(KEY_LENGTH);
   writeFileSync(kf, key.toString('hex'), { mode: 0o600 });
-  console.log('🔐 Generated new master encryption key');
   return key;
 }
 
@@ -67,7 +69,11 @@ function saveStore(data: KeystoreData) {
   writeFileSync(join(keysDir(), STORE_FILE), JSON.stringify(data, null, 2), { mode: 0o600 });
 }
 
-export function initKeystore() {
+export function initKeystore(keysDir?: string) {
+  if (keysDir !== undefined) {
+    _keysDirOverride = keysDir;
+  }
+  cache = {};
   masterKey = initMasterKey();
   const store = loadStore();
   for (const [provider, blob] of Object.entries(store)) {

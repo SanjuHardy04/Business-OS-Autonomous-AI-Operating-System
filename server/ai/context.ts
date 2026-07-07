@@ -15,7 +15,7 @@ let currentContext: BusinessContext = {
   activeProduct: 'Unnamed Product',
   currentDate: new Date().toISOString().split('T')[0],
   settings: {
-    defaultModel: 'claude-sonnet-4',
+    defaultModel: 'claude-sonnet-5',
     autonomyLevel: 5,
   },
 };

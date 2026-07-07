@@ -5,16 +5,20 @@ import { getTokenBudget, getNextTier } from './token-budgets';
 const ANTHROPIC_API = 'https://api.anthropic.com/v1/messages';
 
 const MODEL_MAP: Record<string, string> = {
-  'claude-opus-4': 'claude-opus-4-20250514',
-  'claude-sonnet-4': 'claude-sonnet-4-20250514',
-  'claude-haiku-4': 'claude-haiku-4-20250514',
+  'claude-fable-5': 'claude-fable-5',
+  'claude-opus-4-8': 'claude-opus-4-8',
+  'claude-sonnet-5': 'claude-sonnet-5',
+  'claude-haiku-4-5': 'claude-haiku-4-5',
+  'claude-opus-4': 'claude-opus-4-8',
+  'claude-sonnet-4': 'claude-sonnet-5',
+  'claude-haiku-4': 'claude-haiku-4-5',
 };
 
 export function createAnthropicProvider(apiKey: string): AIProvider {
   return {
     name: 'anthropic',
     async generate(prompt: string, system?: string, model?: string, options?: GenerateOptions): Promise<AIResponse> {
-      const modelId = model ? (MODEL_MAP[model] || model) : 'claude-sonnet-4-20250514';
+      const modelId = model ? (MODEL_MAP[model] || model) : 'claude-sonnet-5';
       const budget = options?.taskType ? getTokenBudget(options.taskType) : 4096;
       const maxTokens = options?.maxTokens ?? budget;
 

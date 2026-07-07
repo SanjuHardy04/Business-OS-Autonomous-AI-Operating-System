@@ -3,10 +3,14 @@ import { costManager } from '../ai/cost-manager';
 import { getCircuitBreakerStats, resetCircuitBreaker, setCircuitBreakerConfig } from '../ai/circuit-breaker';
 import { setTokenBudgetConfig, getTokenBudget, TASK_BUDGETS, TIERS } from '../ai/token-budgets';
 import type { TaskType } from '../ai/token-budgets';
-import { getAllRoutes, setRouteConfig, resetRoutes, applyModelOverride, detectProvider } from '../ai/model-router';
-import type { ModelRouteDefinition } from '../ai/model-router';
+import { getAllRoutes, setRoute, resetRoutes, applyModelOverride, getRoute, registerModelProvider } from '../ai/model-router';
 import { responseCache, TTL_BY_TASK } from '../ai/response-cache';
 import { getBudgetConfig, setBudgetConfig, resetBudget, getBudgetStatus, checkBudget, DEFAULT_BUDGET_CONFIG } from '../ai/budget-enforcer';
+import { registerProvider, unregisterProvider, getRegisteredProviders } from '../ai/router';
+import { createGenericProvider, setCustomPricing } from '../ai/generic-provider';
+import { addCustomProvider, removeCustomProvider, readCustomProviders } from '../config';
+import { setProviderKey, deleteProviderKey } from '../keystore';
+import { getAllAgentModelOverrides, setAgentModelOverride } from '../ai/agent-models';
 
 const app = new Hono();
 
@@ -119,37 +123,40 @@ app.get('/routes', (c) => {
 app.post('/routes', async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const model = body.model as string | undefined;
-  const provider = body.provider as string | undefined;
   const taskType = body.taskType as string | undefined;
-  const fallbacks = body.fallbacks as string[] | undefined;
+  const models = body.models as string[] | undefined;
 
-  if (!model || typeof model !== 'string' || model.length < 2) {
-    return c.json({ error: 'model is required and must be a valid model string' }, 400);
+  // Set a specific tier with an ordered model list
+  if (taskType && models) {
+    if (!(TIERS as string[]).includes(taskType)) {
+      return c.json({ error: `Unknown task type: ${taskType}. Must be one of: ${TIERS.join(', ')}` }, 400);
+    }
+    if (!Array.isArray(models) || models.length === 0 || !models.every(m => typeof m === 'string')) {
+      return c.json({ error: 'models must be a non-empty array of strings' }, 400);
+    }
+    setRoute(taskType as import('../ai/token-budgets').TaskType, models);
+    return c.json({ status: 'updated', taskType, models });
   }
 
-  if (taskType && !(TIERS as string[]).includes(taskType)) {
-    return c.json({ error: `Unknown task type: ${taskType}. Must be one of: ${TIERS.join(', ')}` }, 400);
+  // Set all tiers to the same model list
+  if (models && Array.isArray(models) && models.length > 0) {
+    const targetTiers = TIERS as import('../ai/token-budgets').TaskType[];
+    for (const tier of targetTiers) {
+      setRoute(tier, models);
+    }
+    return c.json({ status: 'updated', models, appliedToAll: true });
   }
 
-  if (fallbacks && (!Array.isArray(fallbacks) || !fallbacks.every(f => typeof f === 'string'))) {
-    return c.json({ error: 'fallbacks must be an array of strings' }, 400);
+  // Set a single model as primary for all (or specific) tiers
+  if (model && typeof model === 'string' && model.length >= 2) {
+    const targetTiers = taskType
+      ? [taskType as import('../ai/token-budgets').TaskType]
+      : undefined;
+    const result = applyModelOverride(model, targetTiers);
+    return c.json({ status: 'updated', ...result });
   }
 
-  if (provider && taskType) {
-    const route: ModelRouteDefinition = {
-      model,
-      fallbacks: fallbacks || [],
-    };
-    setRouteConfig(provider, taskType as import('../ai/token-budgets').TaskType, route);
-    return c.json({ status: 'updated', provider, taskType, route });
-  }
-
-  const taskTypes = taskType ? [taskType as import('../ai/token-budgets').TaskType] : undefined;
-  const result = applyModelOverride(model, taskTypes);
-  if ('error' in result) {
-    return c.json({ error: result.error }, 400);
-  }
-  return c.json({ status: 'updated', ...result });
+  return c.json({ error: 'Provide model, models[], or taskType+models[]' }, 400);
 });
 
 app.post('/routes/reset', (c) => {
@@ -220,6 +227,84 @@ app.post('/budget/override', async (c) => {
   const enable = body.enable === true;
   setBudgetConfig({ adminOverride: enable });
   return c.json({ status: enable ? 'enabled' : 'disabled', adminOverride: enable });
+});
+
+app.post('/providers', async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const { name, baseUrl, apiKey, pricing, modelPrefix } = body;
+
+  if (!name || !baseUrl || !apiKey) {
+    return c.json({ error: 'name, baseUrl, and apiKey are required' }, 400);
+  }
+
+  setProviderKey(name, apiKey);
+  addCustomProvider({ name, baseUrl, pricing });
+
+  const provider = createGenericProvider({ name, baseUrl, apiKey, pricing });
+  registerProvider(name, provider);
+
+  const prefix = modelPrefix || `${name}-`;
+  registerModelProvider(prefix, name);
+
+  if (pricing) {
+    setCustomPricing(name, pricing.input, pricing.output);
+  }
+
+  return c.json({ status: 'registered', name, baseUrl, pricing, modelPrefix: prefix });
+});
+
+app.get('/providers', async (c) => {
+  const providers = readCustomProviders();
+  return c.json(providers);
+});
+
+app.delete('/providers/:name', async (c) => {
+  const name = c.req.param('name');
+  if (['anthropic', 'openai', 'gemini'].includes(name)) {
+    return c.json({ error: 'Cannot delete built-in provider' }, 400);
+  }
+
+  unregisterProvider(name);
+  removeCustomProvider(name);
+  deleteProviderKey(name);
+
+  return c.json({ status: 'removed', name });
+});
+
+app.get('/agent-models', (c) => {
+  return c.json(getAllAgentModelOverrides());
+});
+
+app.post('/agent-models/:agentId', async (c) => {
+  const agentId = c.req.param('agentId');
+  const body = await c.req.json().catch(() => ({}));
+  const model = body.model as string | null;
+  setAgentModelOverride(agentId, model);
+  return c.json({ agentId, model });
+});
+
+app.delete('/agent-models/:agentId', (c) => {
+  const agentId = c.req.param('agentId');
+  setAgentModelOverride(agentId, null);
+  return c.json({ agentId, status: 'reset' });
+});
+
+app.post('/providers/test', async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const { name, baseUrl, apiKey, model } = body;
+
+  if (!name || !baseUrl || !apiKey) {
+    return c.json({ error: 'name, baseUrl, and apiKey are required' }, 400);
+  }
+
+  const provider = createGenericProvider({ name, baseUrl, apiKey });
+
+  try {
+    const testResponse = await provider.generate('Reply with exactly: OK', undefined, model || 'default');
+    return c.json({ success: true, response: testResponse.content, model: testResponse.model });
+  } catch (err: any) {
+    return c.json({ success: false, error: err.message }, 400);
+  }
 });
 
 export default app;

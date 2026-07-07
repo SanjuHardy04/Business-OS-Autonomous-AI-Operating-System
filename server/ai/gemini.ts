@@ -4,15 +4,17 @@ import { getTokenBudget } from './token-budgets';
 const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 const MODEL_MAP: Record<string, string> = {
-  'gemini-pro': 'gemini-2.5-pro-exp-03-25',
-  'gemini-flash': 'gemini-2.0-flash',
+  'gemini-3.5-flash': 'gemini-3.5-flash',
+  'gemini-3.1-pro': 'gemini-3.1-pro',
+  'gemini-2.5-flash': 'gemini-2.5-flash',
+  'gemini-2.5-flash-lite': 'gemini-2.5-flash-lite',
 };
 
 export function createGeminiProvider(apiKey: string): AIProvider {
   return {
     name: 'gemini',
     async generate(prompt: string, system?: string, model?: string, options?: GenerateOptions): Promise<AIResponse> {
-      const modelId = model ? (MODEL_MAP[model] || model) : 'gemini-2.0-flash';
+      const modelId = model ? (MODEL_MAP[model] || model) : 'gemini-3.5-flash';
       const budget = options?.taskType ? getTokenBudget(options.taskType) : 4096;
       const maxTokens = options?.maxTokens ?? budget;
 

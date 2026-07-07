@@ -1,8 +1,10 @@
-import { readSettings, readDefaults } from './config';
+import { readSettings, readDefaults, readCustomProviders } from './config';
 import { updateContext } from './ai/context';
-import { setDefaults, refreshProviders, getDefaults } from './ai/router';
+import { setDefaults, refreshProviders, getDefaults, registerProvider } from './ai/router';
+import { createGenericProvider, setCustomPricing } from './ai/generic-provider';
+import { registerModelProvider } from './ai/model-router';
 import { env } from './env';
-import { hasAnyKeys, setProviderKey } from './keystore';
+import { hasAnyKeys, setProviderKey, getProviderKey } from './keystore';
 import { wakeAgentsIfConfigured } from './store';
 
 function importLegacyEnvKeys(): number {
@@ -30,6 +32,31 @@ function importLegacyEnvKeys(): number {
   return imported;
 }
 
+function loadCustomProviders() {
+  const providers = readCustomProviders();
+  if (providers.length === 0) return;
+
+  let loaded = 0;
+  for (const cfg of providers) {
+    const apiKey = getProviderKey(cfg.name);
+    if (!apiKey) continue;
+    try {
+      const provider = createGenericProvider({ ...cfg, apiKey });
+      registerProvider(cfg.name, provider);
+      registerModelProvider(`${cfg.name}-`, cfg.name);
+      if (cfg.pricing) {
+        setCustomPricing(cfg.name, cfg.pricing.input, cfg.pricing.output);
+      }
+      loaded++;
+    } catch (err) {
+      console.warn(`⚠️ Failed to load custom provider "${cfg.name}":`, err);
+    }
+  }
+  if (loaded > 0) {
+    console.log(`🔌 Loaded ${loaded} custom provider(s): ${providers.map(p => p.name).join(', ')}`);
+  }
+}
+
 export function bootstrapFromDisk() {
   importLegacyEnvKeys();
 
@@ -38,6 +65,7 @@ export function bootstrapFromDisk() {
 
   setDefaults(persisted);
   refreshProviders();
+  loadCustomProviders();
 
   const defaults = getDefaults();
   updateContext({

@@ -109,7 +109,7 @@ Execute this step now. Be concise. Return the result or decision.`;
   for (const provider of configuredProviders) {
     try {
       const response = await Promise.race([
-        generate(userPrompt, systemPrompt, 'claude-sonnet-4', provider),
+        generate(userPrompt, systemPrompt, 'claude-sonnet-5', provider),
         new Promise<never>((_, reject) =>
           setTimeout(() => reject(new Error(`Step timed out after ${timeout}s`)), timeout * 1000)
         ),

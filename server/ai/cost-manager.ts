@@ -1,4 +1,5 @@
 import type { TaskType } from './token-budgets';
+import { getCustomPricing } from './generic-provider';
 
 interface CostRecord {
   timestamp: number;
@@ -16,55 +17,88 @@ interface CostRecord {
 }
 
 const MODEL_COST_PER_1M_INPUT: Record<string, number> = {
-  'claude-opus-4': 15,
+  'claude-fable-5': 10,
+  'claude-opus-4-8': 5,
+  'claude-sonnet-5': 3,
+  'claude-haiku-4-5': 1,
+  'claude-opus-4': 5,
   'claude-sonnet-4': 3,
-  'claude-haiku-4': 0.25,
-  'claude-opus-4-20250514': 15,
-  'claude-sonnet-4-20250514': 3,
-  'claude-haiku-4-20250514': 0.25,
-  'gpt-4o': 2.5,
-  'gpt-4o-mini': 0.15,
-  'o3': 10,
-  'o3-mini': 1.1,
-  'gemini-2.5-pro-exp-03-25': 1.25,
-  'gemini-2.0-flash': 0.1,
+  'claude-haiku-4': 1,
+  'gpt-5.4': 2.5,
+  'gpt-5.4-mini': 0.75,
+  'gpt-5.4-nano': 0.2,
+  'gpt-4.1': 2,
+  'o3': 2,
+  'o4-mini': 1.1,
+  'gemini-3.5-flash': 1.5,
+  'gemini-3.1-pro': 2,
+  'gemini-2.5-flash': 0.3,
+  'gemini-2.5-flash-lite': 0.1,
+  'deepseek-v4-flash': 0.14,
+  'deepseek-v4-pro': 0.435,
+  'glm-5.2': 1.4,
+  'glm-4.7-flashx': 0.07,
+  'glm-4.7-flash': 0,
 };
 
 const MODEL_COST_PER_1M_OUTPUT: Record<string, number> = {
-  'claude-opus-4': 75,
+  'claude-fable-5': 50,
+  'claude-opus-4-8': 25,
+  'claude-sonnet-5': 15,
+  'claude-haiku-4-5': 5,
+  'claude-opus-4': 25,
   'claude-sonnet-4': 15,
-  'claude-haiku-4': 1.25,
-  'claude-opus-4-20250514': 75,
-  'claude-sonnet-4-20250514': 15,
-  'claude-haiku-4-20250514': 1.25,
-  'gpt-4o': 10,
-  'gpt-4o-mini': 0.6,
-  'o3': 40,
-  'o3-mini': 4.4,
-  'gemini-2.5-pro-exp-03-25': 10,
-  'gemini-2.0-flash': 0.4,
+  'claude-haiku-4': 5,
+  'gpt-5.4': 15,
+  'gpt-5.4-mini': 4.5,
+  'gpt-5.4-nano': 1.25,
+  'gpt-4.1': 8,
+  'o3': 8,
+  'o4-mini': 4.4,
+  'gemini-3.5-flash': 9,
+  'gemini-3.1-pro': 12,
+  'gemini-2.5-flash': 2.5,
+  'gemini-2.5-flash-lite': 0.4,
+  'deepseek-v4-flash': 0.28,
+  'deepseek-v4-pro': 0.87,
+  'glm-5.2': 4.4,
+  'glm-4.7-flashx': 0.4,
+  'glm-4.7-flash': 0,
 };
 
 const MODEL_COST_PER_1M_CACHE_WRITE: Record<string, number> = {
-  'claude-opus-4': 18.75,
+  'claude-fable-5': 12.50,
+  'claude-opus-4-8': 6.25,
+  'claude-sonnet-5': 3.75,
+  'claude-haiku-4-5': 1.25,
+  'claude-opus-4': 6.25,
   'claude-sonnet-4': 3.75,
-  'claude-haiku-4': 0.3125,
-  'claude-opus-4-20250514': 18.75,
-  'claude-sonnet-4-20250514': 3.75,
-  'claude-haiku-4-20250514': 0.3125,
+  'claude-haiku-4': 1.25,
 };
 
 const MODEL_COST_PER_1M_CACHE_READ: Record<string, number> = {
-  'claude-opus-4': 1.50,
+  'claude-fable-5': 1.00,
+  'claude-opus-4-8': 0.50,
+  'claude-sonnet-5': 0.30,
+  'claude-haiku-4-5': 0.10,
+  'claude-opus-4': 0.50,
   'claude-sonnet-4': 0.30,
-  'claude-haiku-4': 0.025,
-  'claude-opus-4-20250514': 1.50,
-  'claude-sonnet-4-20250514': 0.30,
-  'claude-haiku-4-20250514': 0.025,
-  'gpt-4o': 1.25,
-  'gpt-4o-mini': 0.075,
-  'o3': 5.0,
-  'o3-mini': 0.55,
+  'claude-haiku-4': 0.10,
+  'gpt-5.4': 0.25,
+  'gpt-5.4-mini': 0.075,
+  'gpt-5.4-nano': 0.02,
+  'gpt-4.1': 0.50,
+  'o3': 0.50,
+  'o4-mini': 0.275,
+  'gemini-3.5-flash': 0.15,
+  'gemini-3.1-pro': 0.20,
+  'gemini-2.5-flash': 0.03,
+  'gemini-2.5-flash-lite': 0.01,
+  'deepseek-v4-flash': 0.0028,
+  'deepseek-v4-pro': 0.0036,
+  'glm-5.2': 0.26,
+  'glm-4.7-flashx': 0.01,
+  'glm-4.7-flash': 0,
 };
 
 function getModelKey(model: string, table: Record<string, number>): string {
@@ -80,10 +114,12 @@ function getModelKeyAny(model: string): string {
   if (fromOutput) return fromOutput;
   const fromInput = getModelKey(model, MODEL_COST_PER_1M_INPUT);
   if (fromInput) return fromInput;
-  return 'claude-sonnet-4';
+  const custom = getCustomPricing(model);
+  if (custom) return model;
+  return 'claude-sonnet-5';
 }
 
-const BASELINE_MODEL = 'claude-sonnet-4';
+const BASELINE_MODEL = 'claude-sonnet-5';
 
 function calculateCost(
   model: string,
@@ -93,6 +129,18 @@ function calculateCost(
   cacheReadInput?: number,
 ): number {
   const modelKey = getModelKeyAny(model);
+
+  const custom = getCustomPricing(model) || getCustomPricing(modelKey);
+  if (custom) {
+    let billableInput = inputTokens;
+    const created = cacheCreatedInput || 0;
+    const read = cacheReadInput || 0;
+    if (created || read) {
+      billableInput = Math.max(0, inputTokens - created - read) + created * 1.25 + read * 0.5;
+    }
+    return (billableInput / 1_000_000) * custom.input + (outputTokens / 1_000_000) * custom.output;
+  }
+
   const outputCost = (outputTokens / 1_000_000) * (MODEL_COST_PER_1M_OUTPUT[modelKey] || 15);
 
   const created = cacheCreatedInput || 0;

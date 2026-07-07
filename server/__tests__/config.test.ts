@@ -1,22 +1,18 @@
-import { describe, test, expect, afterAll, beforeEach, vi } from 'bun:test';
+import { describe, test, expect, afterAll, beforeEach } from 'bun:test';
 import { join } from 'path';
 import { existsSync, mkdirSync, rmSync } from 'fs';
 
 const BASE = join('/tmp', '.business-os-test-config');
 let testCounter = 0;
-let currentTestDir = BASE;
-
-vi.mock('os', () => ({
-  homedir: () => currentTestDir,
-}));
 
 describe('Config / Settings', () => {
 
   beforeEach(() => {
     testCounter++;
-    currentTestDir = join(BASE, `run-${testCounter}`);
+    const currentTestDir = join(BASE, `run-${testCounter}`);
     mkdirSync(join(currentTestDir, '.business-os', 'config'), { recursive: true });
-    delete require.cache[require.resolve('../config')];
+    const { setDataDirOverride } = require('../config');
+    setDataDirOverride(join(currentTestDir, '.business-os'));
   });
 
   afterAll(() => {
@@ -35,11 +31,11 @@ describe('Config / Settings', () => {
   });
 
   test('initDataDir is idempotent (safe to call multiple times)', () => {
-    const { initDataDir } = require('../config');
+    const { initDataDir, getDataDir } = require('../config');
     initDataDir();
     initDataDir();
     initDataDir();
-    expect(existsSync(join(currentTestDir, '.business-os', 'config'))).toBeTrue();
+    expect(existsSync(join(getDataDir(), 'config'))).toBeTrue();
   });
 
   // --- readConfigFile / writeConfigFile ---
@@ -142,7 +138,7 @@ describe('Config / Settings', () => {
     const { readDefaults } = require('../config');
     const d = readDefaults();
     expect(d.activeProvider).toBe('anthropic');
-    expect(d.defaultModel).toBe('claude-sonnet-4');
+    expect(d.defaultModel).toBe('claude-sonnet-5');
     expect(d.defaultBudget).toBe(25);
     expect(d.autonomyLevel).toBe(5);
   });

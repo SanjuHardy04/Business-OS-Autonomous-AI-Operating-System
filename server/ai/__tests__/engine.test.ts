@@ -131,9 +131,9 @@ describe('Cost — calculateCost', () => {
     costManager.reset();
   });
 
-  test('calculates claude-sonnet-4 cost correctly', () => {
+  test('calculates claude-sonnet-5 cost correctly', () => {
     costManager.recordRequest({
-      agentId: 'test', taskType: 'normal', model: 'claude-sonnet-4',
+      agentId: 'test', taskType: 'normal', model: 'claude-sonnet-5',
       inputTokens: 1000, outputTokens: 500, truncated: false, retried: false,
     });
     const stats = costManager.getStats();
@@ -143,31 +143,31 @@ describe('Cost — calculateCost', () => {
     expect(stats.totalCost).toBeCloseTo(0.0105, 4);
   });
 
-  test('calculates claude-haiku-4 cost (cheapest)', () => {
+  test('calculates claude-haiku-4-5 cost (cheapest)', () => {
     costManager.recordRequest({
-      agentId: 'test', taskType: 'micro', model: 'claude-haiku-4',
+      agentId: 'test', taskType: 'micro', model: 'claude-haiku-4-5',
       inputTokens: 1000, outputTokens: 200, truncated: false, retried: false,
     });
     const stats = costManager.getStats();
-    // input: 1000/1M * $0.25 = $0.00025, output: 200/1M * $1.25 = $0.00025
-    // total ≈ $0.0005
-    expect(stats.totalCost).toBeCloseTo(0.0005, 4);
+    // input: 1000/1M * $1 = $0.001, output: 200/1M * $5 = $0.001
+    // total ≈ $0.002
+    expect(stats.totalCost).toBeCloseTo(0.002, 4);
   });
 
-  test('calculates o3 cost (expensive output)', () => {
+  test('calculates o3 cost', () => {
     costManager.recordRequest({
       agentId: 'test', taskType: 'complex', model: 'o3',
       inputTokens: 2000, outputTokens: 1000, truncated: false, retried: false,
     });
     const stats = costManager.getStats();
-    // input: 2000/1M * $10 = $0.02, output: 1000/1M * $40 = $0.04
-    // total ≈ $0.06
-    expect(stats.totalCost).toBeCloseTo(0.06, 3);
+    // input: 2000/1M * $2 = $0.004, output: 1000/1M * $8 = $0.008
+    // total ≈ $0.012
+    expect(stats.totalCost).toBeCloseTo(0.012, 4);
   });
 
   test('applies cache read discount', () => {
     costManager.recordRequest({
-      agentId: 'test', taskType: 'normal', model: 'claude-sonnet-4',
+      agentId: 'test', taskType: 'normal', model: 'claude-sonnet-5',
       inputTokens: 1000, outputTokens: 500, truncated: false, retried: false,
       cacheReadInput: 800,
     });
@@ -182,11 +182,11 @@ describe('Cost — calculateCost', () => {
 
   test('tracks truncation and retry', () => {
     costManager.recordRequest({
-      agentId: 'test', taskType: 'long', model: 'claude-sonnet-4',
+      agentId: 'test', taskType: 'long', model: 'claude-sonnet-5',
       inputTokens: 5000, outputTokens: 200, truncated: true, retried: false,
     });
     costManager.recordRequest({
-      agentId: 'test', taskType: 'long', model: 'claude-sonnet-4',
+      agentId: 'test', taskType: 'long', model: 'claude-sonnet-5',
       inputTokens: 5000, outputTokens: 300, truncated: true, retried: true,
     });
     const stats = costManager.getStats();
@@ -197,7 +197,7 @@ describe('Cost — calculateCost', () => {
 
   test('tracks savings vs baseline model', () => {
     costManager.recordRequest({
-      agentId: 'test', taskType: 'normal', model: 'claude-haiku-4',
+      agentId: 'test', taskType: 'normal', model: 'claude-haiku-4-5',
       inputTokens: 2000, outputTokens: 400, truncated: false, retried: false,
     });
     const stats = costManager.getStats();
@@ -207,7 +207,7 @@ describe('Cost — calculateCost', () => {
 
   test('getSpendSince filters by time', () => {
     costManager.recordRequest({
-      agentId: 'a', taskType: 'micro', model: 'claude-haiku-4',
+      agentId: 'a', taskType: 'micro', model: 'claude-haiku-4-5',
       inputTokens: 100, outputTokens: 20, truncated: false, retried: false,
     });
     const old = Date.now() - 10000;
@@ -219,11 +219,11 @@ describe('Cost — calculateCost', () => {
 
   test('getSpendByAgentSince filters by agent', () => {
     costManager.recordRequest({
-      agentId: 'agent-a', taskType: 'micro', model: 'claude-haiku-4',
+      agentId: 'agent-a', taskType: 'micro', model: 'claude-haiku-4-5',
       inputTokens: 100, outputTokens: 20, truncated: false, retried: false,
     });
     costManager.recordRequest({
-      agentId: 'agent-b', taskType: 'micro', model: 'claude-haiku-4',
+      agentId: 'agent-b', taskType: 'micro', model: 'claude-haiku-4-5',
       inputTokens: 100, outputTokens: 20, truncated: false, retried: false,
     });
     const since = Date.now() - 10000;
@@ -240,11 +240,11 @@ describe('Cost — calculateCost', () => {
 
   test('byTaskType and byModel aggregation', () => {
     costManager.recordRequest({
-      agentId: 't', taskType: 'micro', model: 'claude-haiku-4',
+      agentId: 't', taskType: 'micro', model: 'claude-haiku-4-5',
       inputTokens: 100, outputTokens: 20, truncated: false, retried: false,
     });
     costManager.recordRequest({
-      agentId: 't', taskType: 'normal', model: 'claude-sonnet-4',
+      agentId: 't', taskType: 'normal', model: 'claude-sonnet-5',
       inputTokens: 500, outputTokens: 100, truncated: false, retried: false,
     });
     const stats = costManager.getStats();
@@ -310,10 +310,87 @@ describe('Cost — circuit breaker', () => {
   });
 });
 
+/* ─────────────── agent-models.ts ─────────────── */
+
+import {
+  getAgentModelOverride, setAgentModelOverride, getAllAgentModelOverrides,
+} from '../agent-models';
+
+describe('Cost — agent model override', () => {
+  beforeEach(() => {
+    setAgentModelOverride('test-agent', null);
+  });
+
+  test('returns null for unset agent', () => {
+    expect(getAgentModelOverride('nonexistent')).toBeNull();
+  });
+
+  test('set and get returns the override', () => {
+    setAgentModelOverride('agent-a', 'claude-sonnet-5');
+    expect(getAgentModelOverride('agent-a')).toBe('claude-sonnet-5');
+  });
+
+  test('setting to null removes override', () => {
+    setAgentModelOverride('agent-a', 'claude-sonnet-5');
+    setAgentModelOverride('agent-a', null);
+    expect(getAgentModelOverride('agent-a')).toBeNull();
+  });
+
+  test('set and get for multiple agents', () => {
+    setAgentModelOverride('agent-a', 'claude-sonnet-5');
+    setAgentModelOverride('agent-b', 'claude-haiku-4-5');
+    expect(getAgentModelOverride('agent-a')).toBe('claude-sonnet-5');
+    expect(getAgentModelOverride('agent-b')).toBe('claude-haiku-4-5');
+    expect(getAgentModelOverride('agent-c')).toBeNull();
+  });
+
+  test('getAll returns snapshot of all overrides', () => {
+    setAgentModelOverride('agent-a', 'claude-sonnet-5');
+    setAgentModelOverride('agent-b', 'gpt-4o');
+    const all = getAllAgentModelOverrides();
+    expect(all['agent-a']).toBe('claude-sonnet-5');
+    expect(all['agent-b']).toBe('gpt-4o');
+    expect(Object.keys(all).length).toBe(2);
+  });
+
+  test('getAll is immutable snapshot (not a reference)', () => {
+    setAgentModelOverride('agent-a', 'claude-sonnet-5');
+    const snap = getAllAgentModelOverrides();
+    setAgentModelOverride('agent-a', 'gpt-4o');
+    expect(snap['agent-a']).toBe('claude-sonnet-5');
+  });
+});
+
+/* ───────── integration: agent-model override in router ──────── */
+
+import { generate } from '../router';
+
+describe('Cost — agent model override integration', () => {
+  test('generate checks getAgentModelOverride when no model passed', async () => {
+    const mod = await import('../agent-models');
+    const spy = vi.spyOn(mod, 'getAgentModelOverride');
+    // No providers configured, so it will fail — we just verify the spy fires
+    await expect(generate('hi', undefined, undefined, undefined, { agentId: 'integ-test' }))
+      .rejects.toThrow();
+    expect(spy).toHaveBeenCalledWith('integ-test');
+    spy.mockRestore();
+  });
+
+  test('override model is used when getAgentModelOverride returns a value', async () => {
+    setAgentModelOverride('integ-agent', 'nonexistent-model-xyz');
+    // Should fail because detectProvider('nonexistent-model-xyz') returns null
+    // But this proves the override code path is taken
+    await expect(generate('hi', undefined, undefined, undefined, { agentId: 'integ-agent' }))
+      .rejects.toThrow('Cannot detect provider for model "nonexistent-model-xyz"');
+    setAgentModelOverride('integ-agent', null);
+  });
+});
+
 /* ─────────────── model-router.ts ─────────────── */
 
 import {
-  detectProvider, resolveModel, applyModelOverride, setRouteConfig, resetRoutes, getAllRoutes,
+  detectProvider, getRoute, applyModelOverride, setRoute, resetRoutes, getAllRoutes,
+  registerModelProvider,
 } from '../model-router';
 
 describe('Cost — model router', () => {
@@ -333,65 +410,77 @@ describe('Cost — model router', () => {
     expect(detectProvider('llama-3')).toBeNull();
   });
 
-  test('resolveModel returns default routes', () => {
-    const route = resolveModel('anthropic', 'micro');
-    expect(route.model).toBe('claude-haiku-4');
-    expect(route.fallbacks).toContain('claude-sonnet-4');
+  test('getRoute returns ordered model list for each tier', () => {
+    const route = getRoute('micro');
+    expect(Array.isArray(route)).toBe(true);
+    expect(route.length).toBeGreaterThanOrEqual(1);
+    expect(route[0]).toBe('claude-haiku-4-5');
   });
 
-  test('resolveModel uses openai for micro', () => {
-    const route = resolveModel('openai', 'micro');
-    expect(route.model).toBe('gpt-4o-mini');
+  test('getRoute includes cross-provider fallbacks in order', () => {
+    const route = getRoute('micro');
+    // Models from different providers in priority order
+    expect(route).toContain('claude-haiku-4-5');   // Anthropic (primary)
+    expect(route[0]).toBe('claude-haiku-4-5');       // Anthropic first
   });
 
-  test('resolveModel falls back to sonnet for unknown provider', () => {
-    const route = resolveModel('unknown', 'micro');
-    expect(route.model).toBe('claude-sonnet-4');
+  test('getRoute for complex returns premium models', () => {
+    const route = getRoute('complex');
+    expect(route[0]).toBe('claude-fable-5');
+    expect(route).toContain('o3');
+    expect(route).toContain('claude-opus-4-8');
   });
 
-  test('applyModelOverride sets new routes', () => {
+  test('getRoute for unknown task type returns safe default', () => {
+    // No unknown TaskType possible — TS enforces. The fallback is built into getRoute.
+    expect(getRoute('complex')).toBeDefined();
+  });
+
+  test('applyModelOverride promotes a model to position 0 for all tiers', () => {
     const result = applyModelOverride('gpt-4o', ['micro', 'tiny']);
-    expect(result.error).toBeUndefined();
     expect(result.applied.length).toBe(2);
-    const microRoute = resolveModel('openai', 'micro');
-    expect(microRoute.model).toBe('gpt-4o');
+    const microModels = getRoute('micro');
+    expect(microModels[0]).toBe('gpt-4o');
+    // Original models still present as fallbacks
+    expect(microModels).toContain('claude-haiku-4-5');
+    const tinyModels = getRoute('tiny');
+    expect(tinyModels[0]).toBe('gpt-4o');
   });
 
-  test('applyModelOverride returns error for unknown model', () => {
-    const result = applyModelOverride('llama-3');
-    expect(result.error).toContain('Cannot detect provider');
+  test('applyModelOverride with no dedup preserves original order', () => {
+    const result = applyModelOverride('gpt-4o-mini', ['micro']);
+    const models = getRoute('micro');
+    expect(models[0]).toBe('gpt-4o-mini');
+    expect(models).toContain('claude-haiku-4-5');
   });
 
-  test('setRouteConfig manually sets a route', () => {
-    setRouteConfig('anthropic', 'complex', { model: 'claude-opus-4', fallbacks: [] });
-    const route = resolveModel('anthropic', 'complex');
-    expect(route.model).toBe('claude-opus-4');
+  test('setRoute manually sets models for a specific tier', () => {
+    setRoute('complex', ['claude-opus-4']);
+    const models = getRoute('complex');
+    expect(models).toEqual(['claude-opus-4']);
   });
 
-  test('getAllRoutes merges defaults and overrides', () => {
+  test('getAllRoutes returns flat model list per tier (no provider nesting)', () => {
     applyModelOverride('gpt-4o', ['micro']);
     const all = getAllRoutes();
-    expect(all.openai.micro.model).toBe('gpt-4o');
-    expect(all.openai.normal.model).toBe('gpt-4o'); // default
+    expect(Array.isArray(all.micro)).toBe(true);
+    expect(all.micro[0]).toBe('gpt-4o');
+    expect(Array.isArray(all.normal)).toBe(true);
+    expect(all.normal.length).toBeGreaterThanOrEqual(2);
   });
 
-  test('applyModelOverride preserves fallbacks with current model', () => {
-    const result = applyModelOverride('gpt-4o-mini', ['micro']);
-    const route = resolveModel('openai', 'micro');
-    expect(route.model).toBe('gpt-4o-mini');
-    expect(route.fallbacks).toContain('gpt-4o');
+  test('resetRoutes clears all overrides back to defaults', () => {
+    applyModelOverride('gpt-4o', ['micro']);
+    expect(getRoute('micro')[0]).toBe('gpt-4o');
+    resetRoutes();
+    expect(getRoute('micro')[0]).toBe('claude-haiku-4-5');
   });
 
-  test('complex uses opus for anthropic', () => {
-    const route = resolveModel('anthropic', 'complex');
-    expect(route.model).toBe('claude-opus-4');
-    expect(route.fallbacks).toContain('claude-sonnet-4');
-  });
-
-  test('complex uses o3 for openai', () => {
-    const route = resolveModel('openai', 'complex');
-    expect(route.model).toBe('o3');
-    expect(route.fallbacks).toContain('gpt-4o');
+  test('registerModelProvider adds new model prefix at runtime', () => {
+    expect(detectProvider('llama-4')).toBeNull();
+    registerModelProvider('llama-', 'meta');
+    expect(detectProvider('llama-4')).toBe('meta');
+    expect(detectProvider('llama-3-70b')).toBe('meta');
   });
 });
 

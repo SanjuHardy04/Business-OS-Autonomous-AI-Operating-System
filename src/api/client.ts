@@ -499,6 +499,24 @@ export const api = {
     schedulerPause: () => request<{ success: boolean; paused: boolean }>('/accountability/scheduler/pause', { method: 'POST' }),
     schedulerUnpause: () => request<{ success: boolean; paused: boolean }>('/accountability/scheduler/unpause', { method: 'POST' }),
   },
+  cost: {
+    routes: () => request<Record<string, string[]>>('/ai-cost/routes'),
+    setRoutes: (data: { taskType?: string; models?: string[]; model?: string }) =>
+      request<{ status: string }>('/ai-cost/routes', { method: 'POST', body: JSON.stringify(data) }),
+    resetRoutes: () => request<{ status: string }>('/ai-cost/routes/reset', { method: 'POST' }),
+    providers: () => request<{ name: string; baseUrl: string; pricing?: { input: number; output: number } }[]>('/ai-cost/providers'),
+    addProvider: (data: { name: string; baseUrl: string; apiKey: string; pricing?: { input: number; output: number }; modelPrefix?: string }) =>
+      request<{ status: string }>('/ai-cost/providers', { method: 'POST', body: JSON.stringify(data) }),
+    removeProvider: (name: string) =>
+      request<{ status: string }>(`/ai-cost/providers/${name}`, { method: 'DELETE' }),
+    testProvider: (data: { name: string; baseUrl: string; apiKey: string; model?: string }) =>
+      request<{ success: boolean; response?: string; error?: string }>('/ai-cost/providers/test', { method: 'POST', body: JSON.stringify(data) }),
+    agentModels: () => request<Record<string, string>>('/ai-cost/agent-models'),
+    setAgentModel: (agentId: string, model: string | null) =>
+      request<{ agentId: string; model: string | null }>(`/ai-cost/agent-models/${agentId}`, { method: 'POST', body: JSON.stringify({ model }) }),
+    resetAgentModel: (agentId: string) =>
+      request<{ agentId: string; status: string }>(`/ai-cost/agent-models/${agentId}`, { method: 'DELETE' }),
+  },
   hallucination: {
     health: () => request<{ ok: boolean; enabled: boolean; totalChecks: number; avgConfidence: number; blockedCount: number; passedCount: number; flaggedCount: number; lastChecked: string; feedbackEntries: number; status: string }>('/hallucination/health'),
     list: (params?: { limit?: number; offset?: number }) => {
