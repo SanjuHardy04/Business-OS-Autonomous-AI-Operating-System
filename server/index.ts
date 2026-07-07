@@ -41,6 +41,7 @@ import { startScheduler as startAccountabilityScheduler } from './accountability
 import knowledgeRoutes from './routes/knowledge';
 import aiCostRoutes from './routes/ai-cost';
 import sandboxRoutes from './routes/sandbox';
+import hallucinationRoutes from './routes/hallucination';
 import { seedKnowledgeBase } from './knowledge/seeds';
 import { setEmbeddingApiKey } from './knowledge/embedding';
 import { decayConfidence } from './knowledge/sync';
@@ -113,6 +114,15 @@ setInterval(() => {
   runSandboxChecks();
 }, 60000);
 
+import { getConfig as getHConfig } from './hallucination/store';
+import { applyFeedbackAutoTune } from './hallucination/engine';
+getHConfig();
+console.log('[HALLUCINATION] System initialized');
+
+setInterval(() => {
+  try { applyFeedbackAutoTune(); } catch {}
+}, 86400000);
+
 setEmbeddingApiKey(process.env.OPENAI_API_KEY || null);
 
 // Run promotion/demotion checks every 5 minutes
@@ -152,6 +162,7 @@ app.route('/api/accountability', accountabilityRoutes);
 app.route('/api/knowledge', knowledgeRoutes);
 app.route('/api/ai-cost', aiCostRoutes);
 app.route('/api/sandbox', sandboxRoutes);
+app.route('/api/hallucination', hallucinationRoutes);
 
 const port = env.PORT;
 

@@ -499,6 +499,41 @@ export const api = {
     schedulerPause: () => request<{ success: boolean; paused: boolean }>('/accountability/scheduler/pause', { method: 'POST' }),
     schedulerUnpause: () => request<{ success: boolean; paused: boolean }>('/accountability/scheduler/unpause', { method: 'POST' }),
   },
+  hallucination: {
+    health: () => request<{ ok: boolean; enabled: boolean; totalChecks: number; avgConfidence: number; blockedCount: number; passedCount: number; flaggedCount: number; lastChecked: string; feedbackEntries: number; status: string }>('/hallucination/health'),
+    list: (params?: { limit?: number; offset?: number }) => {
+      const p = new URLSearchParams();
+      if (params?.limit) p.set('limit', String(params.limit));
+      if (params?.offset) p.set('offset', String(params.offset));
+      return request<{ results: import('../../server/hallucination/types').HallucinationResult[]; total: number }>(`/hallucination${p.toString() ? `?${p}` : ''}`);
+    },
+    summary: () => request<{
+      totalChecks: number; avgConfidence: number; totalPassed: number; totalPassedWithWarning: number;
+      totalFlagged: number; totalBlocked: number; blockRate: number; warningRate: number; avgDurationMs: number;
+      byRiskLevel: Record<string, number>; byAgent: Record<string, { checks: number; blocked: number; avgConfidence: number }>;
+      lastChecked: string; autoTuneEnabled: boolean; thresholds: Record<string, number>; enabled: boolean;
+    }>('/hallucination/summary'),
+    stats: () => request<import('../../server/hallucination/types').HallucinationStats>('/hallucination/stats'),
+    config: () => request<Record<string, unknown>>('/hallucination/config'),
+    updateConfig: (data: Record<string, unknown>) =>
+      request<Record<string, unknown>>('/hallucination/config', { method: 'PUT', body: JSON.stringify(data) }),
+    check: (data: { agentId: string; prompt: string; output: string; system?: string; policyCompliance?: number; knowledgeResults?: { sourceId: string; excerpt: string; similarity: number }[]; verifierResults?: { verifierModel: string; supported: boolean; score: number; issues: string[] }[] }) =>
+      request<import('../../server/hallucination/types').HallucinationResult>('/hallucination/check', { method: 'POST', body: JSON.stringify(data) }),
+    agents: () => request<{ agents: { agentId: string; checks: number; blocked: number; avgConfidence: number; summary: unknown }[]; total: number }>('/hallucination/agents'),
+    getAgent: (agentId: string) => request<unknown>(`/hallucination/agents/${agentId}`),
+    getAgentResults: (agentId: string, limit?: number) =>
+      request<{ agentId: string; results: import('../../server/hallucination/types').HallucinationResult[]; total: number }>(`/hallucination/agents/${agentId}/results${limit ? `?limit=${limit}` : ''}`),
+    feedback: (params?: { window?: number }) => {
+      const p = new URLSearchParams();
+      if (params?.window) p.set('window', String(params.window));
+      return request<{ feedback: import('../../server/hallucination/types').FeedbackEntry[]; total: number }>(`/hallucination/feedback${p.toString() ? `?${p}` : ''}`);
+    },
+    recordFeedback: (data: { resultId: string; systemAction: string; founderAction: string; founderNote?: string }) =>
+      request<import('../../server/hallucination/types').FeedbackEntry>('/hallucination/feedback', { method: 'POST', body: JSON.stringify(data) }),
+    autoTune: () => request<{ applied: boolean; adjustments: string[] }>('/hallucination/auto-tune', { method: 'POST' }),
+    reset: () => request<{ success: boolean }>('/hallucination/reset', { method: 'POST' }),
+    labels: () => request<{ intents: Record<string, string>; riskLevels: Record<string, string>; actions: Record<string, string> }>('/hallucination/labels'),
+  },
   knowledge: {
     list: () => request<{ entries: import('../../server/knowledge/types').KnowledgeEntry[]; total: number }>('/knowledge'),
     get: (id: string) => request<import('../../server/knowledge/types').KnowledgeEntry>(`/knowledge/${id}`),

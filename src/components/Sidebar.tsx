@@ -60,6 +60,7 @@ const NAV_SECTIONS = [
       { id: 'competitive', label: 'Competitive Intel', icon: ShieldAlert },
       { id: 'model-evaluation', label: 'Model Evaluation', icon: FlaskConical },
       { id: 'sandbox-lab', label: 'Sandbox Lab', icon: Beaker },
+      { id: 'hallucination', label: 'Hallucination Guard', icon: AlertTriangle },
       { id: 'business-brain', label: 'Business Brain', icon: Brain },
     ]
   },

@@ -80,8 +80,8 @@
 - [x] **#15 — SELF-LEARNING SANDBOX** ✅
   Safe experimentation pipeline: Observe → Analyze → Hypothesis → Sandbox Test → Safety Validation → Cost Validation → Founder Approval → Controlled Rollout. Reversible. Measurable.
 
-- [ ] **#16 — HALLUCINATION PREVENTION SYSTEM (Trust Engine)**
-  Multi-layer reliability: Intent classification → Risk detection → RAG retrieval → Multi-model reasoning → Evidence verification → Confidence scoring → Safety validation → Final answer → Feedback. Citation system. Refusal triggers.
+- [x] **#16 — HALLUCINATION PREVENTION SYSTEM (Trust Engine)** ✅
+  Multi-layer reliability: Intent classification → Risk detection → RAG retrieval → Multi-model reasoning → Evidence verification → Confidence scoring → Safety validation → Final answer → Feedback. Citation system. Refusal triggers. `server/hallucination/` (5 files), Hono routes, AI router integration, dashboard widget, full monitoring UI.
 
 - [x] **#17 — MODEL ROUTING SYSTEM** *(covered by #14.5 Layer 2)*
   Smart router: Simple → cheap model. Medium → strong model. Complex → premium model. Escalation logic. Failover. Cost optimization. Quality tiers.

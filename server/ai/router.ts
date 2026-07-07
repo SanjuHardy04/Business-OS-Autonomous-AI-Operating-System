@@ -10,6 +10,7 @@ import { checkRateLimit, recordRequest } from './circuit-breaker';
 import { costManager } from './cost-manager';
 import { responseCache, isTimeSensitive, TTL_BY_TASK, buildCacheKey } from './response-cache';
 import { checkBudget } from './budget-enforcer';
+import { runPipeline } from '../hallucination/engine';
 
 interface ProviderDefaults {
   activeProvider: string;
@@ -156,6 +157,10 @@ export async function generate(
           cacheReadInput: retryResponse.cacheReadInput,
         });
         if (cacheKey) responseCache.set(cacheKey, retryResponse, nextTier);
+        const hcResult = runPipeline({ agentId, prompt, output: retryResponse.content, system });
+        if (hcResult.action === 'block') {
+          throw new Error(`[HALLUCINATION BLOCKED] Agent "${agentId}" output blocked: ${hcResult.refusalReason}`);
+        }
         return retryResponse;
       }
     }
@@ -167,6 +172,10 @@ export async function generate(
       cacheReadInput: response.cacheReadInput,
     });
     if (cacheKey) responseCache.set(cacheKey, response, taskType);
+    const hcResult = runPipeline({ agentId, prompt, output: response.content, system });
+    if (hcResult.action === 'block') {
+      throw new Error(`[HALLUCINATION BLOCKED] Agent "${agentId}" output blocked: ${hcResult.refusalReason}`);
+    }
     return response;
   }
 
@@ -203,6 +212,10 @@ export async function generate(
             cacheReadInput: retryResponse.cacheReadInput,
           });
           if (cacheKey) responseCache.set(cacheKey, retryResponse, nextTier);
+          const hcResult = runPipeline({ agentId, prompt, output: retryResponse.content, system });
+          if (hcResult.action === 'block') {
+            throw new Error(`[HALLUCINATION BLOCKED] Agent "${agentId}" output blocked: ${hcResult.refusalReason}`);
+          }
           return retryResponse;
         }
       }
@@ -216,6 +229,10 @@ export async function generate(
       });
 
       if (cacheKey) responseCache.set(cacheKey, response, taskType);
+      const hcResult = runPipeline({ agentId, prompt, output: response.content, system });
+      if (hcResult.action === 'block') {
+        throw new Error(`[HALLUCINATION BLOCKED] Agent "${agentId}" output blocked: ${hcResult.refusalReason}`);
+      }
       return response;
     } catch (e: any) {
       lastError = e;

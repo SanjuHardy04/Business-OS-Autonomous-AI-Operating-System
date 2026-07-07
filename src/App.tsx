@@ -32,6 +32,7 @@ import { PsycheMarketing } from './components/PsycheMarketing';
 import { AIInfluencerCreator } from './components/AIInfluencerCreator';
 import KnowledgeSystem from './components/KnowledgeSystem';
 import { SandboxLab } from './components/SandboxLab';
+import { HallucinationDashboard } from './components/HallucinationDashboard';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ShieldCheck, Bell, X } from 'lucide-react';
@@ -435,6 +436,11 @@ function AppContent() {
         {activeView === 'sandbox-lab' && (
           <ErrorBoundary>
             <SandboxLab />
+          </ErrorBoundary>
+        )}
+        {activeView === 'hallucination' && (
+          <ErrorBoundary>
+            <HallucinationDashboard />
           </ErrorBoundary>
         )}
         {activeView === 'business-brain' && (

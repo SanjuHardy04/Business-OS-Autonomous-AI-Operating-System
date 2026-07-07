@@ -199,6 +199,30 @@ export const CostSavingsSectionSchema = z.object({
   })).optional(),
 });
 
+export const HallucinationByAgentSchema = z.object({
+  checks: z.number(),
+  blocked: z.number(),
+  avgConfidence: z.number(),
+});
+
+export const HallucinationSectionSchema = z.object({
+  totalChecks: z.number(),
+  totalPassed: z.number(),
+  totalPassedWithWarning: z.number(),
+  totalFlagged: z.number(),
+  totalBlocked: z.number(),
+  avgConfidence: z.number(),
+  blockRate: z.number(),
+  warningRate: z.number(),
+  avgDurationMs: z.number(),
+  byRiskLevel: z.record(z.string(), z.number()),
+  byAgent: z.record(z.string(), HallucinationByAgentSchema),
+  lastChecked: z.string(),
+  autoTuneEnabled: z.boolean(),
+  enabled: z.boolean(),
+  source: DataSourceSchema,
+});
+
 export const ValuationSectionSchema = z.object({
   currentValuation: z.number(),
   targetValuation: z.number(),
@@ -229,6 +253,7 @@ export const DashboardSummarySchema = z.object({
   anomalies: z.array(AnomalySchema),
   topDecisions: z.array(TopDecisionSchema),
   valuation: ValuationSectionSchema,
+  hallucination: HallucinationSectionSchema,
   costSavings: CostSavingsSectionSchema.optional(),
 });
 
@@ -251,4 +276,6 @@ export type TopDecision = z.infer<typeof TopDecisionSchema>;
 export type SummaryError = z.infer<typeof SummaryErrorSchema>;
 export type AgentPerformance = z.infer<typeof AgentPerformanceSchema>;
 export type PendingApproval = z.infer<typeof PendingApprovalSchema>;
+export type HallucinationSection = z.infer<typeof HallucinationSectionSchema>;
+export type HallucinationByAgent = z.infer<typeof HallucinationByAgentSchema>;
 export type CostSavingsSection = z.infer<typeof CostSavingsSectionSchema>;

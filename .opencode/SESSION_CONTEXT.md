@@ -1,6 +1,87 @@
-# SESSION CONTEXT — Last Session State
+# SESSION CONTEXT — Last Session State (UPDATED 2026-07-07 — System #16 Shipped)
 
 > Updated at end of each session. Auto-loaded for continuity.
+
+---
+
+## SESSION 2: 2026-07-07 — System #16 Hallucination Prevention System (Built + Tested)
+
+### What Happened
+
+1. **System #16 fully built** — Hallucination Prevention System with all 10 components:
+   - Intent Classification (7 types: factual, creative, code, analysis, support, strategy, unknown)
+   - Risk Detection (4 levels: low/medium/high/critical, 10+ risk heuristics)
+   - Claim Extraction (factual/opinion/external with multi-sentence parsing)
+   - RAG Retrieval (Knowledge System integration with similarity scoring)
+   - Multi-Model Verification (verifier chain with configurable models)
+   - Evidence Verification (per-claim audit against sources)
+   - Confidence Scoring (6 weighted metrics + intent risk, policy compliance)
+   - Safety Validation (policy compliance check)
+   - Citation Tracking (source attribution per supported claim)
+   - Refusal Triggers (confidence < 0.50, policy violations, unknown intent)
+   - Feedback Loop (founder overrides → auto-tune thresholds)
+
+2. **Backend files created** (5 new files in `server/hallucination/`):
+   - `types.ts` — 20+ Zod schemas, enums, config, colors, helpers
+   - `store.ts` — JSONL event log (50K cap), config/feedback persistence, atomic writes, mutex
+   - `engine.ts` — Full 10-component pipeline, auto-tune with FP/FN detection, fleet summary
+   - `seeds.ts` — Default config, per-agent risk profiles (support 1.5x, legal 1.5x, eng 0.7x)
+   - `routes/hallucination.ts` — 15 endpoints: health, list, summary, stats, config, check, agents, feedback, auto-tune, reset, labels
+
+3. **AI router integration** (`server/ai/router.ts`): Every AI output passes through hallucination pipeline before delivery. Blocked outputs throw clear errors.
+
+4. **Server registration** (`server/index.ts`): Routes mounted at `/api/hallucination`, auto-tune scheduler (daily), system initialized on startup.
+
+5. **Dashboard widget** (`HallucinationWidget.tsx`): Confidence %, check/block/flags counts, block rate, health status, last check time.
+
+6. **Full monitoring UI** (`HallucinationDashboard.tsx`): 3-tab interface (Overview, Config, Agents), stat cards, confidence gauge, risk breakdown, per-agent table with confidence bars, auto-tune button, enable/disable toggle.
+
+7. **Sidebar** (`Sidebar.tsx`): "Hallucination Guard" added to INTELLIGENCE section.
+
+8. **API client** (`api/client.ts`): Full hallucination API surface with 18 endpoint functions.
+
+### Files Created/Changed
+| File | Type | Lines |
+|---|---|---|
+| `server/hallucination/types.ts` | New | ~280 |
+| `server/hallucination/store.ts` | New | ~280 |
+| `server/hallucination/engine.ts` | New | ~380 |
+| `server/hallucination/seeds.ts` | New | ~35 |
+| `server/routes/hallucination.ts` | New | ~220 |
+| `server/ai/router.ts` | Modified | +30 (2 hallucination checks) |
+| `server/index.ts` | Modified | +10 (route + init + scheduler) |
+| `src/api/client.ts` | Modified | +40 (API methods) |
+| `src/components/Sidebar.tsx` | Modified | +1 (nav entry) |
+| `src/components/HallucinationDashboard.tsx` | New | ~290 |
+| `src/components/Dashboard/widgets/HallucinationWidget.tsx` | New | ~110 |
+| `src/components/Dashboard/registry.ts` | Modified | +2 (import + widget) |
+| `src/App.tsx` | Modified | +6 (view routing) |
+
+### Test Results (All Passed)
+| Scenario | Result |
+|---|---|
+| Support query (no KB) | Flagged for review (0.640) |
+| Creative output | Pass with warning (0.710) |
+| Legal output (no KB) | Flagged for review (0.630) |
+| KB-supported output | Green passed (0.902) |
+| Multi-model verified | Pass with warning (0.898) |
+| Obvious hallucination | Blocked (0.484) |
+| Disabled system | Pass-through (1.0) |
+| Empty output | Flagged (0.630) |
+| Opinion output | Flagged (0.665) — 1 opinion claim |
+| External citation | Pass with warning (0.735) |
+| Specific + KB | Green passed (0.904) |
+| Mixed claims | Pass with warning (0.835) |
+| Vague hedging | Flagged (0.630) — specificity 0.100 |
+| Feedback recording | 18 entries stored |
+| Auto-tune (10+ feedback) | Thresholds adjusted (loosened 0.20, tightened 0.11) |
+| Health check | Returns full system status |
+| Stats computation | Aggregates fleet-wide metrics |
+
+### Current State
+- **Phase 2: 8/10 complete** (#11-#17 shipped except #18 Model Eval Lab, #19 AI Memory, #20 Observability)
+- **Total: 20/132 systems shipped (15.2%)**
+- **Next systems:** #18 Model Evaluation Lab, #19 AI Memory & Context, #20 Observability
 
 ---
 

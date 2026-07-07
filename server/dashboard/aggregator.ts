@@ -12,6 +12,7 @@ import type { Agent } from '../types';
 import type { Sop, SopExecution } from '../sop/types';
 import { getLevel } from '../trust/store';
 import { getState as getGrowthState } from '../growth/store';
+import { computeStats as computeHallucinationStats } from '../hallucination/store';
 
 import { costManager } from '../ai/cost-manager';
 import {
@@ -22,6 +23,7 @@ import type {
   GrowthSection, ModelQualitySection, SecuritySection, CustomerSection,
   MarketingSection, HealthSection, IncidentsSection, AgentsSection,
   ApprovalsSection, AgentPerformance, PendingApproval, CostSavingsSection,
+  HallucinationSection,
 } from './types';
 import { calculated, internal, manual, budget, aura } from './sources';
 import { writeSnapshot, readRecentSnapshots } from './snapshots';
@@ -320,6 +322,44 @@ function mergeSections(
   }
 }
 
+function computeHallucination(): HallucinationSection {
+  try {
+    const stats = computeHallucinationStats();
+    const config = { autoTuneEnabled: true, enabled: true };
+    try {
+      const { getConfig } = require('../hallucination/store');
+      const c = getConfig();
+      config.autoTuneEnabled = c.autoTuneEnabled;
+      config.enabled = c.enabled;
+    } catch {}
+    return {
+      totalChecks: stats.totalChecks,
+      avgConfidence: stats.avgConfidence,
+      totalPassed: stats.totalPassed,
+      totalPassedWithWarning: stats.totalPassedWithWarning,
+      totalFlagged: stats.totalFlagged,
+      totalBlocked: stats.totalBlocked,
+      blockRate: stats.totalChecks > 0 ? +((stats.totalBlocked / stats.totalChecks) * 100).toFixed(1) : 0,
+      warningRate: stats.totalChecks > 0 ? +((stats.totalPassedWithWarning / stats.totalChecks) * 100).toFixed(1) : 0,
+      avgDurationMs: stats.avgDurationMs,
+      byRiskLevel: stats.byRiskLevel,
+      byAgent: stats.byAgent,
+      lastChecked: stats.lastChecked,
+      autoTuneEnabled: config.autoTuneEnabled,
+      enabled: config.enabled,
+      source: { type: 'internal', component: 'hallucination-engine' },
+    };
+  } catch {
+    return {
+      totalChecks: 0, totalPassed: 0, totalPassedWithWarning: 0, totalFlagged: 0, totalBlocked: 0,
+      avgConfidence: 0, blockRate: 0, warningRate: 0, avgDurationMs: 0,
+      byRiskLevel: {}, byAgent: {}, lastChecked: '',
+      autoTuneEnabled: true, enabled: true,
+      source: { type: 'internal', component: 'hallucination-engine' },
+    };
+  }
+}
+
 export async function buildDashboardSummary(): Promise<DashboardSummary> {
   const errors: { section: string; message: string }[] = [];
 
@@ -369,6 +409,9 @@ export async function buildDashboardSummary(): Promise<DashboardSummary> {
 
   // 2.5. Compute cost savings (Layer 1 + Layer 2 combined)
   const costStats = costManager.getStats();
+  // 2.6. Compute hallucination
+  const hallucination = computeHallucination();
+
   const costSavings: CostSavingsSection = {
     totalSaved: Math.round(costStats.costSaved * 100) / 100,
     totalCost: Math.round(costStats.totalCost * 100) / 100,
@@ -402,6 +445,7 @@ export async function buildDashboardSummary(): Promise<DashboardSummary> {
     anomalies: [],
     topDecisions: [],
     valuation,
+    hallucination,
     costSavings,
   };
 

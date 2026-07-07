@@ -386,7 +386,7 @@ All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (System
 | 13 | **$1B Valuation Engine** | ✅ | `server/growth/`, `server/psyche/`, `server/influencer/` |
 | 14 | **Knowledge System (Business Brain)** | ✅ | `server/knowledge/` — vector DB, QA gate, 12 categories, 55ms search |
 | 15 | **Self-Learning Sandbox** | ✅ | `server/sandbox/` (7 files), `routes/sandbox.ts`, `SandboxLab.tsx` |
-| 16 | **Hallucination Prevention System** | ⬜ | — |
+| 16 | **Hallucination Prevention System** | ✅ | `server/hallucination/` (types, store, engine, seeds), `routes/hallucination.ts`, `ai/router.ts` integration, `HallucinationDashboard.tsx`, `HallucinationWidget.tsx` |
 | 17 | **Model Routing System** | ✅ | (covered by #14.5 Layer 2) |
 | 18 | **Model Evaluation Lab** | ⬜ | — |
 | 19 | **AI Memory & Context System** | ⬜ | — |
@@ -551,6 +551,14 @@ All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (System
 | `seeds.ts` | 260 | 60 seed policies: 35 critical, 16 high, 9 medium; 37 block, 21 warn, 2 log |
 | `routes/policy.ts` | 180 | 12 endpoints: health, list, get, create, update, toggle, delete, evaluate, seed, reset, violations, clear |
 
+### Hallucination Prevention System (`server/hallucination/`)
+| File | What it does |
+|---|---|
+| `types.ts` | Zod schemas: Intent, RiskLevel, Claim, HallucinationResult, Config, FeedbackEntry, Stats — all 10 component types |
+| `store.ts` | JSONL event log, config + feedback persistence, atomic writes, stats computation, health |
+| `engine.ts` | 10-component pipeline: IntentClassification → RiskDetection → ClaimExtraction → RAGRetrieval → EvidenceVerification → ConfidenceScoring → MultiModelVerification → SafetyValidation → Citation → Feedback. Auto-tune logic |
+| `seeds.ts` | Default config with thresholds/weights, risk profiles per agent type |
+
 ### Other Server Modules
 | Path | What it does |
 |---|---|
@@ -687,7 +695,7 @@ Every system, every feature, every line of code must pass:
 **Branch:** main (uncommitted: package.json, MISSING_FEATURES_TODO.md (ticked #15), .opencode/* (memory updates), fortress.ts, client.ts, sandbox routes/orchestrator, Sidebar.tsx, dev-all.cjs)
 **Total Agents:** 38 (2 Orchestrators + 5 Department Heads + 31 Workers)
 **Phase 1 (Systems 1-10):** ✅ 100% complete
-**Phase 2 (Systems 11-20):** ✅ 7/10 complete (#11-#15 all shipped + #17 covered by #14.5)
+**Phase 2 (Systems 11-20):** ✅ 8/10 complete (#11-#16 all shipped + #17 covered by #14.5)
 **Phases 3-14:** ⬜ All pending
 **Phase 15 (Systems 128-131):** ✅ 1/4 complete (#131 Business OS Bible)
 **Next up:** Ready for Boss to choose next system
@@ -695,7 +703,7 @@ Every system, every feature, every line of code must pass:
 **Cost optimization:** 5-Layer system reduces AI API costs from $5,643/mo to ~$340/mo (94% savings). Hard cap at $500/mo prevents surprise bills.
 **Server runtime:** Bun 1.3 on WSL, fallback tsx on Windows native
 **Dev scripts:** `scripts/dev-all.cjs` (health-check, cross-platform, HMR Code Live Log box), `dev:parallel` (concurrently), `start` (production)
-**Roadmap:** 132 total systems across 15 phases. 19 shipped (14.4%).
+**Roadmap:** 132 total systems across 15 phases. 20 shipped (15.2%).
 **Recent fixes:**
 - Fortress returns meaningful HTTP codes (401/403/429) instead of blanket 404
 - Sandbox route ordering fixed — static routes before `/:id`
