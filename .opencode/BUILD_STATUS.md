@@ -29,7 +29,7 @@
 | **12** | **AI Accountability Score** | ✅ SHIPPED (69 tests) | All 10 scenario detections, freeze/zombie, dashboard widget |
 | **13** | **$1B Valuation Engine** | ✅ SHIPPED (35 tests) | `server/growth/`, `server/psyche/`, `server/influencer/` |
 | **14** | **Knowledge System (Business Brain)** | ✅ SHIPPED (71 tests, 2 bugs) | 8 backend files, full React frontend, 55ms vector search, QA gate |
-| **14.5** | **AI Cost Optimization (5-Layer)** | ✅ SHIPPED (79 tests) | Smart Max Tokens, Model Router, Prompt Caching, Response Cache, Budget Enforcement. `server/ai/token-budgets.ts`, `model-router.ts`, `response-cache.ts`, `budget-enforcer.ts`, `cost-manager.ts`, `circuit-breaker.ts`, `router.ts`, `routes/ai-cost.ts`. Chapter 11 in Bible. Bun runtime, 45× faster startup. |
+| **14.5** | **AI Cost Optimization (5-Layer)** | ✅ SHIPPED (79 tests, ++ custom providers) | Smart Max Tokens, Model Router, Prompt Caching, Response Cache, Budget Enforcement. `server/ai/token-budgets.ts`, `model-router.ts`, `response-cache.ts`, `budget-enforcer.ts`, `cost-manager.ts`, `circuit-breaker.ts`, `router.ts`, `routes/ai-cost.ts`. **Custom Provider System** — add any OpenAI-compatible provider at runtime via UI (generic-provider.ts, agent-models.ts). Chapter 11 in Bible. Bun runtime, 45× faster startup. |
 | 15 | Self-Learning Sandbox | ✅ SHIPPED (39 tests) | `server/sandbox/` (7 files), `routes/sandbox.ts`, `SandboxLab.tsx` |
 | 16 | Hallucination Prevention System | ✅ SHIPPED (~62 tests) | Multi-layer reliability — `server/hallucination/` (5 files), `routes/hallucination.ts`, integrated into `ai/router.ts`, `HallucinationDashboard.tsx`, `HallucinationWidget.tsx` |
 | 17 | Model Evaluation Lab | ⬜ | Continuous model benchmarking |
@@ -74,6 +74,8 @@
 - **Phase 3:** 1/11 complete (#24 Financial Safety covered by #14.5)
 - **Phase 15:** 1/4 complete (#131 Business OS Bible)
 - **Overall progress:** 20/132 systems shipped (15.2%)
+- **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
+- **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
 - **Test coverage:** 631 tests across 18 files, 10 production bugs caught
 - **Tier 0 priorities:** #70 MCP, #110 Ponytail, #82 Per-Role LLM, #81 ActionNode, #79 Prompt Cache, #87 SKILL.md
 - **Next phase:** Awaiting Boss's direction

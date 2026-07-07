@@ -362,7 +362,7 @@ Your SaaS App (ANY app — AI writing tool, CRM, task manager, analytics, etc.)
 
 ## 8. THE 131 SYSTEMS ROADMAP
 
-All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: 5/10 done** (Systems 11-15) + **Phase 15: 1/4 done** (#131 Business OS Bible). Phases 12-15 (62 new systems) added from 11-repo blueprint analysis. **Plus: 5-Layer Cost Optimization System** (covers #17 Model Routing + #24 Financial Safety, adds 4 new sub-systems not in original 131).
+All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: 8/10 shipped** (Systems 11-20) + **Phase 15: 1/4 done** (#131 Business OS Bible). **Plus: 5-Layer Cost Optimization System** with **Custom Provider System** — runtime-extensible AI providers + per-agent model overrides.
 
 ### ✅ Phase 1 COMPLETE — Foundation (Systems 1-10)
 | # | System | Status | Key Files |
@@ -388,6 +388,7 @@ All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (System
 | 15 | **Self-Learning Sandbox** | ✅ | 39 | 0 |
 | 16 | **Hallucination Prevention System** | ✅ | ~62 (pre-existing) | 0 |
 | 17 | **Model Routing System** | ✅ (covered by #14.5) | 79 (shared) | 0 |
+| **14.5** | **AI Cost Optimization + Custom Provider System** | ✅ | 79 | 0 |
 | 18 | **Model Evaluation Lab** | ⬜ | — | — |
 | 19 | **AI Memory & Context System** | ⬜ | — | — |
 | 20 | **Observability & Logging System** | ⬜ | — | — |
@@ -481,13 +482,23 @@ All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (System
 | L1 Smart Max Tokens | `server/ai/token-budgets.ts` | 6-tier budget table + keyword/intent classifier + auto-retry on truncation |
 | L1 Circuit Breaker | `server/ai/circuit-breaker.ts` | Per-agent rate limiter (50 req/min → 5 min block) |
 | L1 Cost Tracker | `server/ai/cost-manager.ts` | Real-time cost tracking + cache pricing + byModel breakdown |
-| L2 Model Router | `server/ai/model-router.ts` | Per-task routing table (Anthropic + OpenAI) + fallback chains + override API |
+| L2 Model Router | `server/ai/model-router.ts` | Per-task routing table (Anthropic + OpenAI + DeepSeek + Zhipu) + fallback chains + override API + `detectProvider()` |
 | L3 Prompt Caching | `server/ai/anthropic.ts`, `server/ai/openai.ts` | cache_control on system messages (Anthropic), auto-cache (OpenAI) |
 | L4 Response Cache | `server/ai/response-cache.ts` | 10K-entry LRU cache + TTL per task + concurrent dedup + time-sensitivity |
 | L5 Budget Enforcement | `server/ai/budget-enforcer.ts` | Hard cap (95%), soft cap (80%), per-agent daily cap ($50), admin override |
-| Integration | `server/ai/router.ts` | All 5 layers wired together in request pipeline |
-| API Endpoints | `server/routes/ai-cost.ts` | 17 endpoints for all layers |
+| Integration | `server/ai/router.ts` | All 5 layers + provider registry + custom provider support + per-agent model overrides + hallucination checking |
+| API Endpoints | `server/routes/ai-cost.ts` | 22 endpoints (added: provider CRUD, agent model overrides) |
 | **Savings:** | **$5,643 → $340/month (94% off)** | |
+
+### Custom Provider System ✅ (2026-07-08 — runtime-extensible AI providers)
+| Component | File(s) | What it does |
+|---|---|---|
+| Generic Provider | `server/ai/generic-provider.ts` | OpenAI-compatible provider for any API (baseUrl + apiKey + custom pricing) |
+| Agent Model Overrides | `server/ai/agent-models.ts` | Per-agent model assignment (bypasses route defaults) |
+| Provider Registry | `server/ai/router.ts` | `registerProvider/unregisterProvider/getRegisteredProviders`, built-in factory pattern |
+| Provider Detection | `server/ai/model-router.ts` | `detectProvider(model)` — maps model strings to provider (deepseek, glm, etc.) |
+| Custom Provider UI | `src/components/Settings.tsx` | Add/test/remove providers, per-agent model dropdowns, 6-tab Command Center |
+| API Endpoints | `server/routes/ai-cost.ts` | Provider CRUD, test connection, agent model override CRUD |
 
 ### Bug Fixes Applied — Production
 | Issue | Fix |
@@ -570,7 +581,7 @@ All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (System
 | File | Endpoints |
 |---|---|
 | `server/routes/dashboard.ts` | `GET /summary` — full dashboard, `GET /history` — past snapshots |
-| `server/routes/ai-cost.ts` | 17 endpoints: savings, budgets, circuit-breaker, routes, cache, budget config/status/reset/override |
+| `server/routes/ai-cost.ts` | 22 endpoints: savings, budgets, circuit-breaker, routes, cache, budget config/status/reset/override, **provider CRUD, agent model overrides** |
 
 ### AI Layer (`server/ai/`)
 | File | What it does |
@@ -579,12 +590,14 @@ All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (System
 | `anthropic.ts` | Claude adapter (Opus/Sonnet/Haiku) + `cache_control` on system messages |
 | `openai.ts` | GPT adapter (GPT-4o, o3, GPT-4o mini) + cached_tokens parsing |
 | `gemini.ts` | Gemini adapter (2.5 Pro, 2.0 Flash) |
-| `router.ts` | Core integration — all 5 layers wired: classification, circuit breaker, cost tracking, model routing, cache, budget, auto-retry |
+| `generic-provider.ts` | **Generic OpenAI-compatible provider** — any API with `/chat/completions`, registered at runtime with name+baseUrl+apiKey+pricing |
+| `agent-models.ts` | **Per-agent model override system** — assign specific models to specific agents |
+| `router.ts` | Core integration — provider registry + custom provider support + per-agent model overrides + all 5 cost layers + hallucination checking |
 | `context.ts` | Business context packer — injects company data into AI requests |
-| `model-router.ts` | Routing table (Anthropic + OpenAI) with fallback chains + override/reset API + auto-provider detection |
+| `model-router.ts` | Routing table (Anthropic + OpenAI + DeepSeek + Zhipu) with fallback chains + override/reset API + `detectProvider()` auto-detection |
 | `token-budgets.ts` | 6-tier budget table + keyword/intent classifier + word-count fallback + truncation auto-retry |
 | `circuit-breaker.ts` | Per-agent rate limiter (>50 req/min → 5 min block) + reset |
-| `cost-manager.ts` | Real-time cost tracking + cache pricing (write/read per provider) + byModel breakdown + getSpendSince/getSpendByAgentSince |
+| `cost-manager.ts` | Real-time cost tracking + cache pricing (write/read per provider) + byModel breakdown + getSpendSince/getSpendByAgentSince + custom provider pricing |
 | `response-cache.ts` | In-memory LRU cache (10K entries) + per-task-type TTL + concurrent dedup + time-sensitivity detection |
 | `budget-enforcer.ts` | Hard cap + soft cap + per-agent daily cap + hourly throttle + admin override |
 
@@ -620,6 +633,9 @@ All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (System
 | `server/accountability/` | Accountability Score — types, engine (10 scenarios), store, seeds, subscriber (scheduler) |
 | `server/knowledge/` | Knowledge System — 8 files: types, store, embedding, vector, sync (QA gate), retrieval, seeds |
 | `server/sandbox/` | Self-Learning Sandbox — 7 files: types, observations, hypothesis, runner, safety, cost, orchestrator |
+| `server/ai/generic-provider.ts` | Generic OpenAI-compatible provider — runtime custom provider support |
+| `server/ai/agent-models.ts` | Per-agent model override system |
+| `server/ai/router.ts` | Core AI router — provider registry, custom providers, cost optimization, hallucination checking |
 | `server/routes/agents.ts` | Agent CRUD + pause/kill/update |
 | `server/routes/approvals.ts` | Approval queue (approve/reject) |
 | `server/routes/logs.ts` | Audit log viewer |
@@ -651,7 +667,7 @@ All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (System
 | `api/client.ts` | API client with auth headers — all endpoints (accountability, knowledge, policy, etc.) |
 | `components/Dashboard/` | Founder Dashboard — 18 files, 14 widgets, keyboard shortcuts |
 | `components/PolicyEngine.tsx` | Policy Engine UI — category browser, CRUD, toggle, violation log, test evaluator |
-| `components/Settings.tsx` | Command center — API keys, defaults, backup, business info, Growth tab |
+| `components/Settings.tsx` | Command center — 6-tab settings: General, AI Providers (5 API keys + custom provider mgmt), Agent Models (per-agent model assignment), Backup, Growth (via GrowthSettings), Connections, System |
 | `components/settings/GrowthSettings.tsx` | Growth tab in Settings — $1B valuation config |
 | `components/GrowthArchitect.tsx` | Growth Architect UI — valuation, milestones, snapshots, next action |
 | `components/PsycheMarketing.tsx` | Psyche Marketing UI — content brief generation, 9 frameworks |
@@ -736,18 +752,20 @@ Every system, every feature, every line of code must pass:
 
 ---
 
-## CURRENT STATE — Full Test Campaign Complete (631 tests, 10 bugs caught)
+## CURRENT STATE — Custom Provider System + Settings Overhaul (24 modified, 2 new files)
 
-**Branch:** main (uncommitted: 18 test files, 15 engine.ts export changes, MISSING_FEATURES_TODO.md, .opencode/*, package.json)
+**Branch:** main (uncommitted: AI provider system, custom provider support, per-agent model overrides, 6-tab Command Center settings, test updates)
 **Total Agents:** 38 (2 Orchestrators + 5 Department Heads + 31 Workers)
 **Phase 1 (Systems 1-10):** ✅ 100% complete — all with test suites (248 tests, 4 bugs caught)
 **Phase 2 (Systems 11-20):** ✅ 8/10 shipped — all with test suites (combined 383 tests, 7 bugs caught)
 **Phases 3-14:** ⬜ All pending
 **Phase 15 (Systems 128-131):** ✅ 1/4 complete (#131 Business OS Bible)
 **Test Coverage:** 631 tests across 18 files, 10 production bugs caught
+**Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), add any provider from UI
+**Settings (Command Center):** 6-tab UI — General, AI Providers (5 keys + custom providers), Agent Models (per-agent), Backup, Growth, Connections, System
 **Next up:** Ready for Boss to choose next system
 **Architecture:** Cloudflare Pages (UI, $0) + Railway VPS (encrypted backend, $5-15/mo) + Claude/OpenAI APIs (~$340/mo with 5-layer optimization). Data encrypted via AES-256-GCM, only Boss holds decryption key.
-**Cost optimization:** 5-Layer system reduces AI API costs from $5,643/mo to ~$340/mo (94% savings). Hard cap at $500/mo prevents surprise bills.
+**Cost optimization:** 5-Layer system reduces AI API costs from $5,643/mo to ~$340/mo (94% savings). Hard cap at $500/mo prevents surprise bills. Custom provider pricing extends savings to any OpenAI-compatible API.
 **Server runtime:** Bun 1.3 on WSL, fallback tsx on Windows native
 **Dev scripts:** `scripts/dev-all.cjs` (health-check, cross-platform, HMR Code Live Log box), `dev:parallel` (concurrently), `start` (production)
 **Test runner:** `bun test` (Bun-native, all 631 tests pass in isolation and full suite)
