@@ -378,16 +378,16 @@ All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (System
 | 9 | **AI Policy Engine** | ✅ | `server/policy/` (types, store, engine, seeds), `routes/policy.ts`, `components/PolicyEngine.tsx` |
 | 10 | **Human Approval Workflow** | ✅ | `server/approval/` (types, classifier, engine, store, seeds), `routes/approval-system.ts`, `components/ApprovalSystem.tsx` |
 
-### ✅ Phase 2 — Intelligence (Systems 11-20) — 5/10 done
+### ✅ Phase 2 — Intelligence (Systems 11-20) — 7/10 done
 | # | System | Status | Key Files |
 |---|---|---|---|
 | 11 | **AI Trust Graduation System** | ✅ | `server/trust/` — L1→L5 progression, yo-yo lock |
 | 12 | **AI Accountability Score** | ✅ | `server/accountability/` — 10 scenario detections, 30d scoring, auto-freeze |
 | 13 | **$1B Valuation Engine** | ✅ | `server/growth/`, `server/psyche/`, `server/influencer/` |
 | 14 | **Knowledge System (Business Brain)** | ✅ | `server/knowledge/` — vector DB, QA gate, 12 categories, 55ms search |
-| 15 | **Self-Learning Sandbox** | ⬜ | — |
+| 15 | **Self-Learning Sandbox** | ✅ | `server/sandbox/` (7 files), `routes/sandbox.ts`, `SandboxLab.tsx` |
 | 16 | **Hallucination Prevention System** | ⬜ | — |
-| 17 | **Model Routing System** | ⬜ | — |
+| 17 | **Model Routing System** | ✅ | (covered by #14.5 Layer 2) |
 | 18 | **Model Evaluation Lab** | ⬜ | — |
 | 19 | **AI Memory & Context System** | ⬜ | — |
 | 20 | **Observability & Logging System** | ⬜ | — |
@@ -559,6 +559,7 @@ All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (System
 | `server/influencer/` | AI Influencer Creator — 25 AI avatars, Higgsfield.ai video generation |
 | `server/accountability/` | Accountability Score — types, engine (10 scenarios), store, seeds, subscriber (scheduler) |
 | `server/knowledge/` | Knowledge System — 8 files: types, store, embedding, vector, sync (QA gate), retrieval, seeds |
+| `server/sandbox/` | Self-Learning Sandbox — 7 files: types, observations, hypothesis, runner, safety, cost, orchestrator |
 | `server/routes/agents.ts` | Agent CRUD + pause/kill/update |
 | `server/routes/approvals.ts` | Approval queue (approve/reject) |
 | `server/routes/logs.ts` | Audit log viewer |
@@ -575,6 +576,7 @@ All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (System
 | `server/routes/influencer.ts` | Influencer profiles, config, video generation (Higgsfield) |
 | `server/routes/accountability.ts` | Accountability — 20+ endpoints, scheduler control, warnings, freeze |
 | `server/routes/knowledge.ts` | Knowledge — 12 endpoints: search, write, stats, config, seed, decay, health |
+| `server/routes/sandbox.ts` | Sandbox — experiment lifecycle, observation CRUD, hypothesis management, run/stop/status |
 
 ### Documentation
 | File | What it does |
@@ -597,6 +599,7 @@ All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (System
 | `components/TrustSystem.tsx` | Trust Graduation UI — profiles, level badges, event feed, controls |
 | `components/AccountabilityScore.tsx` | Accountability Score UI — fleet table, score history, metric breakdown, warning badges, dashboard widget |
 | `components/KnowledgeSystem.tsx` | Knowledge System UI — search, browse by category, detail view, write form with QA gate feedback |
+| `components/SandboxLab.tsx` | Sandbox Lab UI — observation feed, hypothesis builder, experiment runner, safety/cost validation |
 | `components/MissionControl.tsx` | Original main dashboard |
 | `components/KillSwitches.tsx` | Emergency shutdown — global pause/kill/revive |
 | `components/SecurityCenter.tsx` | Security monitoring |
@@ -622,12 +625,19 @@ All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (System
 ### Commands
 | Command | What it does |
 |---|---|
-| `npm run dev:all` | Start frontend (:5173) + backend (:3001) together |
+| `npm run dev:all` | Start frontend (:5173) + backend (:3001) together (health-checked) |
+| `npm run dev:parallel` | Start both concurrently (no health check) |
 | `npm run dev` | Frontend only |
-| `bun server/index.ts` | Backend only (fastest — ~2s startup) |
-| `npx tsx server/index.ts` | Backend fallback (slow on WSL — ~90s) |
+| `npm run server` | Backend only (auto-detects Bun vs tsx) |
+| `npm run start` | Production server |
 | `npm run build` | Production build |
 | `npm run lint` | TypeScript check (needs `@esbuild/linux-x64`) |
+
+### Dev Scripts
+| File | What it does |
+|---|---|
+| `scripts/dev-all.cjs` | Health-check launcher — polls server until HTTP 200, then starts Vite. Noise-filtered output with colored prefixes + summary panel |
+| `scripts/run-server.cjs` | Runtime auto-detection — uses `bun` on WSL, `npx tsx` on Windows |
 
 ### Data Locations
 | Path | What |
@@ -666,23 +676,22 @@ Every system, every feature, every line of code must pass:
 
 ---
 
-## CURRENT STATE — 5-Layer Cost Optimization Delivered
+## CURRENT STATE — Sandbox #15 Ticked + Cross-Platform Dev Scripts
 
-**Branch:** main (uncommitted: Bible Chapter 11, package.json server script, all 8 server/ai/* files, routes/ai-cost.ts, BUILD_STATUS/SESSION_CONTEXT/PROJECT_MEMORY updates, previous session's backup/journal/Settings changes)
+**Branch:** main (uncommitted: package.json script changes, MISSING_FEATURES_TODO.md ticked #15, memory updates)
 **Total Agents:** 38 (2 Orchestrators + 5 Department Heads + 31 Workers)
 **Phase 1 (Systems 1-10):** ✅ 100% complete
-**Phase 2 (Systems 11-20):** ✅ 5/10 complete (Systems 11-15 all shipped + 5-Layer Cost Optimization covering #17/#24)
+**Phase 2 (Systems 11-20):** ✅ 7/10 complete (#11-#15 all shipped + #17 covered by #14.5)
 **Phases 3-14:** ⬜ All pending
 **Phase 15 (Systems 128-131):** ✅ 1/4 complete (#131 Business OS Bible)
 **Next up:** Ready for Boss to choose next system
 **Architecture:** Cloudflare Pages (UI, $0) + Railway VPS (encrypted backend, $5-15/mo) + Claude/OpenAI APIs (~$340/mo with 5-layer optimization). Data encrypted via AES-256-GCM, only Boss holds decryption key.
 **Cost optimization:** 5-Layer system reduces AI API costs from $5,643/mo to ~$340/mo (94% savings). Hard cap at $500/mo prevents surprise bills.
-**Server runtime:** Bun 1.3 — starts in ~2s (45× faster than tsx on WSL)
-**Deployment Guide:** FINAL_PRODUCTION_SETUP.md — 16 sections covering architecture, Cloudflare, Railway, encryption, env vars, security, backups, cost breakdown, troubleshooting.
-**Blueprint Analysis:** 11 repos analyzed (MetaGPT, AutoGen, NeMo Toolkit, Multi-Agent Warehouse, wshobson/agents, NVIDIA/skills, anthropic/skills, OpenClaw, NemoClaw, Hermes Agent, Ponytail — 1M+ combined stars). 62 new systems added across Phases 12-15.
-**Bible:** `docs/THE_BUSINESS_OS_BIBLE.md` — V1.1, 31 chapters across 8 parts, all 131 systems + 5-Layer Cost Optimization documented. Chapter 11 dedicated to cost optimization.
-**Roadmap:** 131 total systems across 15 phases. 17 shipped (13.0%).
+**Server runtime:** Bun 1.3 on WSL, fallback tsx on Windows native
+**Dev scripts:** `scripts/dev-all.cjs` (health-check, cross-platform), `dev:parallel` (concurrently), `start` (production)
+**Roadmap:** 132 total systems across 15 phases. 19 shipped (14.4%).
 **Integration tests verified:**
 - System #12: All 10 scenario detections working, scheduler auto-freeze, frontend warning badges
 - System #14: Idempotent seed, 55ms vector search @ 98% relevance, QA gate rejects policy violations
-- **All 5 cost layers:** Live-tested via curl — budgets, routes, cache, savings, budget enforcement all return correct JSON
+- All 5 cost layers: Live-tested via curl — budgets, routes, cache, savings, budget enforcement all return correct JSON
+- Cross-platform dev: Server → health check → Vite startup verified on Windows PowerShell

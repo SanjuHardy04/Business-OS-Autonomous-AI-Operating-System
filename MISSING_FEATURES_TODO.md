@@ -1,4 +1,4 @@
-# MISSING FEATURES — AethOS Build Order
+ # MISSING FEATURES — AethOS Build Order
 
 > One at a time. No skipping. Each approved before next.
 
@@ -77,7 +77,7 @@
   - **Server switched from tsx to Bun 1.3** — startup 45× faster (~2s vs ~90s)
   - **Chapter 11** in `docs/THE_BUSINESS_OS_BIBLE.md`
 
-- [ ] **#15 — SELF-LEARNING SANDBOX**
+- [x] **#15 — SELF-LEARNING SANDBOX** ✅
   Safe experimentation pipeline: Observe → Analyze → Hypothesis → Sandbox Test → Safety Validation → Cost Validation → Founder Approval → Controlled Rollout. Reversible. Measurable.
 
 - [ ] **#16 — HALLUCINATION PREVENTION SYSTEM (Trust Engine)**
@@ -509,7 +509,7 @@
 
 ---
 
-**Total: 131 systems (15 built · 116 remaining)**
+**Total: 131 systems (16 built · 115 remaining)**
 
 > Process: Build one → Update this file (mark [x]) → Ask approval for next → Move on.
 > Founder approval required before each build.
