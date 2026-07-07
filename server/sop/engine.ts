@@ -253,73 +253,6 @@ function getExecutionSafe(id: string): SopExecution | null {
   return getExecution(id) || null;
 }
 
-function evaluateCondition(condition: string, aiOutput: string, stepResults: SopStepResult[]): boolean {
-  const ctxLower = (aiOutput || '').toLowerCase();
-  const condLower = condition.toLowerCase().trim();
-
-  if (condLower.includes('true') && !condLower.includes('false')) return true;
-  if (condLower === 'false' || condLower === 'false') return false;
-
-  if (condLower.includes('&&') || condLower.includes('and ')) {
-    const parts = condLower.split(/&&|and /g).map(s => s.trim());
-    return parts.every(p => evaluateSimple(p, ctxLower));
-  }
-  if (condLower.includes('||') || condLower.includes(' or ')) {
-    const parts = condLower.split(/\|\|| or /g).map(s => s.trim());
-    return parts.some(p => evaluateSimple(p, ctxLower));
-  }
-
-  return evaluateSimple(condLower, ctxLower);
-}
-
-function evaluateSimple(cond: string, ctx: string): boolean {
-  if (cond.includes('>=')) {
-    const [varPart, numPart] = cond.split('>=').map(s => s.trim());
-    const val = extractNumber(ctx, varPart);
-    const threshold = parseFloat(numPart);
-    return !isNaN(val) && !isNaN(threshold) && val >= threshold;
-  }
-  if (cond.includes('<=')) {
-    const [varPart, numPart] = cond.split('<=').map(s => s.trim());
-    const val = extractNumber(ctx, varPart);
-    const threshold = parseFloat(numPart);
-    return !isNaN(val) && !isNaN(threshold) && val <= threshold;
-  }
-  if (cond.includes('>')) {
-    const [varPart, numPart] = cond.split('>').map(s => s.trim());
-    const val = extractNumber(ctx, varPart);
-    const threshold = parseFloat(numPart);
-    return !isNaN(val) && !isNaN(threshold) && val > threshold;
-  }
-  if (cond.includes('<')) {
-    const [varPart, numPart] = cond.split('<').map(s => s.trim());
-    const val = extractNumber(ctx, varPart);
-    const threshold = parseFloat(numPart);
-    return !isNaN(val) && !isNaN(threshold) && val < threshold;
-  }
-  if (cond.includes('===') || cond.includes('==')) {
-    const parts = cond.split(/===|==/).map(s => s.trim().replace(/['"]/g, ''));
-    return ctx.includes(parts[1]?.toLowerCase() || '');
-  }
-  if (cond.includes('!=')) {
-    const parts = cond.split('!=').map(s => s.trim().replace(/['"]/g, ''));
-    return !ctx.includes(parts[1]?.toLowerCase() || '');
-  }
-  if (cond.startsWith('!')) {
-    return !ctx.includes(cond.slice(1).trim());
-  }
-  return ctx.includes(cond);
-}
-
-function extractNumber(ctx: string, varName: string): number {
-  const cleanVar = varName.replace(/[^a-zA-Z_]/g, '');
-  const pattern = new RegExp(`${cleanVar}[\\s:]*[$]?([\\d,.]+)`, 'i');
-  const match = ctx.match(pattern);
-  if (match) return parseFloat(match[1].replace(/,/g, ''));
-  const fallback = ctx.match(/([\d.]+)/);
-  return fallback ? parseFloat(fallback[1]) : NaN;
-}
-
 export async function runAllEnabledSops(): Promise<SopExecution[]> {
   const allSops = getAllSops();
   const results: SopExecution[] = [];
@@ -398,7 +331,17 @@ function releaseAllOrphanedLocks(): void {
   } catch {}
 }
 
-function cronMatches(expression: string, now: Date): boolean {
+// Exported for testing — these are pure logic functions
+export function extractNumber(ctx: string, varName: string): number {
+  const cleanVar = varName.replace(/[^a-zA-Z_]/g, '');
+  const pattern = new RegExp(`${cleanVar}[\\s:]*[$]?([\\d,.]+)`, 'i');
+  const match = ctx.match(pattern);
+  if (match) return parseFloat(match[1].replace(/,/g, ''));
+  const fallback = ctx.match(/([\d.]+)/);
+  return fallback ? parseFloat(fallback[1]) : NaN;
+}
+
+export function cronMatches(expression: string, now: Date): boolean {
   const parts = expression.split(' ');
   if (parts.length < 5) return false;
 
@@ -416,6 +359,66 @@ function cronMatches(expression: string, now: Date): boolean {
     cronMatch(month, currentMonth) &&
     cronMatch(dow, currentDow)
   );
+}
+
+export function evaluateCondition(condition: string, aiOutput: string, stepResults: SopStepResult[]): boolean {
+  const ctxLower = (aiOutput || '').toLowerCase();
+  const condLower = condition.toLowerCase().trim();
+
+  if (condLower.includes('true') && !condLower.includes('false')) return true;
+  if (condLower === 'false' || condLower === 'false') return false;
+
+  if (condLower.includes('&&') || condLower.includes('and ')) {
+    const parts = condLower.split(/&&|and /g).map(s => s.trim());
+    return parts.every(p => evaluateSimple(p, ctxLower));
+  }
+  if (condLower.includes('||') || condLower.includes(' or ')) {
+    const parts = condLower.split(/\|\|| or /g).map(s => s.trim());
+    return parts.some(p => evaluateSimple(p, ctxLower));
+  }
+
+  return evaluateSimple(condLower, ctxLower);
+}
+
+// ─── Helper functions (used by engine internals) ───
+
+function evaluateSimple(cond: string, ctx: string): boolean {
+  if (cond.includes('>=')) {
+    const [varPart, numPart] = cond.split('>=').map(s => s.trim());
+    const val = extractNumber(ctx, varPart);
+    const threshold = parseFloat(numPart);
+    return !isNaN(val) && !isNaN(threshold) && val >= threshold;
+  }
+  if (cond.includes('<=')) {
+    const [varPart, numPart] = cond.split('<=').map(s => s.trim());
+    const val = extractNumber(ctx, varPart);
+    const threshold = parseFloat(numPart);
+    return !isNaN(val) && !isNaN(threshold) && val <= threshold;
+  }
+  if (cond.includes('>')) {
+    const [varPart, numPart] = cond.split('>').map(s => s.trim());
+    const val = extractNumber(ctx, varPart);
+    const threshold = parseFloat(numPart);
+    return !isNaN(val) && !isNaN(threshold) && val > threshold;
+  }
+  if (cond.includes('<')) {
+    const [varPart, numPart] = cond.split('<').map(s => s.trim());
+    const val = extractNumber(ctx, varPart);
+    const threshold = parseFloat(numPart);
+    return !isNaN(val) && !isNaN(threshold) && val < threshold;
+  }
+  if (cond.includes('===') || cond.includes('==')) {
+    const parts = cond.split(/===|==/).map(s => s.trim().replace(/['"]/g, ''));
+    return ctx.includes(parts[1]?.toLowerCase() || '');
+  }
+  if (cond.includes('!=')) {
+    const parts = cond.split('!=').map(s => s.trim().replace(/['"]/g, ''));
+    return !ctx.includes(parts[1]?.toLowerCase() || '');
+  }
+  if (cond.startsWith('!')) {
+    return !ctx.includes(cond.slice(1).trim());
+  }
+  return ctx.includes(cond);
 }
 
 function cronMatch(pattern: string, value: number): boolean {

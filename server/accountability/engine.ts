@@ -15,12 +15,12 @@ function log(level: string, msg: string, extra?: unknown) {
   console.error(`[${ts}] [ACCOUNTABILITY-ENGINE] [${level}] ${msg}${extraStr}`);
 }
 
-function filterWindow(events: MetricEvent[], windowDays: number): MetricEvent[] {
+export function filterWindow(events: MetricEvent[], windowDays: number): MetricEvent[] {
   const cutoff = new Date(Date.now() - windowDays * 86400000).toISOString();
   return events.filter(e => e.timestamp >= cutoff);
 }
 
-function computeApprovalRate(events: MetricEvent[]): { score: number; samples: number } {
+export function computeApprovalRate(events: MetricEvent[]): { score: number; samples: number } {
   const approvals = events.filter(e => e.metricType === 'approval');
   const total = approvals.length;
   if (total === 0) return { score: BASELINE_SCORE, samples: 0 };
@@ -29,7 +29,7 @@ function computeApprovalRate(events: MetricEvent[]): { score: number; samples: n
   return { score: +(rate * 10).toFixed(2), samples: total };
 }
 
-function computeCorrectionRate(events: MetricEvent[]): { score: number; samples: number } {
+export function computeCorrectionRate(events: MetricEvent[]): { score: number; samples: number } {
   const corrections = events.filter(e => e.metricType === 'correction');
   const approvals = events.filter(e => e.metricType === 'approval');
   const totalActions = approvals.length;
@@ -40,7 +40,7 @@ function computeCorrectionRate(events: MetricEvent[]): { score: number; samples:
   return { score: +score.toFixed(2), samples: correctionCount };
 }
 
-function computeEscalationQuality(events: MetricEvent[]): { score: number; samples: number } {
+export function computeEscalationQuality(events: MetricEvent[]): { score: number; samples: number } {
   const falseEscalations = events.filter(e => e.metricType === 'escalation_false').length;
   const missedEscalations = events.filter(e => e.metricType === 'escalation_missed').length;
   const total = falseEscalations + missedEscalations;
@@ -50,7 +50,7 @@ function computeEscalationQuality(events: MetricEvent[]): { score: number; sampl
   return { score, samples: total };
 }
 
-function computeCostEfficiency(events: MetricEvent[]): { score: number; samples: number } {
+export function computeCostEfficiency(events: MetricEvent[]): { score: number; samples: number } {
   const usageEvents = events.filter(e => e.metricType === 'model_usage');
   if (usageEvents.length === 0) return { score: BASELINE_SCORE, samples: 0 };
   const avgEfficiency = usageEvents.reduce((sum, e) => sum + e.value, 0) / usageEvents.length;
@@ -58,14 +58,14 @@ function computeCostEfficiency(events: MetricEvent[]): { score: number; samples:
   return { score, samples: usageEvents.length };
 }
 
-function computeFounderSatisfaction(events: MetricEvent[]): { score: number; samples: number } {
+export function computeFounderSatisfaction(events: MetricEvent[]): { score: number; samples: number } {
   const ratings = events.filter(e => e.metricType === 'founder_rating');
   if (ratings.length === 0) return { score: BASELINE_SCORE, samples: 0 };
   const avg = ratings.reduce((sum, r) => sum + r.value, 0) / ratings.length;
   return { score: +avg.toFixed(2), samples: ratings.length };
 }
 
-function computeIncidentInvolvement(events: MetricEvent[]): { score: number; samples: number } {
+export function computeIncidentInvolvement(events: MetricEvent[]): { score: number; samples: number } {
   const critical = events.filter(e => e.metricType === 'incident_critical').length;
   const major = events.filter(e => e.metricType === 'incident_major').length;
   const minor = events.filter(e => e.metricType === 'incident_minor').length;
@@ -76,13 +76,13 @@ function computeIncidentInvolvement(events: MetricEvent[]): { score: number; sam
   return { score, samples: total };
 }
 
-function computeConfidenceModifier(samples: number, threshold: number): number {
+export function computeConfidenceModifier(samples: number, threshold: number): number {
   if (samples >= threshold) return 1.0;
   if (samples === 0) return 0.3;
   return Math.max(0.3, samples / threshold);
 }
 
-function detectOscillation(snapshots: ScoreSnapshot[]): boolean {
+export function detectOscillation(snapshots: ScoreSnapshot[]): boolean {
   if (snapshots.length < 4) return false;
   const recent = snapshots.slice(-4);
   const scores = recent.map(s => s.rawScore);
@@ -92,7 +92,7 @@ function detectOscillation(snapshots: ScoreSnapshot[]): boolean {
   return stdDev > 2.5;
 }
 
-function detectAnomaly(profile: AccountabilityProfile): boolean {
+export function detectAnomaly(profile: AccountabilityProfile): boolean {
   const recentEvents = profile.metricBuckets.approvalEvents.length +
     profile.metricBuckets.correctionEvents.length +
     profile.metricBuckets.escalationEvents.length +
@@ -113,7 +113,7 @@ function detectAnomaly(profile: AccountabilityProfile): boolean {
   return ratio > 3;
 }
 
-function makeWarning(
+export function makeWarning(
   type: string, severity: WarningSeverity, message: string,
   autoAction: string, details: Record<string, unknown> = {},
 ): ScenarioWarning {
@@ -123,7 +123,7 @@ function makeWarning(
   } as ScenarioWarning;
 }
 
-function detectFounderAbsence(profile: AccountabilityProfile, config: { staleDaysThreshold: number; staleDecayPerDay: number }): ScenarioWarning | null {
+export function detectFounderAbsence(profile: AccountabilityProfile, config: { staleDaysThreshold: number; staleDecayPerDay: number }): ScenarioWarning | null {
   if (!profile.lastCalculationTime) return null;
   const lastCalc = new Date(profile.lastCalculationTime).getTime();
   const now = Date.now();
@@ -138,7 +138,7 @@ function detectFounderAbsence(profile: AccountabilityProfile, config: { staleDay
   );
 }
 
-function detectCoasting(profile: AccountabilityProfile): ScenarioWarning | null {
+export function detectCoasting(profile: AccountabilityProfile): ScenarioWarning | null {
   const history = profile.scoreHistory;
   if (history.length < 3) return null;
   const recentScores = history.slice(-3).map(s => s.metrics);
@@ -160,7 +160,7 @@ function detectCoasting(profile: AccountabilityProfile): ScenarioWarning | null 
   );
 }
 
-function detectZombie(profile: AccountabilityProfile, recentAllEvents: MetricEvent[]): ScenarioWarning | null {
+export function detectZombie(profile: AccountabilityProfile, recentAllEvents: MetricEvent[]): ScenarioWarning | null {
   if (profile.zombieDetected) return null;
   const costEvents = recentAllEvents.filter(e => e.agentId === profile.agentId && e.metricType === 'cost_efficiency');
   if (costEvents.length === 0) return null;
@@ -179,7 +179,7 @@ function detectZombie(profile: AccountabilityProfile, recentAllEvents: MetricEve
   );
 }
 
-function detectFlood(profile: AccountabilityProfile, recentAllEvents: MetricEvent[]): ScenarioWarning | null {
+export function detectFlood(profile: AccountabilityProfile, recentAllEvents: MetricEvent[]): ScenarioWarning | null {
   const agentEvents = recentAllEvents.filter(e => e.agentId === profile.agentId);
   if (agentEvents.length < 10) return null;
   const history = profile.scoreHistory;
@@ -201,7 +201,7 @@ function detectFlood(profile: AccountabilityProfile, recentAllEvents: MetricEven
   );
 }
 
-function detectDeathSpiral(
+export function detectDeathSpiral(
   profile: AccountabilityProfile, recentAllEvents: MetricEvent[],
 ): ScenarioWarning | null {
   if (profile.frozen) return null;
@@ -227,7 +227,7 @@ function detectDeathSpiral(
   );
 }
 
-function getThresholdStatus(
+export function getThresholdStatus(
   finalScore: number, config: { eliteThreshold: number; normalThreshold: number; warningThreshold: number; lockThreshold: number }
 ): 'elite' | 'normal' | 'warning' | 'reduced' | 'locked' {
   if (finalScore >= config.eliteThreshold) return 'elite';

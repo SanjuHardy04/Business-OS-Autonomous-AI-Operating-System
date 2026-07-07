@@ -18,7 +18,7 @@ const ACTION_ALIASES: Record<string, ActionType> = {
   'restart system': 'system.restart', 'override': 'system.override',
 };
 
-function canonizeAction(input: string): ActionType | null {
+export function canonizeAction(input: string): ActionType | null {
   const clean = input.toLowerCase().trim();
   if (ACTION_ALIASES[clean]) return ACTION_ALIASES[clean];
   const validActions: ActionType[] = [

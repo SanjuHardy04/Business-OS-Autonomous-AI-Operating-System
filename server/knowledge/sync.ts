@@ -18,7 +18,7 @@ interface SyncResult {
   entry?: KnowledgeEntry;
 }
 
-function computePerplexity(text: string): number {
+export function computePerplexity(text: string): number {
   const words = text.split(/\s+/).filter(Boolean);
   if (words.length < 3) return 1;
   const wordFreq = new Map<string, number>();
@@ -30,7 +30,7 @@ function computePerplexity(text: string): number {
     const prob = count / Math.max(1, words.length - 1);
     probSum += prob > 0 ? -Math.log2(prob) : 10;
   }
-  return Math.exp(probSum / Math.max(1, words.length - 1));
+  return Math.pow(2, probSum / Math.max(1, words.length - 1));
 }
 
 async function dedupCheck(content: string, existingEntries: KnowledgeEntry[], existingVectors: VectorRecord[]): Promise<{ isDuplicate: boolean; matchId?: string }> {
@@ -64,13 +64,13 @@ async function conflictCheck(content: string, category: string, existingEntries:
   return { hasConflict: conflicting.length > 0, conflictingEntries: conflicting };
 }
 
-function nonsenseCheck(content: string): { isNonsense: boolean; score: number } {
+export function nonsenseCheck(content: string): { isNonsense: boolean; score: number } {
   const perplexity = computePerplexity(content);
   const normalizedScore = Math.max(0, Math.min(1, 1 - (perplexity / 20)));
   return { isNonsense: normalizedScore < 0.3, score: normalizedScore };
 }
 
-async function policyCheck(content: string): Promise<{ allowed: boolean; violations: string[] }> {
+export async function policyCheck(content: string): Promise<{ allowed: boolean; violations: string[] }> {
   const violations: string[] = [];
   const lower = content.toLowerCase();
   const sensitivePatterns = [

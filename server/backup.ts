@@ -130,7 +130,8 @@ export async function createBackup(): Promise<{ path: string; hash: string; size
   encrypted = Buffer.concat([encrypted, cipher.final()]);
   const tag = cipher.getAuthTag();
 
-  const header = JSON.stringify({ iv: iv.toString('hex'), tag: tag.toString('hex'), hash });
+  const encryptedHash = computeHash(encrypted);
+  const header = JSON.stringify({ iv: iv.toString('hex'), tag: tag.toString('hex'), hash: encryptedHash });
   const headerBuf = Buffer.from(header.padEnd(256, ' ') + '\n', 'utf-8');
   const finalBuf = Buffer.concat([headerBuf, encrypted]);
 

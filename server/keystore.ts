@@ -93,7 +93,7 @@ export function setProviderKey(provider: string, key: string) {
 }
 
 export function getProviderKey(provider: string): string | null {
-  return cache[provider] || null;
+  return cache[provider] ?? null;
 }
 
 export function deleteProviderKey(provider: string): boolean {

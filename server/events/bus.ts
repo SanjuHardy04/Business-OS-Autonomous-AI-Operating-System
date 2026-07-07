@@ -18,7 +18,7 @@ function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-function patternMatches(pattern: string, eventType: string): boolean {
+export function patternMatches(pattern: string, eventType: string): boolean {
   if (pattern === '**') return true;
   if (pattern === eventType) return true;
 

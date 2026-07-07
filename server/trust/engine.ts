@@ -13,22 +13,22 @@ function log(level: string, msg: string, extra?: unknown) {
   console.error(`[ts] [TRUST-ENGINE] [${level}] ${msg}${extraStr}`);
 }
 
-function getLevelOrder(level: TrustLevel): number {
+export function getLevelOrder(level: TrustLevel): number {
   return TRUST_LEVEL_ORDER[level];
 }
 
-function getReq(level: TrustLevel): typeof PROMOTION_REQUIREMENTS[TrustLevel] {
+export function getReq(level: TrustLevel): typeof PROMOTION_REQUIREMENTS[TrustLevel] {
   return PROMOTION_REQUIREMENTS[level];
 }
 
-function clampLevel(profile: TrustProfile, target: TrustLevel): TrustLevel {
+export function clampLevel(profile: TrustProfile, target: TrustLevel): TrustLevel {
   const order = getLevelOrder(target);
   if (profile.minLevel && order < getLevelOrder(profile.minLevel)) return profile.minLevel;
   if (profile.maxLevel && order > getLevelOrder(profile.maxLevel)) return profile.maxLevel;
   return target;
 }
 
-function recordChange(
+export function recordChange(
   profile: TrustProfile, from: TrustLevel, to: TrustLevel,
   reason: string, trigger: LevelChangeEvent['trigger'], auto: boolean, details = ''
 ): LevelChangeEvent {
@@ -149,6 +149,7 @@ export async function checkDemotion(agentId: string): Promise<{ demoted: boolean
 
   const current = profile.currentLevel;
   const currentOrder = getLevelOrder(current);
+  const currentIdx = TRUST_LEVELS.indexOf(current);
   if (currentOrder <= 1) return { demoted: false, from: current, to: null, reason: 'Already at minimum level' };
   const stats = profile.stats;
   let demoteTo: TrustLevel | null = null;
@@ -164,16 +165,16 @@ export async function checkDemotion(agentId: string): Promise<{ demoted: boolean
     demoteTo = currentOrder > 2 ? 'L2' : 'L1';
     reason = `Financial loss detected — demoting`;
   } else if (stats.customerComplaints > D.maxCustomerComplaints) {
-    demoteTo = TRUST_LEVELS[Math.max(0, currentOrder - 2)] as TrustLevel;
+    demoteTo = TRUST_LEVELS[Math.max(0, currentIdx - 2)] as TrustLevel;
     reason = `Customer complaint received — demoting ${current}→${demoteTo}`;
   } else if (stats.policyViolations > D.maxPolicyViolationsBlock) {
-    demoteTo = TRUST_LEVELS[Math.max(0, currentOrder - 2)] as TrustLevel;
+    demoteTo = TRUST_LEVELS[Math.max(0, currentIdx - 2)] as TrustLevel;
     reason = `Policy violation (block level) — demoting ${current}→${demoteTo}`;
   } else if (stats.approvalRate > 0 && stats.approvalRate < D.approvalRateDrop2) {
-    demoteTo = TRUST_LEVELS[Math.max(0, currentOrder - 2)] as TrustLevel;
+    demoteTo = TRUST_LEVELS[Math.max(0, currentIdx - 2)] as TrustLevel;
     reason = `Approval rate ${(stats.approvalRate * 100).toFixed(0)}% — below 70% threshold`;
   } else if (stats.approvalRate > 0 && stats.approvalRate < D.approvalRateDrop1) {
-    demoteTo = TRUST_LEVELS[Math.max(0, currentOrder - 1)] as TrustLevel;
+    demoteTo = TRUST_LEVELS[Math.max(0, currentIdx - 1)] as TrustLevel;
     reason = `Approval rate ${(stats.approvalRate * 100).toFixed(0)}% — below 85% threshold`;
   }
 
@@ -231,9 +232,10 @@ export async function manualDemote(agentId: string): Promise<{ success: boolean;
   if (!profile) return { success: false, from: 'L1', to: null, reason: 'Agent not found' };
   const current = profile.currentLevel;
   const currentOrder = getLevelOrder(current);
+  const currentIdx = TRUST_LEVELS.indexOf(current);
   if (currentOrder <= 1) return { success: false, from: current, to: null, reason: 'Already at minimum level' };
 
-  const prevLevel = TRUST_LEVELS[Math.max(0, currentOrder - 2)] as TrustLevel;
+  const prevLevel = TRUST_LEVELS[Math.max(0, currentIdx - 2)] as TrustLevel;
   const clamped = clampLevel(profile, prevLevel);
   if (getLevelOrder(clamped) >= currentOrder) return { success: false, from: current, to: null, reason: 'Min level cap reached' };
 

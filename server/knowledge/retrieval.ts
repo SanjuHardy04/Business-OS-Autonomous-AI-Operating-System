@@ -26,6 +26,10 @@ export async function queryKnowledge(query: KnowledgeQuery): Promise<{
     const state = getStateRaw();
     let entries = state.entries.filter(e => !e.archived);
     const vectors = state.vectors;
+    entries = filterByTrustLevel(
+      entries.map(e => ({ entry: e, score: 0 })),
+      query.agentTrustLevel,
+    ).map(r => r.entry);
 
     if (query.category) {
       entries = entries.filter(e => e.category === query.category);
