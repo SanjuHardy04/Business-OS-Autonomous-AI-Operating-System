@@ -47,13 +47,17 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     if (res.status === 413) {
       throw new Error('Request too large — reduce input size');
     }
+    if (res.status === 403) {
+      throw new Error(err.error || 'Access denied from this IP');
+    }
     if (res.status === 429) {
-      throw new Error('Too many requests — please wait a moment');
+      throw new Error(err.error || 'Too many requests — please wait a moment');
     }
     if (res.status >= 500) {
-      throw new Error('Server error — please try again later');
+      throw new Error(err.error || 'Server error — please try again later');
     }
-    throw new Error(msg);
+    // 401, 404, and all other errors
+    throw new Error(err.error || msg);
   }
   return res.json();
 }

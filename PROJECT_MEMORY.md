@@ -462,6 +462,10 @@ All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (System
 | Zod `parse()` throwing opaque errors | Changed to `safeParse()` with detailed error path logging |
 | NaN crashing validation | Added `\|\| 0` fallback in `computeApprovalData` costImpact |
 | Missing CSS variables for widget backgrounds | Added `--color-surface` + `--color-surface-secondary` to `index.css` |
+| Fortress middleware returns generic 404 for all errors | Returns 401 (wrong/missing key), 403 (IP denied), 429 (rate limit) — each with descriptive hint |
+| Sandbox route order: `/summary`, `/config`, `/agents` caught by `/:id` | Moved static routes before parameterized `/:id` |
+| HMR noise lines mixed with normal Vite output | `onLine` callback returns `'skip'` → captured by HMR box in-place using ANSI cursor movement |
+| `onLine` callback fired twice per line (line 24 + line 32 in dev-all.cjs) | Removed redundant first call, kept single call with `'skip'` return check |
 
 ---
 
@@ -636,7 +640,7 @@ All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (System
 ### Dev Scripts
 | File | What it does |
 |---|---|
-| `scripts/dev-all.cjs` | Health-check launcher — polls server until HTTP 200, then starts Vite. Noise-filtered output with colored prefixes + summary panel |
+| `scripts/dev-all.cjs` | Health-check launcher — polls server until HTTP 200, then starts Vite. Noise-filtered output with colored prefixes + summary panel + HMR Code Live Log box |
 | `scripts/run-server.cjs` | Runtime auto-detection — uses `bun` on WSL, `npx tsx` on Windows |
 
 ### Data Locations

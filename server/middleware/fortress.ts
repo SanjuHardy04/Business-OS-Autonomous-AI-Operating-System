@@ -86,22 +86,22 @@ export async function founderOnly(c: Context, next: Next) {
 
   const masterKey = c.req.header('X-Founder-Key');
   if (!verifyMasterKey(masterKey)) {
-    return c.json({ error: 'Not found' }, 404);
+    return c.json({ error: 'Invalid founder key — check FOUNDER_MASTER_KEY and VITE_FOUNDER_KEY match' }, 401);
   }
 
   const ip = getClientIp(c);
 
   if (!checkAllowedIps(ip)) {
-    return c.json({ error: 'Not found' }, 404);
+    return c.json({ error: 'Access denied from this IP — check ALLOWED_IPS in .env' }, 403);
   }
 
   const rateLimit = checkRateLimit(ip);
   if (!rateLimit.allowed) {
-    return c.json({ error: 'Not found' }, 404);
+    return c.json({ error: 'Too many requests — please wait before retrying' }, 429);
   }
 
   if (!verifyRequestSignature(c)) {
-    return c.json({ error: 'Not found' }, 404);
+    return c.json({ error: 'Invalid request signature — check REQUIRE_REQUEST_SIGNING setting' }, 401);
   }
 
   c.set('isFounder', true);

@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { getSubDir } from '../config';
+import { isDemoMode } from '../store';
 import { recordObservation, getObservations, getObservationCountLastHour, getObservationStats } from './observations';
 import { validateHypothesis, generateHypothesis, detectGaming, detectOscillation, detectConflict, detectTrivialChange } from './hypothesis';
 import { simulateExperiment, getActiveSimulationCount, abortSimulation, abortAllSimulations } from './runner';
@@ -60,6 +61,7 @@ export function loadState(): void {
     experiments = [];
     agentStates = new Map();
     config = SandboxConfigSchema.parse({});
+    if (isDemoMode()) seedDemoData();
     return;
   }
   try {
@@ -71,6 +73,7 @@ export function loadState(): void {
         .filter((r: { success: boolean }) => r.success)
         .map((r: { data: Experiment }) => r.data);
     }
+    if (experiments.length === 0 && isDemoMode()) seedDemoData();
     if (data.agentStates) {
       agentStates = new Map(
         (data.agentStates as [string, unknown][])
@@ -90,6 +93,147 @@ export function loadState(): void {
     experiments = [];
     agentStates = new Map();
   }
+}
+
+function seedDemoData(): void {
+  const now = nowISO();
+  const day = 86400000;
+  const hours = (n: number) => n * 3600000;
+
+  experiments = [
+    {
+      id: 'sbx-demo-1', agentId: 'customer-support', name: 'Auto-reply to refund requests',
+      description: 'Test if AI can autonomously handle standard refund requests under $50',
+      stage: 'controlled_rollout', status: 'in_rollout',
+      hypothesis: {
+        id: 'hyp-demo-1', experimentId: 'sbx-demo-1', agentId: 'customer-support',
+        control: 'Manual review of all refund requests', variant: 'AI auto-approves refunds under $50',
+        successMetric: 'Response time (minutes)', predictedLiftPct: 85, duration: '14 days',
+        costBudget: 2.5, confidence: 87, createdAt: new Date(Date.now() - 7 * day).toISOString(),
+      },
+      sandboxResult: {
+        experimentId: 'sbx-demo-1', resultValue: 3.2, controlValue: 45, variantValue: 3.2,
+        liftPct: 92.9, confidence: 94, sampleSize: 500, durationMs: 120000, cost: 0.85,
+        details: { avgResponseTimeReduction: '41.8 min', refundAccuracy: '97.2%' }, completedAt: new Date(Date.now() - 5 * day).toISOString(),
+      },
+      safetyResult: {
+        passed: true, policiesChecked: 12, policiesPassed: 12, safetyScore: 9.2,
+        violations: [], completedAt: new Date(Date.now() - 4 * day).toISOString(),
+      },
+      costResult: {
+        passed: true, projectedMonthlyCost: 45, availableBudget: 200, remainingAfter: 155,
+        marginPct: 77.5, currency: 'USD', completedAt: new Date(Date.now() - 3 * day).toISOString(),
+      },
+      approval: { status: 'approved', approvedBy: 'founder', approvedAt: new Date(Date.now() - 2 * day).toISOString(), escalationCount: 0 },
+      rollout: {
+        experimentId: 'sbx-demo-1', status: 'running', currentStage: 'canary',
+        steps: [
+          { stage: 'canary', trafficPct: 10, durationMs: hours(24), completedAt: new Date(Date.now() - day).toISOString(), status: 'passed', metrics: { successMetric: 98.5, errorRate: 0.2, latencyP95: 320 } },
+          { stage: 'partial', trafficPct: 30, durationMs: hours(48), status: 'running', metrics: { successMetric: 97.8 } },
+          { stage: 'full', trafficPct: 100, durationMs: hours(72), status: 'pending', metrics: {} },
+        ],
+        startedAt: new Date(Date.now() - day).toISOString(),
+      },
+      tags: ['automation', 'support', 'cost-saving'], errorLog: [], createdAt: new Date(Date.now() - 7 * day).toISOString(), updatedAt: now,
+    },
+    {
+      id: 'sbx-demo-2', agentId: 'content-writer', name: 'SEO meta descriptions at scale',
+      description: 'Generate SEO-optimized meta descriptions for 500+ product pages',
+      stage: 'founder_approval', status: 'awaiting_approval',
+      hypothesis: {
+        id: 'hyp-demo-2', experimentId: 'sbx-demo-2', agentId: 'content-writer',
+        control: 'Manual meta description writing', variant: 'AI generates with keyword optimization',
+        successMetric: 'Organic CTR', predictedLiftPct: 35, duration: '21 days',
+        costBudget: 5.0, confidence: 82, createdAt: new Date(Date.now() - 4 * day).toISOString(),
+      },
+      sandboxResult: {
+        experimentId: 'sbx-demo-2', resultValue: 4.8, controlValue: 3.2, variantValue: 4.8,
+        liftPct: 50, confidence: 91, sampleSize: 300, durationMs: 90000, cost: 1.20,
+        details: { ctrImprovement: '1.6pp', keywordCoverage: '+42%' }, completedAt: new Date(Date.now() - 3 * day).toISOString(),
+      },
+      safetyResult: {
+        passed: true, policiesChecked: 8, policiesPassed: 8, safetyScore: 8.8,
+        violations: [], completedAt: new Date(Date.now() - 2 * day).toISOString(),
+      },
+      costResult: {
+        passed: true, projectedMonthlyCost: 120, availableBudget: 300, remainingAfter: 180,
+        marginPct: 60, currency: 'USD', completedAt: new Date(Date.now() - day).toISOString(),
+      },
+      approval: { status: 'pending', escalationCount: 0 },
+      tags: ['seo', 'content', 'scaling'], errorLog: [], createdAt: new Date(Date.now() - 4 * day).toISOString(), updatedAt: now,
+    },
+    {
+      id: 'sbx-demo-3', agentId: 'bug-fixer', name: 'Automated hotfix deployment pipeline',
+      description: 'Auto-deploy critical bug fixes bypassing manual review for P0 incidents',
+      stage: 'verified', status: 'verified',
+      hypothesis: {
+        id: 'hyp-demo-3', experimentId: 'sbx-demo-3', agentId: 'bug-fixer',
+        control: 'Manual hotfix → PR → review → deploy (avg 4h)', variant: 'AI detects, fixes, and deploys P0 bugs automatically',
+        successMetric: 'Time-to-fix (minutes)', predictedLiftPct: 90, duration: '30 days',
+        costBudget: 10.0, confidence: 88, createdAt: new Date(Date.now() - 30 * day).toISOString(),
+      },
+      sandboxResult: {
+        experimentId: 'sbx-demo-3', resultValue: 12, controlValue: 240, variantValue: 12,
+        liftPct: 95, confidence: 97, sampleSize: 1200, durationMs: 180000, cost: 3.40,
+        details: { avgFixTime: '12 min', regressionRate: '1.2%', rollbacks: '0' }, completedAt: new Date(Date.now() - 28 * day).toISOString(),
+      },
+      safetyResult: {
+        passed: true, policiesChecked: 15, policiesPassed: 15, safetyScore: 9.6,
+        violations: [], completedAt: new Date(Date.now() - 27 * day).toISOString(),
+      },
+      costResult: {
+        passed: true, projectedMonthlyCost: 180, availableBudget: 500, remainingAfter: 320,
+        marginPct: 64, currency: 'USD', completedAt: new Date(Date.now() - 26 * day).toISOString(),
+      },
+      approval: { status: 'approved', approvedBy: 'founder', approvedAt: new Date(Date.now() - 25 * day).toISOString(), escalationCount: 0 },
+      rollout: {
+        experimentId: 'sbx-demo-3', status: 'completed', currentStage: 'full',
+        steps: [
+          { stage: 'canary', trafficPct: 10, durationMs: hours(24), completedAt: new Date(Date.now() - 24 * day).toISOString(), status: 'passed', metrics: { successMetric: 99.2, latencyP95: 280 } },
+          { stage: 'partial', trafficPct: 30, durationMs: hours(48), completedAt: new Date(Date.now() - 22 * day).toISOString(), status: 'passed', metrics: { successMetric: 98.7, errorRate: 0.1 } },
+          { stage: 'full', trafficPct: 100, durationMs: hours(72), completedAt: new Date(Date.now() - 19 * day).toISOString(), status: 'passed', metrics: { successMetric: 99.0, errorRate: 0.3, latencyP95: 310 } },
+        ],
+        startedAt: new Date(Date.now() - 25 * day).toISOString(),
+        completedAt: new Date(Date.now() - 19 * day).toISOString(),
+      },
+      tags: ['engineering', 'automation', 'p0'], errorLog: [], createdAt: new Date(Date.now() - 30 * day).toISOString(), updatedAt: now,
+    },
+    {
+      id: 'sbx-demo-4', agentId: 'social-media', name: 'Automated Instagram reel posting',
+      description: 'AI generates and posts 3 reels/day without manual approval',
+      stage: 'safety_validation', status: 'in_safety',
+      hypothesis: {
+        id: 'hyp-demo-4', experimentId: 'sbx-demo-4', agentId: 'social-media',
+        control: 'Manual reel creation and scheduling', variant: 'AI generates + posts reels autonomously',
+        successMetric: 'Weekly engagement rate', predictedLiftPct: 25, duration: '14 days',
+        costBudget: 3.0, confidence: 72, createdAt: new Date(Date.now() - 2 * day).toISOString(),
+      },
+      sandboxResult: {
+        experimentId: 'sbx-demo-4', resultValue: 5.6, controlValue: 4.2, variantValue: 5.6,
+        liftPct: 33.3, confidence: 78, sampleSize: 150, durationMs: 60000, cost: 0.95,
+        details: { avgViewsPerReel: '+1.4K', engagementRate: '5.6%' }, completedAt: new Date(Date.now() - day).toISOString(),
+      },
+      safetyResult: {
+        passed: false, policiesChecked: 6, policiesPassed: 4, safetyScore: 5.5,
+        violations: [
+          { policyId: 'pol-003', policyName: 'Brand Voice Compliance', severity: 'high', reason: 'Generated reel #12 uses slang inconsistent with brand guidelines' },
+          { policyId: 'pol-007', policyName: 'Content Moderation', severity: 'medium', reason: 'AI-composed caption contains unverified claim about competitor' },
+        ],
+        completedAt: now,
+      },
+      approval: { status: 'pending', escalationCount: 0 },
+      tags: ['marketing', 'social-media', 'automation'], errorLog: ['Safety check flagged 2 violations — requires human review'], createdAt: new Date(Date.now() - 2 * day).toISOString(), updatedAt: now,
+    },
+  ];
+
+  agentStates = new Map([
+    ['customer-support', { agentId: 'customer-support', agentName: 'Customer Support AI', accessLevel: 'full', dailyQuota: 10, experimentsToday: 2, consecutiveRejections: 0, totalExperiments: 8, approvedExperiments: 6, failedExperiments: 1, totalSandboxCost: 4.50, totalSavingsFound: 320, createdAt: new Date(Date.now() - 60 * day).toISOString(), updatedAt: now }],
+    ['content-writer', { agentId: 'content-writer', agentName: 'Content Writer AI', accessLevel: 'full', dailyQuota: 8, experimentsToday: 1, consecutiveRejections: 0, totalExperiments: 12, approvedExperiments: 10, failedExperiments: 1, totalSandboxCost: 8.20, totalSavingsFound: 180, createdAt: new Date(Date.now() - 45 * day).toISOString(), updatedAt: now }],
+    ['bug-fixer', { agentId: 'bug-fixer', agentName: 'Bug Fixer AI', accessLevel: 'full', dailyQuota: 15, experimentsToday: 0, consecutiveRejections: 0, totalExperiments: 25, approvedExperiments: 22, failedExperiments: 0, totalSandboxCost: 15.80, totalSavingsFound: 2500, createdAt: new Date(Date.now() - 90 * day).toISOString(), updatedAt: now }],
+    ['social-media', { agentId: 'social-media', agentName: 'Social Media AI', accessLevel: 'constrained', dailyQuota: 3, experimentsToday: 3, consecutiveRejections: 2, totalExperiments: 6, approvedExperiments: 2, failedExperiments: 3, totalSandboxCost: 3.75, totalSavingsFound: 45, createdAt: new Date(Date.now() - 20 * day).toISOString(), updatedAt: now }],
+  ]);
+
+  try { writeFileSync(getExpPath(), JSON.stringify({ experiments, agentStates: Array.from(agentStates.entries()), config }, null, 2), 'utf-8'); } catch { /* demo seed — non-critical */ }
 }
 
 function getOrCreateAgentState(agentId: string): SandboxAgentState {

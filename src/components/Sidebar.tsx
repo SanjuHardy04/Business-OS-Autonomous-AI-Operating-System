@@ -126,20 +126,25 @@ function SidebarContent({
                     onClick={() => handleNavClick(item.id)}
                     className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-all focus:outline-none ${
                       isActive 
-                        ? 'text-[#2b6f4c] dark:text-[#4ade80] bg-[#2b6f4c]/5 dark:bg-[#4ade80]/5 font-medium' 
+                        ? 'text-[#2b6f4c] dark:text-[#4ade80] bg-[#2b6f4c]/5 dark:bg-[#4ade80]/5 font-medium -translate-y-px shadow-sm border-b-2 border-[#2b6f4c]/60 dark:border-[#4ade80]/60' 
                         : item.isCritical
-                          ? 'hover:text-[#dc2626] dark:hover:text-[#ef4444] hover:bg-red-50 dark:hover:bg-red-950/10 text-[#57534e] dark:text-[#a8a09a]'
-                          : 'hover:text-[#1c1917] dark:hover:text-[#f0ece6] hover:bg-[#f8f6f2] dark:hover:bg-[#141210] text-[#57534e] dark:text-[#a8a09a]'
-                    }`}
+                          ? 'hover:text-[#dc2626] dark:hover:text-[#ef4444] hover:bg-red-50 dark:hover:bg-red-950/10 text-[#57534e] dark:text-[#a8a09a] translate-y-0'
+                          : 'hover:text-[#1c1917] dark:hover:text-[#f0ece6] hover:bg-[#f8f6f2] dark:hover:bg-[#141210] text-[#57534e] dark:text-[#a8a09a] translate-y-0'
+                    } border-b-2 border-transparent`}
                   >
                     <div className="flex items-center gap-2.5">
-                      <Icon className={`size-4 ${
-                        isActive 
-                          ? 'text-[#2b6f4c] dark:text-[#4ade80]' 
-                          : item.isCritical 
-                            ? 'text-[#dc2626] dark:text-[#ef4444]' 
-                            : 'text-[#8a8075] dark:text-[#87807a]'
-                      }`} />
+                      <div className="relative inline-flex items-center justify-center">
+                        <Icon className={`size-4 ${
+                          isActive 
+                            ? 'text-[#2b6f4c] dark:text-[#4ade80]' 
+                            : item.isCritical 
+                              ? 'text-[#dc2626] dark:text-[#ef4444]' 
+                              : 'text-[#8a8075] dark:text-[#87807a]'
+                        }`} />
+                        {isActive && (
+                          <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 size-1 rounded-full bg-[#2b6f4c] dark:bg-[#4ade80]" />
+                        )}
+                      </div>
                       <span>{item.label}</span>
                     </div>
 

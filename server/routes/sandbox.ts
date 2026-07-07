@@ -134,16 +134,6 @@ app.post('/:id/cancel', (c) => {
   }
 });
 
-app.get('/:id', (c) => {
-  try {
-    const exp = getExperiment(c.req.param('id'));
-    if (!exp) return c.json({ error: 'Experiment not found' }, 404);
-    return c.json(exp);
-  } catch (err) {
-    return c.json({ error: `Failed to get experiment: ${err instanceof Error ? err.message : 'Unknown'}` }, 500);
-  }
-});
-
 app.get('/summary', (c) => {
   try {
     return c.json(getSummary());
@@ -237,6 +227,17 @@ app.post('/reset', (c) => {
     return c.json({ status: 'reset' });
   } catch (err) {
     return c.json({ error: 'Reset failed' }, 500);
+  }
+});
+
+// ⚠️ Parameterized routes LAST — prevents static route hijack
+app.get('/:id', (c) => {
+  try {
+    const exp = getExperiment(c.req.param('id'));
+    if (!exp) return c.json({ error: 'Experiment not found' }, 404);
+    return c.json(exp);
+  } catch (err) {
+    return c.json({ error: `Failed to get experiment: ${err instanceof Error ? err.message : 'Unknown'}` }, 500);
   }
 });
 
