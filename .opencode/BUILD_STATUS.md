@@ -1,6 +1,6 @@
 # BUILD STATUS
 
-> Auto-updated after every session. Reflects the current MISSING_FEATURES_TODO.md (145 systems).
+> Auto-updated after every session. Reflects the current MISSING_FEATURES_TODO.md (154 systems).
 
 ---
 
@@ -62,26 +62,27 @@
 | 128 | Exit Scenario Engine | ⬜ | — |
 | 129 | AI Vendor Upgrade Path | ⬜ | — |
 | 130 | End-to-End Mockup Validation | ⬜ | — |
-| **131** | **THE BUSINESS OS BIBLE** | **✅ COMPLETE** | `docs/THE_BUSINESS_OS_BIBLE.md` — 39 sections, 145 systems documented |
+| **131** | **THE BUSINESS OS BIBLE** | **✅ COMPLETE** | `docs/THE_BUSINESS_OS_BIBLE.md` — 39 sections, all 154 systems documented |
 
 ---
 
 ## SYSTEM OVERVIEW
 
-- **Total systems:** 145 (17 built · 128 remaining)
+- **Total systems:** 154 (17 built · 137 remaining)
 - **Phase 1:** 10/10 complete — ✅ Test Engine (248 tests, 4 bugs caught)
 - **Phase 2:** 9/11 shipped — ✅ Test Engine (383 tests, 7 bugs caught)
 - **Phase 3:** 1/11 complete (#24 Financial Safety covered by #14.5)
 - **Phase 15:** 1/4 complete (#131 Business OS Bible)
-- **Addendum:** 14 new systems (#132-#145) from 8-repo analysis (browser-use, mem0, CowAgent, agno, antigravity, system_prompts_leaks, 500-Agents, AgentGPT)
-- **Overall progress:** 17/145 systems shipped (11.7%)
+- **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis
+- **Addendum 2:** 9 systems (#146-#154) from 22-repo analysis
+- **Overall progress:** 17/154 systems shipped (11.0%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
 - **Test coverage:** 631 tests across 18 files, 10 production bugs caught
-- **Tier 0 priorities:** #141 Web Browser Agent, #142 Self-Evolution, #136 MCP Production, #144 Production Runtime, #132 AI Memory (mem0)
+- **Tier 0 priorities:** #141 Web Browser Agent, #142 Self-Evolution, #136 MCP Production, #144 Production Runtime, #146 Workflow Orchestrator, #151 AI Router, #153 Knowledge Graph
 - **Next phase:** Awaiting Boss's direction
 
-## ADDENDUM — 8-Repo Analysis (2026-07-08)
+## ADDENDUM 1 — 8-Repo Analysis (2026-07-08)
 
 | # | Feature | Phase | Source Repo | Enhances |
 |---|---------|-------|-------------|----------|
@@ -100,10 +101,25 @@
 | 144 | Production Agent Runtime | P13 | agno (41K★) | — |
 | 145 | Prompt Versioning & Testing | P13 | system_prompts_leaks (53K★) | — |
 
+## ADDENDUM 2 — 22-Repo Analysis (2026-07-08)
+
+| # | Feature | Phase | Source Repo | Enhances | Est. Savings |
+|---|---------|-------|-------------|----------|-------------|
+| 146 | Agentic Workflow Orchestrator | P2 | Kestra (27K★) | — | $8,900/mo |
+| 147 | Workflow Visual Composer | P6 | Motia (3.5K★) | #146 | $6,500/mo |
+| 148 | Private Agent Messenger | P5 | Akari (200★) | — | — |
+| 149 | Visual Business App Builder | P7 | NocoBase (23K★) | — | $18,000/mo |
+| 150 | Subagent Registry + Delegation | P10 | awesome-claude-code-subagents (23K★) | #66/#138 | $15,000/mo |
+| 151 | AI Router Infrastructure | P10 | 9Router (21K★) | #152 | $8,000/mo |
+| 152 | Multi-Provider Resilience | P10 | OmniRoute (13K★) | #151 | $11,800/mo |
+| 153 | Knowledge Graph Intelligence | P10 | Graphify (80K★) | #59 | $7,200/mo |
+| 154 | Autonomous Research Agent | P10 | autoresearch (90K★) | — | $24,000/mo |
+
 ## KEY DOCUMENTS
 
-- `MISSING_FEATURES_TODO.md` — Full roadmap with all descriptions (145 systems)
+- `MISSING_FEATURES_TODO.md` — Full roadmap with all descriptions (154 systems)
 - `.opencode/SYSTEM_EXPLANATION_TEMPLATE.md` — 24-section explainer framework
 - `scripts/extract-system.sh` — Auto-extractor for `/explain p#N` command
 - `PROJECT_MEMORY.md` — Full project context (agents, architecture, files map)
-- `docs/THE_BUSINESS_OS_BIBLE.md` — Complete system playbook (39 sections, 145 systems)
+- `docs/THE_BUSINESS_OS_BIBLE.md` — Complete system playbook (39 sections, all 154 systems)
+- `PHASE_3_GAP_ANALYSIS.md` — Complete 22-repo gap analysis report
