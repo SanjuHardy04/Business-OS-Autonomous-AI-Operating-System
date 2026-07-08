@@ -55,12 +55,14 @@ import { onConfigWrite } from './config';
 import { logDataWrite, truncateJournal } from './journal';
 import observabilityRoutes from './routes/observability';
 import { traceMiddleware, w3cTraceMiddleware } from './middleware/trace';
+import { otelAutoInstrument } from './observability/auto-instrumentation';
 import { initLogger } from './observability/logger';
 import { classifyError as classifyObservabilityError } from './observability/error-classifier';
 import { fireAlert } from './observability/alerts';
 import { startMetricsCollection as startObsMetrics, stopMetricsCollection as stopObsMetrics } from './observability/metrics';
 import { observabilityConfig } from './observability/config';
 import { rehydrateFromDisk, startRetentionScheduler, updateTraceConfig } from './observability/tracing';
+import { initOtel, shutdownOtel, configureOtel } from './observability/otel';
 
 initDataDir();
 initKeystore();
@@ -87,6 +89,21 @@ if (observabilityConfig.OBSERVABILITY_ENABLED) {
     console.log('[TRACING] System initialized');
   } catch (e: any) {
     console.error('[TRACING] Init failed:', e?.message || e);
+  }
+
+  // Initialize OpenTelemetry SDK
+  try {
+    configureOtel({
+      enabled: observabilityConfig.OTEL_ENABLED,
+      endpoint: observabilityConfig.OTEL_EXPORTER_OTLP_ENDPOINT,
+      serviceName: observabilityConfig.OTEL_SERVICE_NAME,
+      sampleRate: observabilityConfig.OTEL_SAMPLE_RATE,
+    });
+    if (initOtel()) {
+      console.log(`[OTEL] SDK initialized — exporting to ${observabilityConfig.OTEL_EXPORTER_OTLP_ENDPOINT}`);
+    }
+  } catch (e: any) {
+    console.error('[OTEL] Init failed:', e?.message || e);
   }
 
   console.log('[OBSERVABILITY] System initialized');
@@ -215,8 +232,8 @@ setInterval(() => {
 }, PRUNE_INTERVAL_MS);
 
 process.on('exit', () => releaseLock());
-process.on('SIGINT', () => { stopObsMetrics(); releaseLock(); process.exit(0); });
-process.on('SIGTERM', () => { stopObsMetrics(); releaseLock(); process.exit(0); });
+process.on('SIGINT', () => { stopObsMetrics(); shutdownOtel().catch(()=>{}); releaseLock(); process.exit(0); });
+process.on('SIGTERM', () => { stopObsMetrics(); shutdownOtel().catch(()=>{}); releaseLock(); process.exit(0); });
 
 // Initialize Model Evaluation Lab
 loadState();
@@ -248,6 +265,7 @@ app.use('/*', cors({
 app.use('/api/*', founderOnly);
 app.use('/api/observability/*', traceMiddleware);
 app.use('/api/*', w3cTraceMiddleware);
+app.use('/api/*', otelAutoInstrument);
 
 app.get('/', (c) => c.json({ status: 'ok', service: 'aethos-api', storage: env.SUPABASE_URL ? 'supabase' : 'memory' }));
 

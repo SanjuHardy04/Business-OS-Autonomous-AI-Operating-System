@@ -16,6 +16,10 @@ export const OBSERVABILITY_CONFIG_DEFAULTS = {
   SMTP_USER: undefined as string | undefined,
   SMTP_PASS: undefined as string | undefined,
   OBSERVABILITY_ENABLED: true,
+  OTEL_ENABLED: true,
+  OTEL_EXPORTER_OTLP_ENDPOINT: 'http://localhost:4318/v1/traces',
+  OTEL_SERVICE_NAME: 'aethos-api',
+  OTEL_SAMPLE_RATE: 1,
 };
 
 export const ObservabilityConfigSchema = z.object({
@@ -34,6 +38,10 @@ export const ObservabilityConfigSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   OBSERVABILITY_ENABLED: z.boolean().default(true),
+  OTEL_ENABLED: z.boolean().default(true),
+  OTEL_EXPORTER_OTLP_ENDPOINT: z.string().default('http://localhost:4318/v1/traces'),
+  OTEL_SERVICE_NAME: z.string().default('aethos-api'),
+  OTEL_SAMPLE_RATE: z.number().min(0).max(1).default(1),
 });
 
 export type ObservabilityConfig = z.infer<typeof ObservabilityConfigSchema>;
@@ -52,6 +60,10 @@ const envOverrideSchema = z.object({
   SMTP_USER: z.preprocess(emptyToUndefined, z.string().optional()),
   SMTP_PASS: z.preprocess(emptyToUndefined, z.string().optional()),
   ALERT_WEBHOOK_URL: z.preprocess(emptyToUndefined, z.string().optional()),
+  OTEL_ENABLED: z.preprocess(emptyToUndefined, z.enum(['true', 'false']).optional()),
+  OTEL_EXPORTER_OTLP_ENDPOINT: z.preprocess(emptyToUndefined, z.string().optional()),
+  OTEL_SERVICE_NAME: z.preprocess(emptyToUndefined, z.string().optional()),
+  OTEL_SAMPLE_RATE: z.preprocess(emptyToUndefined, z.coerce.number().optional()),
 });
 
 function loadConfig(): ObservabilityConfig {
@@ -74,6 +86,10 @@ function loadConfig(): ObservabilityConfig {
     SMTP_USER: overrides.SMTP_USER || OBSERVABILITY_CONFIG_DEFAULTS.SMTP_USER,
     SMTP_PASS: overrides.SMTP_PASS || OBSERVABILITY_CONFIG_DEFAULTS.SMTP_PASS,
     OBSERVABILITY_ENABLED: overrides.OBSERVABILITY_ENABLED !== 'false',
+    OTEL_ENABLED: overrides.OTEL_ENABLED !== 'false',
+    OTEL_EXPORTER_OTLP_ENDPOINT: overrides.OTEL_EXPORTER_OTLP_ENDPOINT || OBSERVABILITY_CONFIG_DEFAULTS.OTEL_EXPORTER_OTLP_ENDPOINT,
+    OTEL_SERVICE_NAME: overrides.OTEL_SERVICE_NAME || OBSERVABILITY_CONFIG_DEFAULTS.OTEL_SERVICE_NAME,
+    OTEL_SAMPLE_RATE: overrides.OTEL_SAMPLE_RATE ?? OBSERVABILITY_CONFIG_DEFAULTS.OTEL_SAMPLE_RATE,
   };
 
   const result = ObservabilityConfigSchema.safeParse(config);

@@ -11,6 +11,7 @@ import {
 } from './types';
 import { observabilityConfig } from './config';
 import { initWal, appendWal, readAndClearWal } from './wal';
+import { exportCustomSpanToOtel } from './otel-bridge';
 
 const TAG = 'TRACING';
 
@@ -213,6 +214,9 @@ export function endSpan(spanId: string, overrides?: {
   exportSpan(span);
   appendWal(JSON.stringify(span));
   ringPush(span);
+
+  // Export to OpenTelemetry (fire-and-forget, never throws)
+  exportCustomSpanToOtel(span);
 
   return span;
 }

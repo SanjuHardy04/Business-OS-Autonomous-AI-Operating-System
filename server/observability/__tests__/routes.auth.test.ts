@@ -1,6 +1,14 @@
-import { describe, it, expect, afterAll } from 'bun:test';
+import { describe, it, expect, afterAll, beforeAll } from 'bun:test';
 
 const ORIGINAL_API_KEY = process.env.OBSERVABILITY_API_KEY;
+
+beforeAll(() => {
+  // Mock fetch so health check endpoints don't actually hit localhost (hangs on WSL2)
+  global.fetch = async () => new Response(JSON.stringify({ status: 'healthy' }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  });
+});
 
 afterAll(() => {
   if (ORIGINAL_API_KEY) process.env.OBSERVABILITY_API_KEY = ORIGINAL_API_KEY;
@@ -9,6 +17,7 @@ afterAll(() => {
   delete require.cache[require.resolve('../../routes/observability')];
   delete require.cache[require.resolve('../../observability/health')];
   delete require.cache[require.resolve('../../observability/config')];
+  delete (global as any).fetch;
 });
 
 describe('Route Auth Enforcement', () => {

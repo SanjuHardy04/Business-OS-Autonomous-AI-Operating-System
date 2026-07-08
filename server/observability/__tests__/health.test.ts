@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from 'bun:test';
+import { describe, it, expect, beforeAll, afterAll, mock } from 'bun:test';
 import { existsSync, mkdirSync, rmSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
@@ -8,11 +8,15 @@ const TEST_DIR = join(tmpdir(), `health-test-${Date.now()}`);
 beforeAll(() => {
   if (!existsSync(TEST_DIR)) mkdirSync(TEST_DIR, { recursive: true });
   process.env.LOG_DIR = TEST_DIR;
+  // Mock fetch so health checks don't actually hit localhost (which hangs on WSL2)
+  // Fetch throws by default so circuit breaker and down/degraded paths are exercised
+  global.fetch = async () => { throw new Error('mock: connection refused'); };
 });
 
 afterAll(() => {
   try { rmSync(TEST_DIR, { recursive: true, force: true }); } catch {}
   delete process.env.LOG_DIR;
+  delete (global as any).fetch;
 });
 
 describe('Health Aggregator', () => {
