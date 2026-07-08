@@ -378,7 +378,7 @@ All 154 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | 9 | **AI Policy Engine** | ✅ | `server/policy/` (types, store, engine, seeds), `routes/policy.ts`, `components/PolicyEngine.tsx` |
 | 10 | **Human Approval Workflow** | ✅ | `server/approval/` (types, classifier, engine, store, seeds), `routes/approval-system.ts`, `components/ApprovalSystem.tsx` |
 
-### ✅ Phase 2 — Intelligence (Systems 11-20) — 10/11 shipped, all with tests ✅ Test Engine
+### ✅ Phase 2 — Intelligence (Systems 11-20) — 11/11 shipped (#20 via #133 v2), all with tests ✅ Test Engine
 | # | System | Status | Tests | Bugs Caught |
 |---|---|---|---|---|
 | 11 | **AI Trust Graduation System** | ✅ | 50 | 5 (off-by-one TRUST_LEVELS) |
@@ -391,7 +391,8 @@ All 154 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | **14.5** | **AI Cost Optimization + Custom Provider System** | ✅ | 79 | 0 |
 | 18 | **Model Evaluation Lab** | ✅ | server/ai/lab/, routes/lab.ts, ModelLab.tsx |
 | 19 | **AI Memory & Context System** | ✅ | 72 | 0 |
-| 20 | **Observability & Logging System** | ⬜ | — | — |
+| 20 | **Observability & Logging System** | ✅ (via #133 + v2) | 159 |
+| **133** | **OpenTelemetry Integration** | **✅ SHIPPED (159 tests)** | `otel.ts`, `otel-bridge.ts`, `auto-instrumentation.ts` — OTLP HTTP export, custom span bridge, auto-instrument, 320-strong observability suite. **v2 adds**: `openinference.ts` (OpenInference LLM spans), `log-correlation.ts` (trace_id in every log line), `agent-metrics.ts` (prom-client per-agent counters/histograms/gauges), `/metrics` dual-registry Prometheus endpoint |
 
 ### ✅ Phase 1 — Foundation (Systems 1-10) — All with tests ✅ Test Engine
 | # | System | Status | Tests | Bugs Caught |
@@ -782,17 +783,22 @@ Every system, every feature, every line of code must pass:
 **Phase 2 (Systems 11-20):** ✅ 10/11 shipped — all with test suites (combined 455+ tests, 7 bugs caught)
 **Phases 3-14:** ⬜ All pending
 **Phase 15 (Systems 128-131):** ✅ 1/4 complete (#131 Business OS Bible)
-**Test Coverage:** ~804 tests across 22 files, 10 production bugs caught
+**Test Coverage:** ~1130 tests across 41 files, 10 production bugs caught
 **Memory System:** Three-tier memory (working LRU+JSON, episodic JSONL, semantic JSON facts), hybrid BM25 retrieval, permission isolation, 12 Hono endpoints, 4-view React frontend, 72 tests, 0 bugs
+**OpenTelemetry (#133):** OTel SDK v2, OTLP HTTP BatchSpanProcessor, custom span bridge + auto-instrumentation middleware. 3 files, 35 tests, 320 in observability suite. 6 packages: @opentelemetry/api, sdk-trace-base, exporter-trace-otlp-http, resources, semantic-conventions, prom-client.
+**WSL2 Test Fix:** 5 health/auth tests mocked fetch — 12 tests now 2.35s (was 43s).
 **Next up:** Ready for Boss to choose next system
 **Architecture:** Cloudflare Pages (UI, $0) + Railway VPS (encrypted backend, $5-15/mo) + Claude/OpenAI APIs (~$340/mo with 5-layer optimization). Data encrypted via AES-256-GCM, only Boss holds decryption key.
 **Cost optimization:** 5-Layer system reduces AI API costs from $5,643/mo to ~$340/mo (94% savings). Hard cap at $500/mo prevents surprise bills. Custom provider pricing extends savings to any OpenAI-compatible API.
 **Server runtime:** Bun 1.3 on WSL, fallback tsx on Windows native
 **Dev scripts:** `scripts/dev-all.cjs` (health-check, cross-platform, HMR Code Live Log box), `dev:parallel` (concurrently), `start` (production)
-**Test runner:** `bun test` (Bun-native, all ~804 tests pass)
-**Roadmap:** 154 total systems across 15 phases. 21 shipped (13.6%), all with tests.
+**Test runner:** `bun test` (Bun-native, all ~1130 tests pass)
+**Roadmap:** 154 total systems across 15 phases. 22 shipped (14.3%), all with tests.
 **Recent additions:**
+- OpenTelemetry Integration (System #133) — OTel SDK v2, OTLP HTTP exporter, custom span bridge, auto-instrumentation, 35 tests
+- WSL2 test fix — 5 health/auth test timeouts fixed (12 tests now 2.35s vs 43s)
 - AI Memory & Context System (System #19) — 3-tier memory, hybrid retrieval, 12 API endpoints, 4-view UI, 72 tests
-- 22 automated test files across 19 shipped systems
+- 41 automated test files across 22 shipped systems
 - 10 production bugs caught and fixed by tests
 - `server/memory/` (7 files, ~1.5K LOC) + routes + frontend
+- `server/observability/otel.ts`, `otel-bridge.ts`, `auto-instrumentation.ts` (3 files, ~300 LOC)

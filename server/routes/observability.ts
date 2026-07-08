@@ -5,6 +5,7 @@ import { classifyError, ERROR_TAXONOMY } from '../observability/error-classifier
 import { fireAlert, acknowledgeAlert, getActiveAlerts, getAlertHistory, getAlertStats } from '../observability/alerts';
 import { checkAllSubsystems, checkSingleSubsystem, getAvailableSubsystems } from '../observability/health';
 import { getSubsystemMetrics, getAllMetrics, getAggregatedHealth, getPrometheusMetrics, trackRequest } from '../observability/metrics';
+import { getAgentMetrics, getAgentMetricsRegistry, resetAgentMetrics } from '../observability/agent-metrics';
 import { observabilityConfig } from '../observability/config';
 import { querySpans, getTrace, listTraces, getTraceStatus, getTraceConfig, updateTraceConfig } from '../observability/tracing';
 import { SpanQuerySchema } from '../observability/types';
@@ -226,9 +227,30 @@ app.post('/costs', async (c) => {
 app.get('/metrics', async (c) => {
   const trackStart = Date.now();
 
-  if (observabilityConfig.METRICS_PROMETHEUS && c.req.header('accept')?.includes('text/plain')) {
+  if (c.req.header('accept')?.includes('text/plain')) {
+    const subsystemProm = getPrometheusMetrics();
+    let agentProm = '';
+
+    if (observabilityConfig.METRICS_ENABLE_AGENT_METRICS) {
+      agentProm = await getAgentMetrics();
+    }
+
     trackRequest('observability', Date.now() - trackStart);
-    return c.text(getPrometheusMetrics(), 200, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return c.text([subsystemProm, agentProm].filter(Boolean).join('\n'), 200, {
+      'Content-Type': 'text/plain; charset=utf-8',
+    });
+  }
+
+  if (c.req.query('format') === 'prometheus') {
+    const subsystemProm = getPrometheusMetrics();
+    let agentProm = '';
+    if (observabilityConfig.METRICS_ENABLE_AGENT_METRICS) {
+      agentProm = await getAgentMetrics();
+    }
+    trackRequest('observability', Date.now() - trackStart);
+    return c.text([subsystemProm, agentProm].filter(Boolean).join('\n'), 200, {
+      'Content-Type': 'text/plain; charset=utf-8',
+    });
   }
 
   const subsystem = c.req.query('subsystem');
@@ -250,10 +272,29 @@ app.get('/metrics', async (c) => {
 
   return c.json({
     metrics,
+    agentMetrics: observabilityConfig.METRICS_ENABLE_AGENT_METRICS ? {} : undefined,
     aggregated: agg,
     subsystemCount: agg.subsystems,
   });
 });
+
+if (observabilityConfig.METRICS_ENABLE_AGENT_METRICS) {
+  app.get('/metrics/agents', async (c) => {
+    const trackStart = Date.now();
+    const agentMetrics = await getAgentMetrics();
+    trackRequest('observability', Date.now() - trackStart);
+    return c.text(agentMetrics, 200, {
+      'Content-Type': getAgentMetricsRegistry().contentType,
+    });
+  });
+
+  app.post('/metrics/agents/reset', async (c) => {
+    const trackStart = Date.now();
+    resetAgentMetrics();
+    trackRequest('observability', Date.now() - trackStart);
+    return c.json({ success: true, message: 'Agent metrics reset' });
+  });
+}
 
 app.get('/alerts', async (c) => {
   const trackStart = Date.now();

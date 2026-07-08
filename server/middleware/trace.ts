@@ -2,6 +2,8 @@ import type { Context, Next } from 'hono';
 import { randomBytes } from 'crypto';
 import { parseTraceparent, generateW3cTraceId, generateSpanId } from '../observability/types';
 import { startSpan, endSpan, addSpanEvent, getActiveSpan } from '../observability/tracing';
+import { setTraceContext, clearTraceContext } from '../observability/log-correlation';
+import { observabilityConfig } from '../observability/config';
 
 const TRACE_HEADER = 'x-trace-id';
 const MAX_HEADER_LENGTH = 32;
@@ -98,9 +100,17 @@ export async function w3cTraceMiddleware(c: Context, next: Next): Promise<void> 
   c.res.headers.set('traceparent', `00-${w3cTraceId}-${span.spanId}-01`);
   c.res.headers.set(TRACE_HEADER, `trace_${w3cTraceId.slice(-16)}`);
 
+  // Inject trace context for log correlation
+  if (observabilityConfig.LOG_INJECT_TRACE_ID) {
+    setTraceContext(span.spanId, w3cTraceId);
+  }
+
   try {
     await next();
   } catch (err: any) {
+    if (observabilityConfig.LOG_INJECT_TRACE_ID) {
+      clearTraceContext(span.spanId);
+    }
     const status = c.res.status >= 500 ? 500 : c.res.status >= 400 ? 400 : 500;
     endSpan(span.spanId, {
       status: 'ERROR',
@@ -114,6 +124,11 @@ export async function w3cTraceMiddleware(c: Context, next: Next): Promise<void> 
   }
 
   const statusCode = c.res.status;
+
+  if (observabilityConfig.LOG_INJECT_TRACE_ID) {
+    clearTraceContext(span.spanId);
+  }
+
   endSpan(span.spanId, {
     status: statusCode >= 500 ? 'ERROR' : statusCode >= 400 ? 'ERROR' : 'OK',
     statusMessage: statusCode >= 400 ? `HTTP ${statusCode}` : undefined,

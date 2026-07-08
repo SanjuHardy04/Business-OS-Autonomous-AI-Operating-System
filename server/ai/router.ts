@@ -12,6 +12,10 @@ import { responseCache, isTimeSensitive, TTL_BY_TASK, buildCacheKey } from './re
 import { checkBudget } from './budget-enforcer';
 import { runPipeline } from '../hallucination/engine';
 import { getAgentModelOverride } from './agent-models';
+import { tracedLlmCall } from '../observability/openinference';
+import { trackAgentRun, trackAgentRunEnd, trackAgentRunDuration, trackAgentError, trackTokenUsage, trackAgentCost, trackLlmLatency } from '../observability/agent-metrics';
+import { getW3cTraceId, getW3cSpanId } from '../middleware/trace';
+import type { Context } from 'hono';
 
 interface ProviderDefaults {
   activeProvider: string;
@@ -104,6 +108,7 @@ export async function generate(
   options?: GenerateOptions,
 ): Promise<AIResponse> {
   const agentId = options?.agentId || 'unknown';
+  const metricLabels = { agentId, agentName: agentId, department: 'unknown' };
   const taskType: TaskType = options?.taskType || classifyTask(prompt, system);
 
   const cacheable = !isTimeSensitive(prompt, system) && TTL_BY_TASK[taskType] > 0;
@@ -139,7 +144,11 @@ export async function generate(
     const providerName = detectProvider(model);
     if (!providerName) throw new Error(`Cannot detect provider for model "${model}"`);
     const provider = getProviderOrThrow(providerName);
-    const response = await provider.generate(prompt, system, model, options);
+    trackAgentRun(agentId, metricLabels);
+    const { response } = await tracedLlmCall(
+      { providerName, model, agentId, taskType, prompt, system },
+      () => provider.generate(prompt, system, model, options),
+    );
     const truncated = response.truncated || false;
     if (truncated) {
       const nextTier = getNextTier(taskType);
@@ -154,7 +163,10 @@ export async function generate(
             taskType: nextTier,
             maxTokens: undefined,
           };
-          const retryResponse = await escalatedProvider.generate(prompt, system, escalatedModel, retryOptions);
+          const { response: retryResponse } = await tracedLlmCall(
+            { providerName: escalatedProviderName, model: escalatedModel, agentId, taskType: nextTier, prompt, system },
+            () => escalatedProvider.generate(prompt, system, escalatedModel, retryOptions),
+          );
           recordCost(agentId, taskType, response.model, response, true, true);
           recordCost(agentId, nextTier, retryResponse.model, retryResponse, retryResponse.truncated || false, false);
           if (cacheKey) responseCache.set(cacheKey, retryResponse, nextTier);
@@ -163,6 +175,8 @@ export async function generate(
         }
       }
     }
+    trackTokenUsage(agentId, metricLabels, response.usage.input, response.usage.output);
+    trackAgentRunEnd(agentId, metricLabels);
     recordCost(agentId, taskType, response.model, response, truncated, false);
     if (cacheKey) responseCache.set(cacheKey, response, taskType);
     await checkHallucination(agentId, prompt, response.content, system);
@@ -188,7 +202,11 @@ export async function generate(
     }
 
     try {
-      const response = await provider.generate(prompt, system, attemptModel, options);
+      trackAgentRun(agentId, metricLabels);
+      const { response } = await tracedLlmCall(
+        { providerName, model: attemptModel, agentId, taskType, prompt, system },
+        () => provider.generate(prompt, system, attemptModel, options),
+      );
       const truncated = response.truncated || false;
 
       if (truncated) {
@@ -211,7 +229,10 @@ export async function generate(
               taskType: nextTier,
               maxTokens: undefined,
             };
-            const retryResponse = await escalatedProvider.generate(prompt, system, escalatedModel, retryOptions);
+            const { response: retryResponse } = await tracedLlmCall(
+              { providerName: escalatedProviderName, model: escalatedModel, agentId, taskType: nextTier, prompt, system },
+              () => escalatedProvider.generate(prompt, system, escalatedModel, retryOptions),
+            );
             recordCost(agentId, taskType, response.model, response, true, true);
             recordCost(agentId, nextTier, retryResponse.model, retryResponse, retryResponse.truncated || false, false);
             if (cacheKey) responseCache.set(cacheKey, retryResponse, nextTier);
@@ -221,6 +242,8 @@ export async function generate(
         }
       }
 
+      trackTokenUsage(agentId, metricLabels, response.usage.input, response.usage.output);
+      trackAgentRunEnd(agentId, metricLabels);
       recordCost(agentId, taskType, response.model, response, truncated, false);
       if (cacheKey) responseCache.set(cacheKey, response, taskType);
       await checkHallucination(agentId, prompt, response.content, system);
