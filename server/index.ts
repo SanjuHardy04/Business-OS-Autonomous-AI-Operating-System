@@ -54,12 +54,13 @@ import { serve } from '@hono/node-server';
 import { onConfigWrite } from './config';
 import { logDataWrite, truncateJournal } from './journal';
 import observabilityRoutes from './routes/observability';
-import { traceMiddleware } from './middleware/trace';
+import { traceMiddleware, w3cTraceMiddleware } from './middleware/trace';
 import { initLogger } from './observability/logger';
 import { classifyError as classifyObservabilityError } from './observability/error-classifier';
 import { fireAlert } from './observability/alerts';
 import { startMetricsCollection as startObsMetrics, stopMetricsCollection as stopObsMetrics } from './observability/metrics';
 import { observabilityConfig } from './observability/config';
+import { rehydrateFromDisk, startRetentionScheduler, updateTraceConfig } from './observability/tracing';
 
 initDataDir();
 initKeystore();
@@ -74,6 +75,20 @@ truncateJournal();
 if (observabilityConfig.OBSERVABILITY_ENABLED) {
   initLogger();
   startMetricsCollection();
+
+  // Initialize tracing system
+  try {
+    updateTraceConfig({ enabled: true });
+    const rehydrated = rehydrateFromDisk();
+    if (rehydrated.spansLoaded > 0) {
+      console.log(`[TRACING] Rehydrated ${rehydrated.spansLoaded} spans, ${rehydrated.tracesReconstructed} traces from disk`);
+    }
+    startRetentionScheduler();
+    console.log('[TRACING] System initialized');
+  } catch (e: any) {
+    console.error('[TRACING] Init failed:', e?.message || e);
+  }
+
   console.log('[OBSERVABILITY] System initialized');
 }
 
@@ -221,9 +236,18 @@ setInterval(() => {
 
 const app = new Hono();
 
-app.use('/*', cors());
+const corsOrigins = process.env.CORS_ORIGINS
+  ? process.env.CORS_ORIGINS.split(',').map(s => s.trim())
+  : ['http://localhost:5173', 'http://127.0.0.1:5173'];
+app.use('/*', cors({
+  origin: corsOrigins,
+  allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowHeaders: ['Content-Type', 'Authorization', 'X-Founder-Key', 'X-Observability-Key', 'X-Trace-Id', 'X-Request-Timestamp', 'X-Request-Signature'],
+  maxAge: 86400,
+}));
 app.use('/api/*', founderOnly);
 app.use('/api/observability/*', traceMiddleware);
+app.use('/api/*', w3cTraceMiddleware);
 
 app.get('/', (c) => c.json({ status: 'ok', service: 'aethos-api', storage: env.SUPABASE_URL ? 'supabase' : 'memory' }));
 

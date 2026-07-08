@@ -16,6 +16,7 @@ export interface AggregateHealth {
   subsystems: Record<string, SubsystemHealth>;
   totalLatencyMs: number;
   lastFullCheck: string;
+  circuitBreakers: number;
 }
 
 const SUBSYSTEM_PATHS: Record<string, string> = {
@@ -43,6 +44,35 @@ const BASE_URL = `http://localhost:${process.env.PORT || 3001}`;
 
 const serverStartTime = Date.now();
 
+const CONCURRENCY_LIMIT = 5;
+const CIRCUIT_BREAKER_THRESHOLD = 3;
+const CIRCUIT_BREAKER_COOLDOWN_MS = 30_000;
+
+interface CircuitBreakerState {
+  failures: number;
+  lastFailure: number;
+  cooldownUntil: number;
+}
+
+const circuitBreakers = new Map<string, CircuitBreakerState>();
+
+export function resetCircuitBreakers(): void {
+  circuitBreakers.clear();
+}
+
+export function getCircuitBreakerStatus(): { openCount: number; states: Record<string, { failures: number; cooldownRemainingMs: number }> } {
+  const now = Date.now();
+  const openCount = Array.from(circuitBreakers.values()).filter(cb => cb.cooldownUntil > now).length;
+  const states: Record<string, { failures: number; cooldownRemainingMs: number }> = {};
+  for (const [name, cb] of circuitBreakers.entries()) {
+    states[name] = {
+      failures: cb.failures,
+      cooldownRemainingMs: Math.max(0, cb.cooldownUntil - now),
+    };
+  }
+  return { openCount, states };
+}
+
 function getUptime(): string {
   const uptimeMs = Date.now() - serverStartTime;
   const seconds = Math.floor(uptimeMs / 1000);
@@ -59,6 +89,15 @@ function getUptime(): string {
 }
 
 async function pingSubsystem(name: string, path: string, timeoutMs: number): Promise<SubsystemHealth> {
+  const cb = circuitBreakers.get(name);
+  const now = Date.now();
+  if (cb && cb.failures >= CIRCUIT_BREAKER_THRESHOLD && cb.cooldownUntil > now) {
+    return { status: 'down', latencyMs: 0, reason: 'circuit open' };
+  }
+  if (cb && cb.failures >= CIRCUIT_BREAKER_THRESHOLD && cb.cooldownUntil <= now) {
+    circuitBreakers.delete(name);
+  }
+
   const start = Date.now();
   try {
     const controller = new AbortController();
@@ -71,6 +110,8 @@ async function pingSubsystem(name: string, path: string, timeoutMs: number): Pro
 
     const latencyMs = Date.now() - start;
     trackRequest('health', latencyMs);
+
+    circuitBreakers.delete(name);
 
     if (response.ok) {
       return { status: 'healthy', latencyMs };
@@ -85,6 +126,15 @@ async function pingSubsystem(name: string, path: string, timeoutMs: number): Pro
     return { status: 'degraded', latencyMs, reason: `HTTP ${response.status}` };
   } catch (e: any) {
     const latencyMs = Date.now() - start;
+
+    const existing = circuitBreakers.get(name) || { failures: 0, lastFailure: 0, cooldownUntil: 0 };
+    existing.failures++;
+    existing.lastFailure = Date.now();
+    if (existing.failures >= CIRCUIT_BREAKER_THRESHOLD) {
+      existing.cooldownUntil = Date.now() + CIRCUIT_BREAKER_COOLDOWN_MS;
+    }
+    circuitBreakers.set(name, existing);
+
     if (e?.name === 'AbortError') {
       return { status: 'down', latencyMs, reason: 'timeout' };
     }
@@ -98,15 +148,23 @@ export async function checkAllSubsystems(): Promise<AggregateHealth> {
   let totalLatencyMs = 0;
   let degradedCount = 0;
   let downCount = 0;
+  const openCBs = Array.from(circuitBreakers.values()).filter(cb => cb.cooldownUntil > Date.now()).length;
 
   const entries = Object.entries(SUBSYSTEM_PATHS);
 
-  for (const [name, path] of entries) {
-    const health = await pingSubsystem(name, path, timeoutMs);
-    results[name] = health;
-    totalLatencyMs += health.latencyMs;
-    if (health.status === 'degraded') degradedCount++;
-    if (health.status === 'down') downCount++;
+  for (let i = 0; i < entries.length; i += CONCURRENCY_LIMIT) {
+    const batch = entries.slice(i, i + CONCURRENCY_LIMIT);
+    const batchResults = await Promise.all(
+      batch.map(([name, path]) => pingSubsystem(name, path, timeoutMs))
+    );
+    for (let j = 0; j < batch.length; j++) {
+      const name = batch[j][0];
+      const health = batchResults[j];
+      results[name] = health;
+      totalLatencyMs += health.latencyMs;
+      if (health.status === 'degraded') degradedCount++;
+      if (health.status === 'down') downCount++;
+    }
   }
 
   let aggregateStatus: AggregateHealth['status'] = 'healthy';
@@ -122,6 +180,7 @@ export async function checkAllSubsystems(): Promise<AggregateHealth> {
     subsystems: results,
     totalLatencyMs,
     lastFullCheck: new Date().toISOString(),
+    circuitBreakers: openCBs,
   };
 }
 

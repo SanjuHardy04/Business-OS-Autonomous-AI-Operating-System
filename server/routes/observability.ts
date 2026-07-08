@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, Context } from 'hono';
 import { z } from 'zod';
 import { logger, readLogLines, readCostLines, getLogStats, logCostAttribution } from '../observability/logger';
 import { classifyError, ERROR_TAXONOMY } from '../observability/error-classifier';
@@ -6,13 +6,87 @@ import { fireAlert, acknowledgeAlert, getActiveAlerts, getAlertHistory, getAlert
 import { checkAllSubsystems, checkSingleSubsystem, getAvailableSubsystems } from '../observability/health';
 import { getSubsystemMetrics, getAllMetrics, getAggregatedHealth, getPrometheusMetrics, trackRequest } from '../observability/metrics';
 import { observabilityConfig } from '../observability/config';
+import { querySpans, getTrace, listTraces, getTraceStatus, getTraceConfig, updateTraceConfig } from '../observability/tracing';
+import { SpanQuerySchema } from '../observability/types';
 import { watch } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
 
 const LOG_DIR = observabilityConfig.LOG_DIR || join(homedir(), '.business-os', 'logs');
 
+const OBSERVABILITY_API_KEY = process.env.OBSERVABILITY_API_KEY || null;
+const CONFIG_WRITE_ENABLED = process.env.OBSERVABILITY_CONFIG_WRITE !== 'false';
+
+// ----- Structured error response helper -----
+interface ErrorPayload {
+  status: 'error';
+  error: string;
+  code: string;
+  details?: unknown;
+  timestamp: string;
+}
+
+function errorResponse(error: string, details?: unknown, code = 'BAD_REQUEST'): ErrorPayload {
+  return {
+    status: 'error' as const,
+    error,
+    code,
+    ...(details !== undefined ? { details } : {}),
+    timestamp: new Date().toISOString(),
+  };
+}
+
+// ----- Auth guard -----
+function requireObsAuth(c: Context): boolean {
+  if (c.get('isFounder')) return true;
+  if (OBSERVABILITY_API_KEY && c.req.header('X-Observability-Key') === OBSERVABILITY_API_KEY) return true;
+  return !OBSERVABILITY_API_KEY;
+}
+
+function authGuard(c: Context): boolean {
+  if (requireObsAuth(c)) return true;
+  return false;
+}
+
+// ----- Rate limiter -----
+interface RateLimitEntry {
+  count: number;
+  resetAt: number;
+}
+
+const rateLimitMap = new Map<string, RateLimitEntry>();
+const RATE_LIMIT_WINDOW_MS = 60_000;
+
+function checkRateLimit(key: string, maxRequests: number): { allowed: boolean } {
+  const now = Date.now();
+  const entry = rateLimitMap.get(key);
+  if (!entry || entry.resetAt <= now) {
+    rateLimitMap.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    return { allowed: true };
+  }
+  if (entry.count >= maxRequests) {
+    return { allowed: false };
+  }
+  entry.count++;
+  return { allowed: true };
+}
+
+function rateLimitGuard(c: Context, maxRequests: number): boolean {
+  const ip = c.req.header('x-forwarded-for') || c.req.header('x-real-ip') || 'unknown';
+  const route = c.req.path;
+  const key = `${ip}:${route}`;
+  return checkRateLimit(key, maxRequests).allowed;
+}
+
 const app = new Hono();
+
+// Apply auth + rate limit to all routes
+app.use('/*', async (c, next) => {
+  if (!authGuard(c)) {
+    return c.json(errorResponse('Unauthorized — provide X-Observability-Key or authenticate via fortress', null, 'UNAUTHORIZED'), 401);
+  }
+  await next();
+});
 
 app.get('/health', async (c) => {
   const trackStart = Date.now();
@@ -30,6 +104,7 @@ app.get('/health', async (c) => {
       subsystems: health.subsystems,
       totalLatencyMs: health.totalLatencyMs,
       lastFullCheck: health.lastFullCheck,
+      circuitBreakers: health.circuitBreakers,
       logs: {
         totalEntries: logStats.totalEntries,
         fileSizeBytes: logStats.fileSizeBytes,
@@ -39,7 +114,7 @@ app.get('/health', async (c) => {
     });
   } catch (e: any) {
     trackRequest('observability', Date.now() - trackStart, true);
-    return c.json({ status: 'down', error: e.message }, 500);
+    return c.json(errorResponse(e.message, null, 'HEALTH_CHECK_FAILED'), 500);
   }
 });
 
@@ -48,7 +123,7 @@ app.get('/health/:subsystem', async (c) => {
   const subsystems = getAvailableSubsystems();
 
   if (!subsystems.includes(name)) {
-    return c.json({ error: `Unknown subsystem '${name}'. Available: ${subsystems.join(', ')}` }, 404);
+    return c.json(errorResponse(`Unknown subsystem '${name}'. Available: ${subsystems.join(', ')}`, null, 'UNKNOWN_SUBSYSTEM'), 404);
   }
 
   const trackStart = Date.now();
@@ -76,7 +151,7 @@ app.get('/logs', async (c) => {
 
   if (!query.success) {
     trackRequest('observability', Date.now() - trackStart, true);
-    return c.json({ error: 'Invalid query', details: query.error.issues }, 400);
+    return c.json(errorResponse('Invalid query', query.error.issues, 'INVALID_QUERY'), 400);
   }
 
   const logs = readLogLines(query.data.level, query.data.module, query.data.limit, query.data.offset);
@@ -106,7 +181,7 @@ app.get('/costs', async (c) => {
 
   if (!query.success) {
     trackRequest('observability', Date.now() - trackStart, true);
-    return c.json({ error: 'Invalid query', details: query.error.issues }, 400);
+    return c.json(errorResponse('Invalid query', query.error.issues, 'INVALID_QUERY'), 400);
   }
 
   const costs = readCostLines(query.data.agentId, query.data.limit);
@@ -127,12 +202,18 @@ const CostWriteSchema = z.object({
 
 app.post('/costs', async (c) => {
   const trackStart = Date.now();
+
+  if (!rateLimitGuard(c, 60)) {
+    trackRequest('observability', Date.now() - trackStart, true);
+    return c.json(errorResponse('Rate limit exceeded — max 60 requests/minute', null, 'RATE_LIMITED'), 429);
+  }
+
   const body = await c.req.json().catch(() => ({}));
   const parsed = CostWriteSchema.safeParse(body);
 
   if (!parsed.success) {
     trackRequest('observability', Date.now() - trackStart, true);
-    return c.json({ error: 'Invalid cost data', details: parsed.error.issues }, 400);
+    return c.json(errorResponse('Invalid cost data', parsed.error.issues, 'INVALID_COST_DATA'), 400);
   }
 
   const { decisionId, agentId, model, tokensIn, tokensOut, cost, traceId } = parsed.data;
@@ -157,7 +238,7 @@ app.get('/metrics', async (c) => {
     const m = getSubsystemMetrics(subsystem);
     if (!m) {
       trackRequest('observability', Date.now() - trackStart);
-      return c.json({ error: `Unknown subsystem '${subsystem}'` }, 404);
+      return c.json(errorResponse(`Unknown subsystem '${subsystem}'`, null, 'UNKNOWN_SUBSYSTEM'), 404);
     }
     metrics = { [subsystem]: m };
   } else {
@@ -199,38 +280,115 @@ app.post('/alerts/:id/acknowledge', async (c) => {
   trackRequest('observability', Date.now() - trackStart);
 
   if (!success) {
-    return c.json({ error: `Alert '${id}' not found` }, 404);
+    return c.json(errorResponse(`Alert '${id}' not found`, null, 'ALERT_NOT_FOUND'), 404);
   }
   return c.json({ success: true, alertId: id });
+});
+
+// Tracing endpoints — W3C trace context, span query, trace detail, engine status
+app.get('/traces', async (c) => {
+  const trackStart = Date.now();
+  const status = c.req.query('status');
+  const serviceName = c.req.query('serviceName');
+  const minDurationMs = c.req.query('minDurationMs');
+  const limit = c.req.query('limit');
+  const offset = c.req.query('offset');
+
+  const result = listTraces({
+    status: status as any || undefined,
+    serviceName: serviceName || undefined,
+    minDurationMs: minDurationMs ? Number(minDurationMs) : undefined,
+    limit: limit ? Number(limit) : undefined,
+    offset: offset ? Number(offset) : undefined,
+  });
+
+  trackRequest('observability', Date.now() - trackStart);
+  return c.json(result);
+});
+
+app.get('/traces/spans', async (c) => {
+  const trackStart = Date.now();
+  const raw: Record<string, string> = {};
+  for (const [k, v] of Object.entries(c.req.queries())) {
+    raw[k] = Array.isArray(v) ? v[0] : v;
+  }
+
+  const parsed = SpanQuerySchema.safeParse(raw);
+  if (!parsed.success) {
+    trackRequest('observability', Date.now() - trackStart, true);
+    return c.json(errorResponse('Invalid span query', parsed.error.issues, 'INVALID_SPAN_QUERY'), 400);
+  }
+
+  const result = querySpans(parsed.data);
+  trackRequest('observability', Date.now() - trackStart);
+  return c.json(result);
+});
+
+app.get('/traces/config', async (c) => {
+  return c.json({ config: getTraceConfig() });
+});
+
+app.post('/traces/config', async (c) => {
+  const trackStart = Date.now();
+
+  if (!CONFIG_WRITE_ENABLED) {
+    trackRequest('observability', Date.now() - trackStart, true);
+    return c.json(errorResponse('Config write is disabled via OBSERVABILITY_CONFIG_WRITE env var', null, 'CONFIG_WRITE_DISABLED'), 403);
+  }
+
+  if (!rateLimitGuard(c, 20)) {
+    trackRequest('observability', Date.now() - trackStart, true);
+    return c.json(errorResponse('Rate limit exceeded — max 20 requests/minute', null, 'RATE_LIMITED'), 429);
+  }
+
+  const body = await c.req.json().catch(() => ({}));
+  if (typeof body !== 'object' || body === null) {
+    trackRequest('observability', Date.now() - trackStart, true);
+    return c.json(errorResponse('Invalid config body', null, 'INVALID_CONFIG_BODY'), 400);
+  }
+  const config = updateTraceConfig(body);
+  trackRequest('observability', Date.now() - trackStart);
+  return c.json({ config });
+});
+
+app.get('/traces/status', async (c) => {
+  return c.json({ status: getTraceStatus() });
 });
 
 app.get('/traces/:traceId', async (c) => {
   const trackStart = Date.now();
   const traceId = c.req.param('traceId');
 
-  if (!traceId.startsWith('trace_')) {
+  if (traceId.length < 1 || traceId.length > 64) {
     trackRequest('observability', Date.now() - trackStart, true);
-    return c.json({ error: 'Invalid trace ID format' }, 400);
+    return c.json(errorResponse('Invalid trace ID format', null, 'INVALID_TRACE_ID'), 400);
   }
 
-  const logs = readLogLines(undefined, undefined, 500, 0).filter(l => l.traceId === traceId);
-  const costs = readCostLines(undefined, 500).filter(l => l.traceId === traceId);
-  const alerts = getAlertHistory(500).filter(a => a.traceId === traceId);
-
+  const result = getTrace(traceId);
   trackRequest('observability', Date.now() - trackStart);
 
-  return c.json({
-    traceId,
-    logs: logs.length,
-    costs: costs.length,
-    alerts: alerts.length,
-    entries: {
-      logs: logs.slice(0, 100),
-      costs: costs.slice(0, 50),
-      alerts: alerts.slice(0, 20),
-    },
-    totalEntries: logs.length + costs.length + alerts.length,
-  });
+  if (!result.trace) {
+    const legacyTraceId = traceId.startsWith('trace_') ? traceId : `trace_${traceId.slice(-16)}`;
+    const logs = readLogLines(undefined, undefined, 500, 0).filter(l => l.traceId === legacyTraceId);
+    const costs = readCostLines(undefined, 500).filter(l => l.traceId === legacyTraceId);
+    const alerts = getAlertHistory(500).filter(a => a.traceId === legacyTraceId);
+
+    return c.json({
+      traceId: legacyTraceId,
+      logs: logs.length,
+      costs: costs.length,
+      alerts: alerts.length,
+      entries: {
+        logs: logs.slice(0, 100),
+        costs: costs.slice(0, 50),
+        alerts: alerts.slice(0, 20),
+      },
+      totalEntries: logs.length + costs.length + alerts.length,
+      source: 'legacy',
+    });
+  }
+
+  return c.json(result);
 });
 
 app.get('/errors/types', async (c) => {
@@ -239,12 +397,18 @@ app.get('/errors/types', async (c) => {
 
 app.post('/errors/classify', async (c) => {
   const trackStart = Date.now();
+
+  if (!rateLimitGuard(c, 120)) {
+    trackRequest('observability', Date.now() - trackStart, true);
+    return c.json(errorResponse('Rate limit exceeded — max 120 requests/minute', null, 'RATE_LIMITED'), 429);
+  }
+
   const body = await c.req.json().catch(() => ({}));
   const { error: errorInput, module = 'api', traceId, ...extra } = body as Record<string, unknown>;
 
   if (errorInput === undefined) {
     trackRequest('observability', Date.now() - trackStart, true);
-    return c.json({ error: 'Missing required field: error' }, 400);
+    return c.json(errorResponse('Missing required field: error', null, 'MISSING_ERROR'), 400);
   }
 
   const classified = classifyError(errorInput, module as string, traceId as string | undefined, extra);

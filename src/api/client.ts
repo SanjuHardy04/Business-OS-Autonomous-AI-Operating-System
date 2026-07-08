@@ -696,7 +696,32 @@ export const api = {
     acknowledgeAlert: (id: string) =>
       request<{ success: boolean; alertId: string }>(`/observability/alerts/${id}/acknowledge`, { method: 'POST' }),
     trace: (traceId: string) =>
-      request<{ traceId: string; logs: number; costs: number; alerts: number; entries: { logs: any[]; costs: any[]; alerts: any[] }; totalEntries: number }>(`/observability/traces/${traceId}`),
+      request<any>(`/observability/traces/${traceId}`),
+    traces: (params?: { status?: string; serviceName?: string; minDurationMs?: number; limit?: number; offset?: number }) => {
+      const p = new URLSearchParams();
+      if (params?.status) p.set('status', params.status);
+      if (params?.serviceName) p.set('serviceName', params.serviceName);
+      if (params?.minDurationMs) p.set('minDurationMs', String(params.minDurationMs));
+      if (params?.limit) p.set('limit', String(params.limit));
+      if (params?.offset) p.set('offset', String(params.offset));
+      return request<{ traces: any[]; total: number }>(`/observability/traces${p.toString() ? `?${p}` : ''}`);
+    },
+    traceSpans: (params?: { traceId?: string; status?: string; kind?: string; name?: string; minDurationMs?: number; maxDurationMs?: number; limit?: number; offset?: number }) => {
+      const p = new URLSearchParams();
+      if (params?.traceId) p.set('traceId', params.traceId);
+      if (params?.status) p.set('status', params.status);
+      if (params?.kind) p.set('kind', params.kind);
+      if (params?.name) p.set('name', params.name);
+      if (params?.minDurationMs) p.set('minDurationMs', String(params.minDurationMs));
+      if (params?.maxDurationMs) p.set('maxDurationMs', String(params.maxDurationMs));
+      if (params?.limit) p.set('limit', String(params.limit));
+      if (params?.offset) p.set('offset', String(params.offset));
+      return request<{ spans: any[]; total: number }>(`/observability/traces/spans${p.toString() ? `?${p}` : ''}`);
+    },
+    traceConfig: () => request<{ config: any }>('/observability/traces/config'),
+    updateTraceConfig: (data: any) =>
+      request<{ config: any }>('/observability/traces/config', { method: 'POST', body: JSON.stringify(data) }),
+    traceStatus: () => request<{ status: any }>('/observability/traces/status'),
     errorTypes: () => request<{ taxonomy: Record<string, { severity: string; description: string }> }>('/observability/errors/types'),
     classifyError: (data: { error: unknown; module: string; traceId?: string }) =>
       request<{ classified: { type: string; severity: string; message: string; data: Record<string, unknown> } }>('/observability/errors/classify', { method: 'POST', body: JSON.stringify(data) }),

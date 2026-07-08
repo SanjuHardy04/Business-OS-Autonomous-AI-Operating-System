@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useState, useEffect, useCallback } from 'react';
 import { Activity, AlertTriangle, BarChart3, Search, Eye, X, CheckCircle, Clock, DollarSign, Server, Shield, Zap, ExternalLink, Loader2, Terminal } from 'lucide-react';
 import { api } from '../api/client';
+import { TraceViewer } from './TraceViewer';
 
 type Tab = 'overview' | 'logs' | 'metrics' | 'alerts' | 'costs' | 'traces';
 
@@ -463,90 +464,7 @@ export function ObservabilityDashboard() {
       )}
 
       {/* Traces Tab */}
-      {activeTab === 'traces' && (
-        <div className="space-y-4">
-          <div className="flex items-center gap-3">
-            <input
-              type="text"
-              value={traceInput}
-              onChange={e => setTraceInput(e.target.value)}
-              placeholder="Enter trace ID (e.g., trace_abc123...)"
-              className="flex-1 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-gray-100"
-            />
-            <button
-              onClick={async () => {
-                if (!traceInput.trim()) return;
-                try {
-                  const result = await api.observability.trace(traceInput.trim());
-                  setTraceResult(result);
-                } catch (e: any) {
-                  setTraceResult({ error: e.message });
-                }
-              }}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm"
-            >
-              <Search className="size-4" />
-            </button>
-          </div>
-          {traceResult && (
-            <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
-              {traceResult.error ? (
-                <p className="text-sm text-red-600">{traceResult.error}</p>
-              ) : (
-                <div className="space-y-4">
-                  <div className="flex gap-4 text-sm">
-                    <span className="text-gray-500">Trace: <strong className="text-gray-900 dark:text-gray-100 font-mono">{traceResult.traceId}</strong></span>
-                    <span className="text-gray-500">Total entries: <strong className="text-gray-900 dark:text-gray-100">{traceResult.totalEntries}</strong></span>
-                    <span className="text-gray-500">Logs: <strong className="text-gray-900 dark:text-gray-100">{traceResult.logs}</strong></span>
-                    <span className="text-gray-500">Costs: <strong className="text-gray-900 dark:text-gray-100">{traceResult.costs}</strong></span>
-                    <span className="text-gray-500">Alerts: <strong className="text-gray-900 dark:text-gray-100">{traceResult.alerts}</strong></span>
-                  </div>
-
-                  {traceResult.entries?.logs?.length > 0 && (
-                    <div>
-                      <h4 className="text-xs font-semibold text-gray-500 uppercase mb-2">Logs</h4>
-                      {traceResult.entries.logs.map((log: any, i: number) => (
-                        <div key={i} className="text-xs text-gray-700 dark:text-gray-300 font-mono py-1 border-b border-gray-100 dark:border-gray-700/50">
-                          <span className="text-gray-400">[{new Date(log.t).toLocaleTimeString()}]</span>{' '}
-                          <span className={`uppercase ${log.l === 'error' ? 'text-red-500' : log.l === 'warn' ? 'text-amber-500' : 'text-gray-500'}`}>{log.l}</span>{' '}
-                          {log.msg}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {traceResult.entries?.costs?.length > 0 && (
-                    <div>
-                      <h4 className="text-xs font-semibold text-gray-500 uppercase mb-2">Costs</h4>
-                      {traceResult.entries.costs.map((c: any, i: number) => (
-                        <div key={i} className="text-xs text-gray-700 dark:text-gray-300 font-mono py-1 border-b border-gray-100 dark:border-gray-700/50">
-                          ${(c.d?.cost || 0).toFixed(6)} — {c.d?.model} — {(c.d?.tokensIn || 0) + (c.d?.tokensOut || 0)} tokens
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {traceResult.entries?.alerts?.length > 0 && (
-                    <div>
-                      <h4 className="text-xs font-semibold text-gray-500 uppercase mb-2">Alerts</h4>
-                      {traceResult.entries.alerts.map((a: any, i: number) => (
-                        <div key={i} className="text-xs py-1 border-b border-gray-100 dark:border-gray-700/50">
-                          <span className={`${a.severity === 'critical' ? 'text-red-500' : a.severity === 'warning' ? 'text-amber-500' : 'text-gray-500'}`}>{a.severity}</span>{' '}
-                          {a.message}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {traceResult.totalEntries === 0 && (
-                    <p className="text-sm text-gray-400">No entries found for this trace ID.</p>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
+      {activeTab === 'traces' && <TraceViewer />}
     </div>
   );
 }
