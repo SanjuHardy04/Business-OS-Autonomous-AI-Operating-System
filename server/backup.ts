@@ -2,6 +2,7 @@ import { randomBytes, createCipheriv, createDecipheriv, createHash } from 'crypt
 import { gzipSync, gunzipSync } from 'zlib';
 import { existsSync, readFileSync, writeFileSync, unlinkSync, renameSync, mkdirSync, readdirSync, statSync, copyFileSync } from 'fs';
 import { join, basename } from 'path';
+import { homedir } from 'os';
 import { getDataDir, getSubDir, readSettings, writeSettings, readDefaults, writeDefaults, formatBytes } from './config';
 import { listConfiguredProviders, hasAnyKeys } from './keystore';
 import { getAgents, addLog } from './store';
@@ -83,6 +84,36 @@ async function collectBackupData(): Promise<BackupEntry[]> {
       const fp = join(logDir, file);
       if (statSync(fp).isFile()) {
         entries.push({ path: `logs/${file}`, content: readFileSync(fp, 'utf-8') });
+      }
+    }
+  }
+
+  const memoryDir = join(homedir(), '.business-os', 'memory');
+  if (existsSync(memoryDir)) {
+    const memoryFiles = readdirSync(memoryDir);
+    for (const file of memoryFiles) {
+      const fp = join(memoryDir, file);
+      if (statSync(fp).isFile()) {
+        try {
+          entries.push({ path: `memory/${file}`, content: readFileSync(fp, 'utf-8') });
+        } catch {
+          // Skip unreadable files
+        }
+      }
+    }
+
+    const archiveDir = join(memoryDir, 'episodic-archive');
+    if (existsSync(archiveDir)) {
+      const archiveFiles = readdirSync(archiveDir);
+      for (const file of archiveFiles) {
+        const fp = join(archiveDir, file);
+        if (statSync(fp).isFile() && statSync(fp).size < 50 * 1024 * 1024) {
+          try {
+            entries.push({ path: `memory/episodic-archive/${file}`, content: readFileSync(fp, 'utf-8') });
+          } catch {
+            // Skip unreadable or oversized archive files
+          }
+        }
       }
     }
   }

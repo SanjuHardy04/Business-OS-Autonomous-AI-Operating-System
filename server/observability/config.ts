@@ -1,0 +1,91 @@
+import { z } from 'zod';
+
+export const OBSERVABILITY_CONFIG_DEFAULTS = {
+  LOG_DIR_DEFAULT: undefined as string | undefined,
+  LOG_LEVEL_DEFAULT: 'info' as string,
+  LOG_RETENTION_DAYS: 30,
+  LOG_MAX_SIZE_MB: 500,
+  LOG_ROTATE_SIZE_MB: 100,
+  ALERT_CRITICAL_EMAIL: true,
+  ALERT_WEBHOOK_URL: undefined as string | undefined,
+  ALERT_DEDUP_WINDOW_MIN: 60,
+  HEALTH_CHECK_TIMEOUT_MS: 5000,
+  METRICS_PROMETHEUS: false,
+  SMTP_HOST: undefined as string | undefined,
+  SMTP_PORT: 587,
+  SMTP_USER: undefined as string | undefined,
+  SMTP_PASS: undefined as string | undefined,
+  OBSERVABILITY_ENABLED: true,
+};
+
+export const ObservabilityConfigSchema = z.object({
+  LOG_DIR: z.string().optional(),
+  LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  LOG_RETENTION_DAYS: z.number().int().min(1).max(365).default(30),
+  LOG_MAX_SIZE_MB: z.number().int().min(10).max(10000).default(500),
+  LOG_ROTATE_SIZE_MB: z.number().int().min(10).max(1000).default(100),
+  ALERT_CRITICAL_EMAIL: z.boolean().default(true),
+  ALERT_WEBHOOK_URL: z.string().url().optional().or(z.literal('')),
+  ALERT_DEDUP_WINDOW_MIN: z.number().int().min(1).max(1440).default(60),
+  HEALTH_CHECK_TIMEOUT_MS: z.number().int().min(1000).max(30000).default(5000),
+  METRICS_PROMETHEUS: z.boolean().default(false),
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.number().int().default(587),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  OBSERVABILITY_ENABLED: z.boolean().default(true),
+});
+
+export type ObservabilityConfig = z.infer<typeof ObservabilityConfigSchema>;
+
+function emptyToUndefined(val: unknown): unknown {
+  if (typeof val === 'string' && val.trim() === '') return undefined;
+  return val;
+}
+
+const envOverrideSchema = z.object({
+  LOG_DIR: z.preprocess(emptyToUndefined, z.string().optional()),
+  LOG_LEVEL: z.preprocess(emptyToUndefined, z.enum(['debug', 'info', 'warn', 'error']).optional()),
+  OBSERVABILITY_ENABLED: z.preprocess(emptyToUndefined, z.enum(['true', 'false']).optional()),
+  SMTP_HOST: z.preprocess(emptyToUndefined, z.string().optional()),
+  SMTP_PORT: z.preprocess(emptyToUndefined, z.coerce.number().optional()),
+  SMTP_USER: z.preprocess(emptyToUndefined, z.string().optional()),
+  SMTP_PASS: z.preprocess(emptyToUndefined, z.string().optional()),
+  ALERT_WEBHOOK_URL: z.preprocess(emptyToUndefined, z.string().optional()),
+});
+
+function loadConfig(): ObservabilityConfig {
+  const envOverrides = envOverrideSchema.safeParse(process.env);
+  const overrides = envOverrides.success ? envOverrides.data : {};
+
+  const config: ObservabilityConfig = {
+    LOG_DIR: overrides.LOG_DIR || OBSERVABILITY_CONFIG_DEFAULTS.LOG_DIR_DEFAULT,
+    LOG_LEVEL: (overrides.LOG_LEVEL as ObservabilityConfig['LOG_LEVEL']) || 'info',
+    LOG_RETENTION_DAYS: OBSERVABILITY_CONFIG_DEFAULTS.LOG_RETENTION_DAYS,
+    LOG_MAX_SIZE_MB: OBSERVABILITY_CONFIG_DEFAULTS.LOG_MAX_SIZE_MB,
+    LOG_ROTATE_SIZE_MB: OBSERVABILITY_CONFIG_DEFAULTS.LOG_ROTATE_SIZE_MB,
+    ALERT_CRITICAL_EMAIL: OBSERVABILITY_CONFIG_DEFAULTS.ALERT_CRITICAL_EMAIL,
+    ALERT_WEBHOOK_URL: overrides.ALERT_WEBHOOK_URL || OBSERVABILITY_CONFIG_DEFAULTS.ALERT_WEBHOOK_URL,
+    ALERT_DEDUP_WINDOW_MIN: OBSERVABILITY_CONFIG_DEFAULTS.ALERT_DEDUP_WINDOW_MIN,
+    HEALTH_CHECK_TIMEOUT_MS: OBSERVABILITY_CONFIG_DEFAULTS.HEALTH_CHECK_TIMEOUT_MS,
+    METRICS_PROMETHEUS: OBSERVABILITY_CONFIG_DEFAULTS.METRICS_PROMETHEUS,
+    SMTP_HOST: overrides.SMTP_HOST || OBSERVABILITY_CONFIG_DEFAULTS.SMTP_HOST,
+    SMTP_PORT: overrides.SMTP_PORT || OBSERVABILITY_CONFIG_DEFAULTS.SMTP_PORT,
+    SMTP_USER: overrides.SMTP_USER || OBSERVABILITY_CONFIG_DEFAULTS.SMTP_USER,
+    SMTP_PASS: overrides.SMTP_PASS || OBSERVABILITY_CONFIG_DEFAULTS.SMTP_PASS,
+    OBSERVABILITY_ENABLED: overrides.OBSERVABILITY_ENABLED !== 'false',
+  };
+
+  const result = ObservabilityConfigSchema.safeParse(config);
+  if (!result.success) {
+    console.warn('[OBSERVABILITY] Config validation issues:');
+    for (const issue of result.error.issues) {
+      console.warn(`  - ${issue.path.join('.')}: ${issue.message}`);
+    }
+    return ObservabilityConfigSchema.parse(OBSERVABILITY_CONFIG_DEFAULTS);
+  }
+
+  return result.data;
+}
+
+export const observabilityConfig = loadConfig();

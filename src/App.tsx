@@ -32,6 +32,8 @@ import { PsycheMarketing } from './components/PsycheMarketing';
 import { AIInfluencerCreator } from './components/AIInfluencerCreator';
 import KnowledgeSystem from './components/KnowledgeSystem';
 import { SandboxLab } from './components/SandboxLab';
+import { MemorySystem } from './components/MemorySystem';
+import { ObservabilityDashboard } from './components/ObservabilityDashboard';
 import { HallucinationDashboard } from './components/HallucinationDashboard';
 import { ModelLab } from './components/ModelLab';
 
@@ -452,6 +454,16 @@ function AppContent() {
         {activeView === 'business-brain' && (
           <ErrorBoundary>
             <KnowledgeSystem />
+          </ErrorBoundary>
+        )}
+        {activeView === 'memory' && (
+          <ErrorBoundary>
+            <MemorySystem />
+          </ErrorBoundary>
+        )}
+        {activeView === 'observability' && (
+          <ErrorBoundary>
+            <ObservabilityDashboard />
           </ErrorBoundary>
         )}
 

@@ -623,4 +623,82 @@ export const api = {
     decay: () => request<{ decayed: number; message: string }>('/knowledge/decay', { method: 'POST' }),
     health: () => request<Record<string, unknown>>('/knowledge/health'),
   },
+  memory: {
+    health: () => request<{
+      status: string; issues: string[];
+      working: { entries: number; oldest: string | null; sizeBytes: number };
+      episodic: { entries: number; sizeBytes: number; oldest: string | null };
+      semantic: { facts: number; conflicts: number };
+      consolidationStatus: string;
+      writesLastMinute: number;
+    }>('/memory/health'),
+    write: (data: {
+      agentId: string; department: string; trigger: string; action: string; outcome: string;
+      outcomeDescription?: string; customerId?: string; taskId?: string;
+      trustLevel?: string; tokens?: number; hallucinationRisk?: number;
+    }) => request<{ written: boolean; tier: string; episodeId?: string; sessionId?: string; message: string }>(
+      '/memory/write', { method: 'POST', body: JSON.stringify(data) }
+    ),
+    query: (data: { agentId: string; query: string; limit?: number; department?: string; crossDept?: boolean }) =>
+      request<import('../../server/memory/types').MemoryQueryResult>('/memory/query', { method: 'POST', body: JSON.stringify(data) }),
+    stats: () => request<Record<string, unknown>>('/memory/stats'),
+    episodes: (agentId: string, limit?: number) =>
+      request<{ agentId: string; episodes: import('../../server/memory/types').EpisodicEntry[]; count: number }>(`/memory/episodic/${agentId}${limit ? `?limit=${limit}` : ''}`),
+    searchFacts: (q: string, department?: string, limit?: number) => {
+      const p = new URLSearchParams({ q });
+      if (department) p.set('department', department);
+      if (limit) p.set('limit', String(limit));
+      return request<{ facts: import('../../server/memory/types').SemanticFact[]; count: number }>(`/memory/semantic/search?${p}`);
+    },
+    contestedFacts: () => request<{ facts: import('../../server/memory/types').SemanticFact[]; count: number }>('/memory/semantic/contested'),
+    resolveContest: (winningFactId: string, losingFactId: string) =>
+      request<{ success: boolean }>('/memory/semantic/resolve', { method: 'POST', body: JSON.stringify({ winningFactId, losingFactId }) }),
+    consolidate: () => request<import('../../server/memory/types').ConsolidationStats>('/memory/consolidate', { method: 'POST' }),
+    consolidationStatus: () => request<{ lastRun: string | null; status: string; consecutiveFailures: number }>('/memory/consolidation/status'),
+  },
+  observability: {
+    health: () => request<{
+      status: string; uptime: string;
+      subsystems: Record<string, { status: string; latencyMs: number; reason?: string }>;
+      totalLatencyMs: number; lastFullCheck: string;
+      logs: { totalEntries: number; fileSizeBytes: number };
+      alerts: { total: number; active: number; critical: number; warning: number; info: number };
+      metrics: { totalRequests: number; totalErrors: number; overallErrorRate: number; subsystems: number };
+    }>('/observability/health'),
+    subsystemHealth: (name: string) =>
+      request<{ subsystem: string; status: string; latencyMs: number; reason?: string }>(`/observability/health/${name}`),
+    logs: (params?: { level?: string; module?: string; limit?: number; offset?: number }) => {
+      const p = new URLSearchParams();
+      if (params?.level) p.set('level', params.level);
+      if (params?.module) p.set('module', params.module);
+      if (params?.limit) p.set('limit', String(params.limit));
+      if (params?.offset) p.set('offset', String(params.offset));
+      return request<{ logs: any[]; count: number; totalAvailable: number; level: string; module: string | null }>(`/observability/logs${p.toString() ? `?${p}` : ''}`);
+    },
+    costs: (agentId?: string, limit?: number) => {
+      const p = new URLSearchParams();
+      if (agentId) p.set('agentId', agentId);
+      if (limit) p.set('limit', String(limit));
+      return request<{ costs: any[]; count: number; agentId: string | null }>(`/observability/costs${p.toString() ? `?${p}` : ''}`);
+    },
+    recordCost: (data: { decisionId: string; agentId: string; model: string; tokensIn: number; tokensOut: number; cost: number; traceId?: string }) =>
+      request<{ success: boolean; cost: number }>('/observability/costs', { method: 'POST', body: JSON.stringify(data) }),
+    metrics: (subsystem?: string) => {
+      const p = subsystem ? `?subsystem=${subsystem}` : '';
+      return request<{ metrics: Record<string, unknown>; aggregated: { totalRequests: number; totalErrors: number; overallErrorRate: number; subsystems: number }; subsystemCount: number }>(`/observability/metrics${p}`);
+    },
+    alerts: (params?: { severity?: string; all?: boolean }) => {
+      const p = new URLSearchParams();
+      if (params?.severity) p.set('severity', params.severity);
+      if (params?.all) p.set('all', 'true');
+      return request<{ alerts: any[]; count: number; stats: { total: number; active: number; critical: number; warning: number; info: number }; includeAcknowledged: boolean }>(`/observability/alerts${p.toString() ? `?${p}` : ''}`);
+    },
+    acknowledgeAlert: (id: string) =>
+      request<{ success: boolean; alertId: string }>(`/observability/alerts/${id}/acknowledge`, { method: 'POST' }),
+    trace: (traceId: string) =>
+      request<{ traceId: string; logs: number; costs: number; alerts: number; entries: { logs: any[]; costs: any[]; alerts: any[] }; totalEntries: number }>(`/observability/traces/${traceId}`),
+    errorTypes: () => request<{ taxonomy: Record<string, { severity: string; description: string }> }>('/observability/errors/types'),
+    classifyError: (data: { error: unknown; module: string; traceId?: string }) =>
+      request<{ classified: { type: string; severity: string; message: string; data: Record<string, unknown> } }>('/observability/errors/classify', { method: 'POST', body: JSON.stringify(data) }),
+  },
 };

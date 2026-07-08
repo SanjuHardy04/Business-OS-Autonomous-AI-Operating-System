@@ -39,6 +39,7 @@ import { seedProfiles as seedAccountability } from './accountability/store';
 import { seedAccountabilityProfiles as accountabilitySeedData } from './accountability/seeds';
 import { startScheduler as startAccountabilityScheduler } from './accountability/subscriber';
 import knowledgeRoutes from './routes/knowledge';
+import memoryRoutes from './routes/memory';
 import aiCostRoutes from './routes/ai-cost';
 import sandboxRoutes from './routes/sandbox';
 import hallucinationRoutes from './routes/hallucination';
@@ -52,6 +53,13 @@ import { decayConfidence } from './knowledge/sync';
 import { serve } from '@hono/node-server';
 import { onConfigWrite } from './config';
 import { logDataWrite, truncateJournal } from './journal';
+import observabilityRoutes from './routes/observability';
+import { traceMiddleware } from './middleware/trace';
+import { initLogger } from './observability/logger';
+import { classifyError as classifyObservabilityError } from './observability/error-classifier';
+import { fireAlert } from './observability/alerts';
+import { startMetricsCollection as startObsMetrics, stopMetricsCollection as stopObsMetrics } from './observability/metrics';
+import { observabilityConfig } from './observability/config';
 
 initDataDir();
 initKeystore();
@@ -61,6 +69,13 @@ bootstrapFromDisk();
 // Wire up the operation journal for zero-loss recovery
 onConfigWrite((name, data) => logDataWrite(`config/${name}`, data));
 truncateJournal();
+
+// Observability system init
+if (observabilityConfig.OBSERVABILITY_ENABLED) {
+  initLogger();
+  startMetricsCollection();
+  console.log('[OBSERVABILITY] System initialized');
+}
 
 startBackupScheduler();
 startSopScheduler();
@@ -129,6 +144,65 @@ setInterval(() => {
 
 setEmbeddingApiKey(process.env.OPENAI_API_KEY || null);
 
+import { acquireLock, releaseLock } from './memory/lock';
+import { runMigrations } from './memory/migration';
+import { startMetricsCollection } from './memory/metrics';
+import { pruneStaleWorkingMemories } from './memory/working';
+import { runConsolidation } from './memory/consolidation';
+
+// Memory System — lock, migrate, init
+const hasLock = acquireLock();
+if (!hasLock) {
+  console.warn('[MEMORY] Could not acquire file lock — another instance may be running');
+}
+console.log(`[MEMORY] File lock ${hasLock ? 'acquired' : 'skipped'}`);
+
+runMigrations();
+startMetricsCollection();
+
+// Initialize Memory System
+import('./memory/working').then(w => {
+  w.createOrUpdateWorkingMemory('system');
+  console.log('[MEMORY] Working memory initialized');
+}).catch(e => console.error('[MEMORY] Working memory init failed:', e?.message || e));
+
+import('./memory/episodic').then(e => {
+  console.log('[MEMORY] Episodic memory ready');
+}).catch(e => console.error('[MEMORY] Episodic init failed:', e?.message || e));
+
+import('./memory/semantic').then(s => {
+  console.log('[MEMORY] Semantic memory ready');
+}).catch(e => console.error('[MEMORY] Semantic init failed:', e?.message || e));
+
+import('./memory/consolidation').then(c => {
+  c.runConsolidation().then(stats => {
+    console.log(`[MEMORY] Startup consolidation: ${stats.episodesProcessed} episodes, ${stats.factsExtracted} facts extracted`);
+  }).catch(() => {});
+}).catch(e => console.error('[MEMORY] Consolidation init failed:', e?.message || e));
+
+// Scheduled: consolidate every 6 hours (21,600,000 ms)
+const CONSOLIDATION_INTERVAL_MS = 6 * 60 * 60 * 1000;
+setInterval(() => {
+  runConsolidation().then(stats => {
+    if (stats.episodesProcessed > 0 || stats.factsExtracted > 0) {
+      console.log(`[MEMORY] Scheduled consolidation: ${stats.episodesProcessed} episodes, ${stats.factsExtracted} facts`);
+    }
+  }).catch(() => {});
+}, CONSOLIDATION_INTERVAL_MS);
+
+// Scheduled: prune stale working memories every 30 minutes
+const PRUNE_INTERVAL_MS = 30 * 60 * 1000;
+setInterval(() => {
+  const pruned = pruneStaleWorkingMemories();
+  if (pruned > 0) {
+    console.log(`[MEMORY] Pruned ${pruned} stale working memories`);
+  }
+}, PRUNE_INTERVAL_MS);
+
+process.on('exit', () => releaseLock());
+process.on('SIGINT', () => { stopObsMetrics(); releaseLock(); process.exit(0); });
+process.on('SIGTERM', () => { stopObsMetrics(); releaseLock(); process.exit(0); });
+
 // Initialize Model Evaluation Lab
 loadState();
 const seededCount = seedPrompts();
@@ -149,6 +223,7 @@ const app = new Hono();
 
 app.use('/*', cors());
 app.use('/api/*', founderOnly);
+app.use('/api/observability/*', traceMiddleware);
 
 app.get('/', (c) => c.json({ status: 'ok', service: 'aethos-api', storage: env.SUPABASE_URL ? 'supabase' : 'memory' }));
 
@@ -172,9 +247,11 @@ app.route('/api/influencer', influencerRoutes);
 app.route('/api/accountability', accountabilityRoutes);
 app.route('/api/knowledge', knowledgeRoutes);
 app.route('/api/ai-cost', aiCostRoutes);
+app.route('/api/memory', memoryRoutes);
 app.route('/api/sandbox', sandboxRoutes);
 app.route('/api/hallucination', hallucinationRoutes);
 app.route('/api/lab', labRoutes);
+app.route('/api/observability', observabilityRoutes);
 
 const port = env.PORT;
 
@@ -211,6 +288,18 @@ if (typeof Bun !== 'undefined') {
 
 process.on('uncaughtException', (err) => {
   console.error('[SERVER] Uncaught exception:', err?.message || String(err));
+  if (observabilityConfig.OBSERVABILITY_ENABLED) {
+    classifyObservabilityError(err, 'server');
+    fireAlert('uncaught_exception', 'critical', `Uncaught exception: ${err?.message || String(err)}`);
+  }
+});
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[SERVER] Unhandled rejection:', reason);
+  if (observabilityConfig.OBSERVABILITY_ENABLED) {
+    classifyObservabilityError(reason, 'server');
+    fireAlert('unhandled_rejection', 'warning', `Unhandled rejection: ${reason}`);
+  }
 });
 
 export default app;
