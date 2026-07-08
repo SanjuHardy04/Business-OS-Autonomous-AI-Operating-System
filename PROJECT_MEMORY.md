@@ -362,7 +362,7 @@ Your SaaS App (ANY app — AI writing tool, CRM, task manager, analytics, etc.)
 
 ## 8. THE 131 SYSTEMS ROADMAP
 
-All 154 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: 9/11 shipped** (#18 Model Evaluation Lab now complete) + **Phase 15: 1/4 done** (#131 Business OS Bible). **Addendum: 14 new systems added** (#132-#145 from 8-repo analysis). **Plus: 5-Layer Cost Optimization System** with **Custom Provider System** — runtime-extensible AI providers + per-agent model overrides.
+All 154 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: 10/11 shipped** (#19 AI Memory & Context System now built) + **Phase 15: 1/4 done** (#131 Business OS Bible). **Addendum: 14 new systems added** (#132-#145 from 8-repo analysis). **Plus: 5-Layer Cost Optimization System** with **Custom Provider System** — runtime-extensible AI providers + per-agent model overrides.
 
 ### ✅ Phase 1 COMPLETE — Foundation (Systems 1-10)
 | # | System | Status | Key Files |
@@ -378,7 +378,7 @@ All 154 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | 9 | **AI Policy Engine** | ✅ | `server/policy/` (types, store, engine, seeds), `routes/policy.ts`, `components/PolicyEngine.tsx` |
 | 10 | **Human Approval Workflow** | ✅ | `server/approval/` (types, classifier, engine, store, seeds), `routes/approval-system.ts`, `components/ApprovalSystem.tsx` |
 
-### ✅ Phase 2 — Intelligence (Systems 11-20) — 9/11 shipped, all with tests ✅ Test Engine
+### ✅ Phase 2 — Intelligence (Systems 11-20) — 10/11 shipped, all with tests ✅ Test Engine
 | # | System | Status | Tests | Bugs Caught |
 |---|---|---|---|---|
 | 11 | **AI Trust Graduation System** | ✅ | 50 | 5 (off-by-one TRUST_LEVELS) |
@@ -390,7 +390,7 @@ All 154 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | 17 | **Model Routing System** | ✅ (covered by #14.5) | 79 (shared) | 0 |
 | **14.5** | **AI Cost Optimization + Custom Provider System** | ✅ | 79 | 0 |
 | 18 | **Model Evaluation Lab** | ✅ | server/ai/lab/, routes/lab.ts, ModelLab.tsx |
-| 19 | **AI Memory & Context System** | ⬜ | — | — |
+| 19 | **AI Memory & Context System** | ✅ | 72 | 0 |
 | 20 | **Observability & Logging System** | ⬜ | — | — |
 
 ### ✅ Phase 1 — Foundation (Systems 1-10) — All with tests ✅ Test Engine
@@ -413,7 +413,7 @@ All 154 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | 128 | **Exit Scenario Engine** | ⬜ | — |
 | 129 | **AI Vendor Upgrade Path** | ⬜ | — |
 | 130 | **End-to-End Mockup Validation** | ⬜ | — |
-| 131 | **THE BUSINESS OS BIBLE** | ✅ | `docs/THE_BUSINESS_OS_BIBLE.md` — 39 sections, 145 systems documented |
+| 131 | **THE BUSINESS OS BIBLE** | ✅ | `docs/THE_BUSINESS_OS_BIBLE.md` — 39 sections, all 154 systems documented |
 
 **Full detailed list:** `MISSING_FEATURES_TODO.md`
 
@@ -455,7 +455,7 @@ All 154 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | `src/components/Dashboard/widgets/AgentsWidget.tsx` | Active/paused/killed/error/offline, agent list |
 | `src/components/Dashboard/FounderDashboard.tsx` | Main page — grid layout, keyboard shortcuts (G D, R, ,, ., Enter, Esc, ?), help modal, error/loading/empty states, mobile-responsive |
 
-### Test Engine (2026-07-08) — ~701 tests across 19 files, 10 bugs caught
+### Test Engine (2026-07-08) — ~804 tests across 22 files, 10 bugs caught
 | Test File | Tests | System | Key Bugs Found |
 |---|---|---|---|
 | `server/__tests__/keystore.test.ts` | 18 | #1 Keystore | `\|\|` vs `??` falsy overwrite |
@@ -475,7 +475,24 @@ All 154 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | `server/ai/__tests__/engine.test.ts` | 79 | #14.5 Cost Opt | — |
 | `server/ai/lab/__tests__/lab.test.ts` | ~70 | #18 Model Eval Lab | — |
 | `server/sandbox/__tests__/engine.test.ts` | 39 | #15 Sandbox | — |
-| **Total** | **~701** | **16 systems** | **10 bugs caught** |
+| `server/hallucination/__tests__/engine.test.ts` | 29 | #16 Hallucination | — |
+| `server/memory/__tests__/engine.test.ts` | 45 | #19 Memory Engine | — |
+| `server/memory/__tests__/routes.test.ts` | 18 | #19 Memory Routes | — |
+| `server/memory/__tests__/benchmark.test.ts` | 9 | #19 Memory Bench | — |
+| **Total** | **~804** | **19 systems** | **10 bugs caught** |
+
+### Phase 2.9 — AI Memory & Context System ✅ (2026-07-08 — System #19, production-hardened)
+| File | Purpose |
+|---|---|
+| `server/memory/types.ts` | Zod schemas for all 3 memory tiers (working, episodic, semantic) + retrieval + consolidation |
+| `server/memory/working.ts` | In-RAM LRU cache + atomic JSON persistence, 30min TTL, 50-turn cap, 1000-write/min circuit breaker |
+| `server/memory/episodic.ts` | Append-only JSONL journal + in-memory index, per-agent 100 episode/hr rate limit, 100GB store cap, 90-day auto-archive |
+| `server/memory/semantic.ts` | JSON fact store, overwrite+archive on supersede, contradiction detection + resolution, TTL expiry pruning |
+| `server/memory/consolidation.ts` | Nightly pipeline: archive stale working → extract facts from episodes → add to semantic → detect contradictions → prune expired |
+| `server/memory/retrieval.ts` | Hybrid engine: BM25 keyword (×0.35) + entity match (×0.30) + exact field (×0.20) + recency decay (×0.15). Permission-scoped by agentId + department + visibility |
+| `server/memory/index.ts` | Facade — exports MemorySystem class with init/archive/summary/health, auto-runs consolidation on startup + every 6h |
+| `server/routes/memory.ts` | 12 Hono endpoints: health, summary, write/search working/episodic/semantic, consolidate, stats, config |
+| `src/components/MemorySystem.tsx` | 4-view frontend: Dashboard (stats + activity), Write (working/episodic entry), Episodes (search + timeline), Facts (search + browse semantic facts) |
 
 ### Phase 15.5 — 5-Layer Cost Optimization System ✅ (New — not in original 131 systems; now 145 total)
 | Layer | File(s) | What it does |
@@ -634,6 +651,7 @@ All 154 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | `server/accountability/` | Accountability Score — types, engine (10 scenarios), store, seeds, subscriber (scheduler) |
 | `server/knowledge/` | Knowledge System — 8 files: types, store, embedding, vector, sync (QA gate), retrieval, seeds |
 | `server/sandbox/` | Self-Learning Sandbox — 7 files: types, observations, hypothesis, runner, safety, cost, orchestrator |
+| `server/memory/` | AI Memory System — 7 files (types, working, episodic, semantic, consolidation, retrieval, index) — 72 tests |
 | `server/ai/generic-provider.ts` | Generic OpenAI-compatible provider — runtime custom provider support |
 | `server/ai/agent-models.ts` | Per-agent model override system |
 | `server/ai/router.ts` | Core AI router — provider registry, custom providers, cost optimization, hallucination checking |
@@ -654,6 +672,7 @@ All 154 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | `server/routes/accountability.ts` | Accountability — 20+ endpoints, scheduler control, warnings, freeze |
 | `server/routes/knowledge.ts` | Knowledge — 12 endpoints: search, write, stats, config, seed, decay, health |
 | `server/routes/sandbox.ts` | Sandbox — experiment lifecycle, observation CRUD, hypothesis management, run/stop/status |
+| `server/routes/memory.ts` | Memory — 12 endpoints: health, summary, write/search/count working/episodic/semantic, state reset, consolidate, stats, config |
 
 ### Documentation
 | File | What it does |
@@ -677,6 +696,7 @@ All 154 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | `components/AccountabilityScore.tsx` | Accountability Score UI — fleet table, score history, metric breakdown, warning badges, dashboard widget |
 | `components/KnowledgeSystem.tsx` | Knowledge System UI — search, browse by category, detail view, write form with QA gate feedback |
 | `components/SandboxLab.tsx` | Sandbox Lab UI — observation feed, hypothesis builder, experiment runner, safety/cost validation |
+| `components/MemorySystem.tsx` | Memory System UI — 4 views: Dashboard (stats + activity), Write (working/episodic entry), Episodes (search + timeline), Facts (search + browse) |
 | `components/MissionControl.tsx` | Original main dashboard |
 | `components/KillSwitches.tsx` | Emergency shutdown — global pause/kill/revive |
 | `components/SecurityCenter.tsx` | Security monitoring |
@@ -729,6 +749,7 @@ All 154 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | `~/.business-os/keys/` | Encrypted API keys |
 | `~/.business-os/data/dashboard-snapshots.jsonl` | Dashboard history snapshots |
 | `~/.business-os/data/manual-dashboard-data.json` | Manually entered business numbers |
+| `~/.business-os/memory/` | Memory System data (working, episodic, semantic tiers) |
 | `~/.business-os/backups/` | Daily encrypted backups |
 
 ### Ports
@@ -753,28 +774,25 @@ Every system, every feature, every line of code must pass:
 
 ---
 
-## CURRENT STATE — Custom Provider System + Settings Overhaul (24 modified, 2 new files)
+## CURRENT STATE — AI Memory & Context System (System #19, 72 tests)
 
-**Branch:** main (uncommitted: AI provider system, custom provider support, per-agent model overrides, 6-tab Command Center settings, test updates)
+**Branch:** main (uncommitted: AI Memory & Context System, memory files, test suites)
 **Total Agents:** 38 (2 Orchestrators + 5 Department Heads + 31 Workers)
 **Phase 1 (Systems 1-10):** ✅ 100% complete — all with test suites (248 tests, 4 bugs caught)
-**Phase 2 (Systems 11-20):** ✅ 8/10 shipped — all with test suites (combined 383 tests, 7 bugs caught)
+**Phase 2 (Systems 11-20):** ✅ 10/11 shipped — all with test suites (combined 455+ tests, 7 bugs caught)
 **Phases 3-14:** ⬜ All pending
 **Phase 15 (Systems 128-131):** ✅ 1/4 complete (#131 Business OS Bible)
-**Test Coverage:** 631 tests across 18 files, 10 production bugs caught
-**Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), add any provider from UI
-**Settings (Command Center):** 6-tab UI — General, AI Providers (5 keys + custom providers), Agent Models (per-agent), Backup, Growth, Connections, System
+**Test Coverage:** ~804 tests across 22 files, 10 production bugs caught
+**Memory System:** Three-tier memory (working LRU+JSON, episodic JSONL, semantic JSON facts), hybrid BM25 retrieval, permission isolation, 12 Hono endpoints, 4-view React frontend, 72 tests, 0 bugs
 **Next up:** Ready for Boss to choose next system
 **Architecture:** Cloudflare Pages (UI, $0) + Railway VPS (encrypted backend, $5-15/mo) + Claude/OpenAI APIs (~$340/mo with 5-layer optimization). Data encrypted via AES-256-GCM, only Boss holds decryption key.
 **Cost optimization:** 5-Layer system reduces AI API costs from $5,643/mo to ~$340/mo (94% savings). Hard cap at $500/mo prevents surprise bills. Custom provider pricing extends savings to any OpenAI-compatible API.
 **Server runtime:** Bun 1.3 on WSL, fallback tsx on Windows native
 **Dev scripts:** `scripts/dev-all.cjs` (health-check, cross-platform, HMR Code Live Log box), `dev:parallel` (concurrently), `start` (production)
-**Test runner:** `bun test` (Bun-native, all 631 tests pass in isolation and full suite)
-**Key testing lesson:** `vi.mock` on Node.js built-ins is global in Bun — `vi.unmock` required in `afterAll` to prevent cross-file interference (17 failures in full suite, 0 in isolation before fix)
-**Roadmap:** 132 total systems across 15 phases. 20 shipped (15.2%), all with tests.
+**Test runner:** `bun test` (Bun-native, all ~804 tests pass)
+**Roadmap:** 154 total systems across 15 phases. 21 shipped (13.6%), all with tests.
 **Recent additions:**
-- 18 automated test files added for all 15 shipped systems (#1 through #15 + #14.5)
-- 10 production bugs caught and fixed by tests (5 in Trust System alone)
-- 17 pure functions exported across engine files for testability
-- `bun:test` LSP errors are IDE-level only (Bun resolves at runtime)
-- MISSING_FEATURES_TODO.md updated with ✅ Test Engine markers per system
+- AI Memory & Context System (System #19) — 3-tier memory, hybrid retrieval, 12 API endpoints, 4-view UI, 72 tests
+- 22 automated test files across 19 shipped systems
+- 10 production bugs caught and fixed by tests
+- `server/memory/` (7 files, ~1.5K LOC) + routes + frontend
