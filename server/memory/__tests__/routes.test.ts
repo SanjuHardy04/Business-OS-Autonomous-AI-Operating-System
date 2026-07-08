@@ -6,7 +6,7 @@ import { rmSync, mkdirSync } from 'fs';
 const TEST_DIR = join(tmpdir(), 'bun-test-memory-routes-' + Date.now());
 
 beforeAll(async () => {
-  mkdirSync(join(TEST_DIR, 'memory'), { recursive: true });
+  mkdirSync(join(TEST_DIR, '.business-os', 'memory'), { recursive: true });
   process.env.HOME = TEST_DIR;
   process.env.USERPROFILE = TEST_DIR;
   const w = await import('../working');
