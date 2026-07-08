@@ -86,7 +86,7 @@
 - [x] **#17 — MODEL ROUTING SYSTEM** *(covered by #14.5 Layer 2)*
   Smart router: Simple → cheap model. Medium → strong model. Complex → premium model. Escalation logic. Failover. Cost optimization. Quality tiers.
 
-- [ ] **#18 — MODEL EVALUATION LAB**
+- [x] **#18 — MODEL EVALUATION LAB** ✅
   Continuous testing: All models compared on accuracy, speed, cost, reliability, hallucination rate, reasoning quality. Auto-upgrade recommendations. Vendor lock-in prevention.
 
 - [ ] **#19 — AI MEMORY & CONTEXT SYSTEM**
@@ -505,11 +505,68 @@
   - Part 5: Security & Resilience — Incident Response, Backup/Disaster Recovery with zero-loss replay
   - Part 6: Legal & Exit — Dubai free zones, Exit scenarios, End-to-end mockup, Founder Insurance
   - Part 7: Founder Operations — Daily routine, Month 1 checklist day-by-day, Monthly budget $65-$5,290, Monitoring, Troubleshooting
-  - Appendix — Full API reference, Env vars, Mermaid diagrams, Commands, 131-system roadmap
+  - Appendix — Full API reference, Env vars, Mermaid diagrams, Commands, 145-system roadmap
 
 ---
 
-**Total: 131 systems (16 built · 115 remaining)**
+## ADDENDUM — 8-Repo Analysis (2026-07-08)
+
+> Systems derived from analyzing 8 top AI repos (browser-use, mem0, CowAgent, agno, antigravity, system_prompts_leaks, 500-Agents, AgentGPT).
+> Each entry references its source repo(s) and any existing system it enhances.
+
+### Phase 2 — Intelligence (Enhancements)
+
+- [ ] **#132 — AI MEMORY & CONTEXT SYSTEM (mem0 Architecture)**
+  Enhances #19. Universal memory layer based on mem0 (60K★). Four memory types: working, semantic, episodic, agent-generated facts. ADD-only extraction (never update, only append — eliminates memory corruption). Hybrid retrieval: vector + BM25 keyword + entity matching scored in parallel. Temporal reasoning (time-aware retrieval), Graph memory (entity relationships), Memory decay (TTL-based forgetting), Multi-level scoping (user/agent/run/app ID). 26 vector store adapters. Source: mem0.
+
+- [ ] **#133 — OBSERVABILITY & LOGGING SYSTEM (OpenTelemetry)**
+  Enhances #20. Full production observability with OpenTelemetry tracing + OpenInference instrumentation. Structured logging with correlated spans across all agents. Per-agent metrics (latency p50/95/99, tokens, cost, errors). Grafana-style dashboard. Integration with Jaeger, Prometheus, Datadog. Source: agno + 500-Agents.
+
+- [ ] **#134 — DEPARTMENT AI INSTRUCTIONS (Production System Prompts)**
+  Enhances #44. Production-grade prompts using architecture from 130+ leaked prompts across 15 companies (system_prompts_leaks, 53K★). XML tag architecture for modular prompts. 3-layer safety (base → department → action). Deferred tool loading. Self-guarding prompts. Before/after examples embedded. Token budgets per section. Versioned prompts with migration path. Prompt testing harness. Source: system_prompts_leaks.
+
+### Phase 3 — Operations (New)
+
+- [ ] **#135 — MULTI-CHANNEL MESSAGING GATEWAY**
+  Unified messaging across 12+ channels (Telegram, WhatsApp, Slack, Discord, WeChat, Signal, SMS, Email, Instagram DM, Twitter/X DM, Messenger, Line). Single API for all. Per-channel identity, message threading, attachment handling, rate limiting. Hot-reload new channels at runtime. Founder responds from any channel, all sync to same thread. Source: CowAgent (45K★).
+
+### Phase 10 — Agent Intelligence & Autonomy (Enhancements + New)
+
+- [ ] **#136 — MCP SERVER + CLIENT (Production)**
+  Enhances #64. Built-in MCP server exposing AethOS internal tools as callable resources. MCP Client with service discovery. Hot-reload tool support. Per-agent MCP permissions (19 blocked patterns, 12 blocked names, 3 blocked capabilities, path traversal prevention). agno pattern. Source: agno (41K★) + 500-Agents.
+
+- [ ] **#137 — SKILLS MARKETPLACE**
+  Enhances #65/#81/#82. Central catalog of installable skills. One-click install from catalog. Risk classification (none/safe/critical/offensive). Manifest-driven updates with version tracking. Selective install from multi-skill bundles. Git-subdir external support (install from separate repos). Source: antigravity (42K★) + CowAgent.
+
+- [ ] **#138 — SUBAGENT DELEGATION SYSTEM (agno Teams)**
+  Enhances #66. Multi-agent teams with hierarchical orchestration. DAG workflow engine (steps, conditions, loops, parallel branches). Typed HandoffMessage protocol for clean context transfer. Swarm handoff pattern. Source: agno + 500-Agents.
+
+- [ ] **#139 — SCRIPT INJECTION & PREPROCESSING (Self-Extending)**
+  Enhances #67. Self-extending tools — agents write and inject helper functions at runtime. Script sandboxing with CPU/memory/timeout limits, filesystem restrictions. Source: browser-use + 500-Agents.
+
+- [ ] **#140 — PLUGIN MARKETPLACE (Git-Subdir)**
+  Enhances #68/#109/#110. Install plugins from separate GitHub repos directly — no copying, no forking. Point to a repo subdirectory → native plugin. Risk classification and manifest-driven updates. Source: antigravity + CowAgent.
+
+- [ ] **#141 — WEB BROWSER AGENT**
+  CDP-first browser automation (browser-use, 103K★). Agents control real Chrome via DevTools Protocol — click, type, scroll, extract DOM for LLM, screenshot, fill forms. Vision model integration for visual understanding. Headless/headed, remote browser, proxy. Session recording (GIF replay). Self-extending scripts at runtime. Use: web testing, data extraction, form automation, competitor monitoring. Source: browser-use.
+
+- [ ] **#142 — SELF-EVOLUTION SYSTEM (Deep Dream)**
+  Nightly self-evolution (CowAgent, 45K★). Reviews ALL agent conversations every 24h. Extracts lessons, identifies failure patterns, discovers improvements. Consolidates short-term memory → long-term. Creates/refines skills from successful patterns. Adjusts suboptimal prompts. Sandboxed — changes diffed and approved before deployment. Full audit trail, one-click rollback. Source: CowAgent.
+
+- [ ] **#143 — AGENT FLEET ORCHESTRATOR**
+  Full agent lifecycle management (500-Agents Citadel). Deploy, scale, monitor, heal, retire agents. Auto-scaling by queue depth. Health monitoring with auto-restart. Gradual rollout (10%→50%→100%) with rollback. Version tracking with deployment history. Per-agent CPU/memory/token budgets. Pause/resume lifecycle. Source: 500-Agents (33K★) + agno.
+
+### Phase 13 — Scale & Platform (New)
+
+- [ ] **#144 — PRODUCTION AGENT RUNTIME**
+  Full production runtime (agno, 41K★). JWT auth, RBAC, rate limiting, CORS, human-in-the-loop gates. Cron scheduling for periodic tasks. 40+ model providers, 80+ tools, 16+ vector DBs. OpenTelemetry built-in. Webhook receiver for event-driven activation. Self-hosted on your VPS. Source: agno.
+
+- [ ] **#145 — PROMPT VERSIONING & TESTING SYSTEM**
+  Systematic prompt quality framework (system_prompts_leaks, 53K★). Version-controlled prompt library with semver. Testing harness with automated eval against test cases. A/B test prompts with real agents, measure accuracy/refusal/hallucination/cost/latency. Prompt catalog with search/filter. Dev→staging→production pipeline with approval gates. One-click rollback. Source: system_prompts_leaks.
+
+---
+
+**Total: 145 systems (17 built · 128 remaining)**
 
 > Process: Build one → Update this file (mark [x]) → Ask approval for next → Move on.
 > Founder approval required before each build.

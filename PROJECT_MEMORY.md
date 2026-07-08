@@ -362,7 +362,7 @@ Your SaaS App (ANY app — AI writing tool, CRM, task manager, analytics, etc.)
 
 ## 8. THE 131 SYSTEMS ROADMAP
 
-All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: 8/10 shipped** (Systems 11-20) + **Phase 15: 1/4 done** (#131 Business OS Bible). **Plus: 5-Layer Cost Optimization System** with **Custom Provider System** — runtime-extensible AI providers + per-agent model overrides.
+All 145 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: 9/10 shipped** (#18 Model Evaluation Lab now complete) + **Phase 15: 1/4 done** (#131 Business OS Bible). **Addendum: 14 new systems added** (#132-#145 from 8-repo analysis). **Plus: 5-Layer Cost Optimization System** with **Custom Provider System** — runtime-extensible AI providers + per-agent model overrides.
 
 ### ✅ Phase 1 COMPLETE — Foundation (Systems 1-10)
 | # | System | Status | Key Files |
@@ -413,7 +413,7 @@ All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (System
 | 128 | **Exit Scenario Engine** | ⬜ | — |
 | 129 | **AI Vendor Upgrade Path** | ⬜ | — |
 | 130 | **End-to-End Mockup Validation** | ⬜ | — |
-| 131 | **THE BUSINESS OS BIBLE** | ✅ | `docs/THE_BUSINESS_OS_BIBLE.md` — 39 sections, 131 systems documented |
+| 131 | **THE BUSINESS OS BIBLE** | ✅ | `docs/THE_BUSINESS_OS_BIBLE.md` — 39 sections, 145 systems documented |
 
 **Full detailed list:** `MISSING_FEATURES_TODO.md`
 
@@ -476,7 +476,7 @@ All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (System
 | `server/sandbox/__tests__/engine.test.ts` | 39 | #15 Sandbox | — |
 | **Total** | **631** | **15 systems** | **10 bugs caught** |
 
-### Phase 15.5 — 5-Layer Cost Optimization System ✅ (New — not in original 131 systems)
+### Phase 15.5 — 5-Layer Cost Optimization System ✅ (New — not in original 131 systems; now 145 total)
 | Layer | File(s) | What it does |
 |---|---|---|
 | L1 Smart Max Tokens | `server/ai/token-budgets.ts` | 6-tier budget table + keyword/intent classifier + auto-retry on truncation |
@@ -657,7 +657,7 @@ All 131 systems across 15 phases. Current progress: **Phase 1 COMPLETE** (System
 ### Documentation
 | File | What it does |
 |---|---|
-| `docs/THE_BUSINESS_OS_BIBLE.md` | Complete system playbook — 39 sections, 8 parts, all 131 systems documented. Single source of truth. |
+| `docs/THE_BUSINESS_OS_BIBLE.md` | Complete system playbook — 39 sections, 8 parts, all 145 systems documented. Single source of truth. |
 
 ### Frontend (`src/`)
 | File | What it does |

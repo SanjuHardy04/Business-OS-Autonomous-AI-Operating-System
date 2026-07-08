@@ -12,7 +12,7 @@ Run a daily triage on MISSING_FEATURES_TODO.md and BUILD_STATUS.md to report wha
 
 ### Step 1 — Read State
 Read these files in order:
-1. `MISSING_FEATURES_TODO.md` — full build plan, 131 systems
+1. `MISSING_FEATURES_TODO.md` — full build plan, 145 systems
 2. `.opencode/BUILD_STATUS.md` — what's complete, current phase
 3. `.opencode/SESSION_CONTEXT.md` — what happened last session
 4. `loop-run-log.md` — recent history

@@ -1,6 +1,6 @@
 # BUILD STATUS
 
-> Auto-updated after every session. Reflects the current MISSING_FEATURES_TODO.md (132 systems).
+> Auto-updated after every session. Reflects the current MISSING_FEATURES_TODO.md (145 systems).
 
 ---
 
@@ -32,7 +32,7 @@
 | **14.5** | **AI Cost Optimization (5-Layer)** | ✅ SHIPPED (79 tests, ++ custom providers) | Smart Max Tokens, Model Router, Prompt Caching, Response Cache, Budget Enforcement. `server/ai/token-budgets.ts`, `model-router.ts`, `response-cache.ts`, `budget-enforcer.ts`, `cost-manager.ts`, `circuit-breaker.ts`, `router.ts`, `routes/ai-cost.ts`. **Custom Provider System** — add any OpenAI-compatible provider at runtime via UI (generic-provider.ts, agent-models.ts). Chapter 11 in Bible. Bun runtime, 45× faster startup. |
 | 15 | Self-Learning Sandbox | ✅ SHIPPED (39 tests) | `server/sandbox/` (7 files), `routes/sandbox.ts`, `SandboxLab.tsx` |
 | 16 | Hallucination Prevention System | ✅ SHIPPED (~62 tests) | Multi-layer reliability — `server/hallucination/` (5 files), `routes/hallucination.ts`, integrated into `ai/router.ts`, `HallucinationDashboard.tsx`, `HallucinationWidget.tsx` |
-| 17 | Model Evaluation Lab | ⬜ | Continuous model benchmarking |
+| 17 | Model Evaluation Lab | ✅ | Continuous model benchmarking |
 | 18 | AI Memory & Context System | ⬜ | Long-term memory with expiration |
 | 19 | Observability & Logging System | ⬜ | Real-time dashboard, alerts, RCA |
 
@@ -62,28 +62,48 @@
 | 128 | Exit Scenario Engine | ⬜ | — |
 | 129 | AI Vendor Upgrade Path | ⬜ | — |
 | 130 | End-to-End Mockup Validation | ⬜ | — |
-| **131** | **THE BUSINESS OS BIBLE** | **✅ COMPLETE** | `docs/THE_BUSINESS_OS_BIBLE.md` — 39 sections, 131 systems documented |
+| **131** | **THE BUSINESS OS BIBLE** | **✅ COMPLETE** | `docs/THE_BUSINESS_OS_BIBLE.md` — 39 sections, 145 systems documented |
 
 ---
 
 ## SYSTEM OVERVIEW
 
-- **Total systems:** 132 (20 built · 112 remaining)
+- **Total systems:** 145 (17 built · 128 remaining)
 - **Phase 1:** 10/10 complete — ✅ Test Engine (248 tests, 4 bugs caught)
-- **Phase 2:** 8/11 shipped — ✅ Test Engine (383 tests, 7 bugs caught)
+- **Phase 2:** 9/11 shipped — ✅ Test Engine (383 tests, 7 bugs caught)
 - **Phase 3:** 1/11 complete (#24 Financial Safety covered by #14.5)
 - **Phase 15:** 1/4 complete (#131 Business OS Bible)
-- **Overall progress:** 20/132 systems shipped (15.2%)
+- **Addendum:** 14 new systems (#132-#145) from 8-repo analysis (browser-use, mem0, CowAgent, agno, antigravity, system_prompts_leaks, 500-Agents, AgentGPT)
+- **Overall progress:** 17/145 systems shipped (11.7%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
 - **Test coverage:** 631 tests across 18 files, 10 production bugs caught
-- **Tier 0 priorities:** #70 MCP, #110 Ponytail, #82 Per-Role LLM, #81 ActionNode, #79 Prompt Cache, #87 SKILL.md
+- **Tier 0 priorities:** #141 Web Browser Agent, #142 Self-Evolution, #136 MCP Production, #144 Production Runtime, #132 AI Memory (mem0)
 - **Next phase:** Awaiting Boss's direction
+
+## ADDENDUM — 8-Repo Analysis (2026-07-08)
+
+| # | Feature | Phase | Source Repo | Enhances |
+|---|---------|-------|-------------|----------|
+| 132 | AI Memory (mem0) | P2 | mem0 (60K★) | #19 |
+| 133 | Observability (OpenTelemetry) | P2 | agno (41K★) | #20 |
+| 134 | Production System Prompts | P2 | system_prompts_leaks (53K★) | #44 |
+| 135 | Multi-Channel Messaging | P3 | CowAgent (45K★) | — |
+| 136 | MCP Server+Client (Production) | P10 | agno (41K★) | #64 |
+| 137 | Skills Marketplace | P10 | antigravity (42K★) | #65/#81/#82 |
+| 138 | Subagent Delegation (agno Teams) | P10 | agno (41K★) | #66 |
+| 139 | Script Injection (Self-Extending) | P10 | browser-use (103K★) | #67 |
+| 140 | Plugin Marketplace (Git-Subdir) | P10 | antigravity (42K★) | #68/#109/#110 |
+| 141 | Web Browser Agent | P10 | browser-use (103K★) | — |
+| 142 | Self-Evolution (Deep Dream) | P10 | CowAgent (45K★) | — |
+| 143 | Agent Fleet Orchestrator | P10 | 500-Agents (33K★) | — |
+| 144 | Production Agent Runtime | P13 | agno (41K★) | — |
+| 145 | Prompt Versioning & Testing | P13 | system_prompts_leaks (53K★) | — |
 
 ## KEY DOCUMENTS
 
-- `MISSING_FEATURES_TODO.md` — Full roadmap with all descriptions
+- `MISSING_FEATURES_TODO.md` — Full roadmap with all descriptions (145 systems)
 - `.opencode/SYSTEM_EXPLANATION_TEMPLATE.md` — 24-section explainer framework
 - `scripts/extract-system.sh` — Auto-extractor for `/explain p#N` command
 - `PROJECT_MEMORY.md` — Full project context (agents, architecture, files map)
-- `docs/THE_BUSINESS_OS_BIBLE.md` — Complete system playbook (39 sections, 131 systems)
+- `docs/THE_BUSINESS_OS_BIBLE.md` — Complete system playbook (39 sections, 145 systems)
