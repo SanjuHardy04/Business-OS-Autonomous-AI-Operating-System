@@ -42,6 +42,10 @@ import knowledgeRoutes from './routes/knowledge';
 import aiCostRoutes from './routes/ai-cost';
 import sandboxRoutes from './routes/sandbox';
 import hallucinationRoutes from './routes/hallucination';
+import labRoutes from './routes/lab';
+import { loadState } from './ai/lab/store';
+import { seedPrompts } from './ai/lab/seeds';
+import { setupLabScheduler } from './ai/lab/benchmark';
 import { seedKnowledgeBase } from './knowledge/seeds';
 import { setEmbeddingApiKey } from './knowledge/embedding';
 import { decayConfidence } from './knowledge/sync';
@@ -125,6 +129,13 @@ setInterval(() => {
 
 setEmbeddingApiKey(process.env.OPENAI_API_KEY || null);
 
+// Initialize Model Evaluation Lab
+loadState();
+const seededCount = seedPrompts();
+if (seededCount > 0) console.log(`[LAB] Auto-seeded ${seededCount} benchmark prompts`);
+else console.log('[LAB] Prompts already seeded');
+setupLabScheduler();
+
 // Run promotion/demotion checks every 5 minutes
 setInterval(() => {
   runAllPromotionChecks().then(r => {
@@ -163,6 +174,7 @@ app.route('/api/knowledge', knowledgeRoutes);
 app.route('/api/ai-cost', aiCostRoutes);
 app.route('/api/sandbox', sandboxRoutes);
 app.route('/api/hallucination', hallucinationRoutes);
+app.route('/api/lab', labRoutes);
 
 const port = env.PORT;
 

@@ -33,6 +33,7 @@ import { AIInfluencerCreator } from './components/AIInfluencerCreator';
 import KnowledgeSystem from './components/KnowledgeSystem';
 import { SandboxLab } from './components/SandboxLab';
 import { HallucinationDashboard } from './components/HallucinationDashboard';
+import { ModelLab } from './components/ModelLab';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ShieldCheck, Bell, X } from 'lucide-react';
@@ -441,6 +442,11 @@ function AppContent() {
         {activeView === 'hallucination' && (
           <ErrorBoundary>
             <HallucinationDashboard />
+          </ErrorBoundary>
+        )}
+        {activeView === 'model-lab' && (
+          <ErrorBoundary>
+            <ModelLab />
           </ErrorBoundary>
         )}
         {activeView === 'business-brain' && (

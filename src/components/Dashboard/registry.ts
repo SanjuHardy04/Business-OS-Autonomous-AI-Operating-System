@@ -18,6 +18,7 @@ import { AgentsWidget } from './widgets/AgentsWidget';
 import { AccountabilityWidget } from './widgets/AccountabilityWidget';
 import { SandboxWidget } from './widgets/SandboxWidget';
 import { HallucinationWidget } from './widgets/HallucinationWidget';
+import { ModelLabWidget } from './widgets/ModelLabWidget';
 
 export interface WidgetDefinition {
   id: string;
@@ -46,6 +47,7 @@ export const WIDGETS: WidgetDefinition[] = [
   { id: 'accountability', name: 'Accountability Score', component: AccountabilityWidget, priority: 'medium', mobile: false },
   { id: 'sandbox', name: 'Sandbox Lab', component: SandboxWidget, priority: 'medium', mobile: false },
   { id: 'hallucination', name: 'Hallucination Guard', component: HallucinationWidget, priority: 'high', mobile: false },
+  { id: 'model-lab', name: 'Model Lab', component: ModelLabWidget, priority: 'medium', mobile: false },
 ];
 
 export function WidgetWrapper({ widget, data }: { widget: WidgetDefinition; data: DashboardSummary }) {

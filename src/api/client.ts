@@ -552,6 +552,59 @@ export const api = {
     reset: () => request<{ success: boolean }>('/hallucination/reset', { method: 'POST' }),
     labels: () => request<{ intents: Record<string, string>; riskLevels: Record<string, string>; actions: Record<string, string> }>('/hallucination/labels'),
   },
+  modelLab: {
+    health: () => request<{
+      ok: boolean; enabled: boolean; promptsCount: number; scoresCount: number;
+      recommendationsPending: number; driftCount: number; lastRun: string | null; runHistory: number;
+      running: boolean;
+    }>('/lab/health'),
+    config: () => request<import('../../server/ai/lab/types').LabConfig>('/lab/config'),
+    updateConfig: (data: Partial<import('../../server/ai/lab/types').LabConfig>) =>
+      request<import('../../server/ai/lab/types').LabConfig>('/lab/config', { method: 'PUT', body: JSON.stringify(data) }),
+    scores: (params?: { model?: string; taskType?: string; limit?: number }) => {
+      const p = new URLSearchParams();
+      if (params?.model) p.set('model', params.model);
+      if (params?.taskType) p.set('taskType', params.taskType);
+      if (params?.limit) p.set('limit', String(params.limit));
+      return request<{ scores: import('../../server/ai/lab/types').ModelScore[]; total: number }>(`/lab/scores${p.toString() ? `?${p}` : ''}`);
+    },
+    latestScores: () => request<{ scores: import('../../server/ai/lab/types').ModelScore[]; total: number }>('/lab/scores/latest'),
+    leaderboard: (params?: { taskType?: string; limit?: number }) => {
+      const p = new URLSearchParams();
+      if (params?.taskType) p.set('taskType', params.taskType);
+      if (params?.limit) p.set('limit', String(params.limit));
+      return request<{ leaderboard: import('../../server/ai/lab/types').ModelScore[]; total: number }>(`/lab/leaderboard${p.toString() ? `?${p}` : ''}`);
+    },
+    recommendations: (status?: string) =>
+      request<{ recommendations: import('../../server/ai/lab/types').Recommendation[]; total: number }>(`/lab/recommendations${status ? `?status=${status}` : ''}`),
+    pendingRecs: () => request<{ recommendations: import('../../server/ai/lab/types').Recommendation[]; total: number }>('/lab/recommendations/pending'),
+    approveRec: (id: string) =>
+      request<import('../../server/ai/lab/types').Recommendation>(`/lab/recommendations/${id}/approve`, { method: 'POST' }),
+    rejectRec: (id: string) =>
+      request<import('../../server/ai/lab/types').Recommendation>(`/lab/recommendations/${id}/reject`, { method: 'POST' }),
+    generateRecs: () => request<{ generated: number; recommendations: import('../../server/ai/lab/types').Recommendation[] }>('/lab/recommendations/generate', { method: 'POST' }),
+    drift: (limit?: number) =>
+      request<{ reports: import('../../server/ai/lab/types').DriftReport[]; total: number }>(`/lab/drift${limit ? `?limit=${limit}` : ''}`),
+    recentDrift: (hours?: number) =>
+      request<{ reports: import('../../server/ai/lab/types').DriftReport[]; total: number }>(`/lab/drift/recent${hours ? `?hours=${hours}` : ''}`),
+    prompts: (taskType?: string) =>
+      request<{ prompts: import('../../server/ai/lab/types').BenchmarkPrompt[]; total: number }>(`/lab/prompts${taskType ? `?taskType=${taskType}` : ''}`),
+    seedPrompts: () => request<{ seeded: number; message: string }>('/lab/prompts/seed', { method: 'POST' }),
+    freshPrompts: () => request<{ prompts: import('../../server/ai/lab/types').BenchmarkPrompt[]; total: number }>('/lab/prompts/fresh'),
+    runs: (limit?: number) =>
+      request<{ runs: import('../../server/ai/lab/types').BenchmarkRun[]; total: number }>(`/lab/runs${limit ? `?limit=${limit}` : ''}`),
+    runBenchmark: () => request<import('../../server/ai/lab/types').BenchmarkRun>('/lab/run', { method: 'POST' }),
+    runAsync: () => request<{ message: string; running: boolean }>('/lab/run/async', { method: 'POST' }),
+    status: () => request<{ running: boolean; lastRun: number; msSinceLastRun: number }>('/lab/status'),
+    weights: () => request<Record<string, number>>('/lab/weights'),
+    summary: () => request<{
+      promptsCount: number; scoresCount: number; modelsTracked: number;
+      recommendationsPending: number; drift24hCount: number; driftCritical24h: number;
+      byTaskType: Record<string, { total: number; avgScore: number; topModel: string; topScore: number }>;
+      lastRun: import('../../server/ai/lab/types').BenchmarkRun | null;
+      running: boolean; enabled: boolean;
+    }>('/lab/summary'),
+  },
   knowledge: {
     list: () => request<{ entries: import('../../server/knowledge/types').KnowledgeEntry[]; total: number }>('/knowledge'),
     get: (id: string) => request<import('../../server/knowledge/types').KnowledgeEntry>(`/knowledge/${id}`),

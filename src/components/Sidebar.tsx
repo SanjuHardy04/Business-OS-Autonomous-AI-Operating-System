@@ -4,7 +4,7 @@ import {
   Power, CreditCard, BarChart3, ShieldAlert, FlaskConical,
   Shield, FileText, AlertTriangle, Plus, Settings as SettingsIcon, X, LogOut, ChevronRight,
   ChevronLeft, PanelLeftOpen, Scale, Gavel, Radio, LayoutDashboard, GitBranch, ScrollText, UserCheck,
-  TrendingUp, Brain, Beaker,
+  TrendingUp, Brain, Beaker, Microscope,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -61,6 +61,7 @@ const NAV_SECTIONS = [
       { id: 'model-evaluation', label: 'Model Evaluation', icon: FlaskConical },
       { id: 'sandbox-lab', label: 'Sandbox Lab', icon: Beaker },
       { id: 'hallucination', label: 'Hallucination Guard', icon: AlertTriangle },
+      { id: 'model-lab', label: 'Model Lab', icon: Microscope },
       { id: 'business-brain', label: 'Business Brain', icon: Brain },
     ]
   },
