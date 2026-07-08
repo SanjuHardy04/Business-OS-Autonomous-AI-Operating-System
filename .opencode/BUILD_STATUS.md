@@ -32,7 +32,7 @@
 | **14.5** | **AI Cost Optimization (5-Layer)** | ✅ SHIPPED (79 tests, ++ custom providers) | Smart Max Tokens, Model Router, Prompt Caching, Response Cache, Budget Enforcement. `server/ai/token-budgets.ts`, `model-router.ts`, `response-cache.ts`, `budget-enforcer.ts`, `cost-manager.ts`, `circuit-breaker.ts`, `router.ts`, `routes/ai-cost.ts`. **Custom Provider System** — add any OpenAI-compatible provider at runtime via UI (generic-provider.ts, agent-models.ts). Chapter 11 in Bible. Bun runtime, 45× faster startup. |
 | 15 | Self-Learning Sandbox | ✅ SHIPPED (39 tests) | `server/sandbox/` (7 files), `routes/sandbox.ts`, `SandboxLab.tsx` |
 | 16 | Hallucination Prevention System | ✅ SHIPPED (~62 tests) | Multi-layer reliability — `server/hallucination/` (5 files), `routes/hallucination.ts`, integrated into `ai/router.ts`, `HallucinationDashboard.tsx`, `HallucinationWidget.tsx` |
-| 17 | Model Evaluation Lab | ✅ | Continuous model benchmarking |
+| 18 | Model Evaluation Lab | ✅ | Continuous model benchmarking |
 | 18 | AI Memory & Context System | ⬜ | Long-term memory with expiration |
 | 19 | Observability & Logging System | ⬜ | Real-time dashboard, alerts, RCA |
 
