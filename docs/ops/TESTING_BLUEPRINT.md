@@ -1039,7 +1039,7 @@ STEP 6: Check which system was modified. Then verify:
    - Add edge case tests for ALL inputs
    - Verify error handling for ALL error paths
 STEP 7: Run "bun test" ONCE MORE to confirm everything passes.
-STEP 8: SAVE detailed test log to test-logs/ folder (see Section 20 for format).
+STEP 8: APPEND detailed test log to docs/ops/everyday-project-testing-log.md (see Section 20 for format).
 STEP 9: Print a JSON report with: 
    { "passed": number, "failed": number, "coverage": "%", 
      "tsErrors": number, "newTestsAdded": number, 
@@ -1294,64 +1294,10 @@ Get-Acl server/keystore.ts
 
 ---
 
-### 🏃 Command #10: Run ALL Checks in Sequence + Save Log (Master Command)
-```bash
-$timestamp = Get-Date -Format "yyyy-MM-dd_HH-mm-ss"
-$logDir = "test-logs"
-if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Path $logDir -Force }
+### 🏃 Command #10: Run ALL Checks + Log to Single File
 
-$logFile = "$logDir/test-report-$timestamp.md"
-Write-Host "📝 Log will be saved to: $logFile" -ForegroundColor Magenta
-
-# ── Header ──
-"# 🧪 AethOS Test Report" | Out-File -FilePath $logFile
-"" | Out-File -FilePath $logFile -Append
-"**Date:** $((Get-Date).ToString('yyyy-MM-dd'))" | Out-File -FilePath $logFile -Append
-"**Time:** $((Get-Date).ToString('HH:mm:ss'))" | Out-File -FilePath $logFile -Append
-"**Timestamp:** $timestamp" | Out-File -FilePath $logFile -Append
-"**Git Branch:** $(git branch --show-current 2>$null)" | Out-File -FilePath $logFile -Append
-"**Git Commit:** $(git log --oneline -1 2>$null)" | Out-File -FilePath $logFile -Append
-"" | Out-File -FilePath $logFile -Append
-"---" | Out-File -FilePath $logFile -Append
-"" | Out-File -FilePath $logFile -Append
-
-$allPassed = $true
-$results = @{}
-
-# ── STEP 1: TypeScript Check ──
-Write-Host "`n🔍 STEP 1/5: TypeScript Check" -ForegroundColor Cyan
-$tsOutput = npx tsc --noEmit 2>&1
-$tsExit = $LASTEXITCODE
-if ($tsExit -eq 0) {
-  Write-Host "  ✅ TypeScript: PASS" -ForegroundColor Green
-  "## ✅ Step 1: TypeScript Check — PASS" | Out-File -FilePath $logFile -Append
-} else {
-  Write-Host "  ❌ TypeScript: FAIL ($tsExit errors)" -ForegroundColor Red
-  "## ❌ Step 1: TypeScript Check — FAIL ($tsExit errors)" | Out-File -FilePath $logFile -Append
-  $tsOutput | Out-File -FilePath $logFile -Append
-  $allPassed = $false
-}
-$results.TS = if ($tsExit -eq 0) { "PASS" } else { "FAIL" }
-
-# ── STEP 2: Build Check ──
-Write-Host "`n🔍 STEP 2/5: Build Check" -ForegroundColor Cyan
-$buildOutput = npm run build 2>&1
-$buildExit = $LASTEXITCODE
-if ($buildExit -eq 0) {
-  Write-Host "  ✅ Build: PASS" -ForegroundColor Green
-  "## ✅ Step 2: Build Check — PASS" | Out-File -FilePath $logFile -Append
-} else {
-  Write-Host "  ❌ Build: FAIL" -ForegroundColor Red
-  "## ❌ Step 2: Build Check — FAIL" | Out-File -FilePath $logFile -Append
-  $buildOutput | Out-File -FilePath $logFile -Append
-  $allPassed = $false
-}
-$results.Build = if ($buildExit -eq 0) { "PASS" } else { "FAIL" }
-
-# ── STEP 3: Unit Tests ──
-Write-Host "`n🔍 STEP 3/5: Unit Tests" -ForegroundColor Cyan
-$testOutput = bun test 2>&1
-$testExit = $LASTEXITCODE
+> **See [docs/ops/TESTING_MEMORY.md](#command-10-master-command--single-log-file) for the current master command.**
+> The modern command runs tests section-by-section (WSL-safe with 60s timeout per dir) and appends everything to `docs/ops/everyday-project-testing-log.md`. No separate files.
 $testPassMatch = [regex]::Match($testOutput, '(\d+)\s+pass')
 $testFailMatch = [regex]::Match($testOutput, '(\d+)\s+fail')
 $testPassCount = if ($testPassMatch.Success) { $testPassMatch.Groups[1].Value } else { "?" }
@@ -1399,10 +1345,6 @@ if ($allPassed) {
   Write-Host "`n🎉 ✅ ALL CHECKS PASSED" -ForegroundColor Green
 } else {
   "❌ **OVERALL: HAS FAILURES**" | Out-File -FilePath $logFile -Append
-  Write-Host "`n⚠️ ❌ SOME CHECKS FAILED — review log: $logFile" -ForegroundColor Red
-}
-
-Write-Host "📁 Log saved: $logFile" -ForegroundColor Magenta
 ```
 
 ---
@@ -1536,11 +1478,10 @@ npx tsc --noEmit
 # 4. Build frontend
 npm run build
 
-# 5. Run ALL checks + SAVE LOG to test-logs/ folder
-#    (Copy the full master command from Section 15 Command #10)
+# 5. Run ALL checks + save log (Master Command from Section 15 #10)
 
-# 6. View most recent test log
-Get-ChildItem test-logs/ | Sort-Object LastWriteTime -Descending | Select-Object -First 1 | Get-Content
+# 6. View the daily test log
+cat docs/ops/everyday-project-testing-log.md
 ```
 
 ### 🎯 What To Test When
@@ -1591,165 +1532,88 @@ e2e/
 .opencode/
   AI_TESTING_INSTRUCTIONS.md ← ADD THIS
 
-test-logs/                     ← AUTO-CREATED by Section 20
-  test-report-2026-07-09_14-30-00.md
-  test-report-2026-07-10_09-15-22.md
-  ...
+docs/ops/everyday-project-testing-log.md  ← SINGLE FILE (all runs)
 ```
 
 ---
 
-## 20 📁 Test Logging & Reports — Auto-Save Every Result
+## 20 📁 Test Logging & Reports — Single File
 
 ### 🎯 What Is This?
-After every test run, save a **detailed timestamped log file** to a `test-logs/` folder. This creates a **permanent history** so you can always look back at what passed/failed and when.
+One file for everything: **`docs/ops/everyday-project-testing-log.md`**.
 
-```
-test-logs/
-├── test-report-2026-07-09_14-30-00.md    ← Today's run
-├── test-report-2026-07-08_09-15-22.md    ← Yesterday's run
-├── test-report-2026-07-07_18-00-00.md    ← Day before
-└── ...
-```
+Each `🧪 run daily tests` appends a summary row (table) + full detail section.
 
 ### 👶 For 15-Year-Old Me
 > **Think of test logs like a flight recorder 🛩️ on an airplane.**
-> If something goes wrong, you can look back at the log and see EXACTLY what happened, when, and why. Every test run is saved forever.
+> If something goes wrong, you can look back at the log and see EXACTLY what happened, when, and why. Every run is saved in one file.
 
 ---
 
-### 📄 What Each Log File Contains
-
-Every `test-report-{timestamp}.md` file has these sections:
+### 📄 What Each Run Appends
 
 ```
-# 🧪 AethOS Test Report
+Summary table (top of file):
+| # | Date | Branch | Dur | TS | Build | Found | ... | Overall |
 
-Date:        2026-07-09
-Time:        14:30:00
-Timestamp:   2026-07-09_14-30-00
-Git Branch:  main
-Git Commit:  abc1234 — "Added kill switch system"
+Detail section (appended per run):
+## Run #N — 2026-07-09 14:30:00 | Branch: main | 142s
 
-───────────────────────────────────────────────
+### Fast Checks
+✅ — TS Check
+✅ — Build
+✅ — Foundation Libs
 
-## ✅ Step 1: TypeScript Check — PASS
-
-## ✅ Step 2: Build Check — PASS
-
-## ✅ Step 3: Unit Tests — PASS
-1170 passed, 0 failed
-
-## 📊 Step 4: Coverage Report
--------------|---------|---------|-------------------
-File         | % Funcs | % Lines | Uncovered Line #s 
--------------|---------|---------|-------------------
-keystore.ts  |   100%  |   98.2% | 42-44
+### Sections
+✅ — Backup
+✅ — SOP Engine
 ...
 
-## 📦 Step 5: Git Status
-M server/kill-switch/engine.ts
-?? test-logs/
+### Git Status
 
-───────────────────────────────────────────────
-
-## 🏁 Final Summary
-✅ — TS
-✅ — Build
-✅ — Tests
-✅ — Coverage
-✅ — Git Status
-
-✅ OVERALL: ALL PASSED
+### ✅ OVERALL: ALL SECTIONS PASSED
 ```
 
 ---
 
 ### 🛠️ How To Auto-Create the Log (Master Script)
 
-The **Master Command** in Section 15 (#10) already does this automatically. But here's the standalone log-saving command:
-
-```powershell
-# 📁 This creates test-logs/ folder + saves detailed report
-$timestamp = Get-Date -Format "yyyy-MM-dd_HH-mm-ss"
-$logDir = "test-logs"
-if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Path $logDir -Force }
-
-$logFile = "$logDir/test-report-$timestamp.md"
-
-"# 🧪 AethOS Test Report" | Out-File $logFile
-"Date: $((Get-Date).ToString('yyyy-MM-dd'))" | Out-File $logFile -Append
-"Time: $((Get-Date).ToString('HH:mm:ss'))" | Out-File $logFile -Append
-"Timestamp: $timestamp" | Out-File $logFile -Append
-"Git Branch: $(git branch --show-current 2>`$null)" | Out-File $logFile -Append
-"Git Commit: $(git log --oneline -1 2>`$null)" | Out-File $logFile -Append
-
-Write-Host "✅ Log file created at: $logFile" -ForegroundColor Green
-```
+The **Master Command** in Section 15 (#10) does this automatically. It appends full detail + summary row to the single daily log file.
 
 ---
 
 ### 🤖 How Your AI Agent Saves Logs Automatically
 
-Add these lines to your AI agent instructions (Section 13):
+Per the AI prompts in Section 13:
 
 ```
-STEP 8: SAVE TEST LOG
-  1. Create folder "test-logs/" if it doesn't exist
-  2. Generate filename: test-logs/test-report-{YYYY-MM-DD_HH-mm-ss}.md
-  3. Write the full test report including:
-     - Date, time, timestamp, git branch, git commit
-     - Each step result (PASS/FAIL)
-     - Full error output if any step failed
-     - Coverage data
-     - Git status
-     - Final summary: ALL PASS or HAS FAILURES
-  4. Print to user: "📁 Log saved: test-logs/test-report-..."
+STEP 6: APPEND full report to docs/ops/everyday-project-testing-log.md
+   Include: date, time, git branch, git commit, per-section PASS/FAIL,
+   full errors, git status
+STEP 7: Append summary row to daily log table
 ```
 
 ---
 
-### 📁 How to View Old Test Logs
+### 📁 How to View the Test Log
 
 ```bash
-# List all past test logs
-Get-ChildItem test-logs/ -Name | Sort-Object -Descending
+# View entire daily log (all runs)
+cat docs/ops/everyday-project-testing-log.md
 
-# Read the most recent log
-Get-ChildItem test-logs/ | Sort-Object LastWriteTime -Descending | Select-Object -First 1 | Get-Content
+# Search for failures
+grep -n "FAIL\|❌" docs/ops/everyday-project-testing-log.md
 
-# Search all logs for a keyword (e.g., "FAIL")
-Select-String -Path "test-logs/*.md" -Pattern "FAIL"
-
-# Count how many test runs were successful
-Select-String -Path "test-logs/*.md" -Pattern "ALL PASSED" | Measure-Object
+# Count passes
+grep -c "ALL PASSED" docs/ops/everyday-project-testing-log.md
 ```
 
-**✅ Expected Output (list logs):**
-```
-test-report-2026-07-09_14-30-00.md
-test-report-2026-07-08_09-15-22.md
-test-report-2026-07-07_18-00-00.md
-```
+**✅ Expected Output (viewing):**
+Last 20+ lines of the daily log showing summary table and latest run detail.
 
 **✅ Expected Output (count passes):**
 ```
-Count: 15
-```
-
----
-
-### 🗑️ How to Clean Up Old Logs
-
-```bash
-# Delete logs older than 30 days
-Get-ChildItem test-logs/*.md | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } | Remove-Item
-
-# Delete ALL logs (clean slate)
-Remove-Item test-logs/*.md
-
-# Keep only the last 10 logs
-Get-ChildItem test-logs/*.md | Sort-Object LastWriteTime -Descending | Select-Object -Skip 10 | Remove-Item
+N
 ```
 
 ---
@@ -1774,7 +1638,7 @@ Get-ChildItem test-logs/*.md | Sort-Object LastWriteTime -Descending | Select-Ob
 - **16 benchmark tests** for performance
 - **5 auth tests** for observability routes
 - **Good patterns:** `bun:test`, `vi.mock()`, temp dir isolation
-- **📁 Auto test-logging system** — every run saves to `test-logs/`
+- **📁 Single-file test log** — every run appends to `docs/ops/everyday-project-testing-log.md`
 - **Master command** — runs ALL checks + saves timestamped report
 
 ### What We MUST Build 🚧

@@ -820,7 +820,7 @@ This pipeline tracks **bug fixes only** — not feature work, docs updates, or m
 
 ### Daily Testing Rule
 
-**`🧪 run daily tests`** → JARVIS runs full suite, saves detailed report to `test-logs/test-report-{timestamp}.md`, and appends a summary row to `docs/ops/everyday-project-testing-log.md`.
+**`🧪 run daily tests`** → JARVIS runs tests section-by-section (each test dir individually with 60s timeout), appends full detail + summary row to `docs/ops/everyday-project-testing-log.md`. Single file for everything. Never runs bare `bun test` — WSL disconnects on full suite (1170+ tests).
 
 ### File Locations
 - `docs/ops/bug-fixing-todo.md` — Checkbox list of ALL bugs by priority (P0/P1/P2/P3)

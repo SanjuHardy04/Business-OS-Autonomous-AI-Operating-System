@@ -1,7 +1,7 @@
 # 🧪 AethOS — Daily Test Log
 
-> Auto-populated by the master command. Each `🧪 run daily tests` trigger appends a row + entry.
-> For full detail per run, see `test-logs/test-report-{timestamp}.md`.
+> Single file for everything. Summary row in table + full detail below.
+> Auto-populated by master command. Each `🧪 run daily tests` appends.
 
-| Entry # | Date | Time | Branch | Result | Duration | TS | Build | Tests | Bugs Found |
-|---------|------|------|--------|--------|----------|----|-------|-------|------------|
+| # | Date | Branch | Dur | TS | Build | Found | Backup | Memory | Gov | Overall |
+|---|------|--------|-----|----|-------|-------|--------|--------|-----|---------|

@@ -72,16 +72,18 @@ AethOS = Spaceship 🚀. Testing = Checking every bolt before Mars.
 
 #### 🚀 Trigger Commands (Linux/WSL Bash)
 
+**⚠️ WSL constraint:** Full `bun test` is too heavy — runs all 1170+ tests at once and WSL disconnects.
+**Solution:** Section-by-section runner — each test directory runs individually with a 60s timeout.
+
 | Boss Says | What AI Does | How AI Runs It |
 |-----------|-------------|----------------|
-| `🧪 run daily tests` | ALL checks + save log + bug report | `bun test server/lib/__tests__/ && bun test && npx tsc --noEmit && npm run build` then save report to `test-logs/` |
-| `🧪 run daily tests` | Same as above | Same as above |
+| `🧪 run daily tests` | FAST checks first (TS + build + foundation libs), then iterate ALL test dirs one at a time with 60s timeout each. Save log + append daily summary. | See [Command 10](#32-🧹-full-commands-with-expected-output) |
 | `test feature [name]` | Tests one specific system | `bun test server/[name]/` |
 | `test security` | Only security tests | `bun test server/__tests__/security/` |
 | `test performance` | Only benchmarks | `bun test --filter "benchmark"` or `bun test */__tests__/benchmark*` |
-| `show test logs` | Lists all past test reports | `ls -1t test-logs/*.md` |
-| `show bug report` | Lists all tracked bugs | `node -e "const b=require('./test-logs/bugs.json');b.filter(x=>x.status==='open').forEach(x=>console.log(x.id,x.title))"` |
-| `production gate` | Full suite + security + perf + edge cases + mutation + bug audit | `bun test && npx tsc --noEmit && npm run build && bun test */__tests__/benchmark* && bun test server/__tests__/security/ && npx stryker run` then save + bug audit |
+| `show daily log` | Shows the entire daily test log | `cat docs/ops/everyday-project-testing-log.md` |
+| `show bug report` | Lists all tracked bugs | `node -e "const b=require('./docs/ops/bugs.json');b.filter(x=>x.status==='open').forEach(x=>console.log(x.id,x.title))"` |
+| `production gate` | Fast checks + security + perf + targeted tests + bug audit | `npx tsc --noEmit && npm run build && bun test server/lib/__tests__/ && bun test server/__tests__/security/ && bun test server/__tests__/benchmark* && node -e "..."` then save + bug audit |
 
 ---
 
@@ -155,8 +157,9 @@ AethOS = Spaceship 🚀. Testing = Checking every bolt before Mars.
 #### 6 Most Important Commands
 
 ```bash
-# 1. Run ALL tests
-bun test
+# 1. Run ALL tests (section-by-section — WSL-safe)
+#    → Use master command (Part 3.2 Command #10)
+#    Never run plain "bun test" — it's too heavy for WSL
 
 # 2. Test one file
 bun test server/__tests__/keystore.test.ts
@@ -167,11 +170,11 @@ npx tsc --noEmit
 # 4. Build
 npm run build
 
-# 5. Master command (ALL checks + save log)
-#    → Copy from Part 3.2 Command #10
+# 5. Test one subsystem
+bun test server/memory/__tests__/
 
-# 6. View most recent test log
-ls -t test-logs/*.md | head -1 | xargs cat
+# 6. View the daily test log
+cat docs/ops/everyday-project-testing-log.md
 ```
 
 #### When To Test What
@@ -220,10 +223,8 @@ e2e/flows/
 .opencode/
   TESTING_MEMORY.md         ← THIS FILE ✅
 
-test-logs/                  ← AUTO-CREATED
-  test-report-2026-07-09_*.md
-
-everyday-project-testing-log.md  ← DAILY SUMMARY
+docs/ops/                  ← SINGLE FILE FOR EVERYTHING
+  everyday-project-testing-log.md  ← Full detail per run
 ```
 
 ---
@@ -1006,16 +1007,13 @@ Mutation:  if (x > 5) return "small";  ← Changed value
 ```
 Boss: "🧪 run daily tests"
   ↓
-Step 1: IDENTIFY what tests to run
-Step 2: RUN unit tests → bun test
-Step 3: RUN integration → bun test --coverage
-Step 4: RUN security → bun test security/
-Step 5: CHECK frontend → npm run build + TS check
-Step 6: RUN any new tests for new features
-Step 7: SAVE detailed test log → test-logs/
-Step 8: REPORT results
-Step 9: FIX any failures → re-run → confirm ALL pass
-Step 10: REPORT final to Boss
+Step 1: FAST CHECKS — TS check + build + foundation libs
+Step 2: SECTION LOOP — iterate each test dir one at a time (60s timeout each)
+Step 3: REPORT per-section: ✅ PASS or ❌ FAIL with details
+Step 4: FIX any failures → re-run failing section → confirm passes
+Step 5: SAVE detailed test log → docs/ops/
+Step 6: Append summary to everyday-project-testing-log.md
+Step 7: REPORT final to Boss — which sections passed/failed
 ```
 
 #### The Exact Prompt for Any AI
@@ -1023,24 +1021,39 @@ Step 10: REPORT final to Boss
 ```
 You are JARVIS, testing AethOS.
 
-STEP 1: Run "bun test" → ALL unit tests pass.
-STEP 2: If any FAIL → read error, fix code, re-run until ALL pass.
-STEP 3: Run "bun test --coverage" → check coverage.
-STEP 4: Run "npx tsc --noEmit" → check TypeScript.
-STEP 5: Fix any TS errors.
-STEP 6: Check which system was modified. Verify:
+⚠️ WSL CONSTRAINT: Never run `bun test` without a path filter — full suite kills WSL.
+Run tests ONE DIRECTORY AT A TIME with timeout per section.
+
+FAST CHECKS (always run first):
+STEP 1: Run "npx tsc --noEmit" → TypeScript check.
+STEP 2: Run "npm run build" → build check.
+STEP 3: Run "bun test server/lib/__tests__/" → foundation libs (29 tests).
+
+SECTION LOOP (one at a time, 60s timeout each):
+STEP 4: For each test directory in the project:
+   - Run "timeout 60 bun test [path]/__tests__/"
+   - Record: PASS/FAIL, pass count, fail count, errors
+   - If FAIL → read error, fix code, re-run the same section until pass
+
+VERIFICATION:
+STEP 5: Check which system was modified. Verify:
    - New functions have tests (happy + sad + 3 edge cases)
    - API endpoints have 200/401/400 tests
    - Error handling for ALL error paths
-STEP 7: Run "bun test" AGAIN → confirm everything passes.
-STEP 8: SAVE log to test-logs/test-report-{YYYY-MM-DD_HH-mm-ss}.md
-   Include: date, time, git branch, git commit, each step PASS/FAIL,
-   full errors, coverage, git status
-STEP 9: Append summary to everyday-project-testing-log.md
-STEP 10: CHECK for bugs (see Part 7). If new bugs found, add to bug report.
-STEP 11: Print report:
-   { "passed": number, "failed": number, "coverage": "%",
-     "tsErrors": number, "newTestsAdded": number,
+
+LOGGING:
+STEP 6: APPEND full report to docs/ops/everyday-project-testing-log.md
+   Include: date, time, git branch, git commit, per-section PASS/FAIL,
+   full errors, git status
+STEP 7: Append summary row to everyday-project-testing-log.md
+
+BUGS:
+STEP 8: CHECK for bugs (see Part 7). If new bugs found, add to bug report.
+
+REPORT:
+STEP 9: Print report:
+   { "sections": { "tsCheck": "✅", "build": "✅", ... },
+     "passed": number, "failed": number,
      "bugsFound": number, "bugsFixed": number,
      "status": "✅ ALL PASS" | "❌ HAS FAILURES" }
 ```
@@ -1049,25 +1062,26 @@ STEP 11: Print report:
 
 ### 3.2 🧹 Full Commands with Expected Output
 
-#### Command 1: Run ALL Tests
+#### Command 1: Run ALL Tests (Section-by-Section)
+
+**⚠️ WSL:** Don't run `bun test` bare — it loads all 1170+ tests at once and WSL disconnects.
+Instead, use the master command which iterates each test directory individually with 60s timeout.
+
 ```bash
-bun test
+# Wrong (too heavy for WSL):
+# bun test
+
+# Right — run one section at a time:
+npx tsc --noEmit                                    # TS check (fast)
+npm run build                                        # Build (fast)
+bun test server/lib/__tests__/                       # Foundation libs (29 tests)
+timeout 60 bun test server/governance/__tests__/     # Governance
+timeout 60 bun test server/trust/__tests__/          # Trust
+# ... one by one — see Command 10 for the full script
 ```
-**✅ Expected:**
-```
-bun test v1.3.x
-  1170 pass
-  0 fail
-  Done in 2.34s.
-```
-**❌ Failure:**
-```
-  1158 pass
-  12 fail
-  FAIL server/__tests__/keystore.test.ts
-  ✗ Keystore > init then set then get round-trips correctly
-  error: Expected "sk-ant-test123" but got null
-```
+
+**✅ Expected per section:** `29 pass, 0 fail`
+**❌ Failure per section:** `✗ test name — error message`
 
 #### Command 2: Test One System
 ```bash
@@ -1143,104 +1157,131 @@ ls -la .env* 2>/dev/null && echo ".env files exist" || echo "No .env files"
 ls -la server/keystore.ts
 ```
 
-#### Command 10: Master Command (ALL Checks + Save Log + Append Daily Summary)
+#### Command 10: Master Command — Single Log File
+
+**Design:** Everything goes into ONE file — `docs/ops/everyday-project-testing-log.md`.
+No separate `docs/ops/` folder. Summary row + full detail appended per run.
+
 ```bash
 #!/bin/bash
-TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")
-LOGDIR="test-logs"
-mkdir -p "$LOGDIR"
-LOGFILE="$LOGDIR/test-report-$TIMESTAMP.md"
-DAILY_LOG="everyday-project-testing-log.md"
-
+DAILY_LOG="docs/ops/everyday-project-testing-log.md"
 START_TIME=$(date +%s)
 
-{
-  echo "# 🧪 AethOS Test Report"
-  echo "Date: $(date +'%Y-%m-%d')"
-  echo "Time: $(date +'%H:%M:%S')"
-  echo "Timestamp: $TIMESTAMP"
-  echo "Git Branch: $(git branch --show-current 2>/dev/null)"
-  echo "Git Commit: $(git log --oneline -1 2>/dev/null)"
-  echo ""
-  echo "---"
-  echo ""
+ALL_PASSED=true
+declare -A RESULTS ERRORS
 
-  ALL_PASSED=true
-
-  # STEP 1: TS Check
-  echo "--- STEP 1/5: TypeScript Check ---"
-  if TS_OUT=$(npx tsc --noEmit 2>&1); then
-    echo "## ✅ TS Check — PASS"
+run_section() {
+  local name=$1 label=$2 cmd=$3
+  echo "--- [$label] $name ---"
+  if output=$(timeout 60 bash -c "$cmd" 2>&1); then
+    echo "## ✅ $name — PASS"
+    RESULTS["$name"]="✅"
   else
-    echo "## ❌ TS Check — FAIL"
-    echo "$TS_OUT"
+    echo "## ❌ $name — FAIL"
+    echo "$output" | tail -10
+    RESULTS["$name"]="❌"
+    ERRORS["$name"]=$(echo "$output" | tail -5)
     ALL_PASSED=false
   fi
+}
 
-  # STEP 2: Build
-  echo "--- STEP 2/5: Build Check ---"
-  if BUILD_OUT=$(npm run build 2>&1); then
-    echo "## ✅ Build — PASS"
-  else
-    echo "## ❌ Build — FAIL"
-    echo "$BUILD_OUT"
-    ALL_PASSED=false
-  fi
+# FAST CHECKS
+run_section "TS Check" "1/9" "npx tsc --noEmit"
+run_section "Build" "2/9" "npm run build"
+run_section "Foundation Libs" "3/9" "bun test server/lib/__tests__/"
 
-  # STEP 3: Unit Tests
-  echo "--- STEP 3/5: Unit Tests ---"
-  TEST_OUT=$(bun test 2>&1)
-  TEST_EXIT=$?
-  if [ $TEST_EXIT -eq 0 ]; then
-    PASS_COUNT=$(echo "$TEST_OUT" | grep -o '[0-9]* pass' | head -1)
-    echo "## ✅ Tests — PASS (${PASS_COUNT:-all pass})"
-  else
-    echo "## ❌ Tests — FAIL"
-    echo "$TEST_OUT"
-    ALL_PASSED=false
-  fi
+# SECTION LOOP (one dir at a time — WSL-safe)
+run_section "Backup" "4/9" "bun test server/backup/__tests__/"
+run_section "SOP Engine" "4/9" "bun test server/sop/__tests__/"
+run_section "Governance" "4/9" "bun test server/governance/__tests__/"
+run_section "Priority" "4/9" "bun test server/priority/__tests__/"
+run_section "Events" "5/9" "bun test server/events/__tests__/"
+run_section "Dashboard" "5/9" "bun test server/dashboard/__tests__/"
+run_section "Policy" "5/9" "bun test server/policy/__tests__/"
+run_section "Approval" "5/9" "bun test server/approval/__tests__/"
+run_section "Trust" "6/9" "bun test server/trust/__tests__/"
+run_section "Accountability" "6/9" "bun test server/accountability/__tests__/"
+run_section "Growth/Psyche" "6/9" "bun test server/growth/__tests__/"
+run_section "Knowledge" "7/9" "bun test server/knowledge/__tests__/"
+run_section "Memory" "7/9" "bun test server/memory/__tests__/"
+run_section "Prompts" "7/9" "bun test server/prompts/__tests__/"
+run_section "Hallucination" "8/9" "bun test server/hallucination/__tests__/"
+run_section "Sandbox" "8/9" "bun test server/sandbox/__tests__/"
+run_section "Model Lab" "8/9" "bun test server/ai/lab/__tests__/"
+run_section "Observability" "9/9" "bun test server/observability/__tests__/"
+run_section "Middleware" "9/9" "bun test server/middleware/__tests__/"
 
-  # STEP 4: Coverage
-  echo "--- STEP 4/5: Coverage ---"
-  echo "## Coverage"
-  bun test --coverage 2>&1
-
-  # STEP 5: Git Status
-  echo "--- STEP 5/5: Git Status ---"
-  echo "## Git Status"
-  git status --short 2>&1
-
-  echo ""
-  echo "---"
-  echo ""
-  echo "## Final Summary"
-  if [ "$ALL_PASSED" = true ]; then
-    echo "✅ OVERALL: ALL PASSED"
-  else
-    echo "❌ OVERALL: HAS FAILURES"
-  fi
-} 2>&1 | tee "$LOGFILE"
+# Git status
+echo "--- Git Status ---"
+git status --short 2>&1
 
 END_TIME=$(date +%s)
 DURATION=$((END_TIME - START_TIME))
 
-# Append entry to everyday-project-testing-log.md
+# ----------  APPEND TO DAILY LOG  ----------
 if [ ! -f "$DAILY_LOG" ]; then
-  echo "# 🧪 AethOS — Daily Test Log" > "$DAILY_LOG"
-  echo "" >> "$DAILY_LOG"
-  echo "| Entry # | Date | Branch | Result | Duration |" >> "$DAILY_LOG"
-  echo "|---------|------|--------|--------|----------|" >> "$DAILY_LOG"
+  {
+    echo "# 🧪 AethOS — Daily Test Log"
+    echo ""
+    echo "> Single file for everything. Summary row + full detail below."
+    echo "> Auto-populated by master command. Each \`🧪 run daily tests\` appends."
+    echo ""
+    echo "| # | Date | Branch | Dur | TS | Build | Found | Backup | Memory | Gov | Overall |"
+    echo "|---|------|--------|-----|----|-------|-------|--------|--------|-----|---------|"
+  } > "$DAILY_LOG"
 fi
 
-ENTRY_NUM=$(tail -n +4 "$DAILY_LOG" 2>/dev/null | grep -c '^|' || echo 0)
+ENTRY_NUM=$(tail -n +7 "$DAILY_LOG" 2>/dev/null | grep -c '^|' || echo 0)
 ENTRY_NUM=$((ENTRY_NUM + 1))
-RESULT_FLAG=$( [ "$ALL_PASSED" = true ] && echo "✅ ALL PASS" || echo "❌ FAILURES" )
+TS=${RESULTS["TS Check"]:-⬜}
+BLD=${RESULTS["Build"]:-⬜}
+FND=${RESULTS["Foundation Libs"]:-⬜}
+BAK=${RESULTS["Backup"]:-⬜}
+MEM=${RESULTS["Memory"]:-⬜}
+GOV=${RESULTS["Governance"]:-⬜}
+OVR=$( [ "$ALL_PASSED" = true ] && echo "✅" || echo "❌" )
 
-echo "| $ENTRY_NUM | $(date +'%Y-%m-%d %H:%M') | $(git branch --show-current 2>/dev/null) | $RESULT_FLAG | ${DURATION}s |" >> "$DAILY_LOG"
+# Summary row
+echo "| $ENTRY_NUM | $(date +'%Y-%m-%d %H:%M') | $(git branch --show-current 2>/dev/null) | ${DURATION}s | $TS | $BLD | $FND | $BAK | $MEM | $GOV | $OVR |" >> "$DAILY_LOG"
+
+# Detail section
+{
+  echo ""
+  echo "---"
+  echo ""
+  echo "## Run #$ENTRY_NUM — $(date +'%Y-%m-%d %H:%M:%S') | Branch: $(git branch --show-current 2>/dev/null) | ${DURATION}s"
+  echo ""
+  echo "### Fast Checks"
+  echo "$TS — TS Check"
+  echo "$BLD — Build"
+  echo "$FND — Foundation Libs"
+  echo ""
+  echo "### Sections"
+  for section in "Backup" "SOP Engine" "Governance" "Priority" "Events" "Dashboard" \
+    "Policy" "Approval" "Trust" "Accountability" "Growth/Psyche" "Knowledge" "Memory" "Prompts" \
+    "Hallucination" "Sandbox" "Model Lab" "Observability" "Middleware"; do
+    echo "${RESULTS[$section]:-⬜} — $section"
+  done
+  for section in "${!ERRORS[@]}"; do
+    echo ""
+    echo "**$section errors:**"
+    echo '```'
+    echo "${ERRORS[$section]}"
+    echo '```'
+  done
+  echo ""
+  echo "### Git Status"
+  git status --short 2>&1
+  echo ""
+  if [ "$ALL_PASSED" = true ]; then
+    echo "### ✅ OVERALL: ALL SECTIONS PASSED"
+  else
+    echo "### ❌ OVERALL: HAS FAILURES"
+  fi
+} >> "$DAILY_LOG"
 
 echo ""
-echo "📁 Full report: $LOGFILE"
-echo "📊 Daily log: $DAILY_LOG"
+echo "📊 Log: $DAILY_LOG (Run #$ENTRY_NUM)"
 ```
 
 ---
@@ -1254,7 +1295,7 @@ echo "📊 Daily log: $DAILY_LOG"
 #### 10 Gates to Production
 
 ```
-Gate  1: ✅ bun test → 0 failures
+Gate  1: ✅ Section-by-section runner (Command 10) — all sections pass
 Gate  2: ✅ Integration tests pass
 Gate  3: ✅ API route tests pass (200/401/400 tested)
 Gate  4: ✅ npx tsc --noEmit → 0 errors
@@ -1263,7 +1304,7 @@ Gate  6: ✅ Security tests pass (ALL new endpoints)
 Gate  7: ✅ No secrets in code (git diff clean)
 Gate  8: ✅ Performance within 2x baseline
 Gate  9: ✅ New feature has unit + edge case tests
-Gate 10: ✅ Test log saved to test-logs/ folder
+Gate 10: ✅ Test log saved to docs/ops/ folder
 
 🚀 ALL 10 PASS → SHIP TO PRODUCTION
 ❌ ANY FAIL → FIX BEFORE SHIPPING
@@ -1363,19 +1404,18 @@ Gate 10: ✅ Test log saved to test-logs/ folder
 
 ### 6.1 📁 Test Logging & Reports
 
-Every full test run auto-saves to: **`test-logs/test-report-{YYYY-MM-DD_HH-mm-ss}.md`**
+**Single file for everything:** **`docs/ops/everyday-project-testing-log.md`**
 
-Run summary saves to: **`everyday-project-testing-log.md`**
+Each `🧪 run daily tests` appends a summary row + full detail section.
 
-#### What Each Log Contains
+#### Log Structure
 
 ```
-# 🧪 AethOS Test Report
-Date: 2026-07-09
-Time: 14:30:00
-Timestamp: 2026-07-09_14-30-00
-Git Branch: main
-Git Commit: abc1234 — "Added kill switch"
+Summary table (rows appended per run):
+| # | Date | Branch | Dur | TS | Build | Found | ... | Overall |
+
+Detail section per run:
+## Run #N — 2026-07-09 14:30:00 | Branch: main | 142s
 
 ───────────────────────────────
 
@@ -1403,30 +1443,14 @@ Git Commit: abc1234 — "Added kill switch"
 #### View Logs (Linux/WSL Bash)
 
 ```bash
-# List all (newest first)
-ls -1t test-logs/*.md
-
-# Read latest
-ls -t test-logs/*.md | head -1 | xargs cat
+# View entire daily log (all runs)
+cat docs/ops/everyday-project-testing-log.md
 
 # Search for FAIL
-grep -l "FAIL\|❌" test-logs/*.md
+grep -n "FAIL\|❌" docs/ops/everyday-project-testing-log.md
 
 # Count passes
-grep -c "ALL PASSED" test-logs/*.md
-
-# View daily summary
-cat everyday-project-testing-log.md
-```
-
-#### Clean Up Old Logs
-
-```bash
-# Delete >30 days old
-find test-logs/ -name "*.md" -mtime +30 -delete
-
-# Keep last 10
-ls -t test-logs/*.md | tail -n +11 | xargs rm -f
+grep -c "ALL PASSED" docs/ops/everyday-project-testing-log.md
 ```
 
 ---
@@ -1442,7 +1466,7 @@ Every test run can find bugs. When a bug is found, it must be **recorded** so it
 
 #### Bug Report Format
 
-Every test log includes a bug report section. Bugs are recorded in: **`test-logs/bugs.json`**
+Every test log includes a bug report section. Bugs are recorded in: **`docs/ops/bugs.json`**
 
 #### Bug Entry Format
 
@@ -1504,20 +1528,20 @@ When AI runs tests, it must add this to every log:
 
 ```bash
 # View all open bugs
-node -e "const b=require('./test-logs/bugs.json');b.filter(x=>x.status==='open').forEach(x=>console.log(x.id,x.title,x.severity))"
+node -e "const b=require('./docs/ops/bugs.json');b.filter(x=>x.status==='open').forEach(x=>console.log(x.id,x.title,x.severity))"
 
 # Count bugs by severity
-node -e "const b=require('./test-logs/bugs.json');const g=b.reduce((a,x)=>{a[x.severity]=(a[x.severity]||0)+1;return a},{});console.log(JSON.stringify(g,null,2))"
+node -e "const b=require('./docs/ops/bugs.json');const g=b.reduce((a,x)=>{a[x.severity]=(a[x.severity]||0)+1;return a},{});console.log(JSON.stringify(g,null,2))"
 
 # Show bugs for a specific system
-node -e "const b=require('./test-logs/bugs.json');b.filter(x=>x.system==='Fortress Middleware').forEach(x=>console.log(x.id,x.title))"
+node -e "const b=require('./docs/ops/bugs.json');b.filter(x=>x.system==='Fortress Middleware').forEach(x=>console.log(x.id,x.title))"
 ```
 
 #### Bug Tracking Integration with Test Run
 
 When AI runs the full test suite:
 
-1. **Before tests:** Load existing bugs from `test-logs/bugs.json`
+1. **Before tests:** Load existing bugs from `docs/ops/bugs.json`
 2. **During tests:** If any test FAILS, create a bug entry:
    - Extract error message
    - Determine system/component
@@ -1557,7 +1581,7 @@ Test Added (AI adds regression test to prevent reoccurrence)
 - 16 benchmark tests
 - 5 auth tests for observability
 - bun:test + vi.mock patterns
-- Auto test-logging to test-logs/ folder
+- Auto test-logging to docs/ops/ folder
 - Bug tracking system
 - Master command for full suite + report
 - Daily summary in everyday-project-testing-log.md
