@@ -1,5 +1,4 @@
 import { Hono } from 'hono';
-import { z } from 'zod';
 import {
   getConnection, setConnection, deleteConnection,
   listConnections, getConnectionResult, getHealth, isConfigured,
@@ -8,6 +7,8 @@ import {
 import { pollNow, getSchedulerStats } from '../connections/scheduler';
 import { CONNECTION_TYPES, CONNECTION_META } from '../connections/types';
 import type { ConnectionType, ConnectionConfig } from '../connections/types';
+import { createHandler } from '../lib/BaseRouter';
+import { ApiError } from '../lib/ApiError';
 
 const app = new Hono();
 
@@ -24,10 +25,6 @@ function sanitizeBody(body: Record<string, unknown>): Record<string, unknown> {
     out[key] = sanitizeValue(value);
   }
   return out;
-}
-
-function err(code: string, message: string, details?: unknown) {
-  return { error: message, code, details };
 }
 
 app.get('/', (c) => {
@@ -65,21 +62,21 @@ app.get('/oplog', (c) => {
   return c.json({ ops: getOpLog() });
 });
 
-app.post('/:type/retry', async (c) => {
+app.post('/:type/retry', createHandler(async (c) => {
   const type = c.req.param('type') as ConnectionType;
-  if (!CONNECTION_TYPES.includes(type)) return c.json(err('UNKNOWN_TYPE', 'Unknown connection type', { type }), 400);
+  if (!CONNECTION_TYPES.includes(type)) throw ApiError.badRequest('Unknown connection type');
   try {
     await pollNow();
     const result = getConnectionResult(type);
     return c.json({ ok: true, type, status: result?.status || 'pending', error: result?.error, lastSync: result?.lastSync });
   } catch (e: any) {
-    return c.json(err('POLL_ERROR', e?.message || 'Poll failed'), 500);
+    throw ApiError.internal(e?.message || 'Poll failed');
   }
-});
+}));
 
-app.get('/:type', (c) => {
+app.get('/:type', createHandler((c) => {
   const type = c.req.param('type') as ConnectionType;
-  if (!CONNECTION_TYPES.includes(type)) return c.json(err('UNKNOWN_TYPE', 'Unknown connection type', { type }), 400);
+  if (!CONNECTION_TYPES.includes(type)) throw ApiError.badRequest('Unknown connection type');
   const config = getConnection(type);
   const result = getConnectionResult(type);
   const configured = isConfigured(type);
@@ -90,54 +87,52 @@ app.get('/:type', (c) => {
     result,
     meta: CONNECTION_META[type],
   });
-});
+}));
 
-app.post('/:type', async (c) => {
+app.post('/:type', createHandler(async (c) => {
   const type = c.req.param('type') as ConnectionType;
-  if (!CONNECTION_TYPES.includes(type)) return c.json(err('UNKNOWN_TYPE', 'Unknown connection type', { type }), 400);
+  if (!CONNECTION_TYPES.includes(type)) throw ApiError.badRequest('Unknown connection type');
+  let raw: unknown;
   try {
-    const raw = await c.req.json();
-    const bodyStr = JSON.stringify(raw);
-    if (bodyStr.length > MAX_BODY_BYTES) {
-      return c.json(err('BODY_TOO_LARGE', `Request body too large (${bodyStr.length} bytes, max ${MAX_BODY_BYTES})`), 413);
-    }
-    const sanitized = sanitizeBody(raw);
-    const config = { type, ...sanitized, enabled: sanitized.enabled !== false } as ConnectionConfig;
-    const ok = await setConnection(config);
-    if (!ok) return c.json(err('STORE_ERROR', 'Failed to save connection — store not initialized'), 500);
-    await pollNow();
-    const result = getConnectionResult(type);
-    return c.json({ ok: true, type, status: result?.status || 'pending', error: result?.error, lastSync: result?.lastSync });
-  } catch (e: any) {
-    if (e instanceof SyntaxError) {
-      return c.json(err('INVALID_JSON', 'Request body is not valid JSON'), 400);
-    }
-    return c.json(err('REQUEST_ERROR', e?.message || 'Invalid request'), 400);
+    raw = await c.req.json();
+  } catch {
+    throw ApiError.badRequest('Request body is not valid JSON');
   }
-});
+  const bodyStr = JSON.stringify(raw);
+  if (bodyStr.length > MAX_BODY_BYTES) {
+    throw new ApiError(413, 'BODY_TOO_LARGE', `Request body too large (${bodyStr.length} bytes, max ${MAX_BODY_BYTES})`);
+  }
+  const sanitized = sanitizeBody(raw as Record<string, unknown>);
+  const config = { type, ...sanitized, enabled: sanitized.enabled !== false } as ConnectionConfig;
+  const ok = await setConnection(config);
+  if (!ok) throw ApiError.internal('Failed to save connection — store not initialized');
+  await pollNow();
+  const result = getConnectionResult(type);
+  return c.json({ ok: true, type, status: result?.status || 'pending', error: result?.error, lastSync: result?.lastSync });
+}));
 
-app.delete('/:type', async (c) => {
+app.delete('/:type', createHandler(async (c) => {
   const type = c.req.param('type') as ConnectionType;
-  if (!CONNECTION_TYPES.includes(type)) return c.json(err('UNKNOWN_TYPE', 'Unknown connection type', { type }), 400);
+  if (!CONNECTION_TYPES.includes(type)) throw ApiError.badRequest('Unknown connection type');
   const ok = await deleteConnection(type);
   return c.json({ ok, type });
-});
+}));
 
-app.post('/poll', async (c) => {
+app.post('/poll', createHandler(async (c) => {
   try {
     await pollNow();
     return c.json({ ok: true, message: 'Poll triggered' });
   } catch (e: any) {
-    return c.json(err('POLL_ERROR', e?.message || 'Poll failed'), 500);
+    throw ApiError.internal(e?.message || 'Poll failed');
   }
-});
+}));
 
-app.get('/results/:type', (c) => {
+app.get('/results/:type', createHandler((c) => {
   const type = c.req.param('type') as ConnectionType;
-  if (!CONNECTION_TYPES.includes(type)) return c.json(err('UNKNOWN_TYPE', 'Unknown connection type', { type }), 400);
+  if (!CONNECTION_TYPES.includes(type)) throw ApiError.badRequest('Unknown connection type');
   const result = getConnectionResult(type);
   if (!result) return c.json({ type, status: 'pending', data: {} });
   return c.json(result);
-});
+}));
 
 export default app;

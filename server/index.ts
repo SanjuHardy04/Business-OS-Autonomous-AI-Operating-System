@@ -56,6 +56,8 @@ import { logDataWrite, truncateJournal } from './journal';
 import promptsRoutes from './routes/prompts';
 import observabilityRoutes from './routes/observability';
 import { traceMiddleware, w3cTraceMiddleware } from './middleware/trace';
+import { rateLimitMiddleware } from './middleware/rate-limiter';
+import { responseCacheMiddleware } from './middleware/response-cache';
 import { otelAutoInstrument } from './observability/auto-instrumentation';
 import { initLogger } from './observability/logger';
 import { classifyError as classifyObservabilityError } from './observability/error-classifier';
@@ -267,6 +269,8 @@ app.use('/api/*', founderOnly);
 app.use('/api/observability/*', traceMiddleware);
 app.use('/api/*', w3cTraceMiddleware);
 app.use('/api/*', otelAutoInstrument);
+app.use('/api/*', rateLimitMiddleware);
+app.use('/api/*', responseCacheMiddleware);
 
 app.get('/', (c) => c.json({ status: 'ok', service: 'aethos-api', storage: env.SUPABASE_URL ? 'supabase' : 'memory' }));
 

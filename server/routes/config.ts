@@ -1,4 +1,6 @@
 import { Hono } from 'hono';
+import { createHandler } from '../lib/BaseRouter';
+import { ApiError } from '../lib/ApiError';
 import { setProviderKey, deleteProviderKey, hasProviderKey, listConfiguredProviders, hasAnyKeys } from '../keystore';
 import { setDefaults, getDefaults, refreshProviders, getActiveProviderName } from '../ai/router';
 import { updateContext } from '../ai/context';
@@ -13,14 +15,14 @@ const app = new Hono();
 
 // ─── AI Provider Keys ───────────────────────────────────────────
 
-app.post('/keys', async (c) => {
+app.post('/keys', createHandler(async (c) => {
   const { provider, key } = await c.req.json();
   if (!provider || !key) {
-    return c.json({ error: 'provider and key are required' }, 400);
+    throw ApiError.badRequest('provider and key are required');
   }
   const validProviders = ['anthropic', 'openai', 'gemini'];
   if (!validProviders.includes(provider)) {
-    return c.json({ error: `Invalid provider. Must be one of: ${validProviders.join(', ')}` }, 400);
+    throw ApiError.badRequest(`Invalid provider. Must be one of: ${validProviders.join(', ')}`);
   }
   setProviderKey(provider, key);
   refreshProviders();
@@ -35,7 +37,7 @@ app.post('/keys', async (c) => {
     });
   }
   return c.json({ ok: true, provider, configured: true, demoMode: isDemoMode(), agentsActivated: woken });
-});
+}));
 
 app.get('/keys', async (c) => {
   const providers = listConfiguredProviders();
@@ -179,9 +181,9 @@ app.post('/export', async (c) => {
 
 // ─── Restart All Agents ─────────────────────────────────────────
 
-app.post('/restart-agents', async (c) => {
+app.post('/restart-agents', createHandler(async (c) => {
   if (!hasAnyKeys()) {
-    return c.json({ ok: false, error: 'Add API keys in Settings before restarting agents' }, 400);
+    throw ApiError.badRequest('Add API keys in Settings before restarting agents');
   }
   const agents = await getAgents();
   let restarted = 0;
@@ -204,25 +206,21 @@ app.post('/restart-agents', async (c) => {
     color: 'teal',
   });
   return c.json({ ok: true, restarted });
-});
+}));
 
 // ─── Backup ─────────────────────────────────────────────────────
 
-app.post('/backup/run', async (c) => {
-  try {
-    const result = await createBackup();
-    await addLog({
-      timestamp: new Date().toLocaleTimeString(),
-      department: 'System',
-      message: `Backup created: ${result.path}`,
-      type: 'info',
-      color: 'teal',
-    });
-    return c.json({ ok: true, path: result.path, size: result.size, hash: result.hash });
-  } catch (e: any) {
-    return c.json({ ok: false, error: e.message }, 500);
-  }
-});
+app.post('/backup/run', createHandler(async (c) => {
+  const result = await createBackup();
+  await addLog({
+    timestamp: new Date().toLocaleTimeString(),
+    department: 'System',
+    message: `Backup created: ${result.path}`,
+    type: 'info',
+    color: 'teal',
+  });
+  return c.json({ ok: true, path: result.path, size: result.size, hash: result.hash });
+}));
 
 app.get('/backup/list', async (c) => {
   const backups = listBackups();
@@ -235,27 +233,25 @@ app.post('/backup/verify/:name', async (c) => {
   return c.json(result);
 });
 
-app.post('/backup/restore/:name', async (c) => {
+app.post('/backup/restore/:name', createHandler(async (c) => {
   const { name } = c.req.param();
 
   if (restoreLock) {
-    return c.json({ ok: false, error: 'A restore is already in progress. Wait for it to complete.' }, 429);
+    throw ApiError.conflict('A restore is already in progress. Wait for it to complete.');
   }
 
   restoreLock = true;
   try {
     const result = await restoreBackup(name);
     if (!result.ok) {
-      return c.json(result, 400);
+      throw ApiError.badRequest(result.error || 'Restore failed');
     }
     return c.json(result);
-  } catch (e: any) {
-    return c.json({ ok: false, error: e.message }, 500);
   } finally {
     restoreLock = false;
     restoreLastRun = Date.now();
   }
-});
+}));
 
 app.post('/backup/cleanup', async (c) => {
   const schedule = readBackupSchedule();
@@ -316,104 +312,93 @@ app.post('/backup/storage', async (c) => {
   return c.json({ ok: true, provider: updated.provider, bucket: updated.bucket });
 });
 
-app.post('/backup/offsite/upload/:name', async (c) => {
+app.post('/backup/offsite/upload/:name', createHandler(async (c) => {
   const { name } = c.req.param();
   const config = readBackupStorageConfig();
   if (config.provider === 'none') {
-    return c.json({ ok: false, error: 'No offsite storage configured' }, 400);
+    throw ApiError.badRequest('No offsite storage configured');
   }
 
   const backupDir = getSubDir('backups');
   const fp = join(backupDir, name);
   if (!existsSync(fp)) {
-    return c.json({ ok: false, error: 'Backup file not found' }, 404);
+    throw ApiError.notFound('Backup file', name);
   }
 
-  try {
-    const content = readFileSync(fp);
-    const storagePath = `business-os-backups/${name}`;
+  const content = readFileSync(fp);
+  const storagePath = `business-os-backups/${name}`;
 
-    if (config.provider === 'r2' || config.provider === 'b2') {
-      const url = `${config.endpoint}/${config.bucket}/${storagePath}`;
-      const res = await fetch(url, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/octet-stream',
-          'Content-Length': String(content.length),
-        },
-        body: content,
-      });
-      if (!res.ok) {
-        return c.json({ ok: false, error: `Upload failed: ${res.status} ${res.statusText}` }, 500);
-      }
-    }
-
-    await addLog({
-      timestamp: new Date().toLocaleTimeString(),
-      department: 'System',
-      message: `Offsite backup uploaded: ${name} → ${config.provider}`,
-      type: 'info',
-      color: 'teal',
+  if (config.provider === 'r2' || config.provider === 'b2') {
+    const url = `${config.endpoint}/${config.bucket}/${storagePath}`;
+    const res = await fetch(url, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'Content-Length': String(content.length),
+      },
+      body: content,
     });
-
-    return c.json({ ok: true, provider: config.provider, name });
-  } catch (e: any) {
-    return c.json({ ok: false, error: e.message }, 500);
+    if (!res.ok) {
+      throw ApiError.internal(`Upload failed: ${res.status} ${res.statusText}`);
+    }
   }
-});
 
-app.get('/backup/download/:name', async (c) => {
+  await addLog({
+    timestamp: new Date().toLocaleTimeString(),
+    department: 'System',
+    message: `Offsite backup uploaded: ${name} → ${config.provider}`,
+    type: 'info',
+    color: 'teal',
+  });
+
+  return c.json({ ok: true, provider: config.provider, name });
+}));
+
+app.get('/backup/download/:name', createHandler(async (c) => {
   const { name } = c.req.param();
   const fp = getBackupPath(name);
   if (!fp) {
-    return c.json({ ok: false, error: 'Backup file not found' }, 404);
+    throw ApiError.notFound('Backup file', name);
   }
-  try {
-    const content = readFileSync(fp);
-    return c.newResponse(content, 200, {
-      'Content-Type': 'application/octet-stream',
-      'Content-Disposition': `attachment; filename="${name}"`,
-      'Content-Length': String(content.length),
-    });
-  } catch (e: any) {
-    return c.json({ ok: false, error: e.message }, 500);
-  }
-});
+  const content = readFileSync(fp);
+  return c.newResponse(content, 200, {
+    'Content-Type': 'application/octet-stream',
+    'Content-Disposition': `attachment; filename="${name}"`,
+    'Content-Length': String(content.length),
+  });
+}));
 
 // Restore concurrency lock — one restore at a time
 let restoreLock = false;
 let restoreLastRun = 0;
 const RESTORE_COOLDOWN_MS = 30_000;
 
-app.post('/backup/restore-with-replay/:name', async (c) => {
+app.post('/backup/restore-with-replay/:name', createHandler(async (c) => {
   const { name } = c.req.param();
 
   if (restoreLock) {
-    return c.json({ ok: false, error: 'A restore is already in progress. Wait for it to complete.' }, 429);
+    throw ApiError.conflict('A restore is already in progress. Wait for it to complete.');
   }
 
   const now = Date.now();
   if (now - restoreLastRun < RESTORE_COOLDOWN_MS) {
-    return c.json({ ok: false, error: `Please wait ${Math.ceil((RESTORE_COOLDOWN_MS - (now - restoreLastRun)) / 1000)}s before another restore.` }, 429);
+    throw ApiError.conflict(`Please wait ${Math.ceil((RESTORE_COOLDOWN_MS - (now - restoreLastRun)) / 1000)}s before another restore.`);
   }
 
   const backupTs = getBackupTimestamp(name);
   if (!backupTs) {
-    return c.json({ ok: false, error: 'Backup file not found' }, 404);
+    throw ApiError.notFound('Backup', name);
   }
 
   restoreLock = true;
   try {
     const restoreResult = await restoreBackup(name);
     if (!restoreResult.ok) {
-      restoreLock = false;
-      return c.json({ ok: false, error: `Restore failed: ${restoreResult.error}` }, 500);
+      throw ApiError.internal(`Restore failed: ${restoreResult.error}`);
     }
 
     const entries = getEntriesSince(backupTs);
     if (entries.length === 0) {
-      restoreLastRun = Date.now();
-      restoreLock = false;
       return c.json({ ok: true, message: 'Restored from backup — no journal entries to replay', filesRestored: 0, replayedEntries: 0, errors: [] });
     }
 
@@ -435,13 +420,11 @@ app.post('/backup/restore-with-replay/:name', async (c) => {
       errors: replayResult.errors,
       backupTimestamp: backupTs,
     });
-  } catch (e: any) {
-    return c.json({ ok: false, error: `Restore failed: ${e.message}` }, 500);
   } finally {
     restoreLock = false;
     restoreLastRun = Date.now();
   }
-});
+}));
 
 app.get('/backup/journal', async (c) => {
   const stats = getJournalStats();

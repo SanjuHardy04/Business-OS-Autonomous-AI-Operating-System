@@ -1,4 +1,6 @@
 import { Hono } from 'hono';
+import { createHandler, safeInt } from '../lib/BaseRouter';
+import { ApiError } from '../lib/ApiError';
 import { getMatrix, setPermission, resetMatrix, DEFAULT_MATRIX } from '../governance/matrix';
 import { getAllBudgets, getBudget, setBudget, resetBudgets } from '../governance/budget';
 import { getAuditLog, clearAuditLog } from '../governance/audit';
@@ -11,22 +13,22 @@ app.get('/matrix', async (c) => {
   return c.json({ matrix: getMatrix(), defaults: DEFAULT_MATRIX, roles: ROLES, actions: ACTION_TYPES });
 });
 
-app.put('/matrix/:role/:action', async (c) => {
+app.put('/matrix/:role/:action', createHandler(async (c) => {
   const role = c.req.param('role') as any;
   const action = c.req.param('action') as any;
   const body = await c.req.json().catch(() => null);
 
-  if (!ROLES.includes(role)) return c.json({ error: `Invalid role. Valid: ${ROLES.join(', ')}` }, 400);
-  if (!ACTION_TYPES.includes(action)) return c.json({ error: `Invalid action. Valid: ${ACTION_TYPES.join(', ')}` }, 400);
+  if (!ROLES.includes(role)) throw ApiError.badRequest(`Invalid role. Valid: ${ROLES.join(', ')}`);
+  if (!ACTION_TYPES.includes(action)) throw ApiError.badRequest(`Invalid action. Valid: ${ACTION_TYPES.join(', ')}`);
 
   const level = body?.level || null;
   if (level && !AUTHORITY_LEVELS.includes(level)) {
-    return c.json({ error: `Invalid authority level. Valid: ${AUTHORITY_LEVELS.join(', ')}` }, 400);
+    throw ApiError.badRequest(`Invalid authority level. Valid: ${AUTHORITY_LEVELS.join(', ')}`);
   }
 
   setPermission(role, action, level);
   return c.json({ success: true, matrix: getMatrix() });
-});
+}));
 
 app.post('/matrix/reset', async (c) => {
   resetMatrix();
@@ -37,19 +39,19 @@ app.get('/budgets', async (c) => {
   return c.json({ budgets: getAllBudgets() });
 });
 
-app.get('/budgets/:agentId', async (c) => {
+app.get('/budgets/:agentId', createHandler(async (c) => {
   const budget = getBudget(c.req.param('agentId'));
-  if (!budget) return c.json({ error: 'Agent not found' }, 404);
+  if (!budget) throw ApiError.notFound('Agent', c.req.param('agentId'));
   return c.json(budget);
-});
+}));
 
-app.put('/budgets/:agentId', async (c) => {
+app.put('/budgets/:agentId', createHandler(async (c) => {
   const body = await c.req.json().catch(() => null);
-  if (!body) return c.json({ error: 'Invalid JSON' }, 400);
+  if (!body) throw ApiError.badRequest('Invalid JSON');
   const result = setBudget(c.req.param('agentId'), { daily: body.daily, perAction: body.perAction, monthly: body.monthly });
-  if (!result) return c.json({ error: 'Agent not found' }, 404);
+  if (!result) throw ApiError.notFound('Agent', c.req.param('agentId'));
   return c.json(result);
-});
+}));
 
 app.post('/budgets/reset', async (c) => {
   resetBudgets();
@@ -59,7 +61,7 @@ app.post('/budgets/reset', async (c) => {
 app.get('/audit', async (c) => {
   const action = c.req.query('action') || undefined;
   const result = c.req.query('result') || undefined;
-  const limit = parseInt(c.req.query('limit') || '200', 10);
+  const limit = safeInt(c.req.query('limit'), 200, 1, 500);
   return c.json({ entries: getAuditLog(limit, action, result) });
 });
 
@@ -68,26 +70,26 @@ app.delete('/audit', async (c) => {
   return c.json({ success: true });
 });
 
-app.post('/enforce', async (c) => {
+app.post('/enforce', createHandler(async (c) => {
   const body = await c.req.json().catch(() => null);
-  if (!body) return c.json({ error: 'Invalid JSON' }, 400);
-  const { agentId, agentName, agentRole, action, resource, amount, requiredAuthority } = body;
+  if (!body) throw ApiError.badRequest('Invalid JSON');
+  const { agentId, agentName, agentRole, action, resource, amount, requiredAuthority } = body as any;
   if (!agentId || !action || !resource) {
-    return c.json({ error: 'agentId, action, and resource are required' }, 400);
+    throw ApiError.badRequest('agentId, action, and resource are required');
   }
   const result = await enforce(
     agentId, agentName || 'Unknown', agentRole || 'worker',
     action, resource, amount, requiredAuthority
   );
   return c.json(result);
-});
+}));
 
-app.post('/complete', async (c) => {
+app.post('/complete', createHandler(async (c) => {
   const body = await c.req.json().catch(() => null);
-  if (!body || !body.agentId) return c.json({ error: 'agentId required' }, 400);
+  if (!body || !body.agentId) throw ApiError.badRequest('agentId required');
   recordActionComplete(body.agentId, body.action, body.resource, body.amount, body.success);
   return c.json({ success: true });
-});
+}));
 
 app.get('/health', async (c) => {
   const budgets = getAllBudgets();

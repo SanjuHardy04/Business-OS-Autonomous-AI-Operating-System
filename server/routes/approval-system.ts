@@ -1,5 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { createHandler, safeInt } from '../lib/BaseRouter';
+import { ApiError } from '../lib/ApiError';
 import { ClassificationRequestSchema, ApprovalDecisionSchema, DECISION_LEVELS } from '../approval/types';
 import { processDecision, handleFounderDecision, handleUndo } from '../approval/engine';
 import {
@@ -33,12 +35,12 @@ app.get('/queue', async (c) => {
 });
 
 app.get('/history', async (c) => {
-  const limit = Math.min(parseInt(c.req.query('limit') || '50'), 200);
+  const limit = safeInt(c.req.query('limit'), 50, 1, 200);
   return c.json({ history: getRecentHistory(limit) });
 });
 
 app.get('/activity', async (c) => {
-  const limit = Math.min(parseInt(c.req.query('limit') || '20'), 100);
+  const limit = safeInt(c.req.query('limit'), 20, 1, 100);
   return c.json({ activity: getActivityFeed(limit) });
 });
 
@@ -47,20 +49,20 @@ app.get('/stats', async (c) => {
 });
 
 app.get('/training', async (c) => {
-  const limit = Math.min(parseInt(c.req.query('limit') || '100'), 500);
+  const limit = safeInt(c.req.query('limit'), 100, 1, 500);
   return c.json({ examples: getTrainingExamples(limit) });
 });
 
-app.get('/:id', async (c) => {
+app.get('/:id', createHandler(async (c) => {
   const approval = getApproval(c.req.param('id'));
-  if (!approval) return c.json({ error: 'Approval not found' }, 404);
+  if (!approval) throw ApiError.notFound('Approval', c.req.param('id'));
   return c.json(approval);
-});
+}));
 
-app.post('/classify', async (c) => {
+app.post('/classify', createHandler(async (c) => {
   const body = await c.req.json();
   const parsed = ClassificationRequestSchema.safeParse(body);
-  if (!parsed.success) return c.json({ error: 'Invalid request', details: parsed.error.issues }, 400);
+  if (!parsed.success) throw ApiError.validationFailed(parsed.error);
 
   const result = await processDecision(parsed.data);
 
@@ -78,9 +80,9 @@ app.post('/classify', async (c) => {
   }
 
   return c.json(result);
-});
+}));
 
-app.post('/:id/approve', async (c) => {
+app.post('/:id/approve', createHandler(async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const parsed = ApprovalDecisionSchema.safeParse({
     approvalId: c.req.param('id'),
@@ -88,7 +90,7 @@ app.post('/:id/approve', async (c) => {
     founderNote: body.founderNote || '',
     decisionTime: Date.now(),
   });
-  if (!parsed.success) return c.json({ error: 'Invalid decision' }, 400);
+  if (!parsed.success) throw ApiError.badRequest('Invalid decision');
 
   const result = await handleFounderDecision(parsed.data.approvalId, 'approve', parsed.data.founderNote);
 
@@ -113,9 +115,9 @@ app.post('/:id/approve', async (c) => {
   }
 
   return c.json(result);
-});
+}));
 
-app.post('/:id/reject', async (c) => {
+app.post('/:id/reject', createHandler(async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const parsed = ApprovalDecisionSchema.safeParse({
     approvalId: c.req.param('id'),
@@ -123,7 +125,7 @@ app.post('/:id/reject', async (c) => {
     founderNote: body.founderNote || '',
     decisionTime: Date.now(),
   });
-  if (!parsed.success) return c.json({ error: 'Invalid decision' }, 400);
+  if (!parsed.success) throw ApiError.badRequest('Invalid decision');
 
   const result = await handleFounderDecision(parsed.data.approvalId, 'reject', parsed.data.founderNote);
 
@@ -148,7 +150,7 @@ app.post('/:id/reject', async (c) => {
   }
 
   return c.json(result);
-});
+}));
 
 app.post('/:id/undo', async (c) => {
   const result = await handleUndo(c.req.param('id'));
@@ -165,10 +167,10 @@ app.post('/:id/undo', async (c) => {
   return c.json(result);
 });
 
-app.delete('/:id', async (c) => {
+app.delete('/:id', createHandler(async (c) => {
   const ok = await cancelApproval(c.req.param('id'), 'Cancelled by founder');
-  if (!ok) return c.json({ error: 'Approval not found' }, 404);
+  if (!ok) throw ApiError.notFound('Approval');
   return c.json({ success: true });
-});
+}));
 
 export default app;

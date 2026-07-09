@@ -1,118 +1,87 @@
-import { existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, mkdirSync, readdirSync } from 'fs';
+import { existsSync, writeFileSync, renameSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
+import { BaseFileStore } from '../lib/BaseFileStore';
 import {
   KnowledgeState, KnowledgeStateSchema, KnowledgeConfig, KnowledgeConfigSchema,
-  KnowledgeEntry, KNOWLEDGE_FILE, VECTORS_FILE, KNOWLEDGE_CONFIG_FILE,
+  KnowledgeEntry, KNOWLEDGE_FILE, KNOWLEDGE_CONFIG_FILE,
   DEFAULT_KNOWLEDGE_CONFIG,
   type VectorRecord,
 } from './types';
 
 const DATA_DIR = join(homedir(), '.business-os', 'knowledge');
-const STATE_PATH = join(DATA_DIR, KNOWLEDGE_FILE);
-const VECTORS_PATH = join(DATA_DIR, VECTORS_FILE);
-const CONFIG_PATH = join(DATA_DIR, KNOWLEDGE_CONFIG_FILE);
 const DOCS_DIR = join(DATA_DIR, 'docs');
-const STATE_TMP = STATE_PATH + '.tmp';
-const VECTORS_TMP = VECTORS_PATH + '.tmp';
-const STATE_BAK = STATE_PATH + '.bak';
-const VECTORS_BAK = VECTORS_PATH + '.bak';
 
-function log(level: string, msg: string, extra?: unknown) {
+function storeLog(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
   console.error(`[${ts}] [KNOWLEDGE] [${level}] ${msg}${extraStr}`);
 }
 
-class Mutex {
-  private queue: (() => void)[] = [];
-  private locked = false;
-  async acquire(): Promise<void> {
-    if (!this.locked) { this.locked = true; return; }
-    return new Promise<void>(resolve => { this.queue.push(() => { this.locked = true; resolve(); }); });
-  }
-  release(): void {
-    if (this.queue.length > 0) this.queue.shift()!();
-    else this.locked = false;
-  }
+class StateFileStore extends BaseFileStore<KnowledgeState> {
+  constructor() { super({ domain: 'KNOWLEDGE', fileName: KNOWLEDGE_FILE, dataDir: DATA_DIR }); }
+  protected createDefault(): KnowledgeState | null { return null; }
+  get(): KnowledgeState | null { return this.getRaw(); }
 }
 
-const mutex = new Mutex();
+class ConfigFileStore extends BaseFileStore<KnowledgeConfig> {
+  constructor() { super({ domain: 'KNOWLEDGE', fileName: KNOWLEDGE_CONFIG_FILE, dataDir: DATA_DIR }); }
+  protected createDefault(): KnowledgeConfig | null { return null; }
+  get(): KnowledgeConfig | null { return this.getRaw(); }
+}
 
-function ensureDir(): void {
-  if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
-  if (!existsSync(DOCS_DIR)) mkdirSync(DOCS_DIR, { recursive: true });
-  for (const sub of ['sop', 'policy', 'lesson', 'customer', 'campaign', 'incident', 'evaluation', 'prompt', 'product', 'competitive']) {
+const stateStore = new StateFileStore();
+const configStore = new ConfigFileStore();
+
+function ensureDocDirs(): void {
+  const subs = ['sop', 'policy', 'lesson', 'customer', 'campaign', 'incident', 'evaluation', 'prompt', 'product', 'competitive'];
+  for (const sub of subs) {
     const p = join(DOCS_DIR, sub);
-    if (!existsSync(p)) mkdirSync(p, { recursive: true });
-  }
-}
-
-function loadObject<T>(filePath: string, fallback: T): T {
-  if (!existsSync(filePath)) return fallback;
-  try {
-    const raw = readFileSync(filePath, 'utf-8').trim();
-    if (!raw) return fallback;
-    return JSON.parse(raw) as T;
-  } catch {
-    const bakPath = filePath + '.bak';
-    if (existsSync(bakPath)) {
-      try { return JSON.parse(readFileSync(bakPath, 'utf-8').trim()) as T; }
-      catch { log('ERROR', `Backup corrupt for ${filePath}`); }
+    if (!existsSync(p)) {
+      try { const { mkdirSync } = require('fs'); mkdirSync(p, { recursive: true }); } catch {}
     }
-    return fallback;
-  }
-}
-
-function atomicWrite(filePath: string, tmpPath: string, backupPath: string, data: unknown): boolean {
-  try {
-    ensureDir();
-    const str = JSON.stringify(data, null, 2);
-    if (existsSync(filePath)) copyFileSync(filePath, backupPath);
-    writeFileSync(tmpPath, str, 'utf-8');
-    renameSync(tmpPath, filePath);
-    return true;
-  } catch (err) {
-    log('ERROR', `Write failed ${filePath}`, { error: err instanceof Error ? err.message : 'Unknown' });
-    return false;
   }
 }
 
 let stateCache: KnowledgeState | null = null;
 let configCache: KnowledgeConfig | null = null;
 
+const FALLBACK_STATE: KnowledgeState = { entries: [], vectors: [], lastSyncAt: null, totalQueries: 0, totalGaps: 0 };
+
+function loadStateFromDisk(): KnowledgeState {
+  const loaded = stateStore.get();
+  if (loaded) {
+    const parsed = KnowledgeStateSchema.safeParse(loaded);
+    if (parsed.success) return parsed.data;
+  }
+  return { ...FALLBACK_STATE };
+}
+
 export function getStateRaw(): KnowledgeState {
   if (stateCache) return stateCache;
-  const loaded = loadObject<KnowledgeState>(STATE_PATH, { entries: [], vectors: [], lastSyncAt: null, totalQueries: 0, totalGaps: 0 });
-  const parsed = KnowledgeStateSchema.safeParse(loaded);
-  if (parsed.success) { stateCache = parsed.data; return parsed.data; }
-  const fallback: KnowledgeState = { entries: [], vectors: [], lastSyncAt: null, totalQueries: 0, totalGaps: 0 };
-  stateCache = fallback;
-  return fallback;
+  stateCache = loadStateFromDisk();
+  return stateCache;
 }
 
 export function getConfig(): KnowledgeConfig {
   if (configCache) return configCache;
-  const loaded = loadObject<KnowledgeConfig>(CONFIG_PATH, DEFAULT_KNOWLEDGE_CONFIG);
-  const parsed = KnowledgeConfigSchema.safeParse(loaded);
-  if (parsed.success) { configCache = parsed.data; return parsed.data; }
+  const loaded = configStore.get();
+  const parsed = loaded ? KnowledgeConfigSchema.safeParse(loaded) : null;
+  if (parsed?.success) { configCache = parsed.data; return parsed.data; }
   configCache = DEFAULT_KNOWLEDGE_CONFIG;
   return DEFAULT_KNOWLEDGE_CONFIG;
 }
 
 export async function updateConfig(updates: Partial<KnowledgeConfig>): Promise<KnowledgeConfig> {
-  await mutex.acquire();
-  try {
-    const current = getConfig();
-    const updated = { ...current, ...updates };
-    const parsed = KnowledgeConfigSchema.safeParse(updated);
-    if (!parsed.success) throw new Error(`Invalid config: ${parsed.error.message}`);
-    if (atomicWrite(CONFIG_PATH, CONFIG_PATH + '.tmp', CONFIG_PATH + '.bak', parsed.data)) {
-      configCache = parsed.data;
-      return parsed.data;
-    }
-    throw new Error('Failed to write config');
-  } finally { mutex.release(); }
+  const current = getConfig();
+  const updated = { ...current, ...updates };
+  const parsed = KnowledgeConfigSchema.safeParse(updated);
+  if (!parsed.success) throw new Error(`Invalid config: ${parsed.error.message}`);
+  if (configStore.doAtomicWrite(parsed.data)) {
+    configCache = parsed.data;
+    return parsed.data;
+  }
+  throw new Error('Failed to write config');
 }
 
 export function getEntry(knowledgeId: string): KnowledgeEntry | undefined {
@@ -127,78 +96,56 @@ export function getAllEntries(category?: string): KnowledgeEntry[] {
 
 export function getAllVectors(): VectorRecord[] {
   const state = getStateRaw();
-  if (state.vectors.length > 0) return state.vectors;
-  const loaded = loadObject<VectorRecord[]>(VECTORS_PATH, []);
-  return loaded;
+  return state.vectors;
 }
 
 export async function addEntry(entry: KnowledgeEntry, vector: VectorRecord): Promise<boolean> {
-  await mutex.acquire();
-  try {
-    const state = getStateRaw();
-    state.entries.push(entry);
-    state.vectors.push(vector);
-    const ok = atomicWrite(STATE_PATH, STATE_TMP, STATE_BAK, state);
-    if (ok) {
-      stateCache = state;
-      writeDocFile(entry);
-    }
-    return ok;
-  } finally { mutex.release(); }
+  const state = getStateRaw();
+  state.entries.push(entry);
+  state.vectors.push(vector);
+  if (stateStore.doAtomicWrite(state)) {
+    writeDocFile(entry);
+    return true;
+  }
+  return false;
 }
 
 export async function updateEntry(id: string, updates: Partial<KnowledgeEntry>): Promise<KnowledgeEntry | null> {
-  await mutex.acquire();
-  try {
-    const state = getStateRaw();
-    const idx = state.entries.findIndex(e => e.id === id);
-    if (idx === -1) return null;
-    state.entries[idx] = { ...state.entries[idx], ...updates, id, updatedAt: new Date().toISOString() } as KnowledgeEntry;
-    if (atomicWrite(STATE_PATH, STATE_TMP, STATE_BAK, state)) {
-      stateCache = state;
-      writeDocFile(state.entries[idx]);
-      return state.entries[idx];
-    }
-    return null;
-  } finally { mutex.release(); }
+  const state = getStateRaw();
+  const idx = state.entries.findIndex(e => e.id === id);
+  if (idx === -1) return null;
+  state.entries[idx] = { ...state.entries[idx], ...updates, id, updatedAt: new Date().toISOString() } as KnowledgeEntry;
+  if (stateStore.doAtomicWrite(state)) {
+    writeDocFile(state.entries[idx]);
+    return state.entries[idx];
+  }
+  return null;
 }
 
 export async function deleteEntry(id: string): Promise<boolean> {
-  await mutex.acquire();
-  try {
-    const state = getStateRaw();
-    const idx = state.entries.findIndex(e => e.id === id);
-    if (idx === -1) return false;
-    state.entries.splice(idx, 1);
-    state.vectors = state.vectors.filter(v => v.knowledgeId !== id);
-    if (atomicWrite(STATE_PATH, STATE_TMP, STATE_BAK, state)) {
-      stateCache = state;
-      const docPath = getDocFilePath(state.entries.find(e => e.id === id));
-      if (docPath && existsSync(docPath)) renameSync(docPath, docPath + '.deleted.' + Date.now());
-      return true;
-    }
-    return false;
-  } finally { mutex.release(); }
+  const state = getStateRaw();
+  const idx = state.entries.findIndex(e => e.id === id);
+  if (idx === -1) return false;
+  state.entries.splice(idx, 1);
+  state.vectors = state.vectors.filter(v => v.knowledgeId !== id);
+  if (stateStore.doAtomicWrite(state)) {
+    const docPath = getDocFilePath(state.entries.find(e => e.id === id));
+    if (docPath && existsSync(docPath)) renameSync(docPath, docPath + '.deleted.' + Date.now());
+    return true;
+  }
+  return false;
 }
 
 export async function incrementQueryCount(): Promise<void> {
-  await mutex.acquire();
-  try {
-    const state = getStateRaw();
-    state.totalQueries++;
-    stateCache = state;
-    atomicWrite(STATE_PATH, STATE_TMP, STATE_BAK, state);
-  } finally { mutex.release(); }
+  const state = getStateRaw();
+  state.totalQueries++;
+  stateStore.doAtomicWrite(state);
 }
 
 export async function recordGap(): Promise<void> {
-  await mutex.acquire();
-  try {
-    const state = getStateRaw();
-    state.totalGaps++;
-    stateCache = state;
-    atomicWrite(STATE_PATH, STATE_TMP, STATE_BAK, state);
-  } finally { mutex.release(); }
+  const state = getStateRaw();
+  state.totalGaps++;
+  stateStore.doAtomicWrite(state);
 }
 
 function getDocFilePath(entry: KnowledgeEntry | undefined): string | null {
@@ -208,7 +155,7 @@ function getDocFilePath(entry: KnowledgeEntry | undefined): string | null {
 
 function writeDocFile(entry: KnowledgeEntry): void {
   try {
-    ensureDir();
+    ensureDocDirs();
     const fp = join(DOCS_DIR, entry.category, `${entry.id}.md`);
     const content = [
       `# ${entry.title}`,
@@ -228,7 +175,7 @@ function writeDocFile(entry: KnowledgeEntry): void {
     ].join('\n');
     writeFileSync(fp, content, 'utf-8');
   } catch (err) {
-    log('ERROR', `Failed to write doc file for ${entry.id}`, { error: err instanceof Error ? err.message : 'Unknown' });
+    storeLog('ERROR', `Failed to write doc file for ${entry.id}`, { error: err instanceof Error ? err.message : 'Unknown' });
   }
 }
 
@@ -269,16 +216,11 @@ export function getStats(): {
 }
 
 export async function resetData(): Promise<boolean> {
-  await mutex.acquire();
-  try {
-    stateCache = null;
-    configCache = null;
-    const suffix = '.reset.' + Date.now();
-    if (existsSync(STATE_PATH)) renameSync(STATE_PATH, STATE_PATH + suffix);
-    if (existsSync(VECTORS_PATH)) renameSync(VECTORS_PATH, VECTORS_PATH + suffix);
-    if (existsSync(CONFIG_PATH)) renameSync(CONFIG_PATH, CONFIG_PATH + suffix);
-    return true;
-  } finally { mutex.release(); }
+  stateCache = null;
+  configCache = null;
+  stateStore.reset();
+  configStore.reset();
+  return true;
 }
 
 export function health() {

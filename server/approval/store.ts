@@ -1,103 +1,39 @@
-import { existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, mkdirSync } from 'fs';
-import { join } from 'path';
-import { homedir } from 'os';
+import { BaseFileStore } from '../lib/BaseFileStore';
 import {
-  ApprovalRequest, TrainingExample, APPROVAL_STATUSES,
-  APPROVAL_STORE_FILE, APPROVAL_STATS_FILE, APPROVAL_TRAINING_FILE,
+  ApprovalRequest, TrainingExample,
+  APPROVAL_STORE_FILE, APPROVAL_TRAINING_FILE,
   MAX_HISTORY, DecisionLevel,
 } from './types';
 
-const DATA_DIR = join(homedir(), '.business-os', 'config');
-const STORE_PATH = join(DATA_DIR, APPROVAL_STORE_FILE);
-const STATS_PATH = join(DATA_DIR, APPROVAL_STATS_FILE);
-const TRAINING_PATH = join(DATA_DIR, APPROVAL_TRAINING_FILE);
-const STORE_TMP = STORE_PATH + '.tmp';
-const STATS_TMP = STATS_PATH + '.tmp';
-const TRAINING_TMP = TRAINING_PATH + '.tmp';
-const STORE_BAK = STORE_PATH + '.bak';
-const STATS_BAK = STATS_PATH + '.bak';
-const TRAINING_BAK = TRAINING_PATH + '.bak';
-
-function log(level: string, msg: string, extra?: unknown) {
+function storeLog(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
   console.error(`[${ts}] [APPROVAL-STORE] [${level}] ${msg}${extraStr}`);
 }
 
-class Mutex {
-  private queue: (() => void)[] = [];
-  private locked = false;
-  async acquire(): Promise<void> {
-    if (!this.locked) { this.locked = true; return; }
-    return new Promise<void>((resolve) => {
-      this.queue.push(() => { this.locked = true; resolve(); });
-    });
-  }
-  release(): void {
-    if (this.queue.length > 0) { const next = this.queue.shift()!; next(); }
-    else { this.locked = false; }
-  }
+class ApprovalsFileStore extends BaseFileStore<ApprovalRequest[]> {
+  constructor() { super({ domain: 'APPROVAL-STORE', fileName: APPROVAL_STORE_FILE }); }
+  protected createDefault(): ApprovalRequest[] { return []; }
+  getAll(): ApprovalRequest[] { return this.getRaw() ?? []; }
 }
 
-const storeMutex = new Mutex();
-const statsMutex = new Mutex();
-const trainingMutex = new Mutex();
+class TrainingFileStore extends BaseFileStore<TrainingExample[]> {
+  constructor() { super({ domain: 'APPROVAL-STORE', fileName: APPROVAL_TRAINING_FILE }); }
+  protected createDefault(): TrainingExample[] { return []; }
+  getAll(): TrainingExample[] { return this.getRaw() ?? []; }
+}
+
+const approvalsFile = new ApprovalsFileStore();
+const trainingFile = new TrainingFileStore();
 
 let rateCounter: { time: number }[] = [];
 
-function ensureDataDir(): void {
-  if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
-}
-
-function loadFromDisk<T>(filePath: string, backupPath: string, label: string): T[] {
-  if (!existsSync(filePath)) return [];
-  try {
-    const raw = readFileSync(filePath, 'utf-8').trim();
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) { log('ERROR', `${label} file is not an array, resetting`); return []; }
-    return parsed as T[];
-  } catch (err) {
-    log('ERROR', `Failed to parse ${label} file`, { error: err instanceof Error ? err.message : 'Unknown' });
-    if (existsSync(backupPath)) {
-      try {
-        const raw = readFileSync(backupPath, 'utf-8').trim();
-        if (!raw) return [];
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) { log('WARN', `Recovered ${label} from backup`); return parsed as T[]; }
-      } catch { log('ERROR', `Backup also corrupt for ${label}`); }
-    }
-    return [];
-  }
-}
-
-function atomicWrite(filePath: string, tmpPath: string, backupPath: string, data: unknown): boolean {
-  try {
-    ensureDataDir();
-    const str = JSON.stringify(data, null, 2);
-    if (existsSync(filePath)) copyFileSync(filePath, backupPath);
-    writeFileSync(tmpPath, str, 'utf-8');
-    renameSync(tmpPath, filePath);
-    return true;
-  } catch (err) {
-    log('ERROR', `Failed to write ${filePath}`, { error: err instanceof Error ? err.message : 'Unknown' });
-    return false;
-  }
-}
-
-let approvalsCache: ApprovalRequest[] | null = null;
-let trainingCache: TrainingExample[] | null = null;
-
 function getAllApprovals(): ApprovalRequest[] {
-  if (approvalsCache) return approvalsCache;
-  approvalsCache = loadFromDisk<ApprovalRequest>(STORE_PATH, STORE_BAK, 'approvals');
-  return approvalsCache;
+  return approvalsFile.getAll();
 }
 
 function getAllTraining(): TrainingExample[] {
-  if (trainingCache) return trainingCache;
-  trainingCache = loadFromDisk<TrainingExample>(TRAINING_PATH, TRAINING_BAK, 'training');
-  return trainingCache;
+  return trainingFile.getAll();
 }
 
 export function getPendingApprovals(): ApprovalRequest[] {
@@ -138,20 +74,14 @@ export function getRateCount(): number {
 }
 
 export async function addApproval(approval: ApprovalRequest): Promise<ApprovalRequest | null> {
-  await storeMutex.acquire();
-  try {
-    rateCounter.push({ time: Date.now() });
-    const approvals = getAllApprovals();
-    approvals.push(approval);
-    while (approvals.length > MAX_HISTORY) approvals.shift();
-    if (atomicWrite(STORE_PATH, STORE_TMP, STORE_BAK, approvals)) {
-      approvalsCache = approvals;
-      return approval;
-    }
-    return null;
-  } finally {
-    storeMutex.release();
+  rateCounter.push({ time: Date.now() });
+  const approvals = getAllApprovals();
+  approvals.push(approval);
+  while (approvals.length > MAX_HISTORY) approvals.shift();
+  if (await approvalsFile.doWriteWithMutex(approvals)) {
+    return approval;
   }
+  return null;
 }
 
 export async function updateApprovalStatus(
@@ -159,83 +89,53 @@ export async function updateApprovalStatus(
   status: ApprovalRequest['status'],
   founderNote?: string
 ): Promise<ApprovalRequest | null> {
-  await storeMutex.acquire();
-  try {
-    const approvals = getAllApprovals();
-    const idx = approvals.findIndex(a => a.id === id);
-    if (idx === -1) return null;
-    if (approvals[idx].status !== 'pending' && status !== 'undone') return null;
+  const approvals = getAllApprovals();
+  const idx = approvals.findIndex(a => a.id === id);
+  if (idx === -1) return null;
+  if (approvals[idx].status !== 'pending' && status !== 'undone') return null;
 
-    approvals[idx] = {
-      ...approvals[idx],
-      status,
-      decidedAt: status === 'undone' ? approvals[idx].decidedAt : new Date().toISOString(),
-      founderNote: founderNote ?? approvals[idx].founderNote,
-      undidAt: status === 'undone' ? new Date().toISOString() : approvals[idx].undidAt,
-    };
+  approvals[idx] = {
+    ...approvals[idx],
+    status,
+    decidedAt: status === 'undone' ? approvals[idx].decidedAt : new Date().toISOString(),
+    founderNote: founderNote ?? approvals[idx].founderNote,
+    undidAt: status === 'undone' ? new Date().toISOString() : approvals[idx].undidAt,
+  };
 
-    if (atomicWrite(STORE_PATH, STORE_TMP, STORE_BAK, approvals)) {
-      approvalsCache = approvals;
-      return approvals[idx];
-    }
-    return null;
-  } finally {
-    storeMutex.release();
+  if (await approvalsFile.doWriteWithMutex(approvals)) {
+    return approvals[idx];
   }
+  return null;
 }
 
 export async function storeEscalation(id: string): Promise<boolean> {
-  await storeMutex.acquire();
-  try {
-    const approvals = getAllApprovals();
-    const idx = approvals.findIndex(a => a.id === id);
-    if (idx === -1) return false;
-    approvals[idx] = {
-      ...approvals[idx],
-      escalationCount: approvals[idx].escalationCount + 1,
-      lastEscalatedAt: new Date().toISOString(),
-    };
-    if (atomicWrite(STORE_PATH, STORE_TMP, STORE_BAK, approvals)) {
-      approvalsCache = approvals;
-      return true;
-    }
-    return false;
-  } finally {
-    storeMutex.release();
+  const approvals = getAllApprovals();
+  const idx = approvals.findIndex(a => a.id === id);
+  if (idx === -1) return false;
+  approvals[idx] = {
+    ...approvals[idx],
+    escalationCount: approvals[idx].escalationCount + 1,
+    lastEscalatedAt: new Date().toISOString(),
+  };
+  if (await approvalsFile.doWriteWithMutex(approvals)) {
+    return true;
   }
+  return false;
 }
 
 export async function cancelApproval(id: string, reason?: string): Promise<boolean> {
-  await storeMutex.acquire();
-  try {
-    const approvals = getAllApprovals();
-    const idx = approvals.findIndex(a => a.id === id);
-    if (idx === -1) return false;
-    approvals.splice(idx, 1);
-    if (atomicWrite(STORE_PATH, STORE_TMP, STORE_BAK, approvals)) {
-      approvalsCache = approvals;
-      return true;
-    }
-    return false;
-  } finally {
-    storeMutex.release();
-  }
+  const approvals = getAllApprovals();
+  const idx = approvals.findIndex(a => a.id === id);
+  if (idx === -1) return false;
+  approvals.splice(idx, 1);
+  return approvalsFile.doWriteWithMutex(approvals);
 }
 
 export async function recordTraining(example: TrainingExample): Promise<boolean> {
-  await trainingMutex.acquire();
-  try {
-    const training = getAllTraining();
-    training.push(example);
-    while (training.length > 500) training.shift();
-    if (atomicWrite(TRAINING_PATH, TRAINING_TMP, TRAINING_BAK, training)) {
-      trainingCache = training;
-      return true;
-    }
-    return false;
-  } finally {
-    trainingMutex.release();
-  }
+  const training = getAllTraining();
+  training.push(example);
+  while (training.length > 500) training.shift();
+  return trainingFile.doWriteWithMutex(training);
 }
 
 export function getTrainingExamples(limit = 100): TrainingExample[] {

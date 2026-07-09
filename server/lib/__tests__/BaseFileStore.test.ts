@@ -104,9 +104,10 @@ describe('BaseFileStore', () => {
     expect(existsSync(tmpPath)).toBe(false);
   });
 
-  test('backup is created on write', () => {
+  test('backup is created on second write (first write has no prior file)', () => {
     store.add({ id: '1', value: 'first' });
     store.add({ id: '2', value: 'second' });
+    store.add({ id: '3', value: 'third' });
 
     const backupPath = join(TEST_DIR, 'test-items.json.bak');
     expect(existsSync(backupPath)).toBe(true);
@@ -119,6 +120,7 @@ describe('BaseFileStore', () => {
   test('recovers from corrupt file using backup', () => {
     store.add({ id: '1', value: 'safe' });
     store.add({ id: '2', value: 'data' });
+    store.add({ id: '3', value: 'extra' });
 
     store.corruptFile();
     store.invalidateCache();
@@ -126,6 +128,7 @@ describe('BaseFileStore', () => {
     const all = store.getAll();
     expect(all).toHaveLength(2);
     expect(all[0].value).toBe('safe');
+    expect(all[1].value).toBe('data');
   });
 
   test('recovers from deleted file using defaults', () => {
@@ -143,7 +146,7 @@ describe('BaseFileStore', () => {
     const raw = store.readRawFile();
     expect(raw).not.toBeNull();
 
-    writeFileSync(store.filePath, JSON.stringify([{ id: '2', value: 'tampered' }]), 'utf-8');
+    writeFileSync(join(TEST_DIR, 'test-items.json'), JSON.stringify([{ id: '2', value: 'tampered' }]), 'utf-8');
 
     const cached = store.getAll();
     expect(cached).toHaveLength(1);
@@ -153,7 +156,7 @@ describe('BaseFileStore', () => {
   test('invalidateCache forces re-read from disk', () => {
     store.add({ id: '1', value: 'original' });
 
-    writeFileSync(store.filePath, JSON.stringify([{ id: '2', value: 'modified' }]), 'utf-8');
+    writeFileSync(join(TEST_DIR, 'test-items.json'), JSON.stringify([{ id: '2', value: 'modified' }]), 'utf-8');
 
     store.invalidateCache();
     const all = store.getAll();

@@ -1,5 +1,6 @@
 import { Hono, Context } from 'hono';
 import { z } from 'zod';
+import { createHandler } from '../lib/BaseRouter';
 import { logger, readLogLines, readCostLines, getLogStats, logCostAttribution } from '../observability/logger';
 import { classifyError, ERROR_TAXONOMY } from '../observability/error-classifier';
 import { fireAlert, acknowledgeAlert, getActiveAlerts, getAlertHistory, getAlertStats } from '../observability/alerts';
@@ -89,35 +90,30 @@ app.use('/*', async (c, next) => {
   await next();
 });
 
-app.get('/health', async (c) => {
+app.get('/health', createHandler(async (c) => {
   const trackStart = Date.now();
-  try {
-    const health = await checkAllSubsystems();
-    const logStats = getLogStats();
-    const alertStats = getAlertStats();
-    const aggMetrics = getAggregatedHealth();
+  const health = await checkAllSubsystems();
+  const logStats = getLogStats();
+  const alertStats = getAlertStats();
+  const aggMetrics = getAggregatedHealth();
 
-    trackRequest('observability', Date.now() - trackStart);
+  trackRequest('observability', Date.now() - trackStart);
 
-    return c.json({
-      status: health.status,
-      uptime: health.uptime,
-      subsystems: health.subsystems,
-      totalLatencyMs: health.totalLatencyMs,
-      lastFullCheck: health.lastFullCheck,
-      circuitBreakers: health.circuitBreakers,
-      logs: {
-        totalEntries: logStats.totalEntries,
-        fileSizeBytes: logStats.fileSizeBytes,
-      },
-      alerts: alertStats,
-      metrics: aggMetrics,
-    });
-  } catch (e: any) {
-    trackRequest('observability', Date.now() - trackStart, true);
-    return c.json(errorResponse(e.message, null, 'HEALTH_CHECK_FAILED'), 500);
-  }
-});
+  return c.json({
+    status: health.status,
+    uptime: health.uptime,
+    subsystems: health.subsystems,
+    totalLatencyMs: health.totalLatencyMs,
+    lastFullCheck: health.lastFullCheck,
+    circuitBreakers: health.circuitBreakers,
+    logs: {
+      totalEntries: logStats.totalEntries,
+      fileSizeBytes: logStats.fileSizeBytes,
+    },
+    alerts: alertStats,
+    metrics: aggMetrics,
+  });
+}));
 
 app.get('/health/:subsystem', async (c) => {
   const name = c.req.param('subsystem');

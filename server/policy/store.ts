@@ -1,117 +1,36 @@
-import { existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, mkdirSync } from 'fs';
+import { existsSync, renameSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
+import { BaseFileStore } from '../lib/BaseFileStore';
 import {
   Policy, PolicyViolation, PolicyEvaluation,
   POLICY_CATEGORIES, POLICY_FILE, POLICY_VIOLATIONS_FILE, MAX_VIOLATIONS,
   generatePolicyId, generateViolationId,
 } from './types';
 
-const DATA_DIR = join(homedir(), '.business-os', 'config');
-const POLICY_PATH = join(DATA_DIR, POLICY_FILE);
-const VIOLATIONS_PATH = join(DATA_DIR, POLICY_VIOLATIONS_FILE);
-const POLICY_TMP = POLICY_PATH + '.tmp';
-const VIOLATIONS_TMP = VIOLATIONS_PATH + '.tmp';
-const POLICY_BAK = POLICY_PATH + '.bak';
-const VIOLATIONS_BAK = VIOLATIONS_PATH + '.bak';
-
-function log(level: string, msg: string, extra?: unknown) {
+function storeLog(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
   console.error(`[${ts}] [POLICY] [${level}] ${msg}${extraStr}`);
 }
 
-class Mutex {
-  private queue: (() => void)[] = [];
-  private locked = false;
-
-  async acquire(): Promise<void> {
-    if (!this.locked) {
-      this.locked = true;
-      return;
-    }
-    return new Promise<void>((resolve) => {
-      this.queue.push(() => {
-        this.locked = true;
-        resolve();
-      });
-    });
-  }
-
-  release(): void {
-    if (this.queue.length > 0) {
-      const next = this.queue.shift()!;
-      next();
-    } else {
-      this.locked = false;
-    }
-  }
+class PolicyStore extends BaseFileStore<Policy[]> {
+  constructor() { super({ domain: 'POLICY', fileName: POLICY_FILE }); }
+  protected createDefault(): Policy[] { return []; }
+  getAll(): Policy[] { return this.getRaw() ?? []; }
 }
 
-const policyMutex = new Mutex();
-const violationMutex = new Mutex();
-
-function ensureDataDir(): void {
-  if (!existsSync(DATA_DIR)) {
-    mkdirSync(DATA_DIR, { recursive: true });
-  }
+class ViolationsStore extends BaseFileStore<PolicyViolation[]> {
+  constructor() { super({ domain: 'POLICY', fileName: POLICY_VIOLATIONS_FILE }); }
+  protected createDefault(): PolicyViolation[] { return []; }
+  getAll(): PolicyViolation[] { return this.getRaw() ?? []; }
 }
 
-function loadFromDisk<T>(filePath: string, backupPath: string, label: string): T[] {
-  if (!existsSync(filePath)) {
-    return [];
-  }
-  try {
-    const raw = readFileSync(filePath, 'utf-8').trim();
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      log('ERROR', `${label} file is not an array, resetting`);
-      return [];
-    }
-    return parsed as T[];
-  } catch (err) {
-    log('ERROR', `Failed to parse ${label} file`, { error: err instanceof Error ? err.message : 'Unknown' });
-    if (existsSync(backupPath)) {
-      try {
-        const raw = readFileSync(backupPath, 'utf-8').trim();
-        if (!raw) return [];
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          log('WARN', `Recovered ${label} from backup`);
-          return parsed as T[];
-        }
-      } catch {
-        log('ERROR', `Backup also corrupt for ${label}`);
-      }
-    }
-    return [];
-  }
-}
-
-function atomicWrite(filePath: string, tmpPath: string, backupPath: string, data: unknown): boolean {
-  try {
-    ensureDataDir();
-    const str = JSON.stringify(data, null, 2);
-    if (existsSync(filePath)) {
-      copyFileSync(filePath, backupPath);
-    }
-    writeFileSync(tmpPath, str, 'utf-8');
-    renameSync(tmpPath, filePath);
-    return true;
-  } catch (err) {
-    log('ERROR', `Failed to write ${filePath}`, { error: err instanceof Error ? err.message : 'Unknown' });
-    return false;
-  }
-}
-
-let policiesCache: Policy[] | null = null;
-let violationsCache: PolicyViolation[] | null = null;
+const policyStore = new PolicyStore();
+const violationsStore = new ViolationsStore();
 
 export function getAllPolicies(): Policy[] {
-  if (policiesCache) return policiesCache;
-  policiesCache = loadFromDisk<Policy>(POLICY_PATH, POLICY_BAK, 'policies');
-  return policiesCache;
+  return policyStore.getAll();
 }
 
 export function getPolicy(id: string): Policy | undefined {
@@ -139,54 +58,42 @@ export async function createPolicy(data: {
   scope?: 'all' | string[];
   enabled?: boolean;
 }): Promise<Policy | null> {
-  await policyMutex.acquire();
-  try {
-    const policies = getAllPolicies();
-    const now = new Date().toISOString();
-    const policy: Policy = {
-      id: generatePolicyId(),
-      category: data.category,
-      name: data.name,
-      description: data.description,
-      severity: data.severity,
-      action: data.action,
-      scope: data.scope ?? 'all',
-      enabled: data.enabled ?? true,
-      createdAt: now,
-      updatedAt: now,
-    };
-    policies.push(policy);
-    if (atomicWrite(POLICY_PATH, POLICY_TMP, POLICY_BAK, policies)) {
-      policiesCache = policies;
-      return policy;
-    }
-    return null;
-  } finally {
-    policyMutex.release();
+  const policies = getAllPolicies();
+  const now = new Date().toISOString();
+  const policy: Policy = {
+    id: generatePolicyId(),
+    category: data.category,
+    name: data.name,
+    description: data.description,
+    severity: data.severity,
+    action: data.action,
+    scope: data.scope ?? 'all',
+    enabled: data.enabled ?? true,
+    createdAt: now,
+    updatedAt: now,
+  };
+  policies.push(policy);
+  if (await policyStore.doWriteWithMutex(policies)) {
+    return policy;
   }
+  return null;
 }
 
 export async function updatePolicy(id: string, updates: Partial<Omit<Policy, 'id' | 'createdAt'>>): Promise<Policy | null> {
-  await policyMutex.acquire();
-  try {
-    const policies = getAllPolicies();
-    const idx = policies.findIndex(p => p.id === id);
-    if (idx === -1) return null;
-    policies[idx] = {
-      ...policies[idx],
-      ...updates,
-      id,
-      createdAt: policies[idx].createdAt,
-      updatedAt: new Date().toISOString(),
-    };
-    if (atomicWrite(POLICY_PATH, POLICY_TMP, POLICY_BAK, policies)) {
-      policiesCache = policies;
-      return policies[idx];
-    }
-    return null;
-  } finally {
-    policyMutex.release();
+  const policies = getAllPolicies();
+  const idx = policies.findIndex(p => p.id === id);
+  if (idx === -1) return null;
+  policies[idx] = {
+    ...policies[idx],
+    ...updates,
+    id,
+    createdAt: policies[idx].createdAt,
+    updatedAt: new Date().toISOString(),
+  };
+  if (await policyStore.doWriteWithMutex(policies)) {
+    return policies[idx];
   }
+  return null;
 }
 
 export async function togglePolicy(id: string, enabled: boolean): Promise<Policy | null> {
@@ -194,96 +101,69 @@ export async function togglePolicy(id: string, enabled: boolean): Promise<Policy
 }
 
 export async function deletePolicy(id: string): Promise<boolean> {
-  await policyMutex.acquire();
-  try {
-    const policies = getAllPolicies();
-    const idx = policies.findIndex(p => p.id === id);
-    if (idx === -1) return false;
-    policies.splice(idx, 1);
-    if (atomicWrite(POLICY_PATH, POLICY_TMP, POLICY_BAK, policies)) {
-      policiesCache = policies;
-      return true;
-    }
-    return false;
-  } finally {
-    policyMutex.release();
-  }
+  const policies = getAllPolicies();
+  const idx = policies.findIndex(p => p.id === id);
+  if (idx === -1) return false;
+  policies.splice(idx, 1);
+  return policyStore.doWriteWithMutex(policies);
 }
 
 export async function seedPolicies(seedData: Omit<Policy, 'id' | 'createdAt' | 'updatedAt'>[]): Promise<number> {
-  await policyMutex.acquire();
-  try {
-    const existing = getAllPolicies();
-    if (existing.length === 0) {
-      const now = new Date().toISOString();
-      const policies: Policy[] = seedData.map((s, i) => ({
-        ...s,
-        id: `pol-seed-${String(i + 1).padStart(3, '0')}`,
-        createdAt: now,
-        updatedAt: now,
-      }));
-      if (atomicWrite(POLICY_PATH, POLICY_TMP, POLICY_BAK, policies)) {
-        policiesCache = policies;
-        log('INFO', `Seeded ${policies.length} policies`);
-        return policies.length;
-      }
-      return 0;
-    }
-
-    const existingIds = new Set(existing.map(p => p.id));
+  const existing = getAllPolicies();
+  if (existing.length === 0) {
     const now = new Date().toISOString();
-    const toAdd: Policy[] = [];
-
-    for (let i = 0; i < seedData.length; i++) {
-      const expectedId = `pol-seed-${String(i + 1).padStart(3, '0')}`;
-      if (!existingIds.has(expectedId)) {
-        toAdd.push({
-          ...seedData[i],
-          id: expectedId,
-          createdAt: now,
-          updatedAt: now,
-        });
-      }
-    }
-
-    if (toAdd.length === 0) {
-      log('INFO', `All ${existing.length} policies already up to date`);
-      return 0;
-    }
-
-    const merged = [...existing, ...toAdd].sort((a, b) => a.id.localeCompare(b.id));
-    if (atomicWrite(POLICY_PATH, POLICY_TMP, POLICY_BAK, merged)) {
-      policiesCache = merged;
-      log('INFO', `Added ${toAdd.length} missing policies (now ${merged.length} total)`);
-      return toAdd.length;
+    const policies: Policy[] = seedData.map((s, i) => ({
+      ...s,
+      id: `pol-seed-${String(i + 1).padStart(3, '0')}`,
+      createdAt: now,
+      updatedAt: now,
+    }));
+    if (policyStore.doAtomicWrite(policies)) {
+      policyStore.invalidateCache();
+      storeLog('INFO', `Seeded ${policies.length} policies`);
+      return policies.length;
     }
     return 0;
-  } finally {
-    policyMutex.release();
   }
+
+  const existingIds = new Set(existing.map(p => p.id));
+  const now = new Date().toISOString();
+  const toAdd: Policy[] = [];
+
+  for (let i = 0; i < seedData.length; i++) {
+    const expectedId = `pol-seed-${String(i + 1).padStart(3, '0')}`;
+    if (!existingIds.has(expectedId)) {
+      toAdd.push({
+        ...seedData[i],
+        id: expectedId,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+  }
+
+  if (toAdd.length === 0) {
+    storeLog('INFO', `All ${existing.length} policies already up to date`);
+    return 0;
+  }
+
+  const merged = [...existing, ...toAdd].sort((a, b) => a.id.localeCompare(b.id));
+  if (policyStore.doAtomicWrite(merged)) {
+    policyStore.invalidateCache();
+    storeLog('INFO', `Added ${toAdd.length} missing policies (now ${merged.length} total)`);
+    return toAdd.length;
+  }
+  return 0;
 }
 
 export async function resetPolicies(): Promise<boolean> {
-  await policyMutex.acquire();
-  try {
-    policiesCache = null;
-    violationsCache = null;
-    if (existsSync(POLICY_PATH)) {
-      renameSync(POLICY_PATH, POLICY_PATH + '.reset.' + Date.now());
-    }
-    if (existsSync(VIOLATIONS_PATH)) {
-      renameSync(VIOLATIONS_PATH, VIOLATIONS_PATH + '.reset.' + Date.now());
-    }
-    return true;
-  } finally {
-    policyMutex.release();
-  }
+  policyStore.reset();
+  violationsStore.reset();
+  return true;
 }
 
 export function getAllViolations(): PolicyViolation[] {
-  if (violationsCache) return violationsCache;
-  violationsCache = loadFromDisk<PolicyViolation>(VIOLATIONS_PATH, VIOLATIONS_BAK, 'violations');
-  return violationsCache;
+  return violationsStore.getAll();
 }
 
 export function getViolationsForAgent(agentId: string, limit = 50): PolicyViolation[] {
@@ -301,21 +181,12 @@ export function getViolationsByPolicy(policyId: string, limit = 50): PolicyViola
 }
 
 export async function recordViolation(violation: PolicyViolation): Promise<boolean> {
-  await violationMutex.acquire();
-  try {
-    const violations = getAllViolations();
-    violations.push(violation);
-    while (violations.length > MAX_VIOLATIONS) {
-      violations.shift();
-    }
-    if (atomicWrite(VIOLATIONS_PATH, VIOLATIONS_TMP, VIOLATIONS_BAK, violations)) {
-      violationsCache = violations;
-      return true;
-    }
-    return false;
-  } finally {
-    violationMutex.release();
+  const violations = getAllViolations();
+  violations.push(violation);
+  while (violations.length > MAX_VIOLATIONS) {
+    violations.shift();
   }
+  return violationsStore.doWriteWithMutex(violations);
 }
 
 export async function recordEvaluation(evaluation: PolicyEvaluation, violations: PolicyViolation[]): Promise<boolean> {
@@ -342,16 +213,9 @@ export function getViolationsBySeverity(severity: string, limit = 100): PolicyVi
 }
 
 export async function clearViolations(): Promise<boolean> {
-  await violationMutex.acquire();
-  try {
-    violationsCache = [];
-    if (atomicWrite(VIOLATIONS_PATH, VIOLATIONS_TMP, VIOLATIONS_BAK, [])) {
-      return true;
-    }
-    return false;
-  } finally {
-    violationMutex.release();
-  }
+  violationsStore.doAtomicWrite([]);
+  violationsStore.invalidateCache();
+  return true;
 }
 
 export function health() {

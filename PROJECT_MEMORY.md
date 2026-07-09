@@ -802,3 +802,25 @@ Every system, every feature, every line of code must pass:
 - 10 production bugs caught and fixed by tests
 - `server/memory/` (7 files, ~1.5K LOC) + routes + frontend
 - `server/observability/otel.ts`, `otel-bridge.ts`, `auto-instrumentation.ts` (3 files, ~300 LOC)
+
+---
+
+## 🐛 Bug Fixing Pipeline (AUTO-UPDATE RULE)
+
+### Auto-Update Mandate
+
+**Every time a bug is fixed, ALL THREE of these files MUST be updated in the same session:**
+
+1. **`bug-fixing-todo.md`** — Mark the checkbox `[x]` for the fixed bug(s)
+2. **`bug-fixing-log.md`** — Append a new entry with ALL fields filled (date, time, day, priority, system, file, bug, fix, tests, commit, fixed-by)
+3. **`AUDIT_REPORT.md`** — Update executive summary total, strikethrough the fixed item, add ✅ marker, update system health if applicable
+
+### File Locations
+- `bug-fixing-todo.md` — Checkbox list of ALL bugs by priority (P0/P1/P2/P3)
+- `bug-fixing-log.md` — Permanent append-only log of every fix with full metadata
+- `AUDIT_REPORT.md` — Main audit document (source of truth for counts)
+
+### Why
+- Prevents duplicate work (agent sees a fixed bug, doesn't try to fix it again)
+- Provides accountability (every fix is timestamped and described)
+- Maintains accurate remaining count (nobody wastes time on already-solved bugs)

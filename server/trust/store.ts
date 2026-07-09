@@ -1,96 +1,41 @@
-import { existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, mkdirSync } from 'fs';
+import { existsSync, renameSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
+import { BaseFileStore } from '../lib/BaseFileStore';
 import {
   TrustProfile, TrustProfileSchema, LevelChangeEvent, LevelChangeEventSchema,
-  TrustConfigUpdateSchema, RecordActionSchema,
   TRUST_FILE, TRUST_EVENTS_FILE, MAX_TRUST_EVENTS, TRUST_LEVELS,
-  type TrustLevel, type TrustStats,
+  type TrustLevel,
   generateTrustId,
 } from './types';
 
-const DATA_DIR = join(homedir(), '.business-os', 'config');
-const TRUST_PATH = join(DATA_DIR, TRUST_FILE);
-const EVENTS_PATH = join(DATA_DIR, TRUST_EVENTS_FILE);
-const TRUST_TMP = TRUST_PATH + '.tmp';
-const EVENTS_TMP = EVENTS_PATH + '.tmp';
-const TRUST_BAK = TRUST_PATH + '.bak';
-const EVENTS_BAK = EVENTS_PATH + '.bak';
-
-function log(level: string, msg: string, extra?: unknown) {
+function storeLog(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
   console.error(`[${ts}] [TRUST] [${level}] ${msg}${extraStr}`);
 }
 
-class Mutex {
-  private queue: (() => void)[] = [];
-  private locked = false;
-  async acquire(): Promise<void> {
-    if (!this.locked) { this.locked = true; return; }
-    return new Promise<void>(resolve => { this.queue.push(() => { this.locked = true; resolve(); }); });
-  }
-  release(): void {
-    if (this.queue.length > 0) this.queue.shift()!();
-    else this.locked = false;
-  }
+class ProfilesStore extends BaseFileStore<TrustProfile[]> {
+  constructor() { super({ domain: 'TRUST', fileName: TRUST_FILE }); }
+  protected createDefault(): TrustProfile[] { return []; }
+  getAll(): TrustProfile[] { return this.getRaw() ?? []; }
 }
 
-const mutex = new Mutex();
-
-function ensureDir(): void {
-  if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
+class EventsFileStore extends BaseFileStore<LevelChangeEvent[]> {
+  constructor() { super({ domain: 'TRUST', fileName: TRUST_EVENTS_FILE }); }
+  protected createDefault(): LevelChangeEvent[] { return []; }
+  getAll(): LevelChangeEvent[] { return this.getRaw() ?? []; }
 }
 
-function loadFromDisk<T>(filePath: string, backupPath: string, label: string): T[] {
-  if (!existsSync(filePath)) return [];
-  try {
-    const raw = readFileSync(filePath, 'utf-8').trim();
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) { log('ERROR', `${label} file not array, resetting`); return []; }
-    return parsed as T[];
-  } catch (err) {
-    log('ERROR', `Failed to parse ${label}`, { error: err instanceof Error ? err.message : 'Unknown' });
-    if (existsSync(backupPath)) {
-      try {
-        const raw = readFileSync(backupPath, 'utf-8').trim();
-        if (!raw) return [];
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) { log('WARN', `Recovered ${label} from backup`); return parsed as T[]; }
-      } catch { log('ERROR', `Backup corrupt for ${label}`); }
-    }
-    return [];
-  }
-}
-
-function atomicWrite(filePath: string, tmpPath: string, backupPath: string, data: unknown): boolean {
-  try {
-    ensureDir();
-    const str = JSON.stringify(data, null, 2);
-    if (existsSync(filePath)) copyFileSync(filePath, backupPath);
-    writeFileSync(tmpPath, str, 'utf-8');
-    renameSync(tmpPath, filePath);
-    return true;
-  } catch (err) {
-    log('ERROR', `Write failed ${filePath}`, { error: err instanceof Error ? err.message : 'Unknown' });
-    return false;
-  }
-}
-
-let cache: TrustProfile[] | null = null;
-let eventsCache: LevelChangeEvent[] | null = null;
+const profileStore = new ProfilesStore();
+const eventsFileStore = new EventsFileStore();
 
 function getAllRaw(): TrustProfile[] {
-  if (cache) return cache;
-  cache = loadFromDisk<TrustProfile>(TRUST_PATH, TRUST_BAK, 'trust profiles');
-  return cache;
+  return profileStore.getAll();
 }
 
 function getAllEventsRaw(): LevelChangeEvent[] {
-  if (eventsCache) return eventsCache;
-  eventsCache = loadFromDisk<LevelChangeEvent>(EVENTS_PATH, EVENTS_BAK, 'trust events');
-  return eventsCache;
+  return eventsFileStore.getAll();
 }
 
 export function getProfile(agentId: string): TrustProfile | undefined {
@@ -130,7 +75,7 @@ export function getOrCreateProfile(agentId: string, agentName?: string): TrustPr
   });
   const all = getAllRaw();
   all.push(profile);
-  if (atomicWrite(TRUST_PATH, TRUST_TMP, TRUST_BAK, all)) cache = all;
+  profileStore.doAtomicWrite(all);
   return profile;
 }
 
@@ -140,64 +85,50 @@ export function getLevel(agentId: string): TrustLevel {
 }
 
 export async function updateProfile(agentId: string, updates: Partial<TrustProfile>): Promise<TrustProfile | null> {
-  await mutex.acquire();
-  try {
-    const all = getAllRaw();
-    const idx = all.findIndex(p => p.agentId === agentId);
-    if (idx === -1) return null;
-    all[idx] = { ...all[idx], ...updates, agentId, updatedAt: new Date().toISOString() };
-    if (atomicWrite(TRUST_PATH, TRUST_TMP, TRUST_BAK, all)) {
-      cache = all;
-      return all[idx];
-    }
-    return null;
-  } finally { mutex.release(); }
+  const all = getAllRaw();
+  const idx = all.findIndex(p => p.agentId === agentId);
+  if (idx === -1) return null;
+  all[idx] = { ...all[idx], ...updates, agentId, updatedAt: new Date().toISOString() };
+  if (await profileStore.doWriteWithMutex(all)) {
+    return all[idx];
+  }
+  return null;
 }
 
 export async function recordLevelChange(event: LevelChangeEvent): Promise<boolean> {
-  await mutex.acquire();
-  try {
-    const events = getAllEventsRaw();
-    events.push(event);
-    while (events.length > MAX_TRUST_EVENTS) events.shift();
-    if (atomicWrite(EVENTS_PATH, EVENTS_TMP, EVENTS_BAK, events)) {
-      eventsCache = events;
-      return true;
-    }
-    return false;
-  } finally { mutex.release(); }
+  const events = getAllEventsRaw();
+  events.push(event);
+  while (events.length > MAX_TRUST_EVENTS) events.shift();
+  return eventsFileStore.doWriteWithMutex(events);
 }
 
 export async function seedTrustProfiles(seedData: TrustProfile[]): Promise<number> {
-  await mutex.acquire();
-  try {
-    const existing = getAllRaw();
-    if (existing.length === 0) {
-      if (atomicWrite(TRUST_PATH, TRUST_TMP, TRUST_BAK, seedData)) {
-        cache = seedData;
-        log('INFO', `Seeded ${seedData.length} trust profiles`);
-        return seedData.length;
-      }
-      return 0;
-    }
-    const existingIds = new Set(existing.map(p => p.agentId));
-    let added = 0;
-    const toAdd: TrustProfile[] = [];
-    for (const seed of seedData) {
-      if (!existingIds.has(seed.agentId)) {
-        toAdd.push(seed);
-        added++;
-      }
-    }
-    if (added === 0) { log('INFO', `All ${existing.length} trust profiles up to date`); return 0; }
-    const merged = [...existing, ...toAdd];
-    if (atomicWrite(TRUST_PATH, TRUST_TMP, TRUST_BAK, merged)) {
-      cache = merged;
-      log('INFO', `Added ${added} missing trust profiles (now ${merged.length} total)`);
-      return added;
+  const existing = getAllRaw();
+  if (existing.length === 0) {
+    if (profileStore.doAtomicWrite(seedData)) {
+      profileStore.invalidateCache();
+      storeLog('INFO', `Seeded ${seedData.length} trust profiles`);
+      return seedData.length;
     }
     return 0;
-  } finally { mutex.release(); }
+  }
+  const existingIds = new Set(existing.map(p => p.agentId));
+  let added = 0;
+  const toAdd: TrustProfile[] = [];
+  for (const seed of seedData) {
+    if (!existingIds.has(seed.agentId)) {
+      toAdd.push(seed);
+      added++;
+    }
+  }
+  if (added === 0) { storeLog('INFO', `All ${existing.length} trust profiles up to date`); return 0; }
+  const merged = [...existing, ...toAdd];
+  if (profileStore.doAtomicWrite(merged)) {
+    profileStore.invalidateCache();
+    storeLog('INFO', `Added ${added} missing trust profiles (now ${merged.length} total)`);
+    return added;
+  }
+  return 0;
 }
 
 export async function updateStats(agentId: string, actionType: string, approved?: boolean): Promise<void> {
@@ -275,14 +206,9 @@ export function getTrustStats(): {
 }
 
 export async function resetTrustData(): Promise<boolean> {
-  await mutex.acquire();
-  try {
-    cache = null;
-    eventsCache = null;
-    if (existsSync(TRUST_PATH)) renameSync(TRUST_PATH, TRUST_PATH + '.reset.' + Date.now());
-    if (existsSync(EVENTS_PATH)) renameSync(EVENTS_PATH, EVENTS_PATH + '.reset.' + Date.now());
-    return true;
-  } finally { mutex.release(); }
+  profileStore.reset();
+  eventsFileStore.reset();
+  return true;
 }
 
 export function health() {

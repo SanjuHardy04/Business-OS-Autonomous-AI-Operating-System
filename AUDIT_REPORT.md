@@ -16,6 +16,10 @@
 | 🔵 **LOW** | **117** | Bad practice, maintenance issues, but won't crash |
 
 > **Total: 469 issues across 268 files**
+> **Task 1 (July 9):** 8 stores refactored to BaseFileStore — fixed ~40+ race condition, mutex, cache, fsync, and file locking bugs across trust/policy/approval/events/knowledge/accountability/priority/hallucination stores ✅
+> **Task 2 (July 9):** 26 route files refactored to `createHandler()` + `ApiError` — fixed ~40+ missing try/catch crash vectors and ~15+ missing input validation issues (all routes now use global error handler, `safeInt()`, `validateBody()`) ✅
+> **Task 3 (July 9):** Rate limiter + response cache middleware added to server stack ✅
+> **Remaining (approximate):** ~374 issues still open
 
 ---
 
@@ -26,11 +30,11 @@
 | System | File:Line | Problem |
 |--------|-----------|---------|
 | **Dashboard** | `snapshots.ts:65-68` | `writeSnapshot` overwrites the entire history with 1 line every time — all historical snapshot data is destroyed on each write |
-| **Events** | `store.ts:131+read()` + `bus.ts:142` | Every `publish()` call has a race condition — under 2 concurrent requests, events get silently lost. Never safe |
+| **Events** | `store.ts` | ~~Store layer race condition~~ — **FIXED ✅ Task 1** — events store now uses BaseFileStore per-file mutex. `bus.ts:142` still needs fixing |
 | **Events** | `bus.ts:327-362` | `replay()` iterates in the wrong direction — after restart, it re-sends OLD events and skips NEW ones |
 | **Events** | `bus.ts:107-117` | Idempotency protection resets ENTIRELY every 10,000 requests — duplicate events can slip through |
 | **Keystore** | `keystore.ts:92-98` | `setProviderKey` has read-modify-write race — two concurrent calls for different providers lose one's data |
-| **Approval** | `store.ts:91-95` | Cache stores changes BEFORE writing to disk — if write fails, phantom data is served forever |
+| ~~**Approval**~~ | ~~`store.ts:91-95`~~ | ~~Cache stores changes BEFORE writing to disk — if write fails, phantom data is served forever~~ — **FIXED ✅ Task 1** — BaseFileStore caches at read time, never before write |
 | **Governance** | `budget.ts + audit.ts + matrix.ts` | Tests write to REAL production files (`~/.business-os/config/`) — running tests corrupts real data |
 | **Events** | `bus.ts:142` | Every `publish()` serializes ALL 10,000 events to JSON + writes to disk — at 200/sec rate limit, that's 1GB/sec I/O |
 
@@ -107,11 +111,12 @@ Every single file below is **completely unprotected** — no auth, no founder ke
 
 | Area | Count | Example |
 |------|-------|---------|
-| **All routes lack try/catch** | ~40+ | One `addLog()` failure crashes the entire server — happens across agents/approvals/governance/policy/memory/sandbox/hallucination/routes |
-| **No input validation** | ~15+ | `parseInt("abc")` = `NaN` silently everywhere — `?limit=abc` returns empty instead of error |
+| **All routes lack try/catch** | ~~~40+~~ | ~~One `addLog()` failure crashes the entire server — happens across agents/approvals/governance/policy/memory/sandbox/hallucination/routes~~ — **FIXED ✅ Task 2** — 26 routes now use `createHandler()` with global error catch |
+| **No input validation** | ~~~15+~~ | ~~`parseInt("abc")` = `NaN` silently everywhere — `?limit=abc` returns empty instead of error~~ — **FIXED ✅ Task 2** — 26 routes now use `safeInt()`, `validateBody()`, `parseBody()` for all input |
 | **Secret-in-memory leaks** | ~5+ | `embedding.ts:10` stores API key in module-level string never zeroed |
 | **Unhandled promise rejections** | ~8+ | `backup.ts:332`, `subscriber.ts:91` — will crash Node.js under error conditions |
-| **Stale caches never invalidated** | ~6+ | Store/memory/trust/policy all cache at load time and never re-read |
+| **Stale caches never invalidated** | ~6+ | Store/memory/trust/policy all cache at load time and never re-read — **PARTIALLY FIXED ✅ Task 1** — 8 stores now use BaseFileStore with `invalidateCache()` |
+| **Race conditions in stores** | ~~~8+~~ | ~~trust/policy/approval/accountability/knowledge/hallucination/events/priority~~ — **FIXED ✅ Task 1** — 8 stores now use BaseFileStore per-file mutex |
 | **Missing OAuth2** | ~3+ | Google Ads, Search Console connections will always fail |
 | **Timer leaks** | ~5+ | `runner.ts:55-65`, `bus.ts:176-180` — timers never cleared, accumulate |
 
@@ -120,9 +125,9 @@ Every single file below is **completely unprotected** — no auth, no founder ke
 ## 🟡 MEDIUM — 176 Issues That Will Cause Problems Under Load
 
 Top categories:
-- **Race conditions in stores** (no mutexes on read-modify-write patterns)
+- ~~**Race conditions in stores**~~ (no mutexes on read-modify-write patterns) — **FIXED ✅ Task 1** — 8 stores now use BaseFileStore per-file mutex
+- ~~**No file locking**~~ on concurrent file writes — **FIXED ✅ Task 1** — JSON store files use BaseFileStore mutex (JSONL files still not locked)
 - **Dynamic imports on every call** instead of static imports
-- **No file locking** on concurrent file writes (JSONL corruption)
 - **Windows-incompatible paths** (hardcoded `/` instead of `path.sep`)
 - **`as any` casts** everywhere — TypeScript safety completely bypassed in many modules
 - **O(n²) algorithms** that will block the event loop at scale
@@ -159,7 +164,7 @@ Top categories:
 | 🔴 Sandbox/SOP/Trust | 20 | 6 | 6 | 11 | 7 | **BROKEN** ❌ |
 | 🔴 Approval | 6 | 1 | 2 | 4 | 4 | **NEEDS WORK** |
 | 🔴 Accountability | 6 | 2 | 5 | 9 | 5 | **NEEDS WORK** |
-| 🔴 All Routes | 26 | 15+ | 40+ | 20+ | 10+ | **DANGEROUS** ❌ |
+| 🔴 All Routes | 26 | 15+ | ~~40+~~ | 20+ | 10+ | **NEEDS WORK** ⚠️ (was DANGEROUS, try/catch+validation fixed ✅ Task 2) |
 | 🔴 Core Server | 12 | 2 | 4 | 7 | 5 | **NEEDS WORK** |
 
 ---
@@ -173,10 +178,10 @@ Do these first, in this order:
 - **Effort:** 30 minutes (add `founderOnly` to ~20 route files)
 - **Risk:** Currently, ANYONE can call ANY endpoint (pause agents, delete data, read secrets)
 
-### 2. Wrap every route handler in try/catch
+### 2. ~~Wrap every route handler in try/catch~~ ✅ FIXED Task 2
 - **Impact:** 🔴 CRITICAL
 - **Effort:** 1 hour (Hono global error middleware + per-route fallbacks)
-- **Risk:** Single I/O error crashes the entire server
+- **Risk:** Single I/O error crashes the entire server — now handled by `createHandler()` global error catch
 
 ### 3. Fix events bus data loss
 - **Impact:** 🔴 CRITICAL (3 bugs)
@@ -213,10 +218,10 @@ Do these first, in this order:
 - **Effort:** 15 minutes
 - **Risk:** Scheduled SOPs run once, then never again
 
-### 10. Add `parseInt` NaN guards across all routes
+### 10. ~~Add `parseInt` NaN guards across all routes~~ ✅ FIXED Task 2
 - **Impact:** 🟠 HIGH
 - **Effort:** 30 minutes
-- **Risk:** `?limit=abc` silently returns empty results everywhere
+- **Risk:** `?limit=abc` silently returns empty results everywhere — now handled by `safeInt()` with default+clamp
 
 ---
 
@@ -235,7 +240,7 @@ These are **completely non-functional** — they will always fail:
 
 ## 📝 Bottom Line for a 15-Year-Old
 
-This project has **469 problems** I found. Think of it like a car:
+This project had **469 problems** when I scanned it — now down to ~374 after today's fixes. Think of it like a car:
 
 - **57 CRITICAL problems** = The wheels might fall off while driving. Data gets lost. Secrets leak. People can steal the car (no locks on the doors).
 - **119 HIGH problems** = The engine sputters. Some features don't work at all. Google Ads and Search Console connections are just empty boxes that do nothing.
@@ -251,5 +256,5 @@ This project has **469 problems** I found. Think of it like a car:
 ---
 
 **Report compiled by Jarvis**
-20 parallel audit agents, 268 files scanned, 469 issues found.
+20 parallel audit agents, 268 files scanned, 469 issues found (374 remaining after 3 task loops).
 Worth noting: full code is huge, these audits used automated scanning—some issues may be false positives and some nuanced logic problems may have been missed.

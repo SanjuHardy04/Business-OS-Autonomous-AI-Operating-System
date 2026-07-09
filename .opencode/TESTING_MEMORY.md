@@ -29,6 +29,7 @@
 17. [🔒 No Source Code Leakage](#17-🔒-no-source-code-leakage)
 18. [🏭 Production Readiness — 10 Gates](#18-🏭-production-readiness-gate)
 19. [📋 Quick Reference Card](#19-📋-quick-reference-card)
+19.5. [🏗️ Foundation Library Tests (3 Files)](#195-🏗️-foundation-library-tests-3-files)
 20. [📁 Test Logging & Reports](#20-📁-test-logging--reports)
 21. [🐛 Bug Tracking & Reporting](#21-🐛-bug-tracking--reporting)
 
@@ -52,7 +53,7 @@ AethOS = Spaceship 🚀. Testing = Checking every bolt before Mars.
 
 | Say This | What AI Does | How AI Runs It |
 |----------|-------------|----------------|
-| `🧪 run full test suite` | ALL checks + save log + bug report | `bun test && npx tsc --noEmit && npm run build` then save report to `test-logs/` |
+| `🧪 run full test suite` | ALL checks + save log + bug report | `bun test server/lib/__tests__/ && bun test && npx tsc --noEmit && npm run build` then save report to `test-logs/` |
 | `JARVIS run full test suite` | Same as above | Same as above |
 | `test feature [name]` | Tests one specific system | `bun test server/[name]/` |
 | `test security` | Only security tests | `bun test server/__tests__/security/` |
@@ -1227,6 +1228,43 @@ test-logs/                  ← AUTO-CREATED
 
 ---
 
+## 19.5 🏗️ Foundation Library Tests (3 Files)
+
+**Files:** `server/lib/ApiError.ts`, `server/lib/BaseFileStore.ts`, `server/lib/BaseRouter.ts`
+
+**Tests:** `server/lib/__tests__/BaseFileStore.test.ts` (11 tests), `server/lib/__tests__/BaseRouter.test.ts` (18 tests)
+
+**Purpose:** Fix 330 of 469 bugs at root cause — consistent error handling, atomic file stores, route handler safety.
+
+**Run them:** `bun test server/lib/__tests__/`
+
+### ApiError (server/lib/ApiError.ts)
+- Custom error class with statusCode, code, details
+- Static factories: notFound, badRequest, validationFailed, unauthorized, forbidden, conflict, internal
+- `toResponse()` for consistent JSON error shape
+- `fromError()` wraps any error into ApiError
+
+### BaseFileStore (server/lib/BaseFileStore.ts)
+- Abstract generic class: extend with a domain name + file name
+- Atomic writes: `.tmp` → fsync → rename → fsync → backup on failure
+- Auto backup recovery on corrupt data
+- Cache with `invalidateCache()`
+- Per-file mutex for async writes via `doWriteWithMutex()`
+- `health()`, `reset(archive)` for ops
+
+### BaseRouter (server/lib/BaseRouter.ts)
+- `createHandler(handler)` — wraps route handlers with auto try/catch, auto ApiError → JSON, auto ZodError → 400
+- `parseBody(c)` — safe JSON body parsing (returns null on failure)
+- `validateBody(c, schema)` — parse + Zod validate in one call
+- `safeInt(value, default, min?, max?)` — parseInt with NaN safeguard + clamping
+- `paginationParams(c, defaultLimit, maxLimit)` — consistent pagination extractor
+
+### Test Coverage
+- BaseFileStore: happy path, atomic writes (no .tmp left), backup creation, corrupt file recovery, deleted file recovery, cache isolation, cache invalidation, reset archive, 10-way concurrent mutex, health reporting
+- BaseRouter: 200 success, ApiError 404/409, ZodError 400, generic Error 500, valid/invalid body validation, invalid JSON, safeInt edge cases, parseBody, paginationParams
+
+---
+
 ## 20 📁 Test Logging & Reports
 
 Every full test run auto-saves to: **`test-logs/test-report-{YYYY-MM-DD_HH-mm-ss}.md`**
@@ -1409,6 +1447,7 @@ Test Added (AI adds regression test to prevent reoccurrence)
 ## 🏁 FINAL SUMMARY
 
 ### ✅ What We Have
+- **29 foundation lib tests** (ApiError, BaseFileStore, BaseRouter — preventive, catches bugs before they're written)
 - 1,170+ unit tests across 22 systems
 - 16 benchmark tests
 - 5 auth tests for observability

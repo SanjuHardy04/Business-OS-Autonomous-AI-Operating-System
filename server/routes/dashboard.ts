@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { createHandler, safeInt } from '../lib/BaseRouter';
 import { buildDashboardSummary } from '../dashboard/aggregator';
 import { readRecentSnapshots } from '../dashboard/snapshots';
 
@@ -24,7 +25,7 @@ const FALLBACK = {
   topDecisions: [],
 };
 
-app.get('/summary', async (c) => {
+app.get('/summary', createHandler(async (c) => {
   try {
     const summary = await buildDashboardSummary();
     return c.json(summary);
@@ -41,17 +42,16 @@ app.get('/summary', async (c) => {
       error: typeof msg === 'string' ? msg : 'Dashboard build failed',
     }, 500);
   }
-});
+}));
 
-app.get('/history', async (c) => {
+app.get('/history', createHandler(async (c) => {
   try {
-    const limit = parseInt(c.req.query('limit') || '100', 10);
-    const capped = Math.min(Math.max(limit, 1), 1000);
-    const history = readRecentSnapshots(capped);
+    const limit = safeInt(c.req.query('limit'), 100, 1, 1000);
+    const history = readRecentSnapshots(limit);
     return c.json({ history, count: history.length });
   } catch {
     return c.json({ history: [], count: 0 });
   }
-});
+}));
 
 export default app;

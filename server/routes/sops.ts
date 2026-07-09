@@ -1,4 +1,6 @@
 import { Hono } from 'hono';
+import { createHandler, validateBody } from '../lib/BaseRouter';
+import { ApiError } from '../lib/ApiError';
 import { getAllSops, getSop, createSop, updateSop, deleteSop, getAllExecutions, getExecution, resetSopsToSeed, isSopRunning } from '../sop/store';
 import { runSop, runAllEnabledSops } from '../sop/engine';
 import { CreateSopSchema, UpdateSopSchema } from '../sop/types';
@@ -26,46 +28,40 @@ app.get('/health', async (c) => {
   });
 });
 
-app.get('/:id', async (c) => {
+app.get('/:id', createHandler(async (c) => {
   const sop = getSop(c.req.param('id'));
-  if (!sop) return c.json({ error: 'SOP not found' }, 404);
+  if (!sop) throw ApiError.notFound('SOP', c.req.param('id'));
   return c.json(sop);
-});
+}));
 
-app.post('/', async (c) => {
-  const body = await c.req.json().catch(() => null);
-  if (!body) return c.json({ error: 'Invalid JSON body' }, 400);
-  const parsed = CreateSopSchema.safeParse(body);
-  if (!parsed.success) return c.json({ error: parsed.error.flatten() }, 400);
-  const sop = createSop(parsed.data);
+app.post('/', createHandler(async (c) => {
+  const data = await validateBody(c, CreateSopSchema);
+  const sop = createSop(data);
   return c.json(sop, 201);
-});
+}));
 
-app.put('/:id', async (c) => {
-  const body = await c.req.json().catch(() => null);
-  if (!body) return c.json({ error: 'Invalid JSON body' }, 400);
-  const parsed = UpdateSopSchema.safeParse(body);
-  if (!parsed.success) return c.json({ error: parsed.error.flatten() }, 400);
-  const sop = updateSop(c.req.param('id'), parsed.data);
-  if (!sop) return c.json({ error: 'SOP not found' }, 404);
+app.put('/:id', createHandler(async (c) => {
+  const data = await validateBody(c, UpdateSopSchema);
+  const sop = updateSop(c.req.param('id'), data);
+  if (!sop) throw ApiError.notFound('SOP', c.req.param('id'));
   return c.json(sop);
-});
+}));
 
-app.delete('/:id', async (c) => {
+app.delete('/:id', createHandler(async (c) => {
   const id = c.req.param('id');
-  if (isSopRunning(id)) return c.json({ error: 'Cannot delete SOP while it is running' }, 409);
+  if (isSopRunning(id)) throw ApiError.conflict('Cannot delete SOP while it is running');
   const deleted = deleteSop(id);
-  if (!deleted) return c.json({ error: 'SOP not found' }, 404);
+  if (!deleted) throw ApiError.notFound('SOP', id);
   return c.json({ success: true });
-});
+}));
 
-app.post('/:id/run', async (c) => {
+app.post('/:id/run', createHandler(async (c) => {
   const id = c.req.param('id');
-  if (isSopRunning(id)) return c.json({ error: 'SOP is already running' }, 409);
+  if (isSopRunning(id)) throw ApiError.conflict('SOP is already running');
   const execution = await runSop(id);
-  if (!execution) return c.json({ error: 'SOP not found or disabled' }, 404);
+  if (!execution) throw ApiError.notFound('SOP', id);
   return c.json(execution);
-});
+}));
 
 app.post('/run-all', async (c) => {
   const results = await runAllEnabledSops();
@@ -78,11 +74,11 @@ app.get('/executions', async (c) => {
   return c.json(execs);
 });
 
-app.get('/executions/:id', async (c) => {
+app.get('/executions/:id', createHandler(async (c) => {
   const exec = getExecution(c.req.param('id'));
-  if (!exec) return c.json({ error: 'Execution not found' }, 404);
+  if (!exec) throw ApiError.notFound('Execution', c.req.param('id'));
   return c.json(exec);
-});
+}));
 
 app.post('/reset', async (c) => {
   resetSopsToSeed();

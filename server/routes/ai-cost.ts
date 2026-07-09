@@ -1,4 +1,6 @@
 import { Hono } from 'hono';
+import { createHandler } from '../lib/BaseRouter';
+import { ApiError } from '../lib/ApiError';
 import { costManager } from '../ai/cost-manager';
 import { getCircuitBreakerStats, resetCircuitBreaker, setCircuitBreakerConfig } from '../ai/circuit-breaker';
 import { setTokenBudgetConfig, getTokenBudget, TASK_BUDGETS, TIERS } from '../ai/token-budgets';
@@ -289,22 +291,18 @@ app.delete('/agent-models/:agentId', (c) => {
   return c.json({ agentId, status: 'reset' });
 });
 
-app.post('/providers/test', async (c) => {
+app.post('/providers/test', createHandler(async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const { name, baseUrl, apiKey, model } = body;
 
   if (!name || !baseUrl || !apiKey) {
-    return c.json({ error: 'name, baseUrl, and apiKey are required' }, 400);
+    throw ApiError.badRequest('name, baseUrl, and apiKey are required');
   }
 
   const provider = createGenericProvider({ name, baseUrl, apiKey });
 
-  try {
-    const testResponse = await provider.generate('Reply with exactly: OK', undefined, model || 'default');
-    return c.json({ success: true, response: testResponse.content, model: testResponse.model });
-  } catch (err: any) {
-    return c.json({ success: false, error: err.message }, 400);
-  }
-});
+  const testResponse = await provider.generate('Reply with exactly: OK', undefined, model || 'default');
+  return c.json({ success: true, response: testResponse.content, model: testResponse.model });
+}));
 
 export default app;

@@ -1,8 +1,8 @@
 # 📖 THE BUSINESS OS BIBLE
 ## AethOS — Complete System Playbook
 
-> **Version:** 1.1  
-> **Systems Covered:** 131 (15 built, 116 specified)  
+> **Version:** 1.2  
+> **Systems Covered:** 154 (22 built, 132 specified)  
 > **Reading Time:** ~8 hours (full) | ~30 min (executive summary)  
 > **Audience:** 15-year-old to CTO — every section explains **What**, **Why**, and **How**
 
@@ -2652,12 +2652,12 @@ openssl rand -hex 32        # Generate master key
 
 ---
 
-## Appendix E: The 131 Systems Roadmap
+## Appendix E: The 154 Systems Roadmap
 
 | Phase | Systems | Count | Status |
 |-------|---------|-------|--------|
 | 1 — Foundation | #1-#10 | 10 | ✅ Complete |
-| 2 — Intelligence | #11-#20 | 10 | ⬜ 4 built, 6 pending |
+| 2 — Intelligence | #11-#20 | 10 | ✅ 9 built, 1 pending (#17, #20) |
 | 3 — Operations | #21-#31 | 11 | ⬜ Pending |
 | 4 — Growth | #32-#37 | 6 | ⬜ Pending |
 | 5 — Security | #38-#43 | 6 | ⬜ Pending |
@@ -2670,8 +2670,10 @@ openssl rand -hex 32        # Generate master key
 | 12 — Quality & Perf | #96-#108 | 13 | ⬜ Pending |
 | 13 — Scale & Platform | #109-#125 | 17 | ⬜ Pending |
 | 14 — Legal & Compliance | #126-#127 | 2 | ⬜ Pending |
-| 15 — Exit & Transition | #128-#131 | 4 | ⬜ Pending |
-| **TOTAL** | | **131** | **14 built (10.7%)** |
+| 15 — Exit & Transition | #128-#131 | 4 | ⬜ 1 built (#131 Bible), 3 pending |
+| Addendum 1 (8-Repo Analysis) | #132-#145 | 14 | ⬜ 1 built (#133 OTel), 13 pending |
+| Addendum 2 (22-Repo Analysis) | #146-#154 | 9 | ⬜ Pending |
+| **TOTAL** | | **154** | **22 built (14.3%)** |
 
 ---
 
@@ -2718,4 +2720,4 @@ openssl rand -hex 32        # Generate master key
 
 ---
 
-*"Build one, ship one, move on. 145 systems. One at a time."*
+*"Build one, ship one, move on. 154 systems. One at a time."*

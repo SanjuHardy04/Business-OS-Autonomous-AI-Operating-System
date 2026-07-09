@@ -1,6 +1,7 @@
-import { existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, mkdirSync, appendFileSync, createReadStream } from 'fs';
+import { existsSync, writeFileSync, renameSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
+import { BaseFileStore } from '../lib/BaseFileStore';
 import {
   HallucinationConfig, HallucinationConfigSchema, HallucinationResult, HallucinationStats,
   HallucinationStatsSchema, FeedbackEntry, FeedbackEntrySchema,
@@ -10,67 +11,28 @@ import {
 } from './types';
 
 const DATA_DIR = join(homedir(), '.business-os', 'config');
-const CONFIG_PATH = join(DATA_DIR, HALLUCINATION_CONFIG_FILE);
 const EVENTS_PATH = join(DATA_DIR, HALLUCINATION_EVENTS_FILE);
-const FEEDBACK_PATH = join(DATA_DIR, HALLUCINATION_FEEDBACK_FILE);
-const CONFIG_TMP = CONFIG_PATH + '.tmp';
-const CONFIG_BAK = CONFIG_PATH + '.bak';
-const FEEDBACK_TMP = FEEDBACK_PATH + '.tmp';
-const FEEDBACK_BAK = FEEDBACK_PATH + '.bak';
 
-function log(level: string, msg: string, extra?: unknown) {
+function storeLog(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
   console.error(`[${ts}] [HALLUCINATION] [${level}] ${msg}${extraStr}`);
 }
 
-class Mutex {
-  private queue: (() => void)[] = [];
-  private locked = false;
-  async acquire(): Promise<void> {
-    if (!this.locked) { this.locked = true; return; }
-    return new Promise<void>(resolve => { this.queue.push(() => { this.locked = true; resolve(); }); });
-  }
-  release(): void {
-    if (this.queue.length > 0) this.queue.shift()!();
-    else this.locked = false;
-  }
+class ConfigFileStore extends BaseFileStore<HallucinationConfig> {
+  constructor() { super({ domain: 'HALLUCINATION', fileName: HALLUCINATION_CONFIG_FILE }); }
+  protected createDefault(): HallucinationConfig | null { return null; }
+  get(): HallucinationConfig | null { return this.getRaw(); }
 }
 
-const mutex = new Mutex();
-
-function ensureDir(): void {
-  if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
+class FeedbackFileStore extends BaseFileStore<FeedbackEntry[]> {
+  constructor() { super({ domain: 'HALLUCINATION', fileName: HALLUCINATION_FEEDBACK_FILE }); }
+  protected createDefault(): FeedbackEntry[] { return []; }
+  getAll(): FeedbackEntry[] { return this.getRaw() ?? []; }
 }
 
-function loadJSON<T>(filePath: string, backupPath: string, fallback: T): T {
-  if (!existsSync(filePath)) return fallback;
-  try {
-    const raw = readFileSync(filePath, 'utf-8').trim();
-    if (!raw) return fallback;
-    return JSON.parse(raw) as T;
-  } catch {
-    if (existsSync(backupPath)) {
-      try { return JSON.parse(readFileSync(backupPath, 'utf-8').trim()) as T; }
-      catch { log('ERROR', `Backup corrupt: ${filePath}`); }
-    }
-    return fallback;
-  }
-}
-
-function atomicWrite(filePath: string, tmpPath: string, backupPath: string, data: unknown): boolean {
-  try {
-    ensureDir();
-    const str = JSON.stringify(data, null, 2);
-    if (existsSync(filePath)) copyFileSync(filePath, backupPath);
-    writeFileSync(tmpPath, str, 'utf-8');
-    renameSync(tmpPath, filePath);
-    return true;
-  } catch (err) {
-    log('ERROR', `Write failed ${filePath}`, { error: err instanceof Error ? err.message : 'Unknown' });
-    return false;
-  }
-}
+const configStore = new ConfigFileStore();
+const feedbackStore = new FeedbackFileStore();
 
 let configCache: HallucinationConfig | null = null;
 let eventsCache: string[] | null = null;
@@ -79,27 +41,24 @@ let statsCache: HallucinationStats | null = null;
 
 export function getConfig(): HallucinationConfig {
   if (configCache) return configCache;
-  const loaded = loadJSON<HallucinationConfig>(CONFIG_PATH, CONFIG_BAK, DEFAULT_CONFIG);
-  const parsed = HallucinationConfigSchema.safeParse(loaded);
-  if (parsed.success) { configCache = parsed.data; return parsed.data; }
-  log('WARN', 'Config validation failed, using defaults', { errors: parsed.error?.issues });
+  const loaded = configStore.get();
+  const parsed = loaded ? HallucinationConfigSchema.safeParse(loaded) : null;
+  if (parsed?.success) { configCache = parsed.data; return parsed.data; }
+  storeLog('WARN', 'Config validation failed, using defaults');
   configCache = DEFAULT_CONFIG;
   return DEFAULT_CONFIG;
 }
 
 export async function updateConfig(updates: Partial<HallucinationConfig>): Promise<HallucinationConfig> {
-  await mutex.acquire();
-  try {
-    const current = getConfig();
-    const updated = { ...current, ...updates, updatedAt: new Date().toISOString() };
-    const parsed = HallucinationConfigSchema.safeParse(updated);
-    if (!parsed.success) throw new Error(`Invalid config: ${parsed.error.message}`);
-    if (atomicWrite(CONFIG_PATH, CONFIG_TMP, CONFIG_BAK, parsed.data)) {
-      configCache = parsed.data;
-      return parsed.data;
-    }
-    throw new Error('Failed to write config');
-  } finally { mutex.release(); }
+  const current = getConfig();
+  const updated = { ...current, ...updates, updatedAt: new Date().toISOString() };
+  const parsed = HallucinationConfigSchema.safeParse(updated);
+  if (!parsed.success) throw new Error(`Invalid config: ${parsed.error.message}`);
+  if (configStore.doAtomicWrite(parsed.data)) {
+    configCache = parsed.data;
+    return parsed.data;
+  }
+  throw new Error('Failed to write config');
 }
 
 function loadEvents(): string[] {
@@ -117,12 +76,12 @@ function loadEvents(): string[] {
 
 function persistEvents(): boolean {
   try {
-    ensureDir();
+    if (!existsSync(DATA_DIR)) { const { mkdirSync } = require('fs'); mkdirSync(DATA_DIR, { recursive: true }); }
     const data = (eventsCache || []).join('\n') + '\n';
     writeFileSync(EVENTS_PATH, data, 'utf-8');
     return true;
   } catch (err) {
-    log('ERROR', 'Failed to persist events', { error: err instanceof Error ? err.message : 'Unknown' });
+    storeLog('ERROR', 'Failed to persist events', { error: err instanceof Error ? err.message : 'Unknown' });
     return false;
   }
 }
@@ -158,7 +117,7 @@ export function getResultsByAgent(agentId: string, limit = 50): HallucinationRes
 
 function loadFeedback(): FeedbackEntry[] {
   if (feedbackCache) return feedbackCache;
-  feedbackCache = loadJSON<FeedbackEntry[]>(FEEDBACK_PATH, FEEDBACK_BAK, []);
+  feedbackCache = feedbackStore.getAll();
   return feedbackCache;
 }
 
@@ -168,7 +127,7 @@ export function addFeedback(entry: Omit<FeedbackEntry, 'id'>): FeedbackEntry {
   all.push(full);
   while (all.length > MAX_FEEDBACK_ENTRIES) all.shift();
   feedbackCache = all;
-  atomicWrite(FEEDBACK_PATH, FEEDBACK_TMP, FEEDBACK_BAK, all);
+  feedbackStore.doAtomicWrite(all);
   statsCache = null;
   return full;
 }
@@ -226,17 +185,14 @@ export function computeStats(): HallucinationStats {
 }
 
 export async function resetData(): Promise<boolean> {
-  await mutex.acquire();
-  try {
-    eventsCache = null;
-    feedbackCache = null;
-    statsCache = null;
-    configCache = null;
-    if (existsSync(EVENTS_PATH)) renameSync(EVENTS_PATH, EVENTS_PATH + '.reset.' + Date.now());
-    if (existsSync(FEEDBACK_PATH)) renameSync(FEEDBACK_PATH, FEEDBACK_PATH + '.reset.' + Date.now());
-    if (existsSync(CONFIG_PATH)) renameSync(CONFIG_PATH, CONFIG_PATH + '.reset.' + Date.now());
-    return true;
-  } finally { mutex.release(); }
+  eventsCache = null;
+  feedbackCache = null;
+  statsCache = null;
+  configCache = null;
+  configStore.reset();
+  feedbackStore.reset();
+  if (existsSync(EVENTS_PATH)) renameSync(EVENTS_PATH, EVENTS_PATH + '.reset.' + Date.now());
+  return true;
 }
 
 export function health() {

@@ -1,9 +1,9 @@
 import { Hono } from 'hono';
+import { createHandler } from '../lib/BaseRouter';
+import { ApiError } from '../lib/ApiError';
 import { getApprovals, getApproval, removeApproval, addLog, getAgents, updateAgent } from '../store';
 
 const app = new Hono();
-
-
 
 app.get('/', async (c) => {
   const all = await getApprovals();
@@ -14,9 +14,10 @@ app.get('/', async (c) => {
   return c.json(all);
 });
 
-app.post('/:id/approve', async (c) => {
-  const approval = await getApproval(c.req.param('id'));
-  if (!approval) return c.json({ error: 'Approval not found' }, 404);
+app.post('/:id/approve', createHandler(async (c) => {
+  const id = c.req.param('id');
+  const approval = await getApproval(id);
+  if (!approval) throw ApiError.notFound('Approval', id);
 
   const timeNow = new Date().toTimeString().slice(0, 8);
   await addLog({
@@ -45,11 +46,12 @@ app.post('/:id/approve', async (c) => {
 
   await removeApproval(approval.id);
   return c.json({ success: true });
-});
+}));
 
-app.post('/:id/reject', async (c) => {
-  const approval = await getApproval(c.req.param('id'));
-  if (!approval) return c.json({ error: 'Approval not found' }, 404);
+app.post('/:id/reject', createHandler(async (c) => {
+  const id = c.req.param('id');
+  const approval = await getApproval(id);
+  if (!approval) throw ApiError.notFound('Approval', id);
 
   const timeNow = new Date().toTimeString().slice(0, 8);
   await addLog({
@@ -62,6 +64,6 @@ app.post('/:id/reject', async (c) => {
 
   await removeApproval(approval.id);
   return c.json({ success: true });
-});
+}));
 
 export default app;

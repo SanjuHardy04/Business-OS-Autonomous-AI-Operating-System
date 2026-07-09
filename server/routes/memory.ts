@@ -1,5 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { createHandler, safeInt } from '../lib/BaseRouter';
+import { ApiError } from '../lib/ApiError';
 import { statfsSync } from 'fs';
 import {
   MEMORY_WRITE_REQUEST_SCHEMA, MEMORY_QUERY_SCHEMA,
@@ -108,18 +110,18 @@ app.get('/health', async (c) => {
   });
 });
 
-app.post('/write', async (c) => {
+app.post('/write', createHandler(async (c) => {
   const body = await c.req.json();
   const parsed = MEMORY_WRITE_REQUEST_SCHEMA.safeParse(body);
   if (!parsed.success) {
-    return c.json({ error: 'Invalid request', details: parsed.error.issues }, 400);
+    throw ApiError.validationFailed(parsed.error);
   }
 
   const { agentId, department, trigger, action, outcome, outcomeDescription, customerId, taskId, trustLevel, tokens, hallucinationRisk } = parsed.data;
 
   const access = validateAgentAccess(agentId);
   if (!access.valid) {
-    return c.json({ error: `Agent validation failed: ${access.reason}`, code: 'INVALID_AGENT' }, 403);
+    throw ApiError.forbidden(`Agent validation failed: ${access.reason}`);
   }
 
   if (trustLevel === 'L1' || trustLevel === 'L2') {
@@ -133,7 +135,7 @@ app.post('/write', async (c) => {
   }
 
   if (!working.checkWriteRate()) {
-    return c.json({ error: 'Write rate limit exceeded — try again shortly', code: 'RATE_LIMITED' }, 429);
+    throw ApiError.conflict('Write rate limit exceeded — try again shortly');
   }
 
   const entry = episodic.addEpisode({
@@ -151,7 +153,7 @@ app.post('/write', async (c) => {
   });
 
   if (!entry) {
-    return c.json({ error: 'Failed to store episode', code: 'STORE_ERROR' }, 500);
+    throw ApiError.internal('Failed to store episode');
   }
 
   working.appendTurn(agentId, 'system', `${trigger}: ${action} (${outcome})`);
@@ -162,59 +164,59 @@ app.post('/write', async (c) => {
     episodeId: entry.episodeId,
     message: 'Memory stored successfully',
   });
-});
+}));
 
-app.post('/query', async (c) => {
+app.post('/query', createHandler(async (c) => {
   const body = await c.req.json();
   const parsed = MEMORY_QUERY_SCHEMA.safeParse(body);
   if (!parsed.success) {
-    return c.json({ error: 'Invalid query', details: parsed.error.issues }, 400);
+    throw ApiError.validationFailed(parsed.error);
   }
 
   const access = validateAgentAccess(parsed.data.agentId);
   if (!access.valid) {
-    return c.json({ error: `Agent validation failed: ${access.reason}`, code: 'INVALID_AGENT' }, 403);
+    throw ApiError.forbidden(`Agent validation failed: ${access.reason}`);
   }
 
   const result = retrieval.hybridSearch(parsed.data);
   return c.json(result);
-});
+}));
 
 app.get('/episodic/:agentId', async (c) => {
   const agentId = c.req.param('agentId');
-  const limit = Math.min(parseInt(c.req.query('limit') || '20'), 100);
+  const limit = safeInt(c.req.query('limit'), 20, 1, 100);
   const episodes = episodic.getEpisodesByAgent(agentId, limit);
   return c.json({ agentId, episodes, count: episodes.length });
 });
 
-app.get('/semantic/search', async (c) => {
+app.get('/semantic/search', createHandler(async (c) => {
   const q = c.req.query('q');
   const dept = c.req.query('department');
-  const limit = Math.min(parseInt(c.req.query('limit') || '20'), 100);
+  const limit = safeInt(c.req.query('limit'), 20, 1, 100);
 
-  if (!q) return c.json({ error: 'Query parameter q is required' }, 400);
+  if (!q) throw ApiError.badRequest('Query parameter q is required');
 
   const facts = semantic.searchFacts(q, dept as any, limit);
   return c.json({ facts, count: facts.length });
-});
+}));
 
 app.get('/semantic/contested', async (c) => {
   const facts = semantic.getContestedFacts();
   return c.json({ facts, count: facts.length });
 });
 
-app.post('/semantic/resolve', async (c) => {
+app.post('/semantic/resolve', createHandler(async (c) => {
   const body = await c.req.json();
   const parsed = z.object({
     winningFactId: z.string().min(1),
     losingFactId: z.string().min(1),
   }).safeParse(body);
-  if (!parsed.success) return c.json({ error: 'Invalid request', details: parsed.error.issues }, 400);
+  if (!parsed.success) throw ApiError.validationFailed(parsed.error);
 
   const ok = semantic.resolveContest(parsed.data.winningFactId, parsed.data.losingFactId);
-  if (!ok) return c.json({ error: 'One or both facts not found' }, 404);
+  if (!ok) throw ApiError.notFound('Fact');
   return c.json({ success: true });
-});
+}));
 
 app.post('/consolidate', async (c) => {
   const stats = await runConsolidation();
@@ -254,8 +256,8 @@ app.get('/stats', async (c) => {
   });
 });
 
-app.delete('/episodic/:episodeId', async (c) => {
-  return c.json({ error: 'Episodic memory is append-only and cannot be deleted', code: 'APPEND_ONLY' }, 400);
-});
+app.delete('/episodic/:episodeId', createHandler(async (c) => {
+  throw ApiError.badRequest('Episodic memory is append-only and cannot be deleted');
+}));
 
 export default app;
