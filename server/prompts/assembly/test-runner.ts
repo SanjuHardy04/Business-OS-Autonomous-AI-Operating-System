@@ -24,13 +24,14 @@ export class TestRunner {
     this.tester = tester;
   }
 
-  runAll(): TestRunReport {
+  async runAll(): Promise<TestRunReport> {
     const start = Date.now();
     console.log(`[PromptTestRunner] Running ${allTestSuites.length} suites...`);
 
     const previousResult = promptStore.getLatestTestResult('__aggregate__');
     const previousScore = previousResult?.score ?? null;
 
+    await new Promise<void>(resolve => setImmediate(resolve));
     const { results, aggregateScore, regressionDetected } = this.tester.runAllSuites(allTestSuites);
 
     const totalTests = results.reduce((a, r) => a + r.total, 0);

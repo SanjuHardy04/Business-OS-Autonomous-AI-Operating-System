@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { z } from 'zod';
 import { promptEngine } from '../prompts/assembly/engine';
 import { promptStore } from '../prompts/assembly/store';
 import { promptCache } from '../prompts/assembly/cache';
@@ -7,7 +8,19 @@ import { promptMigration } from '../prompts/assembly/migration';
 import { promptTester } from '../prompts/assembly/testing';
 import { testRunner } from '../prompts/assembly/test-runner';
 import { allTestSuites } from '../prompts/assembly/test-seeds';
+import { founderOnly } from '../middleware/fortress';
 import type { AssembledPrompt } from '../prompts/assembly/types';
+
+const AssembleBodySchema = z.object({
+  agentId: z.string().min(1).max(200),
+  actionType: z.string().max(200).optional(),
+  agentName: z.string().max(200).optional(),
+  agentRole: z.string().max(200).optional(),
+  agentDepartment: z.string().max(200).optional(),
+  agentTier: z.number().int().min(0).max(10).optional(),
+  agentModel: z.string().max(100).optional(),
+  agentAutonomy: z.enum(['full', 'semi', 'supervised']).optional(),
+});
 
 const app = new Hono();
 
@@ -31,11 +44,16 @@ app.get('/health', (c) => {
 
 app.post('/assemble', async (c) => {
   try {
-    const body = await c.req.json().catch(() => null);
-    if (!body) return c.json({ error: 'Invalid JSON body' }, 400);
+    const raw = await c.req.json().catch(() => null);
+    if (!raw) return c.json({ error: 'Invalid JSON body' }, 400);
 
-    const { agentId, actionType, agentName, agentRole, agentDepartment, agentTier, agentModel, agentAutonomy } = body;
-    if (!agentId) return c.json({ error: 'agentId is required' }, 400);
+    const parsed = AssembleBodySchema.safeParse(raw);
+    if (!parsed.success) {
+      const errors = parsed.error.issues.map(i => `${i.path.join('.')}: ${i.message}`);
+      return c.json({ error: `Validation failed: ${errors.join('; ')}` }, 400);
+    }
+
+    const { agentId, actionType, agentName, agentRole, agentDepartment, agentTier, agentModel, agentAutonomy } = parsed.data;
 
     const assembled = promptEngine.assemble({
       agentId,
@@ -81,7 +99,7 @@ app.get('/config', (c) => {
   }
 });
 
-app.put('/config', async (c) => {
+app.put('/config', founderOnly, async (c) => {
   try {
     const body = await c.req.json().catch(() => null);
     if (!body) return c.json({ error: 'Invalid JSON body' }, 400);
@@ -116,7 +134,7 @@ app.get('/cache', (c) => {
   }
 });
 
-app.post('/cache/clear', (c) => {
+app.post('/cache/clear', founderOnly, (c) => {
   try {
     promptCache.clear();
     promptStore.clearCache();
@@ -135,7 +153,7 @@ app.get('/versions', (c) => {
   }
 });
 
-app.post('/deploy', async (c) => {
+app.post('/deploy', founderOnly, async (c) => {
   try {
     const body = await c.req.json().catch(() => null);
     if (!body) return c.json({ error: 'Invalid JSON body' }, 400);
@@ -159,7 +177,7 @@ app.post('/deploy', async (c) => {
   }
 });
 
-app.post('/rollback', async (c) => {
+app.post('/rollback', founderOnly, async (c) => {
   try {
     const body = await c.req.json().catch(() => null);
     if (!body) return c.json({ error: 'Invalid JSON body' }, 400);
@@ -177,7 +195,7 @@ app.post('/rollback', async (c) => {
 
 app.post('/test/run', async (c) => {
   try {
-    const report = testRunner.runAll();
+    const report = await testRunner.runAll();
     return c.json(report);
   } catch (err: any) {
     return c.json({ error: err?.message || 'Failed to run tests' }, 500);
@@ -237,7 +255,7 @@ app.post('/cache/warm', (c) => {
   }
 });
 
-app.post('/store/reset', (c) => {
+app.post('/store/reset', founderOnly, (c) => {
   try {
     testRunner.resetAndClear();
     return c.json({ ok: true, message: 'Store reset, cache cleared' });

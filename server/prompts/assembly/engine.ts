@@ -213,7 +213,15 @@ export class PromptAssemblyEngine {
   }
 
   private buildCacheKey(context: AssemblyContext): string {
-    const parts = [context.agentId, context.actionType || 'general', context.userId || 'anonymous', new Date().toISOString().split('T')[0]];
+    const now = new Date();
+    const parts = [
+      context.agentId,
+      context.actionType || 'general',
+      context.userId || 'anonymous',
+      now.toISOString().split('T')[0],
+      String(now.getHours()).padStart(2, '0'),
+      String(Math.floor(now.getMinutes() / 15) * 15).padStart(2, '0'),
+    ];
     return parts.join(':');
   }
 

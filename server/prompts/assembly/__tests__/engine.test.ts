@@ -140,8 +140,8 @@ describe('PromptStore', () => {
     expect(store.getConfig().defaultBaseVersion).toBe('v2');
   });
 
-  it('stores and retrieves prompt metadata', () => {
-    store.addPromptMetadata({
+  it('stores and retrieves prompt metadata', async () => {
+    await store.addPromptMetadata({
       id: 'test-prompt',
       name: 'Test Prompt',
       version: 'v1',
@@ -245,8 +245,8 @@ describe('PromptTester', () => {
     promptCache.clear();
   });
 
-  it('runs all 12 edge case test suites', () => {
-    const report = testRunner.runAll();
+  it('runs all 12 edge case test suites', async () => {
+    const report = await testRunner.runAll();
     expect(report.suitesRun).toBeGreaterThan(0);
     expect(report.totalTests).toBeGreaterThan(0);
     expect(report.aggregateScore).toBeGreaterThanOrEqual(0);
@@ -259,7 +259,7 @@ describe('End-to-End', () => {
     promptCache.clear();
   });
 
-  it('full lifecycle: assemble → cache → retrieve → test', () => {
+  it('full lifecycle: assemble → cache → retrieve → test', async () => {
     const engine = new PromptAssemblyEngine(promptStore, promptResolver, promptCache, promptMigration);
 
     const assembled = engine.assemble(mockContext);
@@ -268,7 +268,7 @@ describe('End-to-End', () => {
     const cached = promptCache.get(assembled.cacheKey);
     expect(cached).not.toBeNull();
 
-    const report = testRunner.runAll();
+    const report = await testRunner.runAll();
     expect(report.aggregateScore).toBeGreaterThanOrEqual(0);
   });
 

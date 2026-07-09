@@ -119,6 +119,9 @@ export const CACHE_FILE = 'prompt-cache.jsonl';
 export const ASSEMBLY_CONFIG_FILE = 'prompt-assembly-config.json';
 export const VERSION_HISTORY_FILE = 'prompt-versions.jsonl';
 export const TEST_RESULTS_FILE = 'prompt-test-results.jsonl';
+export const BACKUP_DIR = 'backups';
+export const MAX_JSONL_ENTRIES = 10_000;
+export const MAX_BACKUPS = 10;
 
 export const DEFAULT_ASSEMBLY_CONFIG: PromptAssemblyConfig = {
   defaultBaseVersion: 'v3',
