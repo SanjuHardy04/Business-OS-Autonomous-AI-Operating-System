@@ -75,7 +75,7 @@
   - **17 API endpoints** in `server/routes/ai-cost.ts`
   - **Files**: `server/ai/token-budgets.ts`, `model-router.ts`, `response-cache.ts`, `budget-enforcer.ts`, `cost-manager.ts`, `circuit-breaker.ts`, `router.ts`, `routes/ai-cost.ts`
   - **Server switched from tsx to Bun 1.3** — startup 45× faster (~2s vs ~90s)
-  - **Chapter 11** in `docs/THE_BUSINESS_OS_BIBLE.md`
+  - **Chapter 11** in `docs/architecture/THE_BUSINESS_OS_BIBLE.md`
 
 - [x] **#15 — SELF-LEARNING SANDBOX** ✅ Test Engine (39 tests, 0 bugs)
   Safe experimentation pipeline: Observe → Analyze → Hypothesis → Sandbox Test → Safety Validation → Cost Validation → Founder Approval → Controlled Rollout. Reversible. Measurable.
@@ -582,7 +582,7 @@
   **⚠️ REMINDER #2: Fix remaining 5 SOP Engine production gaps during this mockup: (1) alerts beyond UI (email/SMS), (2) step rollback on failure, (3) dry-run mode for testing, (4) pause/resume mid-execution, (5) SOP variables ({{customer_name}} etc.)**
 
 - [x] **#131 — THE BUSINESS OS BIBLE (Complete System Playbook)**
-  ✅ **DELIVERED** — See `docs/THE_BUSINESS_OS_BIBLE.md`
+  ✅ **DELIVERED** — See `docs/architecture/THE_BUSINESS_OS_BIBLE.md`
   
   One exhaustive document — the single source of truth for everything. Covers all 131 systems in order, from scratch to advanced, with:
   - Plain language explanations (15-year-old readable) + full technical depth (CTO-grade)

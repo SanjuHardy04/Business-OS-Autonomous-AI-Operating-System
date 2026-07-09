@@ -63,7 +63,7 @@
 | 128 | Exit Scenario Engine | ⬜ | — |
 | 129 | AI Vendor Upgrade Path | ⬜ | — |
 | 130 | End-to-End Mockup Validation | ⬜ | — |
-| **131** | **THE BUSINESS OS BIBLE** | **✅ COMPLETE** | `docs/THE_BUSINESS_OS_BIBLE.md` — 39 sections, all 154 systems documented |
+| **131** | **THE BUSINESS OS BIBLE** | **✅ COMPLETE** | `docs/architecture/THE_BUSINESS_OS_BIBLE.md` — 39 sections, all 154 systems documented |
 
 ---
 
@@ -122,5 +122,5 @@
 - `.opencode/SYSTEM_EXPLANATION_TEMPLATE.md` — 24-section explainer framework
 - `scripts/extract-system.sh` — Auto-extractor for `/explain p#N` command
 - `PROJECT_MEMORY.md` — Full project context (agents, architecture, files map)
-- `docs/THE_BUSINESS_OS_BIBLE.md` — Complete system playbook (39 sections, all 154 systems)
-- `PHASE_3_GAP_ANALYSIS.md` — Complete 22-repo gap analysis report
+- `docs/architecture/THE_BUSINESS_OS_BIBLE.md` — Complete system playbook (39 sections, all 154 systems)
+- `docs/architecture/PHASE_3_GAP_ANALYSIS.md` — Complete 22-repo gap analysis report

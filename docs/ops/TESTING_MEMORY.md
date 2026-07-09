@@ -2,7 +2,7 @@
 
 > **For:** Boss & AI Agent (JARVIS)
 > **Version:** 2.1 (Linux/Bash — Template Format)
-> **Source:** docs/TESTING_BLUEPRINT.md (all 20 sections)
+> **Source:** TESTING_BLUEPRINT.md (all 20 sections)
 > **Purpose:** One file that covers EVERYTHING about testing — no gaps, no missing content
 > **Trigger:** Boss says `🧪 run daily tests`
 

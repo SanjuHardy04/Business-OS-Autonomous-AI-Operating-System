@@ -190,7 +190,7 @@ All settings managed in **Settings page** (`/settings`) — no code edits needed
 │   ├── store.ts             # In-memory + Supabase dual-mode
 │   └── db/                  # Drizzle ORM + Supabase
 ├── .env.example             # Template with all options
-├── DEPLOY_VERCEL_FORTRESS.md # Detailed Vercel deploy guide
+├── docs/deployment/DEPLOY_VERCEL_FORTRESS.md # Detailed Vercel deploy guide
 └── package.json
 ```
 
@@ -225,7 +225,7 @@ All settings managed in **Settings page** (`/settings`) — no code edits needed
 
 ## 📖 Learn More
 
-- **Fortress Deployment Guide:** [`DEPLOY_VERCEL_FORTRESS.md`](DEPLOY_VERCEL_FORTRESS.md)
+- **Fortress Deployment Guide:** [`docs/deployment/DEPLOY_VERCEL_FORTRESS.md`](docs/deployment/DEPLOY_VERCEL_FORTRESS.md)
 - **Architecture Decisions:** [`PROJECT_MEMORY.md`](PROJECT_MEMORY.md)
 - **Build Progress:** [`.opencode/BUILD_STATUS.md`](.opencode/BUILD_STATUS.md)
 

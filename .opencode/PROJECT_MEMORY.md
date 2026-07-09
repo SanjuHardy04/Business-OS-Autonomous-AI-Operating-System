@@ -414,7 +414,7 @@ All 154 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | 128 | **Exit Scenario Engine** | ⬜ | — |
 | 129 | **AI Vendor Upgrade Path** | ⬜ | — |
 | 130 | **End-to-End Mockup Validation** | ⬜ | — |
-| 131 | **THE BUSINESS OS BIBLE** | ✅ | `docs/THE_BUSINESS_OS_BIBLE.md` — 39 sections, all 154 systems documented |
+| 131 | **THE BUSINESS OS BIBLE** | ✅ | `docs/architecture/THE_BUSINESS_OS_BIBLE.md` — 39 sections, all 154 systems documented |
 
 **Full detailed list:** `MISSING_FEATURES_TODO.md`
 
@@ -678,7 +678,7 @@ All 154 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 ### Documentation
 | File | What it does |
 |---|---|
-| `docs/THE_BUSINESS_OS_BIBLE.md` | Complete system playbook — 39 sections, 8 parts, all 145 systems documented. Single source of truth. |
+| `docs/architecture/THE_BUSINESS_OS_BIBLE.md` | Complete system playbook — 39 sections, 8 parts, all 145 systems documented. Single source of truth. |
 
 ### Frontend (`src/`)
 | File | What it does |
@@ -814,20 +814,22 @@ This pipeline tracks **bug fixes only** — not feature work, docs updates, or m
 
 **Every time a bug is fixed, ALL THREE of these files MUST be updated in the same session:**
 
-1. **`bug-fixing-todo.md`** — Mark the checkbox `[x]` for the fixed bug(s)
-2. **`bug-fixing-log.md`** — Append a compact entry (date, day, priority, system, file, bug, fix, tests)
-3. **`AUDIT_REPORT.md`** — Update executive summary total, strikethrough the fixed item, add ✅ marker, update system health if applicable
+1. **`docs/ops/bug-fixing-todo.md`** — Mark the checkbox `[x]` for the fixed bug(s)
+2. **`docs/ops/bug-fixing-log.md`** — Append a compact entry (date, day, priority, system, file, bug, fix, tests)
+3. **`docs/ops/AUDIT_REPORT.md`** — Update executive summary total, strikethrough the fixed item, add ✅ marker, update system health if applicable
 
 ### Daily Testing Rule
 
-**`🧪 run daily tests`** → JARVIS runs full suite, saves detailed report to `test-logs/test-report-{timestamp}.md`, and appends a summary row to `everyday-project-testing-log.md`.
+**`🧪 run daily tests`** → JARVIS runs full suite, saves detailed report to `test-logs/test-report-{timestamp}.md`, and appends a summary row to `docs/ops/everyday-project-testing-log.md`.
 
 ### File Locations
-- `bug-fixing-todo.md` — Checkbox list of ALL bugs by priority (P0/P1/P2/P3)
-- `bug-fixing-log.md` — Append-only log of bug fixes only (no feature tasks)
-- `AUDIT_REPORT.md` — Main audit document (source of truth for counts)
-- `.opencode/TESTING_MEMORY.md` — Complete testing blueprint (v2.1, Linux/bash)
-- `everyday-project-testing-log.md` — Daily test run summary (auto-appended)
+- `docs/ops/bug-fixing-todo.md` — Checkbox list of ALL bugs by priority (P0/P1/P2/P3)
+- `docs/ops/bug-fixing-log.md` — Append-only log of bug fixes only (no feature tasks)
+- `docs/ops/AUDIT_REPORT.md` — Main audit document (source of truth for counts)
+- `docs/ops/TESTING_MEMORY.md` — Complete testing blueprint (v2.1, Linux/bash)
+- `docs/ops/everyday-project-testing-log.md` — Daily test run summary (auto-appended)
+- `docs/deployment/FINAL_PRODUCTION_SETUP.md` — Production deployment guide
+- `docs/deployment/DEPLOY_VERCEL_FORTRESS.md` — Vercel Zero Trust deployment
 
 ### Why
 - Prevents duplicate work (agent sees a fixed bug, doesn't try to fix it again)
