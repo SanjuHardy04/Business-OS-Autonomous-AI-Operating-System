@@ -63,6 +63,43 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  prompts: {
+    health: () => request<{
+      ok: boolean; engine: string; cacheSize: number;
+      promptFiles: number; cachedAssemblies: number;
+      versionHistory: number; testResults: number;
+    }>('/prompts/health'),
+    assemble: (data: { agentId: string; actionType?: string; agentName?: string; agentRole?: string; agentDepartment?: string; agentTier?: number; agentModel?: string; agentAutonomy?: string }) =>
+      request<{ id: string; content: string; totalTokens: number; layersUsed: string[]; degraded: boolean }>('/prompts/assemble', { method: 'POST', body: JSON.stringify(data) }),
+    config: () => request<{ defaultBaseVersion: string; defaultSafetyVersion: string; enabled: boolean; maxAssemblyTokens: number; hardTokenCeiling: number; cacheMaxEntries: number; cacheTtlMs: number; degradedFallback: boolean }>('/prompts/config'),
+    updateConfig: (data: Record<string, unknown>) =>
+      request<Record<string, unknown>>('/prompts/config', { method: 'PUT', body: JSON.stringify(data) }),
+    store: () => request<{ metadata: unknown[]; config: unknown; versionHistory: unknown[]; health: unknown }>('/prompts/store'),
+    cache: () => request<{ entries: unknown[]; size: number; keys: string[] }>('/prompts/cache'),
+    clearCache: () => request<{ ok: boolean; message: string }>('/prompts/cache/clear', { method: 'POST' }),
+    warmCache: () => request<{ ok: boolean; warmed: number; message: string }>('/prompts/cache/warm', { method: 'POST' }),
+    versions: () => request<{ history: unknown[]; total: number }>('/prompts/versions'),
+    deploy: (data: { targetVersion: string; reason: string; strategy?: string; canaryPercent?: number }) =>
+      request<{ success: boolean; errors: string[]; testScoreBefore: number | null; testScoreAfter: number | null }>('/prompts/deploy', { method: 'POST', body: JSON.stringify(data) }),
+    rollback: (data: { version: string; promptIds?: string[] }) =>
+      request<{ ok: boolean; rolledBackTo: string; promptCount: number }>('/prompts/rollback', { method: 'POST', body: JSON.stringify(data) }),
+    testRun: () => request<{ aggregateScore: number; regressionDetected: boolean; totalPassed: number; totalFailed: number; failures: unknown[] }>('/prompts/test/run', { method: 'POST' }),
+    testResults: (limit?: number) =>
+      request<{ results: unknown[]; total: number }>(`/prompts/test/results${limit ? `?limit=${limit}` : ''}`),
+    testSuites: () => request<{ suites: { id: string; name: string; testCount: number; tags: string[] }[]; total: number }>('/prompts/test/suites'),
+    runEdgeCases: () => request<{ aggregateScore: number; failures: unknown[] }>('/prompts/test/run/edge-cases', { method: 'POST' }),
+    runRegressionGate: () => request<{ aggregateScore: number; failures: unknown[] }>('/prompts/test/run/regression-gate', { method: 'POST' }),
+    resetStore: () => request<{ ok: boolean; message: string }>('/prompts/store/reset', { method: 'POST' }),
+    summary: () => request<{
+      engine: string; cacheSize: number; promptFiles: number;
+      cachedAssemblies: number; versionHistory: number; testResults: number;
+      lastTestScore: number | null; lastTestTime: string | null;
+      regressionDetected: boolean;
+      config: { defaultBase: string; defaultSafety: string; enabled: boolean; maxTokens: number; hardCeiling: number };
+    }>('/prompts/summary'),
+    resolveContext: (agentId: string) =>
+      request<{ context: Record<string, unknown> }>(`/prompts/resolve/${agentId}`),
+  },
   sandbox: {
     list: (params?: { agentId?: string; status?: string }) => {
       const p = new URLSearchParams();

@@ -1,3 +1,8 @@
+import { promptEngine } from '../prompts/assembly/engine';
+import { promptStore } from '../prompts/assembly/store';
+import type { AssembledPrompt } from '../prompts/assembly/types';
+import { seedAgentContexts } from '../prompts/assembly/agent-contexts';
+
 interface BusinessContext {
   businessName: string;
   businessType: string;
@@ -20,6 +25,24 @@ let currentContext: BusinessContext = {
   },
 };
 
+let hasSeeded = false;
+
+function getAgentContext(agentId: string, actionType?: string) {
+  const agentCtx = seedAgentContexts.find(a => a.agentId === agentId);
+  if (agentCtx) {
+    return agentCtx;
+  }
+  return {
+    agentId,
+    agentName: agentId.replace(/-/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()),
+    agentRole: agentId,
+    agentDepartment: 'engineering',
+    agentTier: 3,
+    agentModel: 'gpt-4',
+    agentAutonomy: 'semi',
+  };
+}
+
 export function updateContext(partial: Partial<BusinessContext>) {
   currentContext = { ...currentContext, ...partial, currentDate: new Date().toISOString().split('T')[0] };
 }
@@ -28,9 +51,44 @@ export function getContext(): BusinessContext {
   return { ...currentContext };
 }
 
-export function packContext(userMessage: string): { prompt: string; system?: string } {
-  const ctx = getContext();
+export function packContext(
+  userMessage: string,
+  agentId?: string,
+  actionType?: string,
+): { prompt: string; system?: string } {
+  if (!hasSeeded) {
+    hasSeeded = true;
+    const config = promptStore.getConfig();
+    if (!config.enabled || !promptEngine.health().status || !promptEngine.health().status) {
+      return packFallback(userMessage);
+    }
+  }
 
+  const agent = agentId ? getAgentContext(agentId, actionType) : null;
+  if (!agent) {
+    return packFallback(userMessage);
+  }
+
+  try {
+    const assembled: AssembledPrompt = promptEngine.assemble({
+      agentId: agent.agentId,
+      agentName: agent.agentName,
+      agentRole: agent.agentRole,
+      agentDepartment: agent.agentDepartment,
+      agentTier: agent.agentTier,
+      agentModel: agent.agentModel,
+      agentAutonomy: agent.agentAutonomy,
+      actionType: actionType,
+    });
+
+    return { prompt: userMessage, system: assembled.content };
+  } catch {
+    return packFallback(userMessage);
+  }
+}
+
+export function packFallback(userMessage: string): { prompt: string; system?: string } {
+  const ctx = getContext();
   const system = `You are the AI operating system for "${ctx.businessName}", a ${ctx.businessType} business running "${ctx.activeProduct}".
 
 Current date: ${ctx.currentDate}

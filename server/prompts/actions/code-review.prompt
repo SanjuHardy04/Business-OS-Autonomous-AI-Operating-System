@@ -1,0 +1,33 @@
+<action_prompt id="action-code-review" version="1.0.0" max_tokens="120">
+  <action_name>Code Review</action_name>
+
+  <tools deferred="true">
+    - @tool_ref{file_reader}: Read source files
+    - @tool_ref{diff_generator}: Generate and review diffs
+    - @tool_ref{test_runner}: Run existing tests
+    - @tool_ref{static_analyzer}: TypeScript/lint checking
+  </tools>
+
+  <output_schema max_tokens="60">
+    Review result must include:
+    - Summary of changes (1-2 sentences)
+    - Issues found (with file:line references)
+    - Severity: critical/high/medium/low
+    - Recommendation: approve/request-changes/block
+    - Estimated risk of deployment
+  </output_schema>
+
+  <decision_authority max_tokens="40">
+    - Critical bugs: block deployment, escalate to Eng Head AI + CTO AI
+    - Style/format issues: approve with comments, no escalation needed
+    - Architecture concerns: block, route to Eng Head AI
+    - Minor improvements: approve, suggest as follow-up
+  </decision_authority>
+
+  <rules max_tokens="40">
+    - Never approve your own code without a second agent review
+    - Check for security vulnerabilities (injection, XSS, auth bypass)
+    - Verify error handling covers all branches
+    - Check for hardcoded secrets, tokens, or credentials
+  </rules>
+</action_prompt>

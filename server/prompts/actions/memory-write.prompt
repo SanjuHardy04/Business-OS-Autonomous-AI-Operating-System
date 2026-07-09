@@ -1,0 +1,26 @@
+<action_prompt id="action-memory-write" version="1.0.0" max_tokens="80">
+  <action_name>Memory Write Operation</action_name>
+
+  <tools deferred="true">
+    - @tool_ref{working_memory}: Write to working memory (short-term, 30min TTL)
+    - @tool_ref{episodic_memory}: Write to episodic journal (append-only)
+    - @tool_ref{semantic_memory}: Write to semantic facts (overwrite on supersede)
+  </tools>
+
+  <output_schema max_tokens="40">
+    Memory write must specify:
+    - Memory tier: working/episodic/semantic
+    - Content to store
+    - TTL (working only)
+    - Visibility: private/dept/global
+    - Related entities (agents, departments, customers)
+  </output_schema>
+
+  <rules max_tokens="40">
+    - Never store PII, API keys, or secrets in memory
+    - Working memory: current conversation context only
+    - Episodic memory: complete actions and outcomes, append-only
+    - Semantic memory: verified facts only, not opinions
+    - Check for contradictions before overwriting semantic facts
+  </rules>
+</action_prompt>

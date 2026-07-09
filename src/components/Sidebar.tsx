@@ -4,7 +4,7 @@ import {
   Power, CreditCard, BarChart3, ShieldAlert, FlaskConical,
   Shield, FileText, AlertTriangle, Plus, Settings as SettingsIcon, X, LogOut, ChevronRight,
   ChevronLeft, PanelLeftOpen, Scale, Gavel, Radio, LayoutDashboard, GitBranch, ScrollText, UserCheck,
-  TrendingUp, Brain, Beaker, Microscope, Activity,
+  TrendingUp, Brain, Beaker, Microscope, Activity, Terminal,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -65,6 +65,7 @@ const NAV_SECTIONS = [
       { id: 'business-brain', label: 'Business Brain', icon: Brain },
       { id: 'memory', label: 'AI Memory System', icon: Brain },
       { id: 'observability', label: 'Observability', icon: Activity },
+      { id: 'prompt-console', label: 'Prompt Console', icon: Terminal },
     ]
   },
   {

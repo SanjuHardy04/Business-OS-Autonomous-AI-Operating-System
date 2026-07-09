@@ -16,6 +16,8 @@ import { tracedLlmCall } from '../observability/openinference';
 import { trackAgentRun, trackAgentRunEnd, trackAgentRunDuration, trackAgentError, trackTokenUsage, trackAgentCost, trackLlmLatency } from '../observability/agent-metrics';
 import { getW3cTraceId, getW3cSpanId } from '../middleware/trace';
 import type { Context } from 'hono';
+import { promptEngine } from '../prompts/assembly/engine';
+import { promptStore } from '../prompts/assembly/store';
 
 interface ProviderDefaults {
   activeProvider: string;
@@ -100,6 +102,27 @@ export function refreshProviders() {
   }
 }
 
+export function assembleSystemPrompt(agentId: string, actionType?: string): string | null {
+  try {
+    const config = promptStore.getConfig();
+    if (!config.enabled) return null;
+
+    const ctx = promptEngine.assemble({
+      agentId,
+      agentName: agentId.replace(/-/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()),
+      agentRole: agentId,
+      agentDepartment: 'engineering',
+      agentTier: 3,
+      agentModel: 'gpt-4',
+      agentAutonomy: 'semi',
+      actionType,
+    });
+    return ctx.content;
+  } catch {
+    return null;
+  }
+}
+
 export async function generate(
   prompt: string,
   system?: string,
@@ -109,6 +132,13 @@ export async function generate(
 ): Promise<AIResponse> {
   const agentId = options?.agentId || 'unknown';
   const metricLabels = { agentId, agentName: agentId, department: 'unknown' };
+
+  if (!system && agentId !== 'unknown') {
+    const actionType = options?.actionType || options?.taskType;
+    const assembled = assembleSystemPrompt(agentId, actionType);
+    if (assembled) system = assembled;
+  }
+
   const taskType: TaskType = options?.taskType || classifyTask(prompt, system);
 
   const cacheable = !isTimeSensitive(prompt, system) && TTL_BY_TASK[taskType] > 0;

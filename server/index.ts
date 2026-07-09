@@ -53,6 +53,7 @@ import { decayConfidence } from './knowledge/sync';
 import { serve } from '@hono/node-server';
 import { onConfigWrite } from './config';
 import { logDataWrite, truncateJournal } from './journal';
+import promptsRoutes from './routes/prompts';
 import observabilityRoutes from './routes/observability';
 import { traceMiddleware, w3cTraceMiddleware } from './middleware/trace';
 import { otelAutoInstrument } from './observability/auto-instrumentation';
@@ -294,6 +295,7 @@ app.route('/api/sandbox', sandboxRoutes);
 app.route('/api/hallucination', hallucinationRoutes);
 app.route('/api/lab', labRoutes);
 app.route('/api/observability', observabilityRoutes);
+app.route('/api/prompts', promptsRoutes);
 
 const port = env.PORT;
 

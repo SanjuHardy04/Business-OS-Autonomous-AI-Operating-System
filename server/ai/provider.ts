@@ -4,6 +4,7 @@ export interface GenerateOptions {
   taskType?: TaskType;
   maxTokens?: number;
   agentId?: string;
+  actionType?: string;
 }
 
 export interface AIResponse {

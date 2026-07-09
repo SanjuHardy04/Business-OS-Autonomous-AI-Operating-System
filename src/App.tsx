@@ -36,6 +36,7 @@ import { MemorySystem } from './components/MemorySystem';
 import { ObservabilityDashboard } from './components/ObservabilityDashboard';
 import { HallucinationDashboard } from './components/HallucinationDashboard';
 import { ModelLab } from './components/ModelLab';
+import { PromptConsole } from './components/PromptConsole';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ShieldCheck, Bell, X } from 'lucide-react';
@@ -449,6 +450,11 @@ function AppContent() {
         {activeView === 'model-lab' && (
           <ErrorBoundary>
             <ModelLab />
+          </ErrorBoundary>
+        )}
+        {activeView === 'prompt-console' && (
+          <ErrorBoundary>
+            <PromptConsole />
           </ErrorBoundary>
         )}
         {activeView === 'business-brain' && (
