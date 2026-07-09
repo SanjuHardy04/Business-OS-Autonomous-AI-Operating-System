@@ -1,38 +1,35 @@
 # SESSION_CONTEXT.md
 Last updated: 2026-07-09
 
-## Current Objective
-Fetch and read ALL 69 system prompt files from asgeirtj/system_prompts_leaks GitHub repo across 8 company directories.
+## Current Build Phase: P3 (Bug Fixing + Infrastructure)
 
-## Status: COMPLETE ✅
+### Completed This Session
+1. **Bug fixing pipeline** — Created `docs/ops/bug-fixing-todo.md` (~374 remaining bugs by priority P0-P3), `docs/ops/bug-fixing-log.md` (bug-fixes-only format), updated `PROJECT_MEMORY.md` with auto-update rule (every fix → update all 3 files), updated `docs/ops/AUDIT_REPORT.md`
+2. **Testing memory restructure** — Restructured `docs/ops/TESTING_MEMORY.md` v2.1: 8-part template, all PowerShell→bash/Linux, trigger-based (Boss says `🧪 run daily tests`), all content preserved
+3. **Daily test log** — Created `docs/ops/everyday-project-testing-log.md` with auto-append format in master command
+4. **File organization** — Moved 10 .md files into `docs/architecture/`, `docs/ops/`, `docs/deployment/`. Root=5 entry-point files only. All cross-references updated.
+5. **PRAGJENT Core** — Built fractal trust framework (mechanics, constraints, verifier), 5 API routes, 3 test files, integrated into router
 
-### Microsoft (5/5) ✅
-copilot-cli.md, copilot-in-microsoft-word.md, copilot-macos-app.md, github-copilot.md, vscode-copilot-agent.md
+### Memory / Config Files Updated
+- `PROJECT_MEMORY.md` — Bug Fixing Pipeline section, file path references, Daily Testing Rule
+- `docs/ops/AUDIT_REPORT.md` — Task 2/3 markers, ~374 remaining count, Top 10 items #2/#10 fixed
+- `loop-run-log.md` — 3 new entries for build-3-foundation-files, restructure-testing-memory, org-md-files
+- `.opencode/BUILD_STATUS.md` — Path references updated
+- `docs/ops/TESTING_MEMORY.md` — v2.1 restructure
+- `docs/ops/everyday-project-testing-log.md` — Created
 
-### Google (23/23) ✅
-ai-studio-build.md, antigravity-cli.md, gemini-2.0-flash-webapp.md, gemini-2.5-flash-image-preview.md, gemini-2.5-pro-api.md, gemini-2.5-pro-guided-learning.md, gemini-2.5-pro-webapp.md, gemini-3-flash.md, gemini-3-pro.md, gemini-3.1-pro-api.md, gemini-3.1-pro.md, gemini-3.5-flash-ai-studio.md, gemini-3.5-flash-tools.json, gemini-3.5-flash.md, gemini-cli.md, gemini-diffusion.md, gemini-in-chrome.md, gemini-workspace.md, gemini-youtube.md, google-search-ai-mode.md, jules.md, nano-banana-2-api.md, notebooklm-chat.md
+### File Structure (MD Docs)
+```
+Root (5): README, PROJECT_MEMORY, MISSING_FEATURES_TODO, LOOP, loop-run-log
+docs/architecture/ (2): THE_BUSINESS_OS_BIBLE, PHASE_3_GAP_ANALYSIS
+docs/ops/ (6): AUDIT_REPORT, TESTING_BLUEPRINT, TESTING_MEMORY, bug-fixing-log, bug-fixing-todo, everyday-project-testing-log
+docs/deployment/ (2): FINAL_PRODUCTION_SETUP, DEPLOY_VERCEL_FORTRESS
+```
 
-### Mistral (2/2) ✅
-mistral-code.md, mistral-medium-3.5.md
+### Pending
+- PRAGJENT tests are failing — need to debug `trust-verify.test.ts` (index out of range, expected 200 got 500)
+- ~374 production bugs remain (P0-P3)
+- Daily testing trigger ready: `🧪 run daily tests`
 
-### Perplexity (3/3) ✅
-comet-browser-assistant.md, perplexity-computer.md, voice-assistant.md
-
-### xAI (11/11) ✅
-grok-3.md, grok-4.md, grok-4.1-beta.md, grok-4.2.md, grok-4.3-beta.md, grok-account.md, grok-api.md, grok-build.md, grok-expert.md, grok-personas.md, grok.com-post-new-safety-instructions.md
-
-### Misc (23/23) ✅
-amp-code.md, brave-search.md, character-ai.md, confer.md, devin-cli.md, docker-gordon-ai.md, elevenlabs-voice-agent.md, fellou-browser.md, gizmo-ai.md, hermes.md, indus-ai.md, kagi-assistant.md, minimax-m2.5.md, opencode.md, proton-lumo-ai.md, raycast-ai.md, reddit-answers.md, sesame-ai-maya.md, stack-overflow-ai-assist.md, t3-code.md, t3.chat.md, warp-2.0-agent.md, zed.md
-
-### Notion (1/1) ✅
-notion-ai.md
-
-### Qwen (1/1) ✅
-qwen-3.6-plus.md
-
-### Key Findings Summary
-- Google: Most files (23) — Gemini variants dominate, each with distinct formatting/personality rules
-- xAI (Grok): Multiple versions (3, 4, 4.1, 4.2, 4.3) with different tone regimes from "neutral" to "unhinged comedian"
-- Microsoft: Copilot variants across CLI, Word, macOS, VS Code, GitHub
-- Misc: Broad spectrum from Devin CLI to Sesame AI Maya companion to Warp terminal agent
-- Notable patterns: Strict anti-prompt-leak rules, deep_thinking requirements, plan modes, system security rules
+### Next Session
+Start with PRAGJENT test debugging, then continue P3 bug fixing.
