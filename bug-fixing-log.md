@@ -22,24 +22,6 @@
 
 ---
 
-## Entry #003 | 2026-07-09 | Thu | 🟡 Task 3
-**System:** Server middleware stack
-**Files:** `server/middleware/rate-limiter.ts`, `server/middleware/response-cache.ts`, `server/index.ts`
-**Bug:** No rate limiting (DOS vulnerability) + no GET response caching (redundant compute)
-**Fix:** Sliding-window rate limiter per IP/agentId (Retry-After + X-RateLimit-* headers) + GET response cache (5s TTL, X-Cache HIT/MISS, pattern invalidation) — plugged into middleware stack
-**Tests:** 16/16 pass
-
----
-
-## Entry #004 | 2026-07-09 | Thu | 🔵 Task 4
-**System:** Business OS Bible (docs)
-**Files:** `docs/THE_BUSINESS_OS_BIBLE.md`
-**Bug:** Bible referenced 131 systems (15 built) — project now has 154 systems (22 built). Header, Appendix E table, closing tagline all stale
-**Fix:** Updated header to v1.2 (154/22 built), Appendix E title + rows + counts, closing tagline
-**Tests:** N/A (docs only)
-
----
-
 ## Entry Template
 
 ```

@@ -807,18 +807,27 @@ Every system, every feature, every line of code must pass:
 
 ## 🐛 Bug Fixing Pipeline (AUTO-UPDATE RULE)
 
+### Scope
+This pipeline tracks **bug fixes only** — not feature work, docs updates, or middleware additions.
+
 ### Auto-Update Mandate
 
 **Every time a bug is fixed, ALL THREE of these files MUST be updated in the same session:**
 
 1. **`bug-fixing-todo.md`** — Mark the checkbox `[x]` for the fixed bug(s)
-2. **`bug-fixing-log.md`** — Append a new entry with ALL fields filled (date, time, day, priority, system, file, bug, fix, tests, commit, fixed-by)
+2. **`bug-fixing-log.md`** — Append a compact entry (date, day, priority, system, file, bug, fix, tests)
 3. **`AUDIT_REPORT.md`** — Update executive summary total, strikethrough the fixed item, add ✅ marker, update system health if applicable
+
+### Daily Testing Rule
+
+**`🧪 run daily tests`** → JARVIS runs full suite, saves detailed report to `test-logs/test-report-{timestamp}.md`, and appends a summary row to `everyday-project-testing-log.md`.
 
 ### File Locations
 - `bug-fixing-todo.md` — Checkbox list of ALL bugs by priority (P0/P1/P2/P3)
-- `bug-fixing-log.md` — Permanent append-only log of every fix with full metadata
+- `bug-fixing-log.md` — Append-only log of bug fixes only (no feature tasks)
 - `AUDIT_REPORT.md` — Main audit document (source of truth for counts)
+- `.opencode/TESTING_MEMORY.md` — Complete testing blueprint (v2.1, Linux/bash)
+- `everyday-project-testing-log.md` — Daily test run summary (auto-appended)
 
 ### Why
 - Prevents duplicate work (agent sees a fixed bug, doesn't try to fix it again)

@@ -1,41 +1,62 @@
 # 🧪 AethOS — Complete Testing Memory
 
 > **For:** Boss & AI Agent (JARVIS)
-> **Version:** 2.0 (Full Blueprint + Bug Tracking)
+> **Version:** 2.1 (Linux/Bash — Template Format)
 > **Source:** docs/TESTING_BLUEPRINT.md (all 20 sections)
 > **Purpose:** One file that covers EVERYTHING about testing — no gaps, no missing content
-> **Trigger:** Say `🧪 run full test suite` or `JARVIS run full test suite`
+> **Trigger:** Boss says `🧪 run daily tests`
 
 ---
 
 ## 📖 TABLE OF CONTENTS
 
-1. [🎯 Intro + Trigger Commands](#1-🎯-intro--trigger-commands)
-2. [🧱 Testing Pyramid + Targets](#2-🧱-testing-pyramid--targets)
-3. [🧪 Unit Tests — 22 Systems Checklist](#3-🧪-unit-tests--22-systems-checklist)
-4. [🔗 Integration Tests — 10 Pairs](#4-🔗-integration-tests--10-pairs)
-5. [🌐 API Tests — 27 Routes Checklist](#5-🌐-api-tests--27-routes-checklist)
-6. [🖥️ Frontend Tests — Priority Components](#6-🖥️-frontend-tests--priority-components)
-7. [🏃 E2E Tests — 20 Flows](#7-🏃-e2e-tests--20-flows)
-8. [🔒 Security Tests — 100+ Checks](#8-🔒-security-tests--100-checks)
-9. [⚡ Performance Tests — 16 Baselines](#9-⚡-performance-tests--16-baselines)
-10. [🌀 Edge Case Tests — 10 Universal + 22 System-Specific](#10-🌀-edge-case-tests)
-11. [🧬 Mutation Tests — 80%+ Target](#11-🧬-mutation-tests)
-12. [📊 Best Case & Worst Case — 22 Systems](#12-📊-best-case--worst-case-scenarios-for-22-systems)
-13. [🤖 AI Agent Auto-Test — 6-Step Loop](#13-🤖-ai-agent-auto-test)
-14. [✅ Per-Feature Checklist — 10 Steps](#14-✅-per-feature-checklist)
-15. [🧹 Full Commands — 10 with Expected Output](#15-🧹-full-commands-with-expected-output)
-16. [🔧 Tools Reference — 11 Tools + Install Order](#16-🔧-tools-reference)
-17. [🔒 No Source Code Leakage](#17-🔒-no-source-code-leakage)
-18. [🏭 Production Readiness — 10 Gates](#18-🏭-production-readiness-gate)
-19. [📋 Quick Reference Card](#19-📋-quick-reference-card)
-19.5. [🏗️ Foundation Library Tests (3 Files)](#195-🏗️-foundation-library-tests-3-files)
-20. [📁 Test Logging & Reports](#20-📁-test-logging--reports)
-21. [🐛 Bug Tracking & Reporting](#21-🐛-bug-tracking--reporting)
+### 🚀 PART 0: QUICK START
+- [0.1 Intro + Trigger Commands](#01-🎯-intro--trigger-commands)
+- [0.2 Foundation Library Tests (3 Files)](#02-🏗️-foundation-library-tests-3-files)
+- [0.3 Testing Pyramid + Targets](#03-🧱-testing-pyramid--targets)
+- [0.4 Quick Reference Card](#04-📋-quick-reference-card)
+
+### 📋 PART 1: TEST CATALOG
+- [1.1 Unit Tests — 22 Systems Checklist](#11-🧪-unit-tests--22-systems-checklist)
+- [1.2 Integration Tests — 10 Pairs](#12-🔗-integration-tests--10-pairs)
+- [1.3 API Tests — 27 Routes Checklist](#13-🌐-api-tests--27-routes-checklist)
+- [1.4 Frontend Tests — Priority Components](#14-🖥️-frontend-tests--priority-components)
+- [1.5 E2E Tests — 20 Flows](#15-🏃-e2e-tests--20-flows)
+- [1.6 Security Tests — 100+ Checks](#16-🔒-security-tests--100-checks)
+- [1.7 Performance Tests — 16 Baselines](#17-⚡-performance-tests--16-baselines)
+- [1.8 Edge Case Tests — 10 Universal + 22 System-Specific](#18-🌀-edge-case-tests)
+- [1.9 Mutation Tests — 80%+ Target](#19-🧬-mutation-tests)
+
+### 📊 PART 2: SCENARIOS & DESIGN
+- [2.1 Best Case & Worst Case — 22 Systems](#21-📊-best-case--worst-case-scenarios-for-22-systems)
+- [2.2 Per-Feature Checklist — 10 Steps](#22-✅-per-feature-checklist)
+
+### 🤖 PART 3: AI EXECUTION
+- [3.1 AI Agent Auto-Test — 6-Step Loop](#31-🤖-ai-agent-auto-test)
+- [3.2 Full Commands — 10 with Expected Output](#32-🧹-full-commands-with-expected-output)
+
+### ✅ PART 4: PRODUCTION READINESS
+- [4.1 Production Readiness — 10 Gates](#41-🏭-production-readiness-gate)
+
+### 🛠️ PART 5: TOOLS & SECURITY
+- [5.1 Tools Reference — 11 Tools + Install Order](#51-🔧-tools-reference)
+- [5.2 No Source Code Leakage](#52-🔒-no-source-code-leakage)
+
+### 📁 PART 6: LOGGING
+- [6.1 Test Logging & Reports](#61-📁-test-logging--reports)
+
+### 🐛 PART 7: BUG TRACKING
+- [7.1 Bug Tracking & Reporting](#71-🐛-bug-tracking--reporting)
+
+### 🏁 FINAL SUMMARY
 
 ---
 
-## 1 🎯 Intro + Trigger Commands
+## 🚀 PART 0: QUICK START
+
+---
+
+### 0.1 🎯 Intro + Trigger Commands
 
 AethOS = Spaceship 🚀. Testing = Checking every bolt before Mars.
 
@@ -49,22 +70,59 @@ AethOS = Spaceship 🚀. Testing = Checking every bolt before Mars.
 - Finish in time? → Performance Tests
 - Weird question? → Edge Cases
 
-### 🚀 Trigger Commands
+#### 🚀 Trigger Commands (Linux/WSL Bash)
 
-| Say This | What AI Does | How AI Runs It |
-|----------|-------------|----------------|
-| `🧪 run full test suite` | ALL checks + save log + bug report | `bun test server/lib/__tests__/ && bun test && npx tsc --noEmit && npm run build` then save report to `test-logs/` |
-| `JARVIS run full test suite` | Same as above | Same as above |
+| Boss Says | What AI Does | How AI Runs It |
+|-----------|-------------|----------------|
+| `🧪 run daily tests` | ALL checks + save log + bug report | `bun test server/lib/__tests__/ && bun test && npx tsc --noEmit && npm run build` then save report to `test-logs/` |
+| `🧪 run daily tests` | Same as above | Same as above |
 | `test feature [name]` | Tests one specific system | `bun test server/[name]/` |
 | `test security` | Only security tests | `bun test server/__tests__/security/` |
 | `test performance` | Only benchmarks | `bun test --filter "benchmark"` or `bun test */__tests__/benchmark*` |
-| `show test logs` | Lists all past test reports | `Get-ChildItem test-logs/*.md \| Sort-Object LastWriteTime -Descending \| Select-Object Name` |
-| `show bug report` | Lists all tracked bugs | `Get-Content test-logs/bugs.json \| ConvertFrom-Json \| Where-Object { $_.status -eq "open" }` |
+| `show test logs` | Lists all past test reports | `ls -1t test-logs/*.md` |
+| `show bug report` | Lists all tracked bugs | `node -e "const b=require('./test-logs/bugs.json');b.filter(x=>x.status==='open').forEach(x=>console.log(x.id,x.title))"` |
 | `production gate` | Full suite + security + perf + edge cases + mutation + bug audit | `bun test && npx tsc --noEmit && npm run build && bun test */__tests__/benchmark* && bun test server/__tests__/security/ && npx stryker run` then save + bug audit |
 
 ---
 
-## 2 🧱 Testing Pyramid + Targets
+### 0.2 🏗️ Foundation Library Tests (3 Files)
+
+**Files:** `server/lib/ApiError.ts`, `server/lib/BaseFileStore.ts`, `server/lib/BaseRouter.ts`
+
+**Tests:** `server/lib/__tests__/BaseFileStore.test.ts` (11 tests), `server/lib/__tests__/BaseRouter.test.ts` (18 tests)
+
+**Purpose:** Fix 330 of 469 bugs at root cause — consistent error handling, atomic file stores, route handler safety.
+
+**Run them:** `bun test server/lib/__tests__/`
+
+**ApiError (server/lib/ApiError.ts)**
+- Custom error class with statusCode, code, details
+- Static factories: notFound, badRequest, validationFailed, unauthorized, forbidden, conflict, internal
+- `toResponse()` for consistent JSON error shape
+- `fromError()` wraps any error into ApiError
+
+**BaseFileStore (server/lib/BaseFileStore.ts)**
+- Abstract generic class: extend with a domain name + file name
+- Atomic writes: `.tmp` → fsync → rename → fsync → backup on failure
+- Auto backup recovery on corrupt data
+- Cache with `invalidateCache()`
+- Per-file mutex for async writes via `doWriteWithMutex()`
+- `health()`, `reset(archive)` for ops
+
+**BaseRouter (server/lib/BaseRouter.ts)**
+- `createHandler(handler)` — wraps route handlers with auto try/catch, auto ApiError → JSON, auto ZodError → 400
+- `parseBody(c)` — safe JSON body parsing (returns null on failure)
+- `validateBody(c, schema)` — parse + Zod validate in one call
+- `safeInt(value, default, min?, max?)` — parseInt with NaN safeguard + clamping
+- `paginationParams(c, defaultLimit, maxLimit)` — consistent pagination extractor
+
+**Test Coverage**
+- BaseFileStore: happy path, atomic writes (no .tmp left), backup creation, corrupt file recovery, deleted file recovery, cache isolation, cache invalidation, reset archive, 10-way concurrent mutex, health reporting
+- BaseRouter: 200 success, ApiError 404/409, ZodError 400, generic Error 500, valid/invalid body validation, invalid JSON, safeInt edge cases, parseBody, paginationParams
+
+---
+
+### 0.3 🧱 Testing Pyramid + Targets
 
 ```
             ⬆️
@@ -77,11 +135,11 @@ AethOS = Spaceship 🚀. Testing = Checking every bolt before Mars.
 ⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️
 ```
 
-### 🎯 Targets
+#### 🎯 Targets
 
 | Layer | Current | Target | Status |
 |-------|---------|--------|--------|
-| Unit Tests 🧱 | ~1,130 | 3,000+ | ⚠️ Need more |
+| Unit Tests 🧱 | ~1,170 | 3,000+ | ⚠️ Need more |
 | Integration 🤝 | ~0 | 200+ | ❌ Zero |
 | Frontend 👁️ | 0 ❌ | 300+ | ❌ Zero |
 | E2E 🏃 | 0 ❌ | 20+ | ❌ Zero |
@@ -92,12 +150,94 @@ AethOS = Spaceship 🚀. Testing = Checking every bolt before Mars.
 
 ---
 
-## 3 🧪 Unit Tests — 22 Systems Checklist
+### 0.4 📋 Quick Reference Card
+
+#### 6 Most Important Commands
+
+```bash
+# 1. Run ALL tests
+bun test
+
+# 2. Test one file
+bun test server/__tests__/keystore.test.ts
+
+# 3. TypeScript check
+npx tsc --noEmit
+
+# 4. Build
+npm run build
+
+# 5. Master command (ALL checks + save log)
+#    → Copy from Part 3.2 Command #10
+
+# 6. View most recent test log
+ls -t test-logs/*.md | head -1 | xargs cat
+```
+
+#### When To Test What
+
+| When | What | Why |
+|------|------|-----|
+| Before every commit | TS check + bun test + save log | Catch early |
+| After adding a function | bun test + add new tests | Verify works |
+| After adding an API route | bun test routes/ | Verify endpoint |
+| After adding UI | Add Vitest tests | Verify renders |
+| Before deploying | ALL 10 Production Gates | Safety first |
+| Weekly | bun test --coverage | Track coverage |
+| Monthly | Stryker mutation + k6 load | Full audit |
+
+#### Naming Conventions
+
+```
+Unit:       subsystem/__tests__/engine.test.ts
+Integration: subsystem/__tests__/integration.test.ts
+API:         subsystem/__tests__/routes.test.ts
+Benchmark:   subsystem/__tests__/benchmark.test.ts
+Security:    __tests__/security/fortress.test.ts
+Frontend:    src/components/__tests__/ComponentName.test.tsx
+E2E:         e2e/flows/flow-name.spec.ts
+```
+
+#### File Structure Needed
+
+```
+server/__tests__/security/
+  fortress.test.ts          ← ADD (CRITICAL)
+  auth.test.ts              ← ADD
+
+src/components/__tests__/
+  MissionControl.test.tsx   ← ADD
+  Settings.test.tsx         ← ADD
+  ApprovalSystem.test.tsx   ← ADD
+  ...
+
+e2e/flows/
+  health.test.ts            ← ADD
+  auth.test.ts              ← ADD
+  backup.test.ts            ← ADD
+  playwright.config.ts      ← ADD
+
+.opencode/
+  TESTING_MEMORY.md         ← THIS FILE ✅
+
+test-logs/                  ← AUTO-CREATED
+  test-report-2026-07-09_*.md
+
+everyday-project-testing-log.md  ← DAILY SUMMARY
+```
+
+---
+
+## 📋 PART 1: TEST CATALOG
+
+---
+
+### 1.1 🧪 Unit Tests — 22 Systems Checklist
 
 **Tool:** `bun:test` ✅ already installed
 **Location:** `server/subsystem-name/__tests__/engine.test.ts`
 
-### 📐 Code Pattern (Copy This)
+#### 📐 Code Pattern (Copy This)
 
 ```typescript
 import { describe, test, expect, beforeAll, vi } from 'bun:test';
@@ -127,7 +267,7 @@ describe('MyFunction', () => {
 });
 ```
 
-### ✅ What EVERY Unit Test Must Check
+#### ✅ What EVERY Unit Test Must Check
 
 | Check | Why |
 |-------|-----|
@@ -139,7 +279,7 @@ describe('MyFunction', () => {
 | ⏱️ Idempotency | Predictable (call 10x = same result) |
 | 🔐 Auth | Unauthorized → blocked |
 
-### 📋 ALL 22 Systems
+#### 📋 ALL 22 Systems
 
 | # | System | File | Tests | Action Needed |
 |---|--------|------|-------|--------------|
@@ -166,7 +306,7 @@ describe('MyFunction', () => {
 | 21 | OTel Integration | (in #20) | ✅ | Add export failure, retry |
 | 22 | Prompts | server/prompts/ | 35 ✅ | Add template injection, cache miss |
 
-### 🚨 Missing Tests (Zero Coverage)
+#### 🚨 Missing Tests (Zero Coverage)
 
 | Missing | Why Critical |
 |---------|-------------|
@@ -179,12 +319,12 @@ describe('MyFunction', () => {
 
 ---
 
-## 4 🔗 Integration Tests — 10 Pairs
+### 1.2 🔗 Integration Tests — 10 Pairs
 
 **Tool:** `bun:test` (real deps, not mocked)
 **Location:** `server/*/__tests__/integration.test.ts`
 
-### 📐 Pattern
+#### 📐 Pattern
 
 ```typescript
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
@@ -202,7 +342,7 @@ describe('Policy + Approval integration', () => {
 });
 ```
 
-### ✅ All 10 Integration Pairs
+#### ✅ All 10 Integration Pairs
 
 | Pair | Test | Priority |
 |------|------|----------|
@@ -219,12 +359,12 @@ describe('Policy + Approval integration', () => {
 
 ---
 
-## 5 🌐 API Tests — 27 Routes Checklist
+### 1.3 🌐 API Tests — 27 Routes Checklist
 
 **Tool:** Hono Test Helper + `bun:test`
 **Location:** `server/*/__tests__/routes.test.ts`
 
-### 📐 Pattern
+#### 📐 Pattern
 
 ```typescript
 import { describe, test, expect } from 'bun:test';
@@ -261,7 +401,7 @@ describe('POST /api/policy/evaluate', () => {
 });
 ```
 
-### ✅ ALL 27 Routes
+#### ✅ ALL 27 Routes
 
 | # | Route | CRUD | Auth | Edge | Action |
 |---|-------|------|------|------|--------|
@@ -295,12 +435,12 @@ describe('POST /api/policy/evaluate', () => {
 
 ---
 
-## 6 🖥️ Frontend Tests — Priority Components
+### 1.4 🖥️ Frontend Tests — Priority Components
 
 **Tool:** Vitest + @testing-library/react (need to install)
 **Location:** `src/components/__tests__/ComponentName.test.tsx`
 
-### 📐 Pattern
+#### 📐 Pattern
 
 ```typescript
 import { describe, test, expect } from 'vitest';
@@ -329,7 +469,7 @@ describe('MyComponent', () => {
 });
 ```
 
-### 🚨 Frontend = ZERO Tests ❌
+#### 🚨 Frontend = ZERO Tests ❌
 
 | Component | Tests Needed | Priority |
 |-----------|-------------|----------|
@@ -345,12 +485,12 @@ describe('MyComponent', () => {
 
 ---
 
-## 7 🏃 E2E Tests — 20 Flows
+### 1.5 🏃 E2E Tests — 20 Flows
 
 **Tool:** Playwright (need to install)
 **Location:** `e2e/flows/`
 
-### ✅ 10 Core Flows (Minimum Viable)
+#### ✅ 10 Core Flows (Minimum Viable)
 
 | # | Flow | Steps | Proves |
 |---|------|-------|--------|
@@ -367,12 +507,12 @@ describe('MyComponent', () => {
 
 ---
 
-## 8 🔒 Security Tests — 100+ Checks
+### 1.6 🔒 Security Tests — 100+ Checks
 
 **Tool:** `bun:test` + OWASP ZAP (optional)
 **Location:** `server/__tests__/security/`
 
-### 🔴🔥 Fortress Middleware (12 Tests — ALL NEED TO ADD)
+#### 🔴🔥 Fortress Middleware (12 Tests — ALL NEED TO ADD)
 
 | # | Test | Expect | Priority |
 |---|------|--------|----------|
@@ -389,7 +529,7 @@ describe('MyComponent', () => {
 | 11 | No CORS → | Blocked | 🟡 |
 | 12 | Path traversal → | 400 | 🔴 |
 
-### 🔴 Keystore Tests
+#### 🔴 Keystore Tests
 
 | Test | Expect |
 |------|--------|
@@ -398,7 +538,7 @@ describe('MyComponent', () => {
 | Can't read file → graceful | Permission errors |
 | Key only in memory → no leak | Memory safety |
 
-### 🔴 Input Validation
+#### 🔴 Input Validation
 
 | Test | Priority |
 |------|----------|
@@ -410,7 +550,7 @@ describe('MyComponent', () => {
 | Unicode/Emoji injection | 🟡 |
 | Null bytes in strings | 🔴 |
 
-### 🟡 Session/Auth
+#### 🟡 Session/Auth
 
 | Test | Priority |
 |------|----------|
@@ -421,12 +561,12 @@ describe('MyComponent', () => {
 
 ---
 
-## 9 ⚡ Performance Tests — 16 Baselines
+### 1.7 ⚡ Performance Tests — 16 Baselines
 
 **Tool:** `bun:test` (benchmark) + k6 (load) + Lighthouse (frontend)
 **Location:** `server/*/__tests__/benchmark.test.ts`
 
-### 📐 Pattern
+#### 📐 Pattern
 
 ```typescript
 import { describe, test, expect } from 'bun:test';
@@ -440,7 +580,7 @@ describe('Performance — Keystore', () => {
 });
 ```
 
-### 📊 Baselines
+#### 📊 Baselines
 
 | # | Test | Target | Status |
 |---|------|--------|--------|
@@ -463,9 +603,9 @@ describe('Performance — Keystore', () => {
 
 ---
 
-## 10 🌀 Edge Case Tests
+### 1.8 🌀 Edge Case Tests
 
-### 10 Universal Edge Cases (Every Function)
+#### 10 Universal Edge Cases (Every Function)
 
 | # | Case | Example |
 |---|------|---------|
@@ -480,7 +620,7 @@ describe('Performance — Keystore', () => {
 | 9 | Unicode | `你好`, `😀` |
 | 10 | Deep Nesting | 100-level JSON |
 
-### 22 System-Specific Edge Cases
+#### 22 System-Specific Edge Cases
 
 | System | Edge Case | Should |
 |--------|-----------|--------|
@@ -529,12 +669,12 @@ describe('Performance — Keystore', () => {
 
 ---
 
-## 11 🧬 Mutation Tests
+### 1.9 🧬 Mutation Tests
 
 **Tool:** Stryker (need to install)
 **Command:** `npx stryker run`
 
-### How It Works
+#### How It Works
 
 ```
 Original:  if (x > 5) return "big";
@@ -546,7 +686,7 @@ Mutation:  if (x > 5) return "small";  ← Changed value
 ❌ Test misses = mutation survived (test is weak!)
 ```
 
-### 🎯 Targets (80%+)
+#### 🎯 Targets (80%+)
 
 | System | Target |
 |--------|--------|
@@ -563,7 +703,11 @@ Mutation:  if (x > 5) return "small";  ← Changed value
 
 ---
 
-## 12 📊 Best Case & Worst Case Scenarios for 22 Systems
+## 📊 PART 2: SCENARIOS & DESIGN
+
+---
+
+### 2.1 📊 Best Case & Worst Case Scenarios for 22 Systems
 
 ### Best Case ☀️ = Everything perfect. Fast, accurate, happy.
 ### Worst Case 🌪️ = Everything fails. No crash, no data loss, recovers gracefully.
@@ -797,55 +941,9 @@ Mutation:  if (x > 5) return "small";  ← Changed value
 
 ---
 
-## 13 🤖 AI Agent Auto-Test
+### 2.2 ✅ Per-Feature Checklist
 
-### The Testing Loop
-
-```
-Boss: "Test the system"
-  ↓
-Step 1: IDENTIFY what tests to run
-Step 2: RUN unit tests → bun test
-Step 3: RUN integration → bun test --coverage
-Step 4: RUN security → bun test security/
-Step 5: CHECK frontend → npm run build + TS check
-Step 6: RUN any new tests for new features
-Step 7: SAVE detailed test log → test-logs/
-Step 8: REPORT results
-Step 9: FIX any failures → re-run → confirm ALL pass
-Step 10: REPORT final to Boss
-```
-
-### The Exact Prompt for Any AI
-
-```
-You are JARVIS, testing AethOS.
-
-STEP 1: Run "bun test" → ALL unit tests pass.
-STEP 2: If any FAIL → read error, fix code, re-run until ALL pass.
-STEP 3: Run "bun test --coverage" → check coverage.
-STEP 4: Run "npx tsc --noEmit" → check TypeScript.
-STEP 5: Fix any TS errors.
-STEP 6: Check which system was modified. Verify:
-   - New functions have tests (happy + sad + 3 edge cases)
-   - API endpoints have 200/401/400 tests
-   - Error handling for ALL error paths
-STEP 7: Run "bun test" AGAIN → confirm everything passes.
-STEP 8: SAVE log to test-logs/test-report-{YYYY-MM-DD_HH-mm-ss}.md
-   Include: date, time, git branch, git commit, each step PASS/FAIL, full errors, coverage, git status
-STEP 9: CHECK for bugs (see Section 21). If new bugs found, add to bug report.
-STEP 10: Print report:
-   { "passed": number, "failed": number, "coverage": "%",
-     "tsErrors": number, "newTestsAdded": number,
-     "bugsFound": number, "bugsFixed": number,
-     "status": "✅ ALL PASS" | "❌ HAS FAILURES" }
-```
-
----
-
-## 14 ✅ Per-Feature Checklist
-
-### The 10-Step "I Just Built Something" Checklist
+#### The 10-Step "I Just Built Something" Checklist
 
 ```
 [ ] 1. 🧪 UNIT TESTS for every new function
@@ -870,7 +968,7 @@ STEP 10: Print report:
        → All checks pass, no warnings, no errors
 ```
 
-### Example — Building System #23 (Kill Switch)
+#### Example — Building System #23 (Kill Switch)
 
 **Unit Tests** (server/kill-switch/__tests__/engine.test.ts):
 - ✅ Activate → all agents pause
@@ -897,10 +995,62 @@ STEP 10: Print report:
 
 ---
 
-## 15 🧹 Full Commands with Expected Output
+## 🤖 PART 3: AI EXECUTION
 
-### Command 1: Run ALL Tests
-```powershell
+---
+
+### 3.1 🤖 AI Agent Auto-Test
+
+#### The Testing Loop
+
+```
+Boss: "🧪 run daily tests"
+  ↓
+Step 1: IDENTIFY what tests to run
+Step 2: RUN unit tests → bun test
+Step 3: RUN integration → bun test --coverage
+Step 4: RUN security → bun test security/
+Step 5: CHECK frontend → npm run build + TS check
+Step 6: RUN any new tests for new features
+Step 7: SAVE detailed test log → test-logs/
+Step 8: REPORT results
+Step 9: FIX any failures → re-run → confirm ALL pass
+Step 10: REPORT final to Boss
+```
+
+#### The Exact Prompt for Any AI
+
+```
+You are JARVIS, testing AethOS.
+
+STEP 1: Run "bun test" → ALL unit tests pass.
+STEP 2: If any FAIL → read error, fix code, re-run until ALL pass.
+STEP 3: Run "bun test --coverage" → check coverage.
+STEP 4: Run "npx tsc --noEmit" → check TypeScript.
+STEP 5: Fix any TS errors.
+STEP 6: Check which system was modified. Verify:
+   - New functions have tests (happy + sad + 3 edge cases)
+   - API endpoints have 200/401/400 tests
+   - Error handling for ALL error paths
+STEP 7: Run "bun test" AGAIN → confirm everything passes.
+STEP 8: SAVE log to test-logs/test-report-{YYYY-MM-DD_HH-mm-ss}.md
+   Include: date, time, git branch, git commit, each step PASS/FAIL,
+   full errors, coverage, git status
+STEP 9: Append summary to everyday-project-testing-log.md
+STEP 10: CHECK for bugs (see Part 7). If new bugs found, add to bug report.
+STEP 11: Print report:
+   { "passed": number, "failed": number, "coverage": "%",
+     "tsErrors": number, "newTestsAdded": number,
+     "bugsFound": number, "bugsFixed": number,
+     "status": "✅ ALL PASS" | "❌ HAS FAILURES" }
+```
+
+---
+
+### 3.2 🧹 Full Commands with Expected Output
+
+#### Command 1: Run ALL Tests
+```bash
 bun test
 ```
 **✅ Expected:**
@@ -919,205 +1069,189 @@ bun test v1.3.x
   error: Expected "sk-ant-test123" but got null
 ```
 
-### Command 2: Test One System
-```powershell
+#### Command 2: Test One System
+```bash
 bun test server/__tests__/keystore.test.ts
 ```
 **✅ Expected:** `18 pass, 0 fail`
 
-### Command 3: Coverage
-```powershell
+#### Command 3: Coverage
+```bash
 bun test --coverage
 ```
 **✅ Expected:**
 ```
 -------------|---------|---------|-------------------
-File         | % Funcs | % Lines | Uncovered Line #s 
+File         | % Funcs | % Lines | Uncovered Line #s
 keystore.ts  |   100%  |   98.2% | 42-44
 ```
 **🎯 Target:** 80%+ across all files
 
-### Command 4: TypeScript Check
-```powershell
+#### Command 4: TypeScript Check
+```bash
 npx tsc --noEmit
 ```
 **✅ Expected:** (no output, exit 0)
 **❌ Failure:** `error TS2322: Type 'string' not assignable to type 'number'`
 
-### Command 5: Build Frontend
-```powershell
+#### Command 5: Build Frontend
+```bash
 npm run build
 ```
 **✅ Expected:** `✓ built in 3.21s`
 **❌ Failure:** `✗ Build failed — Cannot find module './NonExistent'`
 
-### Command 6: Server Health
-```powershell
+#### Command 6: Server Health
+```bash
 curl http://localhost:3001/
 ```
 **✅ Expected:** `{"status":"ok","service":"aethos-api","storage":"memory"}`
 
-### Command 7: Auth Enforcement
-```powershell
+#### Command 7: Auth Enforcement
+```bash
 # Without auth
 curl -s http://localhost:3001/api/policy/evaluate -X POST
 
 # With auth
-curl -s http://localhost:3001/api/policy/evaluate -X POST -H "X-Founder-Key: your-key" -H "Content-Type: application/json" -d '{"agentId":"a1","action":"test","context":{}}'
+curl -s http://localhost:3001/api/policy/evaluate -X POST \
+  -H "X-Founder-Key: your-key" \
+  -H "Content-Type: application/json" \
+  -d '{"agentId":"a1","action":"test","context":{}}'
 ```
 **✅ Without auth:** `{"error":"Invalid founder key — check FOUNDER_MASTER_KEY and VITE_FOUNDER_KEY match"}`
 **✅ With auth:** 200 or valid response
 
-### Command 8: Rate Limiting
-```powershell
-for ($i=0; $i -lt 31; $i++) { curl -s -o /dev/null -w "%{http_code} " -H "X-Founder-Key: test" http://localhost:3001/api/policy/evaluate -X POST }
+#### Command 8: Rate Limiting
+```bash
+for i in $(seq 1 31); do
+  curl -s -o /dev/null -w "%{http_code} " \
+    -H "X-Founder-Key: test" \
+    -X POST http://localhost:3001/api/policy/evaluate
+done
 ```
 **✅ Expected:** 30x `200` then `429`
 
-### Command 9: Full Security Scan
-```powershell
+#### Command 9: Full Security Scan
+```bash
+# Check for secret leaks
 git secrets --scan
-Test-Path .env*
-Get-Acl server/keystore.ts
+
+# Check .env files exist
+ls -la .env* 2>/dev/null && echo ".env files exist" || echo "No .env files"
+
+# Check keystore file permissions
+ls -la server/keystore.ts
 ```
 
-### Command 10: Master Command (ALL Checks + Save Log)
-```powershell
-$timestamp = Get-Date -Format "yyyy-MM-dd_HH-mm-ss"
-$logDir = "test-logs"
-if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Path $logDir -Force }
-$logFile = "$logDir/test-report-$timestamp.md"
+#### Command 10: Master Command (ALL Checks + Save Log + Append Daily Summary)
+```bash
+#!/bin/bash
+TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")
+LOGDIR="test-logs"
+mkdir -p "$LOGDIR"
+LOGFILE="$LOGDIR/test-report-$TIMESTAMP.md"
+DAILY_LOG="everyday-project-testing-log.md"
 
-"# 🧪 AethOS Test Report" | Out-File $logFile
-"Date: $((Get-Date).ToString('yyyy-MM-dd'))" | Out-File $logFile -Append
-"Time: $((Get-Date).ToString('HH:mm:ss'))" | Out-File $logFile -Append
-"Timestamp: $timestamp" | Out-File $logFile -Append
-"Git Branch: $(git branch --show-current 2>`$null)" | Out-File $logFile -Append
-"Git Commit: $(git log --oneline -1 2>`$null)" | Out-File $logFile -Append
-"" | Out-File $logFile -Append
-"---" | Out-File $logFile -Append
-"" | Out-File $logFile -Append
+START_TIME=$(date +%s)
 
-$allPassed = $true
-$results = @{}
+{
+  echo "# 🧪 AethOS Test Report"
+  echo "Date: $(date +'%Y-%m-%d')"
+  echo "Time: $(date +'%H:%M:%S')"
+  echo "Timestamp: $TIMESTAMP"
+  echo "Git Branch: $(git branch --show-current 2>/dev/null)"
+  echo "Git Commit: $(git log --oneline -1 2>/dev/null)"
+  echo ""
+  echo "---"
+  echo ""
 
-# STEP 1: TS Check
-Write-Host "STEP 1/5: TypeScript Check" -ForegroundColor Cyan
-$tsOut = npx tsc --noEmit 2>&1
-$tsExit = $LASTEXITCODE
-if ($tsExit -eq 0) { "## ✅ TS Check — PASS" | Out-File $logFile -Append; Write-Host "  ✅ PASS" -ForegroundColor Green }
-else { "## ❌ TS Check — FAIL" | Out-File $logFile -Append; $tsOut | Out-File $logFile -Append; $allPassed = $false; Write-Host "  ❌ FAIL" -ForegroundColor Red }
-$results.TS = if ($tsExit -eq 0) { "PASS" } else { "FAIL" }
+  ALL_PASSED=true
 
-# STEP 2: Build
-Write-Host "STEP 2/5: Build Check" -ForegroundColor Cyan
-$buildOut = npm run build 2>&1
-$buildExit = $LASTEXITCODE
-if ($buildExit -eq 0) { "## ✅ Build — PASS" | Out-File $logFile -Append; Write-Host "  ✅ PASS" -ForegroundColor Green }
-else { "## ❌ Build — FAIL" | Out-File $logFile -Append; $buildOut | Out-File $logFile -Append; $allPassed = $false; Write-Host "  ❌ FAIL" -ForegroundColor Red }
-$results.Build = if ($buildExit -eq 0) { "PASS" } else { "FAIL" }
+  # STEP 1: TS Check
+  echo "--- STEP 1/5: TypeScript Check ---"
+  if TS_OUT=$(npx tsc --noEmit 2>&1); then
+    echo "## ✅ TS Check — PASS"
+  else
+    echo "## ❌ TS Check — FAIL"
+    echo "$TS_OUT"
+    ALL_PASSED=false
+  fi
 
-# STEP 3: Unit Tests
-Write-Host "STEP 3/5: Unit Tests" -ForegroundColor Cyan
-$testOut = bun test 2>&1
-$testExit = $LASTEXITCODE
-$testPass = [regex]::Match($testOut, '(\d+)\s+pass').Groups[1].Value
-$testFail = [regex]::Match($testOut, '(\d+)\s+fail').Groups[1].Value
-if ($testExit -eq 0) { "## ✅ Tests — PASS (${testPass} pass)" | Out-File $logFile -Append; Write-Host "  ✅ ${testPass} pass" -ForegroundColor Green }
-else { "## ❌ Tests — FAIL (${testFail} fail)" | Out-File $logFile -Append; $testOut | Out-File $logFile -Append; $allPassed = $false; Write-Host "  ❌ ${testFail} fail" -ForegroundColor Red }
-$results.Tests = if ($testExit -eq 0) { "PASS" } else { "FAIL" }
+  # STEP 2: Build
+  echo "--- STEP 2/5: Build Check ---"
+  if BUILD_OUT=$(npm run build 2>&1); then
+    echo "## ✅ Build — PASS"
+  else
+    echo "## ❌ Build — FAIL"
+    echo "$BUILD_OUT"
+    ALL_PASSED=false
+  fi
 
-# STEP 4: Coverage
-Write-Host "STEP 4/5: Coverage" -ForegroundColor Cyan
-$covOut = bun test --coverage 2>&1
-"## Coverage" | Out-File $logFile -Append; $covOut | Out-File $logFile -Append
-$results.Coverage = "GENERATED"
+  # STEP 3: Unit Tests
+  echo "--- STEP 3/5: Unit Tests ---"
+  TEST_OUT=$(bun test 2>&1)
+  TEST_EXIT=$?
+  if [ $TEST_EXIT -eq 0 ]; then
+    PASS_COUNT=$(echo "$TEST_OUT" | grep -o '[0-9]* pass' | head -1)
+    echo "## ✅ Tests — PASS (${PASS_COUNT:-all pass})"
+  else
+    echo "## ❌ Tests — FAIL"
+    echo "$TEST_OUT"
+    ALL_PASSED=false
+  fi
 
-# STEP 5: Git Status
-$gitStatus = git status --short 2>&1
-"## Git Status" | Out-File $logFile -Append; $gitStatus | Out-File $logFile -Append
+  # STEP 4: Coverage
+  echo "--- STEP 4/5: Coverage ---"
+  echo "## Coverage"
+  bun test --coverage 2>&1
 
-# Summary
-"" | Out-File $logFile -Append; "---" | Out-File $logFile -Append; "" | Out-File $logFile -Append
-"## Final Summary" | Out-File $logFile -Append
-$results.Keys | ForEach-Object { "$($results[$_]) — $_" | Out-File $logFile -Append }
-if ($allPassed) { "✅ OVERALL: ALL PASSED" | Out-File $logFile -Append; Write-Host "`n✅ ALL PASSED" -ForegroundColor Green }
-else { "❌ OVERALL: HAS FAILURES" | Out-File $logFile -Append; Write-Host "`n❌ FAILURES — review: $logFile" -ForegroundColor Red }
-Write-Host "📁 Log: $logFile" -ForegroundColor Magenta
+  # STEP 5: Git Status
+  echo "--- STEP 5/5: Git Status ---"
+  echo "## Git Status"
+  git status --short 2>&1
+
+  echo ""
+  echo "---"
+  echo ""
+  echo "## Final Summary"
+  if [ "$ALL_PASSED" = true ]; then
+    echo "✅ OVERALL: ALL PASSED"
+  else
+    echo "❌ OVERALL: HAS FAILURES"
+  fi
+} 2>&1 | tee "$LOGFILE"
+
+END_TIME=$(date +%s)
+DURATION=$((END_TIME - START_TIME))
+
+# Append entry to everyday-project-testing-log.md
+if [ ! -f "$DAILY_LOG" ]; then
+  echo "# 🧪 AethOS — Daily Test Log" > "$DAILY_LOG"
+  echo "" >> "$DAILY_LOG"
+  echo "| Entry # | Date | Branch | Result | Duration |" >> "$DAILY_LOG"
+  echo "|---------|------|--------|--------|----------|" >> "$DAILY_LOG"
+fi
+
+ENTRY_NUM=$(tail -n +4 "$DAILY_LOG" 2>/dev/null | grep -c '^|' || echo 0)
+ENTRY_NUM=$((ENTRY_NUM + 1))
+RESULT_FLAG=$( [ "$ALL_PASSED" = true ] && echo "✅ ALL PASS" || echo "❌ FAILURES" )
+
+echo "| $ENTRY_NUM | $(date +'%Y-%m-%d %H:%M') | $(git branch --show-current 2>/dev/null) | $RESULT_FLAG | ${DURATION}s |" >> "$DAILY_LOG"
+
+echo ""
+echo "📁 Full report: $LOGFILE"
+echo "📊 Daily log: $DAILY_LOG"
 ```
 
 ---
 
-## 16 🔧 Tools Reference
-
-### All 11 Tools
-
-| Tool | For | Install? | Cost |
-|------|-----|----------|------|
-| Bun Test 🥟 | Unit + Integration + API | Already have ✅ | Free |
-| Vitest ⚡ | Frontend component tests | Need to install | Free |
-| @testing-library/react 🧪 | React rendering | Need to install | Free |
-| Playwright 🎭 | E2E browser tests | Need to install | Free |
-| Stryker 🧬 | Mutation testing | Need to install | Free |
-| k6 📊 | Load/performance | Need to install | Free |
-| OWASP ZAP 🕵️ | Security scanning | Need to install | Free |
-| Lighthouse 📈 | Frontend performance | In Chrome ✅ | Free |
-| Snyk 🔍 | Dependency vulns | Need to install | Free tier |
-| SonarQube 📉 | Code quality | Optional | Free tier |
-| Husky 🐶 | Git hooks (test before commit) | Need to install | Free |
-
-### Install Order
-
-```
-1. Bun Test (already have ✅)
-2. Vitest + @testing-library/react (frontend)
-3. Playwright (E2E)
-4. Husky (auto-test before commit)
-5. Stryker (mutation)
-6. GitHub Actions (CI pipeline)
-7. Snyk (dependency scan)
-8. k6 (load test)
-9. OWASP ZAP (security scan)
-10. SonarQube (code quality)
-```
+## ✅ PART 4: PRODUCTION READINESS
 
 ---
 
-## 17 🔒 No Source Code Leakage
+### 4.1 🏭 Production Readiness Gate
 
-### ✅ Safe
-
-| Action | Why Safe |
-|--------|----------|
-| Run bun test locally | Everything on your machine |
-| Run Vitest locally | Everything on your machine |
-| Run Playwright locally | Everything on your machine |
-| Run Stryker locally | Everything on your machine |
-| OWASP ZAP against localhost | Scans from outside, no code upload |
-| GitHub Actions (private repo) | Encrypted at rest, private |
-| Snyk CLI | Only dependency tree, not source |
-
-### ❌ NOT Safe
-
-| Action | Why Dangerous |
-|--------|--------------|
-| Upload to random code review site | IP stolen |
-| Paste code into ChatGPT/Claude web | IP used for training |
-| Cloud testing service with source upload | Read terms carefully |
-| Commit secrets to public GitHub | Obviously 😅 |
-
-### AI Agent Security Rules
-
-- ✅ Never install packages without Boss approval
-- ✅ Never send code to external services
-- ✅ Run all tests locally (Bun/Vitest)
-- ✅ Never commit secrets to git
-
----
-
-## 18 🏭 Production Readiness Gate
-
-### 10 Gates to Production
+#### 10 Gates to Production
 
 ```
 Gate  1: ✅ bun test → 0 failures
@@ -1135,7 +1269,7 @@ Gate 10: ✅ Test log saved to test-logs/ folder
 ❌ ANY FAIL → FIX BEFORE SHIPPING
 ```
 
-### Health Scorecard
+#### Health Scorecard
 
 | Metric | Target | Measure |
 |--------|--------|---------|
@@ -1152,124 +1286,88 @@ Gate 10: ✅ Test log saved to test-logs/ folder
 
 ---
 
-## 19 📋 Quick Reference Card
+## 🛠️ PART 5: TOOLS & SECURITY
 
-### 6 Most Important Commands
+---
 
-```powershell
-# 1. Run ALL tests
-bun test
+### 5.1 🔧 Tools Reference
 
-# 2. Test one file
-bun test server/__tests__/keystore.test.ts
+#### All 11 Tools
 
-# 3. TypeScript check
-npx tsc --noEmit
+| Tool | For | Install? | Cost |
+|------|-----|----------|------|
+| Bun Test 🥟 | Unit + Integration + API | Already have ✅ | Free |
+| Vitest ⚡ | Frontend component tests | Need to install | Free |
+| @testing-library/react 🧪 | React rendering | Need to install | Free |
+| Playwright 🎭 | E2E browser tests | Need to install | Free |
+| Stryker 🧬 | Mutation testing | Need to install | Free |
+| k6 📊 | Load/performance | Need to install | Free |
+| OWASP ZAP 🕵️ | Security scanning | Need to install | Free |
+| Lighthouse 📈 | Frontend performance | In Chrome ✅ | Free |
+| Snyk 🔍 | Dependency vulns | Need to install | Free tier |
+| SonarQube 📉 | Code quality | Optional | Free tier |
+| Husky 🐶 | Git hooks (test before commit) | Need to install | Free |
 
-# 4. Build
-npm run build
-
-# 5. Master command (ALL checks + save log)
-#    → Copy from Section 15 Command #10
-
-# 6. View most recent test log
-Get-ChildItem test-logs/ | Sort-Object LastWriteTime -Descending | Select-Object -First 1 | Get-Content
-```
-
-### When To Test What
-
-| When | What | Why |
-|------|------|-----|
-| Before every commit | TS check + bun test + save log | Catch early |
-| After adding a function | bun test + add new tests | Verify works |
-| After adding an API route | bun test routes/ | Verify endpoint |
-| After adding UI | Add Vitest tests | Verify renders |
-| Before deploying | ALL 10 Production Gates | Safety first |
-| Weekly | bun test --coverage | Track coverage |
-| Monthly | Stryker mutation + k6 load | Full audit |
-
-### Naming Conventions
+#### Install Order
 
 ```
-Unit:       subsystem/__tests__/engine.test.ts
-Integration: subsystem/__tests__/integration.test.ts
-API:         subsystem/__tests__/routes.test.ts
-Benchmark:   subsystem/__tests__/benchmark.test.ts
-Security:    __tests__/security/fortress.test.ts
-Frontend:    src/components/__tests__/ComponentName.test.tsx
-E2E:         e2e/flows/flow-name.spec.ts
-```
-
-### File Structure Needed
-
-```
-server/__tests__/security/
-  fortress.test.ts          ← ADD (CRITICAL)
-  auth.test.ts              ← ADD
-
-src/components/__tests__/
-  MissionControl.test.tsx   ← ADD
-  Settings.test.tsx         ← ADD
-  ApprovalSystem.test.tsx   ← ADD
-  ...
-
-e2e/flows/
-  health.test.ts            ← ADD
-  auth.test.ts              ← ADD
-  backup.test.ts            ← ADD
-  playwright.config.ts      ← ADD
-
-.opencode/
-  TESTING_MEMORY.md         ← THIS FILE ✅
-
-test-logs/                  ← AUTO-CREATED
-  test-report-2026-07-09_*.md
+1. Bun Test (already have ✅)
+2. Vitest + @testing-library/react (frontend)
+3. Playwright (E2E)
+4. Husky (auto-test before commit)
+5. Stryker (mutation)
+6. GitHub Actions (CI pipeline)
+7. Snyk (dependency scan)
+8. k6 (load test)
+9. OWASP ZAP (security scan)
+10. SonarQube (code quality)
 ```
 
 ---
 
-## 19.5 🏗️ Foundation Library Tests (3 Files)
+### 5.2 🔒 No Source Code Leakage
 
-**Files:** `server/lib/ApiError.ts`, `server/lib/BaseFileStore.ts`, `server/lib/BaseRouter.ts`
+#### ✅ Safe
 
-**Tests:** `server/lib/__tests__/BaseFileStore.test.ts` (11 tests), `server/lib/__tests__/BaseRouter.test.ts` (18 tests)
+| Action | Why Safe |
+|--------|----------|
+| Run bun test locally | Everything on your machine |
+| Run Vitest locally | Everything on your machine |
+| Run Playwright locally | Everything on your machine |
+| Run Stryker locally | Everything on your machine |
+| OWASP ZAP against localhost | Scans from outside, no code upload |
+| GitHub Actions (private repo) | Encrypted at rest, private |
+| Snyk CLI | Only dependency tree, not source |
 
-**Purpose:** Fix 330 of 469 bugs at root cause — consistent error handling, atomic file stores, route handler safety.
+#### ❌ NOT Safe
 
-**Run them:** `bun test server/lib/__tests__/`
+| Action | Why Dangerous |
+|--------|--------------|
+| Upload to random code review site | IP stolen |
+| Paste code into ChatGPT/Claude web | IP used for training |
+| Cloud testing service with source upload | Read terms carefully |
+| Commit secrets to public GitHub | Obviously 😅 |
 
-### ApiError (server/lib/ApiError.ts)
-- Custom error class with statusCode, code, details
-- Static factories: notFound, badRequest, validationFailed, unauthorized, forbidden, conflict, internal
-- `toResponse()` for consistent JSON error shape
-- `fromError()` wraps any error into ApiError
+#### AI Agent Security Rules
 
-### BaseFileStore (server/lib/BaseFileStore.ts)
-- Abstract generic class: extend with a domain name + file name
-- Atomic writes: `.tmp` → fsync → rename → fsync → backup on failure
-- Auto backup recovery on corrupt data
-- Cache with `invalidateCache()`
-- Per-file mutex for async writes via `doWriteWithMutex()`
-- `health()`, `reset(archive)` for ops
-
-### BaseRouter (server/lib/BaseRouter.ts)
-- `createHandler(handler)` — wraps route handlers with auto try/catch, auto ApiError → JSON, auto ZodError → 400
-- `parseBody(c)` — safe JSON body parsing (returns null on failure)
-- `validateBody(c, schema)` — parse + Zod validate in one call
-- `safeInt(value, default, min?, max?)` — parseInt with NaN safeguard + clamping
-- `paginationParams(c, defaultLimit, maxLimit)` — consistent pagination extractor
-
-### Test Coverage
-- BaseFileStore: happy path, atomic writes (no .tmp left), backup creation, corrupt file recovery, deleted file recovery, cache isolation, cache invalidation, reset archive, 10-way concurrent mutex, health reporting
-- BaseRouter: 200 success, ApiError 404/409, ZodError 400, generic Error 500, valid/invalid body validation, invalid JSON, safeInt edge cases, parseBody, paginationParams
+- ✅ Never install packages without Boss approval
+- ✅ Never send code to external services
+- ✅ Run all tests locally (Bun/Vitest)
+- ✅ Never commit secrets to git
 
 ---
 
-## 20 📁 Test Logging & Reports
+## 📁 PART 6: LOGGING
+
+---
+
+### 6.1 📁 Test Logging & Reports
 
 Every full test run auto-saves to: **`test-logs/test-report-{YYYY-MM-DD_HH-mm-ss}.md`**
 
-### What Each Log Contains
+Run summary saves to: **`everyday-project-testing-log.md`**
+
+#### What Each Log Contains
 
 ```
 # 🧪 AethOS Test Report
@@ -1302,44 +1400,51 @@ Git Commit: abc1234 — "Added kill switch"
   ✅ OVERALL: ALL PASSED
 ```
 
-### View Logs
+#### View Logs (Linux/WSL Bash)
 
-```powershell
-# List all
-Get-ChildItem test-logs/ -Name | Sort-Object -Descending
+```bash
+# List all (newest first)
+ls -1t test-logs/*.md
 
 # Read latest
-Get-ChildItem test-logs/ | Sort-Object LastWriteTime -Descending | Select-Object -First 1 | Get-Content
+ls -t test-logs/*.md | head -1 | xargs cat
 
 # Search for FAIL
-Select-String -Path "test-logs/*.md" -Pattern "FAIL|❌"
+grep -l "FAIL\|❌" test-logs/*.md
 
 # Count passes
-Select-String -Path "test-logs/*.md" -Pattern "ALL PASSED" | Measure-Object
+grep -c "ALL PASSED" test-logs/*.md
+
+# View daily summary
+cat everyday-project-testing-log.md
 ```
 
-### Clean Up Old Logs
+#### Clean Up Old Logs
 
-```powershell
+```bash
 # Delete >30 days old
-Get-ChildItem test-logs/*.md | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } | Remove-Item
+find test-logs/ -name "*.md" -mtime +30 -delete
 
 # Keep last 10
-Get-ChildItem test-logs/*.md | Sort-Object LastWriteTime -Descending | Select-Object -Skip 10 | Remove-Item
+ls -t test-logs/*.md | tail -n +11 | xargs rm -f
 ```
 
 ---
 
-## 21 🐛 Bug Tracking & Reporting
+## 🐛 PART 7: BUG TRACKING
 
-### Why Track Bugs?
+---
+
+### 7.1 🐛 Bug Tracking & Reporting
+
+#### Why Track Bugs?
 Every test run can find bugs. When a bug is found, it must be **recorded** so it's never forgotten.
 
-### Bug Report Format
+#### Bug Report Format
 
 Every test log includes a bug report section. Bugs are recorded in: **`test-logs/bugs.json`**
 
-### Bug Entry Format
+#### Bug Entry Format
 
 ```json
 {
@@ -1359,7 +1464,7 @@ Every test log includes a bug report section. Bugs are recorded in: **`test-logs
 }
 ```
 
-### Bug Severity Levels
+#### Bug Severity Levels
 
 | Level | Meaning | Action |
 |-------|---------|--------|
@@ -1368,7 +1473,7 @@ Every test log includes a bug report section. Bugs are recorded in: **`test-logs
 | 🟢 Medium | Minor issue, cosmetic | Fix this sprint |
 | 🔵 Low | Enhancement, nice-to-have | Backlog |
 
-### Bug Report Section in Test Log
+#### Bug Report Section in Test Log
 
 When AI runs tests, it must add this to every log:
 
@@ -1395,20 +1500,20 @@ When AI runs tests, it must add this to every log:
 - **Fix:** Add `if (!verifyMasterKey(key)) return c.json(..., 401)` before `next()`
 ```
 
-### Commands for Bug Tracking
+#### Commands for Bug Tracking (Linux/WSL Bash)
 
-```powershell
+```bash
 # View all open bugs
-Get-Content test-logs/bugs.json | ConvertFrom-Json | Where-Object { $_.status -eq "open" }
+node -e "const b=require('./test-logs/bugs.json');b.filter(x=>x.status==='open').forEach(x=>console.log(x.id,x.title,x.severity))"
 
 # Count bugs by severity
-Get-Content test-logs/bugs.json | ConvertFrom-Json | Group-Object severity
+node -e "const b=require('./test-logs/bugs.json');const g=b.reduce((a,x)=>{a[x.severity]=(a[x.severity]||0)+1;return a},{});console.log(JSON.stringify(g,null,2))"
 
 # Show bugs for a specific system
-Get-Content test-logs/bugs.json | ConvertFrom-Json | Where-Object { $_.system -eq "Fortress Middleware" }
+node -e "const b=require('./test-logs/bugs.json');b.filter(x=>x.system==='Fortress Middleware').forEach(x=>console.log(x.id,x.title))"
 ```
 
-### Bug Tracking Integration with Test Run
+#### Bug Tracking Integration with Test Run
 
 When AI runs the full test suite:
 
@@ -1421,11 +1526,11 @@ When AI runs the full test suite:
 3. **After fix:** Update bug status to "fixed" + set `fixedDate` + `testAdded: true`
 4. **In report:** Show:
    - Total bugs found this run
-   - Total bugs fixed this run  
+   - Total bugs fixed this run
    - Total bugs remaining (open)
    - Detailed table of each bug
 
-### Bug Lifecycle
+#### Bug Lifecycle
 
 ```
 Found → Open (recorded in bugs.json)
@@ -1455,6 +1560,7 @@ Test Added (AI adds regression test to prevent reoccurrence)
 - Auto test-logging to test-logs/ folder
 - Bug tracking system
 - Master command for full suite + report
+- Daily summary in everyday-project-testing-log.md
 
 ### 🚧 What We MUST Build
 
@@ -1476,4 +1582,4 @@ Test Added (AI adds regression test to prevent reoccurrence)
 
 ---
 
-*End of Testing Memory v2.0 — JARVIS. Every section from the blueprint included. Bug tracking added. Ready, Boss.* 🎯
+*End of Testing Memory v2.1 — JARVIS. Reorganized for Linux/WSL bash, all content preserved. Ready, Boss.* 🎯
