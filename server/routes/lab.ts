@@ -81,13 +81,13 @@ app.get('/recommendations/pending', createHandler((c) => {
 }));
 
 app.post('/recommendations/:id/approve', createHandler((c) => {
-  const updated = approveRecommendation(c.req.param('id'));
+  const updated = approveRecommendation(c.req.param('id')!);
   if (!updated) throw ApiError.notFound('Recommendation');
   return c.json(updated);
 }));
 
 app.post('/recommendations/:id/reject', createHandler((c) => {
-  const updated = rejectRecommendation(c.req.param('id'));
+  const updated = rejectRecommendation(c.req.param('id')!);
   if (!updated) throw ApiError.notFound('Recommendation');
   return c.json(updated);
 }));

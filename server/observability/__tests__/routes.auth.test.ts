@@ -1,13 +1,13 @@
-import { describe, it, expect, afterAll, beforeAll } from 'bun:test';
+import { describe, it, expect, afterAll, beforeAll, mock } from 'bun:test';
 
 const ORIGINAL_API_KEY = process.env.OBSERVABILITY_API_KEY;
 
 beforeAll(() => {
   // Mock fetch so health check endpoints don't actually hit localhost (hangs on WSL2)
-  global.fetch = async () => new Response(JSON.stringify({ status: 'healthy' }), {
+  global.fetch = mock(async () => new Response(JSON.stringify({ status: 'healthy' }), {
     status: 200,
     headers: { 'Content-Type': 'application/json' },
-  });
+  })) as unknown as typeof fetch;
 });
 
 afterAll(() => {

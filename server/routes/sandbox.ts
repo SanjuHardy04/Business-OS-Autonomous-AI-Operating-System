@@ -46,19 +46,19 @@ app.post('/full-pipeline', createHandler(async (c) => {
 }));
 
 app.post('/:id/run-sandbox', createHandler((c) => {
-  const result = runSandbox(c.req.param('id'));
+  const result = runSandbox(c.req.param('id')!);
   if (result.error) return c.json({ error: result.error }, 400);
   return c.json({ experiment: result.experiment });
 }));
 
 app.post('/:id/validate-safety', createHandler((c) => {
-  const result = runSafetyValidation(c.req.param('id'));
+  const result = runSafetyValidation(c.req.param('id')!);
   if (result.error) return c.json({ error: result.error }, 400);
   return c.json({ experiment: result.experiment });
 }));
 
 app.post('/:id/validate-cost', createHandler((c) => {
-  const result = runCostValidation(c.req.param('id'));
+  const result = runCostValidation(c.req.param('id')!);
   if (result.error) return c.json({ error: result.error }, 400);
   return c.json({ experiment: result.experiment });
 }));
@@ -76,7 +76,7 @@ app.post('/:id/approve', createHandler(async (c) => {
   const body = await parseBody(c);
   const parsed = ApproveSchema.safeParse(body ?? {});
   if (!parsed.success) throw ApiError.badRequest('Invalid approval data');
-  const result = approveExperiment(c.req.param('id'), parsed.data.approvedBy);
+  const result = approveExperiment(c.req.param('id')!, parsed.data.approvedBy);
   if (result.error) return c.json({ error: result.error }, 400);
   return c.json({ experiment: result.experiment });
 }));
@@ -85,13 +85,13 @@ app.post('/:id/reject', createHandler(async (c) => {
   const body = await parseBody(c);
   const parsed = RejectSchema.safeParse(body ?? {});
   if (!parsed.success) throw ApiError.badRequest('Rejection reason required');
-  const result = rejectExperiment(c.req.param('id'), parsed.data.reason, parsed.data.rejectedBy);
+  const result = rejectExperiment(c.req.param('id')!, parsed.data.reason, parsed.data.rejectedBy);
   if (result.error) return c.json({ error: result.error }, 400);
   return c.json({ experiment: result.experiment });
 }));
 
 app.post('/:id/cancel', createHandler((c) => {
-  const result = cancelExperiment(c.req.param('id'));
+  const result = cancelExperiment(c.req.param('id')!);
   if (result.error) return c.json({ error: result.error }, 400);
   return c.json({ experiment: result.experiment });
 }));
@@ -137,8 +137,8 @@ app.get('/agents', createHandler((c) => {
 }));
 
 app.get('/agents/:agentId', createHandler((c) => {
-  const state = getAgentState(c.req.param('agentId'));
-  if (!state) throw ApiError.notFound('Agent state', c.req.param('agentId'));
+  const state = getAgentState(c.req.param('agentId')!);
+  if (!state) throw ApiError.notFound('Agent state', c.req.param('agentId')!);
   return c.json(state);
 }));
 
@@ -154,8 +154,8 @@ app.post('/reset', createHandler((c) => {
 
 // ⚠️ Parameterized routes LAST — prevents static route hijack
 app.get('/:id', createHandler((c) => {
-  const exp = getExperiment(c.req.param('id'));
-  if (!exp) throw ApiError.notFound('Experiment', c.req.param('id'));
+  const exp = getExperiment(c.req.param('id')!);
+  if (!exp) throw ApiError.notFound('Experiment', c.req.param('id')!);
   return c.json(exp);
 }));
 

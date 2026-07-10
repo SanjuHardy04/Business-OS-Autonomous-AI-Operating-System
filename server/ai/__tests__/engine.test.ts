@@ -607,21 +607,24 @@ import {
 import { costManager as realCostManager } from '../cost-manager';
 
 describe('Cost — budget enforcer', () => {
+  let mockGetSpendSince: ReturnType<typeof vi.spyOn>;
+  let mockGetSpendByAgentSince: ReturnType<typeof vi.spyOn>;
+
   beforeEach(() => {
     resetBudget();
-    vi.spyOn(realCostManager, 'getSpendSince').mockReturnValue(0);
-    vi.spyOn(realCostManager, 'getSpendByAgentSince').mockReturnValue(0);
+    mockGetSpendSince = vi.spyOn(realCostManager, 'getSpendSince').mockReturnValue(0);
+    mockGetSpendByAgentSince = vi.spyOn(realCostManager, 'getSpendByAgentSince').mockReturnValue(0);
   });
 
   test('allows spend under soft cap', () => {
-    realCostManager.getSpendSince.mockReturnValueOnce(200).mockReturnValue(0);
+    mockGetSpendSince.mockReturnValueOnce(200).mockReturnValue(0);
     const result = checkBudget('agent-a');
     expect(result.allowed).toBe(true);
     expect(result.warnings).toEqual([]);
   });
 
   test('soft cap warning at 80%', () => {
-    realCostManager.getSpendSince.mockReturnValue(400);
+    mockGetSpendSince.mockReturnValue(400);
     const result = checkBudget('agent-a');
     expect(result.allowed).toBe(true);
     expect(result.warnings.length).toBeGreaterThan(0);
@@ -629,14 +632,14 @@ describe('Cost — budget enforcer', () => {
   });
 
   test('hard cap blocks at 95% (safety margin)', () => {
-    realCostManager.getSpendSince.mockReturnValue(480);
+    mockGetSpendSince.mockReturnValue(480);
     const result = checkBudget('agent-a');
     expect(result.allowed).toBe(false);
     expect(result.reason).toContain('Approaching hard cap');
   });
 
   test('hard cap blocks at 100%', () => {
-    realCostManager.getSpendSince.mockReturnValue(510);
+    mockGetSpendSince.mockReturnValue(510);
     const result = checkBudget('agent-a');
     expect(result.allowed).toBe(false);
     expect(result.reason).toContain('Budget exhausted');
@@ -644,20 +647,20 @@ describe('Cost — budget enforcer', () => {
 
   test('admin override bypasses hard cap', () => {
     setBudgetConfig({ adminOverride: true });
-    realCostManager.getSpendSince.mockReturnValue(999);
+    mockGetSpendSince.mockReturnValue(999);
     const result = checkBudget('agent-a');
     expect(result.allowed).toBe(true);
   });
 
   test('per-agent daily cap blocks at $50 (25*2)', () => {
-    realCostManager.getSpendByAgentSince.mockReturnValue(60);
+    mockGetSpendByAgentSince.mockReturnValue(60);
     const result = checkBudget('agent-a');
     expect(result.allowed).toBe(false);
     expect(result.reason).toContain('daily spend');
   });
 
   test('returns remaining budget', () => {
-    realCostManager.getSpendSince.mockReturnValue(100);
+    mockGetSpendSince.mockReturnValue(100);
     const result = checkBudget('agent-a');
     expect(result.remainingBudget).toBeGreaterThan(0);
   });

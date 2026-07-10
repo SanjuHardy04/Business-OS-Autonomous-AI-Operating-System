@@ -14,8 +14,8 @@ app.get('/matrix', async (c) => {
 });
 
 app.put('/matrix/:role/:action', createHandler(async (c) => {
-  const role = c.req.param('role') as any;
-  const action = c.req.param('action') as any;
+  const role = c.req.param('role')! as any;
+  const action = c.req.param('action')! as any;
   const body = await c.req.json().catch(() => null);
 
   if (!ROLES.includes(role)) throw ApiError.badRequest(`Invalid role. Valid: ${ROLES.join(', ')}`);
@@ -40,16 +40,16 @@ app.get('/budgets', async (c) => {
 });
 
 app.get('/budgets/:agentId', createHandler(async (c) => {
-  const budget = getBudget(c.req.param('agentId'));
-  if (!budget) throw ApiError.notFound('Agent', c.req.param('agentId'));
+  const budget = getBudget(c.req.param('agentId')!);
+  if (!budget) throw ApiError.notFound('Agent', c.req.param('agentId')!);
   return c.json(budget);
 }));
 
 app.put('/budgets/:agentId', createHandler(async (c) => {
   const body = await c.req.json().catch(() => null);
   if (!body) throw ApiError.badRequest('Invalid JSON');
-  const result = setBudget(c.req.param('agentId'), { daily: body.daily, perAction: body.perAction, monthly: body.monthly });
-  if (!result) throw ApiError.notFound('Agent', c.req.param('agentId'));
+  const result = setBudget(c.req.param('agentId')!, { daily: body.daily, perAction: body.perAction, monthly: body.monthly });
+  if (!result) throw ApiError.notFound('Agent', c.req.param('agentId')!);
   return c.json(result);
 }));
 

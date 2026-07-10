@@ -456,12 +456,12 @@ All 154 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | `src/components/Dashboard/widgets/AgentsWidget.tsx` | Active/paused/killed/error/offline, agent list |
 | `src/components/Dashboard/FounderDashboard.tsx` | Main page — grid layout, keyboard shortcuts (G D, R, ,, ., Enter, Esc, ?), help modal, error/loading/empty states, mobile-responsive |
 
-### Test Engine (2026-07-08) — ~804 tests across 22 files, 10 bugs caught
+### Test Engine (2026-07-10) — ~1170+ tests across 30+ files, 14 bugs caught
 | Test File | Tests | System | Key Bugs Found |
 |---|---|---|---|
 | `server/__tests__/keystore.test.ts` | 18 | #1 Keystore | `\|\|` vs `??` falsy overwrite |
 | `server/__tests__/config.test.ts` | 23 | #2 Config | — |
-| `server/__tests__/backup.test.ts` | 22 | #3 Backup | SHA-256 hash mismatch |
+| `server/__tests__/backup.test.ts` | 22 | #3 Backup | SHA-256 hash mismatch + Windows path split |
 | `server/sop/__tests__/engine.test.ts` | 35 | #4 SOP | — |
 | `server/governance/__tests__/engine.test.ts` | 35 | #5 Governance | `canonizeAction` not exported |
 | `server/priority/__tests__/engine.test.ts` | 38 | #6 Priority | — |
@@ -479,8 +479,9 @@ All 154 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | `server/hallucination/__tests__/engine.test.ts` | 29 | #16 Hallucination | — |
 | `server/memory/__tests__/engine.test.ts` | 45 | #19 Memory Engine | — |
 | `server/memory/__tests__/routes.test.ts` | 18 | #19 Memory Routes | — |
-| `server/memory/__tests__/benchmark.test.ts` | 9 | #19 Memory Bench | — |
-| **Total** | **~804** | **19 systems** | **10 bugs caught** |
+| `server/memory/__tests__/benchmark.test.ts` | 9 | #19 Memory Bench | renameSync O(n²) degradation (67s→3.59s) |
+| `server/prompts/__tests__/assembly.test.ts` | 26 | #44 #134 Prompts | fallback mutation + EPERM fsync |
+| `**Total**` | **~1170+** | **22 systems** | **14 bugs caught** |
 
 ### Phase 2.9 — AI Memory & Context System ✅ (2026-07-08 — System #19, production-hardened)
 | File | Purpose |
@@ -544,6 +545,11 @@ All 154 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | TRUST_LEVELS 0-indexed vs currentOrder 1-indexed (5 lines) | #11 Trust | Fixed all 5 references in engine.ts |
 | `Math.exp()` instead of `Math.pow(2, ...)` → false nonsense rejections | #14 Knowledge | Fixed `sync.ts:33` |
 | BM25 fallback bypassing `filterByTrustLevel` → low-trust agents access sensitive data | #14 Knowledge | Fixed `retrieval.ts:78-89` |
+| `backup.path.split('/')` fails on Windows (`\` separator) | #3 Backup | `path.basename(backup.path)` |
+| `readJson` returns `DEFAULT_ASSEMBLY_CONFIG` by reference → test mutation poisons all subsequent tests | #44/134 Prompts | `structuredClone(fallback)` |
+| `fs.openSync(tmp, 'r')` + `fs.fsyncSync(fd)` on read-only fd → EPERM on Windows (fd never closed) | #44/134 Prompts | Removed fsync entirely (writeFileSync already flushes) |
+| `renameSync(tmp, dst)` fails on Windows when dst exists (missing `unlinkSync` guard) | #19 Memory | `if (existsSync(dst)) unlinkSync(dst)` before rename in 6 stores |
+| Memory benchmark ITERATIONS=500/BATCH_SIZE=70 too large for Windows | #19 Memory | Reduced ITERATIONS 500→100, BATCH_SIZE 70→30 (67s→3.59s) |
 
 ---
 

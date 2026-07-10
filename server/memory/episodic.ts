@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, appendFileSync, mkdirSync, renameSync, writeFileSync, copyFileSync } from 'fs';
+import { existsSync, readFileSync, appendFileSync, mkdirSync, renameSync, writeFileSync, copyFileSync, unlinkSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
 import {
@@ -89,6 +89,7 @@ function saveIndex(idx: EpisodicIndex): boolean {
     const str = JSON.stringify(idx);
     if (existsSync(EPISODIC_INDEX_PATH)) copyFileSync(EPISODIC_INDEX_PATH, EPISODIC_INDEX_BAK);
     writeFileSync(EPISODIC_INDEX_TMP, str, 'utf-8');
+    if (existsSync(EPISODIC_INDEX_PATH)) unlinkSync(EPISODIC_INDEX_PATH);
     renameSync(EPISODIC_INDEX_TMP, EPISODIC_INDEX_PATH);
     trackWrite();
     return true;

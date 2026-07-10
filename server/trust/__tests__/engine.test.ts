@@ -114,15 +114,15 @@ describe('Trust — Pure Logic', () => {
   });
 
   test('getReq returns requirements for each level', () => {
-    const l1 = E.getReq('L1');
+    const l1 = E.getReq('L1') as any;
     expect(l1.minObservationCycles).toBe(10);
-    const l2 = E.getReq('L2');
+    const l2 = E.getReq('L2') as any;
     expect(l2.minDrafts).toBe(100);
     expect(l2.minApprovalRate).toBe(0.95);
-    const l3 = E.getReq('L3');
+    const l3 = E.getReq('L3') as any;
     expect(l3.minActions).toBe(500);
     expect(l3.minApprovalRate).toBe(0.97);
-    const l4 = E.getReq('L4');
+    const l4 = E.getReq('L4') as any;
     expect(l4.minActions).toBe(1000);
     expect(l4.minApprovalRate).toBe(0.99);
   });

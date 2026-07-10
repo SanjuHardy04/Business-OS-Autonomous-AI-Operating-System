@@ -65,8 +65,8 @@ app.get('/violations', createHandler((c) => {
 }));
 
 app.get('/:id', createHandler((c) => {
-  const policy = getPolicy(c.req.param('id'));
-  if (!policy) throw ApiError.notFound('Policy', c.req.param('id'));
+  const policy = getPolicy(c.req.param('id')!);
+  if (!policy) throw ApiError.notFound('Policy', c.req.param('id')!);
   return c.json(policy);
 }));
 
@@ -80,22 +80,22 @@ app.post('/', createHandler(async (c) => {
 app.put('/:id', createHandler(async (c) => {
   const body = await c.req.json().catch(() => null);
   if (!body) throw ApiError.badRequest('Invalid JSON body');
-  const policy = await updatePolicy(c.req.param('id'), body);
-  if (!policy) throw ApiError.notFound('Policy', c.req.param('id'));
+  const policy = await updatePolicy(c.req.param('id')!, body);
+  if (!policy) throw ApiError.notFound('Policy', c.req.param('id')!);
   return c.json(policy);
 }));
 
 app.post('/:id/toggle', createHandler(async (c) => {
   const body = await c.req.json().catch(() => null);
   const enabled = body?.enabled !== undefined ? !!body.enabled : true;
-  const policy = await togglePolicy(c.req.param('id'), enabled);
-  if (!policy) throw ApiError.notFound('Policy', c.req.param('id'));
+  const policy = await togglePolicy(c.req.param('id')!, enabled);
+  if (!policy) throw ApiError.notFound('Policy', c.req.param('id')!);
   return c.json(policy);
 }));
 
 app.delete('/:id', createHandler(async (c) => {
-  const ok = await deletePolicy(c.req.param('id'));
-  if (!ok) throw ApiError.notFound('Policy', c.req.param('id'));
+  const ok = await deletePolicy(c.req.param('id')!);
+  if (!ok) throw ApiError.notFound('Policy', c.req.param('id')!);
   return c.json({ success: true });
 }));
 

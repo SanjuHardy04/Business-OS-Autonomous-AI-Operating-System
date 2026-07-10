@@ -52,15 +52,15 @@ app.put('/config', createHandler(async (c) => {
 }));
 
 app.get('/:agentId', createHandler((c) => {
-  const result = getAgentSummary(c.req.param('agentId'));
-  if (!result.profile) throw ApiError.notFound('Accountability profile', c.req.param('agentId'));
+  const result = getAgentSummary(c.req.param('agentId')!);
+  if (!result.profile) throw ApiError.notFound('Accountability profile', c.req.param('agentId')!);
   return c.json(result);
 }));
 
 app.get('/:agentId/history', createHandler((c) => {
   const limit = safeInt(c.req.query('limit'), 30, 1, 365);
-  const profile = getProfile(c.req.param('agentId'));
-  if (!profile) throw ApiError.notFound('Profile', c.req.param('agentId'));
+  const profile = getProfile(c.req.param('agentId')!);
+  if (!profile) throw ApiError.notFound('Profile', c.req.param('agentId')!);
   const history = profile.scoreHistory.slice(-limit);
   return c.json({ agentId: profile.agentId, agentName: profile.agentName, history, total: history.length });
 }));
@@ -108,8 +108,8 @@ app.post('/record-event', createHandler(async (c) => {
 }));
 
 app.post('/calculate/:agentId', createHandler(async (c) => {
-  const snapshot = await calculateAgentScore(c.req.param('agentId'));
-  if (!snapshot) throw ApiError.notFound('Profile', c.req.param('agentId'));
+  const snapshot = await calculateAgentScore(c.req.param('agentId')!);
+  if (!snapshot) throw ApiError.notFound('Profile', c.req.param('agentId')!);
   return c.json({ success: true, snapshot });
 }));
 
@@ -149,7 +149,7 @@ app.get('/warnings', createHandler((c) => {
 }));
 
 app.get('/warnings/:agentId', createHandler((c) => {
-  const result = getAgentSummary(c.req.param('agentId'));
+  const result = getAgentSummary(c.req.param('agentId')!);
   if (!result.profile || !result.snapshot) return c.json({ warnings: [] });
   return c.json({ agentId: result.profile.agentId, agentName: result.profile.agentName, warnings: result.snapshot.scoreWarnings });
 }));
@@ -166,14 +166,14 @@ app.get('/freeze', createHandler((c) => {
 }));
 
 app.post('/freeze/:agentId', createHandler(async (c) => {
-  const agentId = c.req.param('agentId');
+  const agentId = c.req.param('agentId')!;
   const profile = await updateProfile(agentId, { frozen: true } as any);
   if (!profile) throw ApiError.notFound('Profile', agentId);
   return c.json({ success: true, agentId, frozen: true });
 }));
 
 app.post('/unfreeze/:agentId', createHandler(async (c) => {
-  const agentId = c.req.param('agentId');
+  const agentId = c.req.param('agentId')!;
   const profile = await updateProfile(agentId, { frozen: false } as any);
   if (!profile) throw ApiError.notFound('Profile', agentId);
   return c.json({ success: true, agentId, frozen: false });

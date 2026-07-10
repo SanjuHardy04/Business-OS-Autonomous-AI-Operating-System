@@ -54,8 +54,8 @@ app.get('/training', async (c) => {
 });
 
 app.get('/:id', createHandler(async (c) => {
-  const approval = getApproval(c.req.param('id'));
-  if (!approval) throw ApiError.notFound('Approval', c.req.param('id'));
+  const approval = getApproval(c.req.param('id')!);
+  if (!approval) throw ApiError.notFound('Approval', c.req.param('id')!);
   return c.json(approval);
 }));
 
@@ -85,7 +85,7 @@ app.post('/classify', createHandler(async (c) => {
 app.post('/:id/approve', createHandler(async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const parsed = ApprovalDecisionSchema.safeParse({
-    approvalId: c.req.param('id'),
+    approvalId: c.req.param('id')!,
     decision: 'approve',
     founderNote: body.founderNote || '',
     decisionTime: Date.now(),
@@ -120,7 +120,7 @@ app.post('/:id/approve', createHandler(async (c) => {
 app.post('/:id/reject', createHandler(async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const parsed = ApprovalDecisionSchema.safeParse({
-    approvalId: c.req.param('id'),
+    approvalId: c.req.param('id')!,
     decision: 'reject',
     founderNote: body.founderNote || '',
     decisionTime: Date.now(),
@@ -153,13 +153,13 @@ app.post('/:id/reject', createHandler(async (c) => {
 }));
 
 app.post('/:id/undo', async (c) => {
-  const result = await handleUndo(c.req.param('id'));
+  const result = await handleUndo(c.req.param('id')!);
   if (result.success) {
     const timeNow = new Date().toTimeString().slice(0, 8);
     await addLog({
       timestamp: timeNow,
       department: 'System',
-      message: `↩️ Undone approval: ${c.req.param('id')}`,
+      message: `↩️ Undone approval: ${c.req.param('id')!}`,
       type: 'approval',
       color: 'amber',
     });
@@ -168,7 +168,7 @@ app.post('/:id/undo', async (c) => {
 });
 
 app.delete('/:id', createHandler(async (c) => {
-  const ok = await cancelApproval(c.req.param('id'), 'Cancelled by founder');
+  const ok = await cancelApproval(c.req.param('id')!, 'Cancelled by founder');
   if (!ok) throw ApiError.notFound('Approval');
   return c.json({ success: true });
 }));

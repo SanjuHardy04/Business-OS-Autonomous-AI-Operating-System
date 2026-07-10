@@ -113,7 +113,7 @@ describe('SOP Engine', () => {
     });
     const engSops = getAllSops('engineering');
     expect(engSops.length).toBeGreaterThanOrEqual(1);
-    expect(engSops.every(s => s.departmentId === 'engineering')).toBeTrue();
+    expect(engSops.every((s: any) => s.departmentId === 'engineering')).toBeTrue();
   });
 
   // ─── Store: Execution CRUD ───
@@ -172,7 +172,7 @@ describe('SOP Engine', () => {
     });
     createExecution(sop);
     const filtered = getAllExecutions(sop.id);
-    expect(filtered.every(e => e.sopId === sop.id)).toBeTrue();
+    expect(filtered.every((e: any) => e.sopId === sop.id)).toBeTrue();
   });
 
   test('isSopRunning and setSopRunning work', () => {
@@ -194,7 +194,7 @@ describe('SOP Engine', () => {
     });
     resetSopsToSeed();
     const all = getAllSops();
-    expect(all.some(s => s.name === 'Temporary')).toBeFalse();
+    expect(all.some((s: any) => s.name === 'Temporary')).toBeFalse();
     expect(all.length).toBeGreaterThanOrEqual(18);
   });
 
@@ -327,7 +327,7 @@ describe('SOP Engine', () => {
     const oldTime = new Date(Date.now() - 600000).toISOString();
     updateExecution(exec.id, { startedAt: oldTime });
     recover();
-    const recovered = getAllExecutions().find(e => e.id === exec.id);
+    const recovered = getAllExecutions().find((e: any) => e.id === exec.id);
     expect(recovered?.status).toBe('failed');
     expect(recovered?.error).toContain('orphaned');
   });
@@ -343,7 +343,7 @@ describe('SOP Engine', () => {
     });
     const exec = createExecution(sop);
     recover();
-    const notRecovered = getAllExecutions().find(e => e.id === exec.id);
+    const notRecovered = getAllExecutions().find((e: any) => e.id === exec.id);
     expect(notRecovered?.status).toBe('running');
   });
 

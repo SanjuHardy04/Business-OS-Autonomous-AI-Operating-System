@@ -148,7 +148,7 @@ export function wrapProviderWithOpenInference(
           traceId: defaultTraceId,
           parentSpanId: defaultParentSpanId,
         },
-        () => provider.generate(prompt, system, model, options),
+        () => provider.generate(prompt, system, model, options as any),
       );
       return result.response;
     },

@@ -29,7 +29,7 @@ app.post('/override', createHandler(async (c) => {
 }));
 
 app.post('/undo/:id', createHandler(async (c) => {
-  const result = undoOverride(c.req.param('id'));
+  const result = undoOverride(c.req.param('id')!);
   if (!result.success) throw ApiError.badRequest(result.reason || 'Undo failed');
   return c.json(result);
 }));
@@ -80,8 +80,8 @@ app.get('/health', createHandler(async (c) => {
 }));
 
 app.get('/:id', createHandler(async (c) => {
-  const conflict = getConflict(c.req.param('id'));
-  if (!conflict) throw ApiError.notFound('Conflict', c.req.param('id'));
+  const conflict = getConflict(c.req.param('id')!);
+  if (!conflict) throw ApiError.notFound('Conflict', c.req.param('id')!);
   return c.json(conflict);
 }));
 

@@ -69,15 +69,15 @@ app.get('/agents', createHandler((c) => {
 }));
 
 app.get('/agents/:agentId', createHandler((c) => {
-  const summary = getAgentSummary(c.req.param('agentId'));
-  if (!summary) throw ApiError.notFound('Agent data', c.req.param('agentId'));
+  const summary = getAgentSummary(c.req.param('agentId')!);
+  if (!summary) throw ApiError.notFound('Agent data', c.req.param('agentId')!);
   return c.json(summary);
 }));
 
 app.get('/agents/:agentId/results', createHandler((c) => {
   const limit = safeInt(c.req.query('limit'), 50, 1, 200);
-  const results = getResultsByAgent(c.req.param('agentId'), limit);
-  return c.json({ agentId: c.req.param('agentId'), results, total: results.length });
+  const results = getResultsByAgent(c.req.param('agentId')!, limit);
+  return c.json({ agentId: c.req.param('agentId')!, results, total: results.length });
 }));
 
 const CheckOutputSchema = z.object({

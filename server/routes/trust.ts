@@ -39,15 +39,15 @@ app.get('/events', createHandler((c) => {
 }));
 
 app.get('/:agentId', createHandler((c) => {
-  const profile = getProfile(c.req.param('agentId'));
-  if (!profile) throw ApiError.notFound('Trust profile', c.req.param('agentId'));
+  const profile = getProfile(c.req.param('agentId')!);
+  if (!profile) throw ApiError.notFound('Trust profile', c.req.param('agentId')!);
   return c.json(profile);
 }));
 
 app.get('/:agentId/level', createHandler((c) => {
-  const level = getLevel(c.req.param('agentId'));
+  const level = getLevel(c.req.param('agentId')!);
   return c.json({
-    agentId: c.req.param('agentId'),
+    agentId: c.req.param('agentId')!,
     level,
     label: TRUST_LEVEL_LABELS[level],
   });
@@ -61,20 +61,20 @@ app.post('/profile', createHandler(async (c) => {
 
 app.put('/:agentId/config', createHandler(async (c) => {
   const data = await validateBody(c, TrustConfigUpdateSchema);
-  const existing = getProfile(c.req.param('agentId'));
-  if (!existing) throw ApiError.notFound('Trust profile', c.req.param('agentId'));
-  const updated = await updateProfile(c.req.param('agentId'), data as any);
+  const existing = getProfile(c.req.param('agentId')!);
+  if (!existing) throw ApiError.notFound('Trust profile', c.req.param('agentId')!);
+  const updated = await updateProfile(c.req.param('agentId')!, data as any);
   if (!updated) throw ApiError.internal('Failed to update');
   return c.json(updated);
 }));
 
 app.post('/:agentId/promote', createHandler(async (c) => {
-  const result = await manualPromote(c.req.param('agentId'));
+  const result = await manualPromote(c.req.param('agentId')!);
   return c.json(result);
 }));
 
 app.post('/:agentId/demote', createHandler(async (c) => {
-  const result = await manualDemote(c.req.param('agentId'));
+  const result = await manualDemote(c.req.param('agentId')!);
   return c.json(result);
 }));
 
@@ -85,17 +85,17 @@ app.post('/:agentId/record-action', createHandler(async (c) => {
 }));
 
 app.post('/:agentId/check-promotion', createHandler(async (c) => {
-  const result = await checkPromotion(c.req.param('agentId'));
+  const result = await checkPromotion(c.req.param('agentId')!);
   return c.json(result);
 }));
 
 app.post('/:agentId/check-demotion', createHandler(async (c) => {
-  const result = await checkDemotion(c.req.param('agentId'));
+  const result = await checkDemotion(c.req.param('agentId')!);
   return c.json(result);
 }));
 
 app.post('/:agentId/evaluate-l5', createHandler(async (c) => {
-  const result = await evaluateL5Promotion(c.req.param('agentId'));
+  const result = await evaluateL5Promotion(c.req.param('agentId')!);
   return c.json(result);
 }));
 

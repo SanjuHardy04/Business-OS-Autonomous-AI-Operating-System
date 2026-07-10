@@ -29,6 +29,7 @@ function filePath(name: string): string {
 function atomicWrite(file: string, data: string): void {
   const tmp = file + '.tmp';
   fs.writeFileSync(tmp, data, 'utf-8');
+  if (fs.existsSync(file)) fs.unlinkSync(file);
   fs.renameSync(tmp, file);
 }
 

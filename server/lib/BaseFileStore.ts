@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, mkdirSync, openSync, fsyncSync, closeSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, mkdirSync, unlinkSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
 
@@ -117,19 +117,8 @@ export abstract class BaseFileStore<T> {
         copyFileSync(this.filePath, this.backupPath);
       }
       writeFileSync(this.tmpPath, str, 'utf-8');
-      const fd = openSync(this.tmpPath, 'r');
-      try {
-        fsyncSync(fd);
-      } finally {
-        closeSync(fd);
-      }
+      if (existsSync(this.filePath)) unlinkSync(this.filePath);
       renameSync(this.tmpPath, this.filePath);
-      const fd2 = openSync(this.filePath, 'r');
-      try {
-        fsyncSync(fd2);
-      } finally {
-        closeSync(fd2);
-      }
       this.writeCount++;
       return true;
     } catch (err) {

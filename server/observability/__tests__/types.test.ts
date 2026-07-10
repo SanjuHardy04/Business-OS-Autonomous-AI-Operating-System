@@ -93,7 +93,7 @@ describe('SpanSchema validation', () => {
   });
 
   it('accepts all span kinds', () => {
-    for (const kind of ['INTERNAL', 'SERVER', 'CLIENT', 'PRODUCER', 'CONSUMER']) {
+    for (const kind of ['INTERNAL', 'SERVER', 'CLIENT', 'PRODUCER', 'CONSUMER'] as const) {
       const span = SpanSchema.parse({
         traceId: 'a'.repeat(32), spanId: 'b'.repeat(16),
         name: kind, startTime: '2026-01-01T00:00:00.000Z', kind,
@@ -103,7 +103,7 @@ describe('SpanSchema validation', () => {
   });
 
   it('accepts all span statuses', () => {
-    for (const status of ['UNSET', 'OK', 'ERROR']) {
+    for (const status of ['UNSET', 'OK', 'ERROR'] as const) {
       const span = SpanSchema.parse({
         traceId: 'a'.repeat(32), spanId: 'b'.repeat(16),
         name: status, startTime: '2026-01-01T00:00:00.000Z', status,

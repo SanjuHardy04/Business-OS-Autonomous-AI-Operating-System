@@ -10,7 +10,7 @@ beforeAll(() => {
   process.env.LOG_DIR = TEST_DIR;
   // Mock fetch so health checks don't actually hit localhost (which hangs on WSL2)
   // Fetch throws by default so circuit breaker and down/degraded paths are exercised
-  global.fetch = async () => { throw new Error('mock: connection refused'); };
+  global.fetch = mock(() => { throw new Error('mock: connection refused'); }) as unknown as typeof fetch;
 });
 
 afterAll(() => {

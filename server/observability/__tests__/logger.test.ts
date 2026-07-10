@@ -77,7 +77,7 @@ describe('Logger', () => {
 
     logger.info('test', 'circular', circular);
     const logs = readLogLines();
-    const circularLog = logs.find(l => l.msg === 'circular');
+    const circularLog = logs.find((l: any) => l.msg === 'circular');
     expect(circularLog).toBeDefined();
   });
 
@@ -130,7 +130,7 @@ describe('Logger', () => {
 
     const errors = readLogLines('error');
     expect(errors.length).toBeGreaterThanOrEqual(1);
-    errors.forEach(e => expect(e.l).toBe('error'));
+    errors.forEach((e: any) => expect(e.l).toBe('error'));
   });
 
   it('handles empty log file gracefully', () => {

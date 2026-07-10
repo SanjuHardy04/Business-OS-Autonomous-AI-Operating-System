@@ -135,7 +135,7 @@ describe('Backup & Disaster Recovery', () => {
   test('verifyBackup confirms valid backup', async () => {
     const { createBackup, verifyBackup } = require('../backup');
     const backup = await createBackup();
-    const name = backup.path.split('/').pop()!;
+    const name = require('path').basename(backup.path);
     const result = verifyBackup(name);
     expect(result.ok).toBeTrue();
     expect(result.details?.hashVerified).toBeTrue();
@@ -155,7 +155,7 @@ describe('Backup & Disaster Recovery', () => {
     const raw = require('fs').readFileSync(backup.path);
     const corrupted = Buffer.from(raw.slice(0, -10) + 'X'.repeat(10));
     require('fs').writeFileSync(backup.path, corrupted);
-    const name = backup.path.split('/').pop()!;
+    const name = require('path').basename(backup.path);
     const { verifyBackup } = require('../backup');
     const result = verifyBackup(name);
     expect(result.ok).toBeFalse();
@@ -164,7 +164,7 @@ describe('Backup & Disaster Recovery', () => {
   test('verifyBackup returns details for valid backup', async () => {
     const { createBackup, verifyBackup } = require('../backup');
     const backup = await createBackup();
-    const name = backup.path.split('/').pop()!;
+    const name = require('path').basename(backup.path);
     const result = verifyBackup(name);
     expect(result.details?.size).toBeTruthy();
     expect(result.details?.hash).toBeTruthy();

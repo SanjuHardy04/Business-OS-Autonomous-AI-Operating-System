@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeAll, afterAll } from 'bun:test';
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'bun:test';
 import { existsSync, mkdirSync, rmSync, readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
+import { initWal, appendWal, readAndClearWal, resetWal } from '../wal';
 
 const TEST_WAL_DIR = join(tmpdir(), `wal-test-${Date.now()}`);
 
@@ -13,9 +14,12 @@ afterAll(() => {
   try { rmSync(TEST_WAL_DIR, { recursive: true, force: true }); } catch {}
 });
 
+beforeEach(() => {
+  resetWal();
+});
+
 describe('WAL — Write-Ahead Log', () => {
   it('initWal creates wal subdirectory', () => {
-    const { initWal } = require('../wal');
     const base = join(TEST_WAL_DIR, 'init-test');
     initWal(base);
     expect(existsSync(join(base, 'wal'))).toBe(true);
@@ -23,7 +27,6 @@ describe('WAL — Write-Ahead Log', () => {
   });
 
   it('appendWal writes a line to a wal file', () => {
-    const { initWal, appendWal, readAndClearWal } = require('../wal');
     const base = join(TEST_WAL_DIR, 'append-test');
     initWal(base);
     const entry = JSON.stringify({ test: 'data', ts: Date.now() });
@@ -36,7 +39,6 @@ describe('WAL — Write-Ahead Log', () => {
   });
 
   it('appendWal handles multiple entries', () => {
-    const { initWal, appendWal, readAndClearWal } = require('../wal');
     const base = join(TEST_WAL_DIR, 'multi-test');
     initWal(base);
     appendWal(JSON.stringify({ id: 1 }));
@@ -51,7 +53,6 @@ describe('WAL — Write-Ahead Log', () => {
   });
 
   it('readAndClearWal deletes wal files after reading', () => {
-    const { initWal, appendWal, readAndClearWal } = require('../wal');
     const base = join(TEST_WAL_DIR, 'clear-test');
     initWal(base);
     appendWal(JSON.stringify({ id: 1 }));
@@ -65,7 +66,6 @@ describe('WAL — Write-Ahead Log', () => {
   });
 
   it('readAndClearWal returns empty array when no wal files', () => {
-    const { initWal, readAndClearWal } = require('../wal');
     const base = join(TEST_WAL_DIR, 'empty-test');
     initWal(base);
     const entries = readAndClearWal();
@@ -74,19 +74,16 @@ describe('WAL — Write-Ahead Log', () => {
   });
 
   it('readAndClearWal handles non-existent directory gracefully', () => {
-    const { readAndClearWal } = require('../wal');
     const entries = readAndClearWal();
     expect(entries).toEqual([]);
   });
 
   it('appendWal does not throw when called before initWal', () => {
-    // Reset module to test uninitialized state
-    const wal = require('../wal');
-    expect(() => wal.appendWal(JSON.stringify({ x: 1 }))).not.toThrow();
+    resetWal();
+    expect(() => appendWal(JSON.stringify({ x: 1 }))).not.toThrow();
   });
 
   it('appendWal handles JSON with special characters', () => {
-    const { initWal, appendWal, readAndClearWal } = require('../wal');
     const base = join(TEST_WAL_DIR, 'special-chars');
     initWal(base);
     const data = JSON.stringify({ msg: 'hello\nworld', unicode: '日本語' });
@@ -100,7 +97,6 @@ describe('WAL — Write-Ahead Log', () => {
   });
 
   it('tracing integration — WAL is written before ring buffer on endSpan', () => {
-    const { initWal, appendWal: _, readAndClearWal } = require('../wal');
     const testDir = join(TEST_WAL_DIR, 'tracing-integration');
     if (!existsSync(testDir)) mkdirSync(testDir, { recursive: true });
 

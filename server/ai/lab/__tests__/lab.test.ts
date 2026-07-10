@@ -295,7 +295,7 @@ describe('Scorer — buildModelScore', () => {
     const raw = makeRawResult();
     const score = buildModelScore(raw);
     const metricNames = score.metrics.map(m => m.name).sort();
-    expect(metricNames).toEqual(['accuracy', 'costEfficiency', 'drift', 'hallucinationRate', 'reasoning', 'reliability', 'speed'].sort());
+    expect(metricNames.sort()).toEqual(['accuracy', 'costEfficiency', 'drift', 'hallucinationRate', 'reasoning', 'reliability', 'speed']);
   });
 
   test('getWeights returns current weights', () => {

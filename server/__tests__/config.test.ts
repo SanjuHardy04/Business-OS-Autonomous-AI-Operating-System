@@ -63,7 +63,7 @@ describe('Config / Settings', () => {
   test('onConfigWrite callback fires on write', () => {
     const { onConfigWrite, writeConfigFile } = require('../config');
     const calls: { name: string; data: string }[] = [];
-    onConfigWrite((name, data) => calls.push({ name, data }));
+    onConfigWrite((name: string, data: string) => calls.push({ name, data }));
     writeConfigFile('cb-test.json', '{"cb":true}');
     expect(calls.length).toBe(1);
     expect(calls[0].name).toBe('cb-test.json');
@@ -80,9 +80,9 @@ describe('Config / Settings', () => {
     const { onConfigWrite, writeConfigFile } = require('../config');
     const calls1: string[] = [];
     const calls2: string[] = [];
-    onConfigWrite((_, d) => calls1.push(d));
+    onConfigWrite((_: string, d: string) => calls1.push(d));
     writeConfigFile('replace.json', '"first"');
-    onConfigWrite((_, d) => calls2.push(d));
+    onConfigWrite((_: string, d: string) => calls2.push(d));
     writeConfigFile('replace.json', '"second"');
     expect(calls1).toEqual(['"first"']);
     expect(calls2).toEqual(['"second"']);

@@ -13,6 +13,7 @@
     "skipLibCheck": true,
     "moduleResolution": "bundler",
     "isolatedModules": true,
+    "types": ["bun-types"],
     "moduleDetection": "force",
     "allowJs": true,
     "jsx": "react-jsx",

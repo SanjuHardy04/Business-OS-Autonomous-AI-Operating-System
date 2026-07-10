@@ -23,6 +23,11 @@ export function appendWal(spanJson: string): void {
   } catch {}
 }
 
+export function resetWal(): void {
+  walDirPath = null;
+  walInitialized = false;
+}
+
 export function readAndClearWal(): string[] {
   if (!walDirPath || !existsSync(walDirPath)) return [];
   const entries: string[] = [];

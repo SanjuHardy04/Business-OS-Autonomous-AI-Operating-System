@@ -112,6 +112,7 @@ async function sendEmailAlert(alert: AlertEvent): Promise<void> {
 
   let nodemailer: any;
   try {
+    // @ts-ignore - nodemailer may not be installed; handled by try-catch
     nodemailer = await import('nodemailer');
   } catch {
     throw new Error('nodemailer not installed');

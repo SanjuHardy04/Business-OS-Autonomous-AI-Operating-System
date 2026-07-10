@@ -29,8 +29,8 @@ app.get('/health', async (c) => {
 });
 
 app.get('/:id', createHandler(async (c) => {
-  const sop = getSop(c.req.param('id'));
-  if (!sop) throw ApiError.notFound('SOP', c.req.param('id'));
+  const sop = getSop(c.req.param('id')!);
+  if (!sop) throw ApiError.notFound('SOP', c.req.param('id')!);
   return c.json(sop);
 }));
 
@@ -42,13 +42,13 @@ app.post('/', createHandler(async (c) => {
 
 app.put('/:id', createHandler(async (c) => {
   const data = await validateBody(c, UpdateSopSchema);
-  const sop = updateSop(c.req.param('id'), data);
-  if (!sop) throw ApiError.notFound('SOP', c.req.param('id'));
+  const sop = updateSop(c.req.param('id')!, data);
+  if (!sop) throw ApiError.notFound('SOP', c.req.param('id')!);
   return c.json(sop);
 }));
 
 app.delete('/:id', createHandler(async (c) => {
-  const id = c.req.param('id');
+  const id = c.req.param('id')!;
   if (isSopRunning(id)) throw ApiError.conflict('Cannot delete SOP while it is running');
   const deleted = deleteSop(id);
   if (!deleted) throw ApiError.notFound('SOP', id);
@@ -56,7 +56,7 @@ app.delete('/:id', createHandler(async (c) => {
 }));
 
 app.post('/:id/run', createHandler(async (c) => {
-  const id = c.req.param('id');
+  const id = c.req.param('id')!;
   if (isSopRunning(id)) throw ApiError.conflict('SOP is already running');
   const execution = await runSop(id);
   if (!execution) throw ApiError.notFound('SOP', id);
@@ -75,8 +75,8 @@ app.get('/executions', async (c) => {
 });
 
 app.get('/executions/:id', createHandler(async (c) => {
-  const exec = getExecution(c.req.param('id'));
-  if (!exec) throw ApiError.notFound('Execution', c.req.param('id'));
+  const exec = getExecution(c.req.param('id')!);
+  if (!exec) throw ApiError.notFound('Execution', c.req.param('id')!);
   return c.json(exec);
 }));
 

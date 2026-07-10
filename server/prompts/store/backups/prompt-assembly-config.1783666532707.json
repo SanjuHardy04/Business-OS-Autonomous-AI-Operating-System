@@ -1,0 +1,17 @@
+{
+  "defaultBaseVersion": "v3",
+  "defaultSafetyVersion": "v1",
+  "cacheMaxEntries": 500,
+  "cacheTtlMs": 300000,
+  "enabled": true,
+  "degradedFallback": true,
+  "maxAssemblyTokens": 2000,
+  "hardTokenCeiling": 4096,
+  "truncationPriority": [
+    "example",
+    "action",
+    "safety",
+    "dept",
+    "base"
+  ]
+}

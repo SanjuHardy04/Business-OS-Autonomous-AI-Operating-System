@@ -52,8 +52,8 @@ app.get('/categories', createHandler((c) => {
 }));
 
 app.get('/:id', createHandler((c) => {
-  const entry = getEntry(c.req.param('id'));
-  if (!entry) throw ApiError.notFound('Knowledge entry', c.req.param('id'));
+  const entry = getEntry(c.req.param('id')!);
+  if (!entry) throw ApiError.notFound('Knowledge entry', c.req.param('id')!);
   return c.json(entry);
 }));
 

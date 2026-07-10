@@ -112,11 +112,11 @@ export class PromptStore {
   private readJson<T>(filename: string, fallback: T): T {
     try {
       const filePath = this.storePath(filename);
-      if (!fs.existsSync(filePath)) return fallback;
+      if (!fs.existsSync(filePath)) return structuredClone(fallback);
       const raw = fs.readFileSync(filePath, 'utf-8');
       return JSON.parse(raw) as T;
     } catch {
-      return fallback;
+      return structuredClone(fallback);
     }
   }
 
@@ -127,7 +127,7 @@ export class PromptStore {
       if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
       const tmp = filePath + '.tmp';
       fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf-8');
-      fs.fsyncSync(fs.openSync(tmp, 'r'));
+      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
       fs.renameSync(tmp, filePath);
       this.fsyncDir();
       this.createBackup(filename);
@@ -176,7 +176,7 @@ export class PromptStore {
       this.createBackup(filename);
       const tmp = filePath + '.prune.tmp';
       fs.writeFileSync(tmp, pruned.join('\n') + '\n', 'utf-8');
-      fs.fsyncSync(fs.openSync(tmp, 'r'));
+      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
       fs.renameSync(tmp, filePath);
     } catch {
       // best effort prune
@@ -204,6 +204,10 @@ export class PromptStore {
 
   getPromptMetadata(): PromptMetadata[] {
     return this.readJson<PromptMetadata[]>(STORE_FILE, []);
+  }
+
+  savePromptMetadata(metadata: PromptMetadata[]): boolean {
+    return this.writeJson(STORE_FILE, metadata);
   }
 
   async addPromptMetadata(meta: PromptMetadata): Promise<boolean> {

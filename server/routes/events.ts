@@ -34,8 +34,8 @@ app.post('/subscribe', createHandler(async (c) => {
 }));
 
 app.delete('/subscribe/:id', createHandler(async (c) => {
-  const removed = unsubscribe(c.req.param('id'));
-  if (!removed) throw ApiError.notFound('Subscription', c.req.param('id'));
+  const removed = unsubscribe(c.req.param('id')!);
+  if (!removed) throw ApiError.notFound('Subscription', c.req.param('id')!);
   return c.json({ success: true });
 }));
 
@@ -52,8 +52,8 @@ app.get('/events', createHandler(async (c) => {
 }));
 
 app.get('/events/:id', createHandler(async (c) => {
-  const event = getEvent(c.req.param('id'));
-  if (!event) throw ApiError.notFound('Event', c.req.param('id'));
+  const event = getEvent(c.req.param('id')!);
+  if (!event) throw ApiError.notFound('Event', c.req.param('id')!);
   return c.json(event);
 }));
 
@@ -64,7 +64,7 @@ app.get('/dlq', createHandler(async (c) => {
 }));
 
 app.post('/dlq/retry/:id', createHandler(async (c) => {
-  const result = await retryDlq(c.req.param('id'));
+  const result = await retryDlq(c.req.param('id')!);
   if (!result) throw ApiError.notFound('DLQ entry');
   return c.json({ success: true });
 }));

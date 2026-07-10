@@ -49,7 +49,7 @@ app.post('/strategies', createHandler(async (c) => {
 app.put('/strategies/:id', createHandler(async (c) => {
   const body = await parseBody(c);
   if (!body) throw ApiError.badRequest('Invalid JSON body');
-  const updated = updateStrategy(c.req.param('id'), body);
+  const updated = updateStrategy(c.req.param('id')!, body);
   if (!updated) throw ApiError.internal('Failed to update strategy');
   return c.json(updated);
 }));
@@ -57,7 +57,7 @@ app.put('/strategies/:id', createHandler(async (c) => {
 app.put('/milestones/:id', createHandler(async (c) => {
   const body = await parseBody(c);
   if (!body) throw ApiError.badRequest('Invalid JSON body');
-  const updated = updateMilestone(c.req.param('id'), body);
+  const updated = updateMilestone(c.req.param('id')!, body);
   if (!updated) throw ApiError.internal('Failed to update milestone');
   return c.json(updated);
 }));

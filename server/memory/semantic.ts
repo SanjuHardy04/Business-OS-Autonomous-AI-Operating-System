@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, mkdirSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, mkdirSync, unlinkSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
 import {
@@ -64,6 +64,7 @@ function atomicWrite(data: unknown, skipLock = false): boolean {
     const str = JSON.stringify(data, null, 2);
     if (existsSync(SEMANTIC_PATH)) copyFileSync(SEMANTIC_PATH, SEMANTIC_BAK);
     writeFileSync(SEMANTIC_TMP, str, 'utf-8');
+    if (existsSync(SEMANTIC_PATH)) unlinkSync(SEMANTIC_PATH);
     renameSync(SEMANTIC_TMP, SEMANTIC_PATH);
     trackWrite();
     return true;

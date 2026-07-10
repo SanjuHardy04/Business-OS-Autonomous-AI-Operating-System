@@ -8,48 +8,48 @@ describe('Dashboard — Sources', () => {
   beforeAll(async () => { S = await import('../sources'); });
 
   test('manual creates DataSource with type manual', () => {
-    const ds = S.manual();
+    const ds = S.manual() as any;
     expect(ds.type).toBe('manual');
     expect(ds.enteredBy).toBe('founder');
   });
 
   test('manual accepts custom enteredBy', () => {
-    expect(S.manual('boss').enteredBy).toBe('boss');
+    expect((S.manual('boss') as any).enteredBy).toBe('boss');
   });
 
   test('webhook creates with source', () => {
-    const ds = S.webhook('stripe');
+    const ds = S.webhook('stripe') as any;
     expect(ds.type).toBe('webhook');
     expect(ds.source).toBe('stripe');
     expect(typeof ds.receivedAt).toBe('string');
   });
 
   test('aura creates with known source', () => {
-    expect(S.aura().source).toBe('aura-dashboard');
+    expect((S.aura() as any).source).toBe('aura-dashboard');
   });
 
   test('calculated stores formula and inputs', () => {
-    const ds = S.calculated('a+b', 'a', 'b');
+    const ds = S.calculated('a+b', 'a', 'b') as any;
     expect(ds.formula).toBe('a+b');
     expect(ds.inputs).toEqual(['a', 'b']);
   });
 
   test('budget stores source', () => {
-    expect(S.budget('stripe').from).toBe('stripe');
+    expect((S.budget('stripe') as any).from).toBe('stripe');
   });
 
   test('estimated stores method', () => {
-    expect(S.estimated('regression').method).toBe('regression');
+    expect((S.estimated('regression') as any).method).toBe('regression');
   });
 
   test('billed stores provider and period YYYY-MM', () => {
-    const ds = S.billed('openai');
+    const ds = S.billed('openai') as any;
     expect(ds.provider).toBe('openai');
     expect(ds.period).toMatch(/^\d{4}-\d{2}$/);
   });
 
   test('internal stores component', () => {
-    expect(S.internal('backup').component).toBe('backup');
+    expect((S.internal('backup') as any).component).toBe('backup');
   });
 
   test('unknown has no extra fields', () => {

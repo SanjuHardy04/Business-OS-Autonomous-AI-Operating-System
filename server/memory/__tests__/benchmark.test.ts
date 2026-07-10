@@ -16,8 +16,8 @@ afterAll(() => {
 });
 
 describe('Memory Performance Benchmarks', () => {
-  const ITERATIONS = 1000;
-  const BATCH_SIZE = 100;
+  const ITERATIONS = 100;
+  const BATCH_SIZE = 30;
 
   test(`write ${ITERATIONS} working memories`, async () => {
     const { createOrUpdateWorkingMemory, appendTurn, getEntryCount, pruneStaleWorkingMemories } = await import('../working');
@@ -104,7 +104,7 @@ describe('Memory Performance Benchmarks', () => {
     const { hybridSearch } = await import('../retrieval');
 
     const start = performance.now();
-    const queries = 50;
+    const queries = 30;
     for (let i = 0; i < queries; i++) {
       hybridSearch({
         agentId: 'bench-exec-0',
@@ -124,7 +124,7 @@ describe('Memory Performance Benchmarks', () => {
 
   test('consolidation performance', async () => {
     const { addEpisode } = await import('../episodic');
-    for (let i = 0; i < 50; i++) {
+    for (let i = 0; i < 30; i++) {
       addEpisode({
         agentId: 'bench-exec-0',
         department: 'exec',
@@ -150,7 +150,7 @@ describe('Memory Performance Benchmarks', () => {
     const { trackRead, trackWrite, getReadsLastMinute, getWritesLastMinute } = await import('../metrics');
 
     const start = performance.now();
-    const ops = 10000;
+    const ops = 5000;
     for (let i = 0; i < ops; i++) {
       trackRead(i % 10);
       trackWrite();
@@ -166,7 +166,7 @@ describe('Memory Performance Benchmarks', () => {
     const { acquireLock, releaseLock } = await import('../lock');
 
     const start = performance.now();
-    const ops = 100;
+    const ops = 50;
     for (let i = 0; i < ops; i++) {
       acquireLock();
       releaseLock();

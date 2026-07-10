@@ -141,4 +141,4 @@ export function resetAgentMetrics(): void {
   activeRunCounts.clear();
 }
 
-export { AgentMetricLabels };
+export type { AgentMetricLabels };

@@ -138,7 +138,7 @@ describe('Span Events', () => {
     endSpan(span.spanId, { status: 'OK' });
     const { getTrace } = require('../tracing');
     const { spans } = getTrace(span.traceId);
-    const completed = spans.find(s => s.spanId === span.spanId);
+    const completed = spans.find((s: any) => s.spanId === span.spanId);
     expect(completed).toBeTruthy();
     expect(completed!.events.length).toBe(1);
     expect(completed!.events[0].name).toBe('test-event');
@@ -157,7 +157,7 @@ describe('Span Events', () => {
     endSpan(span.spanId, { errorMessage: error.message });
     const { getTrace } = require('../tracing');
     const { spans } = getTrace(span.traceId);
-    const completed = spans.find(s => s.spanId === span.spanId);
+    const completed = spans.find((s: any) => s.spanId === span.spanId);
     expect(completed!.events.length).toBe(1);
     expect(completed!.events[0].name).toBe('exception');
     expect(completed!.events[0].attributes['exception.type']).toBe('Error');
@@ -181,7 +181,7 @@ describe('Span Events', () => {
     endSpan(span.spanId, { status: 'OK' });
     const { getTrace } = require('../tracing');
     const { spans } = getTrace(span.traceId);
-    const completed = spans.find(s => s.spanId === span.spanId);
+    const completed = spans.find((s: any) => s.spanId === span.spanId);
     expect(completed!.events.length).toBeLessThanOrEqual(5);
     updateTraceConfig({ maxEventsPerSpan: 128 });
   });
@@ -266,7 +266,7 @@ describe('listTraces', () => {
     endSpan(span.spanId, { status: 'ERROR', errorMessage: 'fail' });
     const result = listTraces({ status: 'ERROR', limit: 10 });
     expect(result.traces.length).toBeGreaterThanOrEqual(1);
-    result.traces.forEach(t => expect(t.status).toBe('ERROR'));
+    result.traces.forEach((t: any) => expect(t.status).toBe('ERROR'));
   });
 
   it('filters by service name', () => {
@@ -306,7 +306,7 @@ describe('querySpans', () => {
     endSpan(span.spanId, { status: 'OK' });
     const result = querySpans({ traceId: span.traceId, limit: 100, offset: 0, sortBy: 'startTime', sortOrder: 'desc' });
     expect(result.total).toBeGreaterThanOrEqual(1);
-    result.spans.forEach(s => expect(s.traceId).toBe(span.traceId));
+    result.spans.forEach((s: any) => expect(s.traceId).toBe(span.traceId));
   });
 
   it('filters by status', () => {
@@ -314,7 +314,7 @@ describe('querySpans', () => {
     const span = startSpan({ name: 'query-status' });
     endSpan(span.spanId, { status: 'OK' });
     const result = querySpans({ status: 'OK', limit: 100, offset: 0, sortBy: 'startTime', sortOrder: 'desc' });
-    result.spans.forEach(s => expect(s.status).toBe('OK'));
+    result.spans.forEach((s: any) => expect(s.status).toBe('OK'));
   });
 
   it('filters by serviceName', () => {
@@ -322,7 +322,7 @@ describe('querySpans', () => {
     const span = startSpan({ name: 'query-svc', serviceName: 'qsvc' });
     endSpan(span.spanId, { status: 'OK' });
     const result = querySpans({ serviceName: 'qsvc', limit: 100, offset: 0, sortBy: 'startTime', sortOrder: 'desc' });
-    result.spans.forEach(s => expect(s.serviceName).toBe('qsvc'));
+    result.spans.forEach((s: any) => expect(s.serviceName).toBe('qsvc'));
   });
 
   it('filters by name substring', () => {

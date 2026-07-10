@@ -15,7 +15,7 @@ app.get('/', async (c) => {
 });
 
 app.post('/:id/approve', createHandler(async (c) => {
-  const id = c.req.param('id');
+  const id = c.req.param('id')!;
   const approval = await getApproval(id);
   if (!approval) throw ApiError.notFound('Approval', id);
 
@@ -49,7 +49,7 @@ app.post('/:id/approve', createHandler(async (c) => {
 }));
 
 app.post('/:id/reject', createHandler(async (c) => {
-  const id = c.req.param('id');
+  const id = c.req.param('id')!;
   const approval = await getApproval(id);
   if (!approval) throw ApiError.notFound('Approval', id);
 

@@ -28,7 +28,7 @@ app.post('/influencers', createHandler(async (c) => {
 app.put('/influencers/:id', createHandler(async (c) => {
   const body = await parseBody(c);
   if (!body) throw ApiError.badRequest('Invalid JSON body');
-  const updated = updateInfluencer(c.req.param('id'), body);
+  const updated = updateInfluencer(c.req.param('id')!, body);
   if (!updated) throw ApiError.internal('Failed to update influencer');
   return c.json(updated);
 }));
