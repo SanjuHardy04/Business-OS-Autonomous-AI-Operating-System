@@ -801,6 +801,8 @@ Every system, every feature, every line of code must pass:
 **Test runner:** `bun test` (Bun-native, all ~1130 tests pass)
 **Roadmap:** 154 total systems across 15 phases. 22 shipped (14.3%), all with tests.
 **Recent additions:**
+- **MONTH1_BUILD_PLAN.md** — Complete Month 1 battle plan (1 app + 18 core systems + 6 optional) with checkboxes, 15-year-old explanations, and real 30-day trial examples. Identifies 12 missing systems from original roadmap.
+- **ROADMAP_4MONTH.md** — Full 4-month roadmap (22 built → 132 remaining) with trial tracking layers, hosting setup, and production deployment plan.
 - OpenTelemetry Integration (System #133) — OTel SDK v2, OTLP HTTP exporter, custom span bridge, auto-instrumentation, 35 tests
 - WSL2 test fix — 5 health/auth test timeouts fixed (12 tests now 2.35s vs 43s)
 - AI Memory & Context System (System #19) — 3-tier memory, hybrid retrieval, 12 API endpoints, 4-view UI, 72 tests

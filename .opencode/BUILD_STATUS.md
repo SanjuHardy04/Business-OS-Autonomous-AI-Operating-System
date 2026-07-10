@@ -82,7 +82,17 @@
 - **Test coverage:** ~1170+ tests across all suites, all passing on Windows (4 pre-existing bugs fixed: TS errors, benchmark thresholds, backup/prompt Windows EPERM, memory benchmark timeout)
 - **Production bugs caught:** 14 total (10 original + 4 Windows-specific: path separator, fallback mutation, EPERM fsync, renameSync guard)
 - **Tier 0 priorities:** #141 Web Browser Agent, #142 Self-Evolution, #136 MCP Production, #144 Production Runtime, #146 Workflow Orchestrator, #151 AI Router, #153 Knowledge Graph
-- **Next phase:** All bugs resolved — awaiting Boss's direction
+- **Next phase:** MONTH 1 plan locked — see `MONTH1_BUILD_PLAN.md` (1 app + 18 core + 6 optional, 0/25 built). Awaiting Boss's pick of first system.
+
+## MONTH 1 BUILD PLAN (see MONTH1_BUILD_PLAN.md)
+
+30-day trial requires 18 core systems (not just the 9 in ROADMAP_4MONTH.md). Boss caught the missing connection layer (#53). Full list, organized in 3 build phases:
+
+**Phase A — Foundation + Connection:** TweetGenius app, #53 App Contract, #64/#136 MCP, #141 Browser, #146 Orchestrator, #21 Kill Switch
+**Phase B — Agent Foundation + Safety:** #44/#134 Dept AI Instructions, #45 Inter-Dept Comms, #49 QA, #37 Trust, #32 Psychology, #33 Acquisition, #26 Devil's Advocate
+**Phase C — Trial-Ready:** #34 Marketing Engine, #48 Experimentation, #43 Incident Response, #22 Comms Hub, #23 Tasks, #25 Unit Economics, #55 Product Intel, #135 Multi-Channel, #38 Zero Trust, #41 Red Team
+
+**12 systems were MISSING from original roadmap Month 1:** #53, #55, #44/#134, #45, #49, #37, #34, #48, #43, #135, #38, #41, #21
 
 ## ADDENDUM 1 — 8-Repo Analysis (2026-07-08)
 
