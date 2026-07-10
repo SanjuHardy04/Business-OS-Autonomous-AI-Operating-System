@@ -40,6 +40,13 @@ Original roadmap Month 1 had only 9 must-haves. These 12 were missing but are es
 - `.opencode/SESSION_CONTEXT.md` — This update
 - `loop-run-log.md` — New entries
 
+### 🔴 Session-Start Rule Added (2026-07-10)
+- `.opencode/PROJECT_RULES.md` — Added top-priority 🔴 CRITICAL rule: every new session
+  auto-reads ALL memory + project files and opens with a status briefing
+  (where we are / what's completed / what's next). Read order defined. Report-only at load.
+- Confirmed by Boss: every memory file, every .md, and every log must stay current for this project.
+- `loop-run-log.md` — New entry logged for this rule addition.
+
 ### File Structure (MD Docs)
 ```
 .opencode/ (3): PROJECT_MEMORY, SESSION_CONTEXT, BUILD_STATUS
