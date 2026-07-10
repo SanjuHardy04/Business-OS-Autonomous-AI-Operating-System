@@ -146,27 +146,27 @@ All settings managed in **Settings page** (`/settings`) — no code edits needed
 ┌─────────────────────────────────────────────────────────────┐
 │                      BUSINESS OS                            │
 ├─────────────────────────────────────────────────────────────┤
-│  FRONTEND (React 19 + Vite + Tailwind 4)                   │
-│  ├── Mission Control    ├── Approvals       ├── Analytics  │
-│  ├── All Departments    ├── Kill Switches   ├── FinOps     │
-│  ├── Security Center    ├── Audit Logs      ├── Settings   │
-│  └── Model Evaluation   └── Error Logs      └── Org Mgmt   │
+│  FRONTEND (React 19 + Vite + Tailwind 4)                    │
+│  ├── Mission Control    ├── Approvals       ├── Analytics   │
+│  ├── All Departments    ├── Kill Switches   ├── FinOps      │
+│  ├── Security Center    ├── Audit Logs      ├── Settings    │
+│  └── Model Evaluation   └── Error Logs      └── Org Mgmt    │
 ├─────────────────────────────────────────────────────────────┤
 │  API (Hono + TypeScript)                                    │
-│  ├── /api/agents       ├── /api/approvals    │
-│  ├── /api/logs         ├── /api/analytics     │
-│  ├── /api/organizations ├── /api/config        │
-│  └── Fortress Middleware (all /api/*)                    │
+│  ├── /api/agents       ├── /api/approvals                   │
+│  ├── /api/logs         ├── /api/analytics                   │
+│  ├── /api/organizations ├── /api/config                     │
+│  └── Fortress Middleware (all /api/*)                       │
 ├─────────────────────────────────────────────────────────────┤
 │  LOCAL DATA (~/.business-os/)                               │
-│  ├── config/          ├── keys/ (AES-256-GCM)             │
-│  ├── data/            ├── vectors/ (future RAG)           │
-│  ├── logs/            └── backups/ (encrypted)            │
+│  ├── config/          ├── keys/ (AES-256-GCM)               │
+│  ├── data/            ├── vectors/ (future RAG)             │
+│  ├── logs/            └── backups/ (encrypted)              │
 ├─────────────────────────────────────────────────────────────┤
 │  AI PROVIDERS (Pluggable)                                   │
-│  ├── Anthropic (Claude 4 Opus/Sonnet/Haiku)               │
-│  ├── OpenAI (GPT-4o, o3-mini)                             │
-│  └── Google (Gemini 2.5 Pro, 2.0 Flash)                   │
+│  ├── Anthropic (Claude 4 Opus/Sonnet/Haiku)                 │
+│  ├── OpenAI (GPT-4o, o3-mini)                               │
+│  └── Google (Gemini 2.5 Pro, 2.0 Flash)                     │
 └─────────────────────────────────────────────────────────────┘
 ```
 
