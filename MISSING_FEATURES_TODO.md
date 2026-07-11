@@ -147,6 +147,32 @@
 - [ ] **#21 — KILL SWITCH SYSTEM**
   Instant stop: Marketing, Ad spending, Deployments, AI agents, Automations, APIs, Spending, Customer messaging. Emergency shutdown mode. Founder-only.
 
+- [ ] **#21.1 — CRON SCHEDULER & JOB DEFINITIONS**
+  Central cron engine: `schedules.json` definitions, `server/scheduler.ts` wiring, timezone-aware, per-job timeout/retry, observability (last run, next run, success/fail). Defines all recurring jobs: daily briefings, revenue sync, backups, health checks, SEO content, customer followups, anomaly scans.
+
+- [ ] **#21.2 — AGENT LOOP WORKERS (Background Continuous Processes)**
+  Long-running background processes that run forever:
+  - `monitoringLoop` — health checks, rate limits, disk, backup status, API provider health (every 30s)
+  - `queueProcessor` — drains job queue continuously (blocking pop)
+  - `anomalyDetector` — revenue/traffic/error/cost anomalies (every 60s)
+  - `agentHeartbeat` — all agents report alive (every 10s)
+  Auto-restart on crash, structured logging, health endpoint exposure.
+
+- [ ] **#21.3 — 24/7 AUTOMATION INTEGRATION TESTS**
+  End-to-end tests simulating 24h runtime: cron fires, events flow, loops process, anomalies detected, alerts fire, dashboard updates. Chaos testing: kill process mid-job, verify resume. Chaos: API provider down during cron job.
+
+- [ ] **#21.4 — SCHEDULES.JSON (All Recurring Job Definitions)**
+  Single source of truth for all cron jobs:
+  - `morning-briefing` (6 AM daily)
+  - `revenue-sync` (every 4 hours)
+  - `backup` (every 15 min)
+  - `health-check` (every 5 min)
+  - `seo-content` (2 AM daily)
+  - `customer-followup` (10 AM weekdays)
+  - `anomaly-scan` (every minute)
+  - `cost-scan` (every 5 min)
+  - `cleanup-stale-sessions` (hourly)
+
 - [ ] **#22 — COMMUNICATIONS HUB (AI Inbox)**
   Unified AI-managed inbox across your product, customers, vendors, partners. AI reads all incoming communication, triages urgency, drafts replies, surfaces only what needs founder attention. One inbox to rule them all — not 5 scattered across products. Email, in-app messages, webhooks, contact form submissions. Triage categories: Critical (immediate), Important (today), Normal (this week), Low (batch). AI learns your voice over time.
 
