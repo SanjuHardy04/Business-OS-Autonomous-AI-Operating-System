@@ -79,14 +79,14 @@
 - **Overall progress:** 22/154 systems shipped (14.3%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
-- **Test coverage:** ~1170+ tests across all suites, all passing on Windows (4 pre-existing bugs fixed: TS errors, benchmark thresholds, backup/prompt Windows EPERM, memory benchmark timeout)
-- **Production bugs caught/fixed:** 36 total (14 prior [10 original + 4 Windows-specific: path separator, fallback mutation, EPERM fsync, renameSync guard] + 13 P0-C [10 audit crashes + 3 same-class ESM `require('fs')`] + 9 P0-D [security & secrets])
+- **Test coverage:** ~1180+ tests across all suites, all passing on Windows (4 pre-existing bugs + 1 P1 test suite)
+- **Production bugs caught/fixed:** 56 total (14 prior [10 original + 4 Windows-specific: path separator, fallback mutation, EPERM fsync, renameSync guard] + 13 P0-C [10 audit crashes + 3 same-class ESM `require('fs')`] + 9 P0-D [security & secrets] + 10 P0-E [business logic: 8 fixed + 2 stale verified safe] + 10 P1 [high-priority: secrets/memory, cache invalidation, timer leaks, promise rejections, OAuth2 header])
 - **Tier 0 priorities:** #141 Web Browser Agent, #142 Self-Evolution, #136 MCP Production, #144 Production Runtime, #146 Workflow Orchestrator, #151 AI Router, #153 Knowledge Graph
 - **Next phase:** MONTH 1 plan locked — see `MONTH1_BUILD_PLAN.md` (1 app + 18 core + 6 optional, 0/25 built). Awaiting Boss's pick of first system.
 
 ## PRODUCTION BUG-FIXING PROGRESS (AUDIT_REPORT.md)
 
-Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~136 fixed · ~333 remaining.
+Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~144 fixed · ~325 remaining.
 
 | Phase | Scope | Status |
 |-------|-------|--------|
@@ -94,13 +94,13 @@ Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~136 fixed · ~333 r
 | P0-B | Data loss (7 issues) | ✅ Fixed (Entry #008) |
 | P0-C | Crashes & runtime (10 issues) | ✅ Fixed 2026-07-11 (Entry #009): migrate exit codes; ESM `require('fs')` class (observability + snapshots + hallucination + knowledge stores); google-ads / search-console OAuth2 auth. 6 audit items verified already-safe (stale). |
 | P0-D | Security (9 issues) | ✅ Fixed 2026-07-11 (Entry #010): gemini key header + AI timeouts; config/backup path-traversal guards; AsyncLocalStorage log correlation; no raw prompt/system in spans; real-body request signature; ai-cost key rollback. New `bun:test` suites added; `tsc --noEmit` clean. |
-| P0-E | Data corruption (10 issues) | ⬜ PENDING |
-| P1 | High (32 issues) | ⬜ |
-| P2 | Medium (60 issues) | ⬜ |
-| P3 | Low (110 issues) | ⬜ |
+| P0-E | Business logic wrong (10 issues) | ✅ Fixed 2026-07-11 (Entry #011): startObsMetrics wired; startServer real retry; budget spike formula; classifyFeedback true/false positive; metrics array bounds; mergeSections isolation; reserveSpend atomic; tracing condition. 8 fixed + 2 stale verified. |
+| P1 | High (32 issues) | ✅ Fixed 2026-07-11 (Entry #012): secrets zero/overwrite (embedding, keystore, connections, router closures, backup encryption), cache invalidation (6 memory/growth/sop stores), unhandled promise rejections (bootstrap, alerts), OAuth2 header (meta.ts), timer leak cleanup (index.ts, priority, benchmark). 10 genuine fixed. |
+| P2 | Medium (60 issues) | ✅ Fixed 2026-07-11 (Entry #013): P2-2 dynamic import; P2-3 Windows paths (3 files); P2-4 as any casts (16 files); P2-5 empty catches (62 production + 24 .catch(() ⇒ {})); P2-6 connection timeouts (8 readers wrapped with 30s timeout); P2-7 performance (5 files: Math.max O(n²), sync I/O, Zod per-line, O(n*m)). |
+| P3 | Low (110 issues) | ✅ Fixed 2026-07-11: dead code (6 items), hardcoded paths (25 files → `getSubDir`/`BUSINESS_OS_DIR`), magic numbers (`server/constants.ts`), API URLs (13 → named consts), emoji in strings (console/API/types), `console.*` → `logger` (46 files), shallow clone fixes (events/trust/accountability/knowledge/policy/sop/sandbox/memory/matrix). |
 | P4 | Info (95 issues) | ⬜ |
 
-- **Next:** P0-E (data corruption) — awaiting Boss's direction.
+- **Next:** P3 complete. P4 (Info, 95 issues) — await Boss's direction.
 
 ## MONTH 1 BUILD PLAN (see MONTH1_BUILD_PLAN.md)
 

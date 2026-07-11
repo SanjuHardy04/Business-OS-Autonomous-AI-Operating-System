@@ -14,11 +14,11 @@ export type AgentTier = 'orchestrator' | 'head' | 'worker';
 export type DepartmentId = 'exec-ops' | 'sec-risk' | 'engineering' | 'marketing' | 'sales';
 
 export const DEPARTMENTS: { id: DepartmentId; name: string; icon: string }[] = [
-  { id: 'exec-ops', name: 'Executive & Financial Operations', icon: '🏢' },
-  { id: 'sec-risk', name: 'Security, Risk & Compliance', icon: '🛡️' },
-  { id: 'engineering', name: 'Core Engineering & Product Delivery', icon: '⚙️' },
-  { id: 'marketing', name: 'Marketing, Growth & Analytics', icon: '📈' },
-  { id: 'sales', name: 'Sales, Intelligence & Support', icon: '🤝' },
+  { id: 'exec-ops', name: 'Executive & Financial Operations', icon: '' },
+  { id: 'sec-risk', name: 'Security, Risk & Compliance', icon: '' },
+  { id: 'engineering', name: 'Core Engineering & Product Delivery', icon: '' },
+  { id: 'marketing', name: 'Marketing, Growth & Analytics', icon: '' },
+  { id: 'sales', name: 'Sales, Intelligence & Support', icon: '' },
 ];
 
 export interface Agent {

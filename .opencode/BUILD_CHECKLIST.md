@@ -75,10 +75,20 @@ These were found and fixed in P0 fixes. Check for these patterns in new code:
 - [ ] **Wrong OAuth auth header** — sending `developer-token` as `Bearer` (google-ads) or using `X-Goog-Api-Key` instead of OAuth2 `Bearer` (search-console) → always 401 / zeros. Use `Authorization: Bearer <accessToken>` + provider-specific headers.
 - [ ] **DB migrate misreports status** — exiting 0 when DB not configured hides real errors; missing migrations dir must exit 1, not 0.
 
+### Business Logic (P0-E — fixed 2026-07-11)
+- [ ] Calling the WRONG init function — `index.ts` was calling memory's `startMetricsCollection()` instead of observability's `startObsMetrics()`; verify every startup `start*` call matches its subsystem.
+- [ ] Server-start retry wrapping an identical call in a bare `catch {}` — swallows the error and gives zero survival value; log it, fall back to a DIFFERENT port on `EADDRINUSE`, else `fireAlert` + `process.exit(1)`.
+- [ ] Metrics/telemetry arrays that are never bounded — `readTimestamps`/`writeTimestamps` grew forever (memory leak); cap at a sane `METRICS_SAMPLE_MAX` and slice.
+- [ ] Feedback-classification confusion — `approve_blocked` (founder agreed a block) is a TRUE positive, NOT a false positive; `override_threshold` = false positive, `reject_passed` = false negative. Extract a pure `classifyFeedback()` and unit-test it.
+- [ ] Dashboard `mergeSections` dead code — a throwing section compute crashed the whole summary; wrap each section in `mergeSections()` with a Zod-valid zeroed fallback and record errors instead of dying.
+- [ ] TOCTOU budget race — `canSpend()` then `lockSpend()` as two calls leaves a window where two agents over-spend the same budget; use a single atomic `reserveSpend()` (check + lock in one synchronous pass).
+- [ ] Trace rehydration condition always-true (`if (!trace.endTime && (!trace.endTime || ...))`) — overwrites the correct earliest start time; use `trace.startTime === undefined || span.startTime < trace.startTime`.
+
 ### Verified Safe (Stale Audit — DO NOT re-fix)
 - `memory.ts` health/write/query — already wrapped in `createHandler` global catch
 - `observations.ts:61` — uses non-blocking `if (writeLock) return null`, NOT a spinlock
-- `sop/engine.ts:309` — file lock released via `.finally(() => releaseFileLock())`
+- `sop/engine.ts:309` (+ `:311`) — file lock released via `.finally(() => releaseFileLock())`
+- `memory/store.ts` (mutex race) — old `store.ts` replaced by `BaseFileStore` + file-lock `atomicWrite` (working.ts/semantic.ts/episodic.ts all use it)
 - `client.ts:13` — `JSON.parse` already wrapped in try/catch (body = undefined on fail)
 - `App.tsx:49` — already `r.riskLevel?.toUpperCase() ?? 'MEDIUM'`
 
@@ -96,6 +106,39 @@ These were found and fixed in P0 fixes. Check for these patterns in new code:
 - [ ] Timing assertions too tight for Windows → allow 2x-3x margin
 - [ ] Test mutation poisons other tests → use structuredClone for shared defaults
 - [ ] `renameSync` on Windows fails when dst exists → unlinkSync guard before rename
+- [ ] Module-level secret strings never zeroed on clear → overwrite with '' / Buffer.alloc(32,0) before delete ref
+- [ ] Plaintext credentials written to disk (backup-storage.json) → AES-256-GCM encrypt before persisting
+- [ ] Provider instances capture API keys in closure permanently → invalidate/rebuild on key rotation
+- [ ] Cache variables set to null on clear → enumerate + zero each key before clearing (prevents string refs in memory)
+- [ ] No invalidateCache() on stores → add exported function that resets lazy-loaded cache to null
+- [ ] setInterval without stored handle → store handle in module-level variable, export stop function
+- [ ] Unhandled promise rejections (async fire-and-forget with no .catch()) → always .catch() or await
+- [ ] OAuth2 token passed in URL query param → use Authorization: Bearer header to prevent log leakage
+
+### Empty catch blocks (P2 — fixed 2026-07-11)
+- [ ] `catch {}` with zero survival value — log the failure with a prefix tag; never silently swallow. For cleanup guards use `console.warn`, for data/execution failures use `console.error`.
+- [ ] `.catch(() => {})` on async promises — attach a logger; even fire-and-forget background tasks should report failures so operators can detect silent crashes.
+- [ ] `try { console.*() } catch {}` — console.* never throws in production; remove the outer try/catch entirely.
+- [ ] Test cleanup `rmSync` `catch {}` is intentional (test teardown should never crash), but production code must always log.
+
+### Connection timeouts (P2 — fixed 2026-07-11)
+- [ ] Every external API call must have a timeout — use `AbortSignal.timeout()` or a `withTimeout()` promise race wrapper. A hanging external call blocking the event loop is a silent failure.
+
+### Shallow clone / reference leaks (P3 — fixed 2026-07-11)
+- [ ] Store `read()` returns internal array reference directly → return `[...data]` or `structuredClone` at the read/export boundary so callers can't mutate internal state
+- [ ] `.find()` into cached array returns live reference → return `{ ...found }` after lookup
+- [ ] `JSON.parse(JSON.stringify(x))` → use `structuredClone(x)` (faster, preserves more types)
+- [ ] DO NOT clone internal cache-access helpers (`getAllRaw`, `getCache`) if write paths mutate the reference then persist via `doAtomicWrite` (which doesn't refresh cache) — clone only at the read/export boundary
+
+### Hardcoded values (P3 — fixed 2026-07-11)
+- [ ] `join(homedir(), '.business-os', ...)` → use `getSubDir('config'|'memory'|...)` or `BUSINESS_OS_DIR` from `server/config.ts`
+- [ ] Magic numbers (86400000, 3600000, 60000, 300000, 5000) → import from `server/constants.ts` (DAY_MS, HOUR_MS, MINUTE_MS, FIVE_MINUTES_MS, SECOND_MS)
+- [ ] Hardcoded API URLs → define as named module-level const (e.g. `ANTHROPIC_API_URL`)
+
+### Logging hygiene (P3 — fixed 2026-07-11)
+- [ ] `console.log/warn/error` in production code → use `logger.info/warn/error` from `server/observability/logger.ts` (structured JSON, rotation, trace correlation)
+- [ ] Emoji in API responses / type labels / source labels → strip; emoji belongs only in interactive CLI output, not machine-consumed data
+- [ ] Keep `console.*` only in early startup files (bootstrap, env, config, keystore, db) that run before the logger is initialized
 
 ---
 

@@ -1,6 +1,7 @@
+import { logger } from '../observability/logger';
 import { existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, mkdirSync, unlinkSync } from 'fs';
 import { join } from 'path';
-import { homedir } from 'os';
+import { BUSINESS_OS_DIR } from '../config';
 
 export interface BaseFileStoreConfig {
   domain: string;
@@ -10,7 +11,7 @@ export interface BaseFileStoreConfig {
   createIfMissing?: boolean;
 }
 
-class MultiFileMutex {
+export class MultiFileMutex {
   private readonly locks = new Map<string, { queue: (() => void)[]; locked: boolean }>();
 
   async acquire(key: string): Promise<void> {
@@ -58,7 +59,7 @@ export abstract class BaseFileStore<T> {
 
   constructor(config: BaseFileStoreConfig) {
     this.domain = config.domain;
-    this.dataDir = config.dataDir ?? join(homedir(), '.business-os', config.subDir ?? 'config');
+    this.dataDir = config.dataDir ?? join(BUSINESS_OS_DIR, config.subDir ?? 'config');
     this.filePath = join(this.dataDir, config.fileName);
     this.tmpPath = this.filePath + '.tmp';
     this.backupPath = this.filePath + '.bak';
@@ -68,7 +69,7 @@ export abstract class BaseFileStore<T> {
   protected log(level: string, msg: string, extra?: unknown): void {
     const ts = new Date().toISOString();
     const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-    console.error(`[${ts}] [${this.domain}] [${level}] ${msg}${extraStr}`);
+    logger.error(this.domain, `[${ts}] [${level}] ${msg}${extraStr}`);
   }
 
   protected ensureDir(): void {

@@ -1,11 +1,12 @@
 import { z } from 'zod';
+import { FIVE_MINUTES_MS } from '../constants';
 
 export const KNOWLEDGE_FILE = 'knowledge-state.json';
 export const VECTORS_FILE = 'knowledge-vectors.json';
 export const KNOWLEDGE_CONFIG_FILE = 'knowledge-config.json';
 export const MAX_KNOWLEDGE_ENTRIES = 100000;
 export const MAX_VECTOR_DIMENSIONS = 1536;
-export const DEFAULT_SYNC_INTERVAL_MS = 300000;
+export const DEFAULT_SYNC_INTERVAL_MS = FIVE_MINUTES_MS;
 export const STALE_DAYS = 90;
 export const HIGH_CONFIDENCE_THRESHOLD = 0.90;
 export const MEDIUM_CONFIDENCE_THRESHOLD = 0.75;
@@ -91,7 +92,7 @@ export const KnowledgeStateSchema = z.object({
 export type KnowledgeState = z.infer<typeof KnowledgeStateSchema>;
 
 export const DEFAULT_KNOWLEDGE_CONFIG: KnowledgeConfig = {
-  syncIntervalMs: 300000,
+  syncIntervalMs: FIVE_MINUTES_MS,
   maxEntriesPerAgentPerHour: 500,
   autoArchiveDays: 365,
   confidenceDecayPerDay: 0.005,
@@ -122,16 +123,16 @@ export const CATEGORY_LABELS: Record<KnowledgeCategory, string> = {
 };
 
 export const CATEGORY_ICONS: Record<KnowledgeCategory, string> = {
-  sop: '📋',
-  policy: '🛡️',
-  lesson: '💡',
-  customer: '👤',
-  campaign: '📢',
-  incident: '🚨',
-  evaluation: '🔬',
-  prompt: '💬',
-  product: '📦',
-  competitive: '🔍',
-  business: '💰',
-  strategy: '🧠',
+  sop: '',
+  policy: '',
+  lesson: '',
+  customer: '',
+  campaign: '',
+  incident: '',
+  evaluation: '',
+  prompt: '',
+  product: '',
+  competitive: '',
+  business: '',
+  strategy: '',
 };

@@ -1,15 +1,18 @@
 import { existsSync, writeFileSync, readFileSync, unlinkSync, statSync } from 'fs';
 import { join } from 'path';
-import { homedir } from 'os';
+import { homedir, tmpdir } from 'os';
+import { getSubDir } from '../config';
 import { getSop, getExecution, createExecution, updateExecution, isSopRunning, setSopRunning, getAllExecutions, getAllSops } from './store';
 import type { SopExecution, SopStepResult } from './types';
 import { generate } from '../ai/router';
 import { packContext } from '../ai/context';
 import { addLog } from '../store';
 import type { Log } from '../types';
+import { logger } from '../observability/logger';
+import { FIVE_MINUTES_MS, MINUTE_MS } from '../constants';
 
 const MAX_EXECUTION_MS = 30 * 60 * 1000;
-const SOP_LOCK_FILE = join(homedir(), '.business-os', 'config', 'sop-running.lock');
+const SOP_LOCK_FILE = join(getSubDir('config'), 'sop-running.lock');
 
 function delay(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -23,8 +26,9 @@ function checkDiskSpace(): { ok: boolean; error?: string } {
     return { ok: true };
   } catch {
     try {
-      writeFileSync('/tmp/.bos-disk-test', 'test');
-      unlinkSync('/tmp/.bos-disk-test');
+      const testFile = join(tmpdir(), '.bos-disk-test');
+      writeFileSync(testFile, 'test');
+      unlinkSync(testFile);
       return { ok: true };
     } catch {
       return { ok: false, error: 'Disk appears full or unwritable' };
@@ -49,7 +53,7 @@ function releaseFileLock(sopId: string): void {
     const locks = readLocks().filter(id => id !== sopId);
     if (locks.length > 0) writeFileSync(SOP_LOCK_FILE, locks.join('\n'), 'utf-8');
     else if (existsSync(SOP_LOCK_FILE)) unlinkSync(SOP_LOCK_FILE);
-  } catch {}
+  } catch { logger.warn('SOP', 'Failed to release file lock'); }
 }
 
 function readLocks(): string[] {
@@ -68,7 +72,7 @@ async function logEvent(department: string, message: string, type: Log['type'] =
       type,
       color,
     });
-  } catch {}
+  } catch { logger.warn('SOP', 'logEvent failed'); }
 }
 
 function extractOutput(text: string): string {
@@ -262,7 +266,7 @@ export async function runAllEnabledSops(): Promise<SopExecution[]> {
         const result = await runSop(sop.id);
         if (result) results.push(result);
       } catch (e) {
-        console.error(`Failed to run SOP "${sop.name}":`, e);
+        logger.error(`Failed to run SOP "${sop.name}":`, e);
       }
     }
   }
@@ -275,13 +279,13 @@ export function recoverOrphanedExecutions(): void {
   for (const exec of execs) {
     if (exec.status === 'running') {
       const startedAt = new Date(exec.startedAt).getTime();
-      if (now.getTime() - startedAt > 300000) {
+      if (now.getTime() - startedAt > FIVE_MINUTES_MS) {
         updateExecution(exec.id, {
           status: 'failed',
           error: 'Execution orphaned by server restart — automatically marked as failed',
           completedAt: now.toISOString(),
         });
-        console.warn(`🔴 Recovered orphaned execution: ${exec.sopName} (${exec.id})`);
+        logger.warn('SOP', `Recovered orphaned execution: ${exec.sopName} (${exec.id})`);
       }
     }
   }
@@ -311,13 +315,13 @@ export function startSopScheduler(): void {
           runSop(sop.id).finally(() => {
             releaseFileLock(`schedule-${sop.id}`);
           }).catch(e => {
-            console.error(`Auto-SOP "${sop.name}" failed:`, e);
+            logger.error(`Auto-SOP "${sop.name}" failed:`, e);
           });
         }
-      } catch {}
+      } catch { logger.error('SOP', 'Auto-SOP scheduler iteration failed'); }
     }
-  }, 60000);
-  console.log('⏰ SOP scheduler started (checking every 60s, orphan recovery active)');
+  }, MINUTE_MS);
+  logger.info('SOP', 'Scheduler started (checking every 60s, orphan recovery active)');
 }
 
 function releaseAllOrphanedLocks(): void {
@@ -326,10 +330,10 @@ function releaseAllOrphanedLocks(): void {
       const locks = readLocks();
       if (locks.length > 0) {
         unlinkSync(SOP_LOCK_FILE);
-        console.log(`🔓 Released ${locks.length} orphaned SOP lock(s) from previous session`);
+        logger.info('SOP', `Released ${locks.length} orphaned SOP lock(s) from previous session`);
       }
     }
-  } catch {}
+  } catch { logger.warn('SOP', 'Failed to release orphaned locks'); }
 }
 
 // Exported for testing — these are pure logic functions

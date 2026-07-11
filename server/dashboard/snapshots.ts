@@ -1,7 +1,9 @@
-import { existsSync, readFileSync, writeFileSync, renameSync, statSync } from 'fs';
+import { logger } from '../observability/logger';
+import { existsSync, readFileSync, writeFileSync, renameSync } from 'fs';
 import { join } from 'path';
 import { gzipSync, gunzipSync } from 'zlib';
 import { getSubDir } from '../config';
+import { withFileLock } from '../lib/FileLock';
 import type { DashboardSummary } from './types';
 
 const SNAPSHOT_FILE = 'dashboard-snapshots.jsonl';
@@ -48,32 +50,36 @@ function rotate(fp: string, keep: number): void {
       const compressed = gzipSync(JSON.stringify(toArchive));
       writeFileSync(archiveName, compressed);
     }
-    writeFileSync(fp, toKeep.join('\n') + '\n');
+    withFileLock(fp, () => {
+      writeFileSync(fp, toKeep.join('\n') + '\n');
+    }).catch(e => logger.warn('[SNAPSHOT] Lock-based file write failed', (e as Error)?.message));
   } catch {
     // non-blocking
   }
 }
 
-export function writeSnapshot(summary: DashboardSummary): void {
-  try {
-    const free = checkDiskSpace(dataDir());
-    if (free > 0 && free < 100 * 1024 * 1024) {
-      console.warn('[DASHBOARD] Low disk space, skipping snapshot');
-      return;
+export async function writeSnapshot(summary: DashboardSummary): Promise<void> {
+  const fp = filePath();
+  await withFileLock(fp, async () => {
+    try {
+      const free = checkDiskSpace(dataDir());
+      if (free > 0 && free < 100 * 1024 * 1024) {
+        logger.warn('dashboard', 'Low disk space, skipping snapshot');
+        return;
+      }
+      const line = JSON.stringify(summary) + '\n';
+      const tmpFile = fp + '.tmp';
+      const existing = existsSync(fp) ? readFileSync(fp, 'utf-8') : '';
+      writeFileSync(tmpFile, existing + line);
+      renameSync(tmpFile, fp);
+      const count = countLines(fp);
+      if (count > ROTATE_AT) {
+        rotate(fp, MAX_LINES);
+      }
+    } catch {
+      // non-blocking
     }
-    const fp = filePath();
-    const line = JSON.stringify(summary) + '\n';
-    const tmpFile = fp + '.tmp';
-    const existing = existsSync(fp) ? readFileSync(fp, 'utf-8') : '';
-    writeFileSync(tmpFile, existing + line);
-    renameSync(tmpFile, fp);
-    const count = countLines(fp);
-    if (count > ROTATE_AT) {
-      rotate(fp, MAX_LINES);
-    }
-  } catch {
-    // non-blocking
-  }
+  });
 }
 
 export function readRecentSnapshots(count: number): DashboardSummary[] {
@@ -91,28 +97,5 @@ export function readRecentSnapshots(count: number): DashboardSummary[] {
     }).filter(Boolean) as DashboardSummary[];
   } catch {
     return [];
-  }
-}
-
-export function getSnapshotHealth(): { totalSnapshots: number; oldestTimestamp: string | null; newestTimestamp: string | null; fileSize: string } {
-  const fp = filePath();
-  if (!existsSync(fp)) {
-    return { totalSnapshots: 0, oldestTimestamp: null, newestTimestamp: null, fileSize: '0 B' };
-  }
-  try {
-    const content = readFileSync(fp, 'utf-8');
-    const lines = content.trim().split('\n').filter(Boolean);
-    const first = lines[0] ? JSON.parse(lines[0]) : null;
-    const last = lines[lines.length - 1] ? JSON.parse(lines[lines.length - 1]) : null;
-    const stat = statSync(fp);
-    const size = stat.size < 1024 ? `${stat.size} B` : stat.size < 1024 * 1024 ? `${(stat.size / 1024).toFixed(1)} KB` : `${(stat.size / (1024 * 1024)).toFixed(1)} MB`;
-    return {
-      totalSnapshots: lines.length,
-      oldestTimestamp: first?.timestamp ?? null,
-      newestTimestamp: last?.timestamp ?? null,
-      fileSize: size,
-    };
-  } catch {
-    return { totalSnapshots: 0, oldestTimestamp: null, newestTimestamp: null, fileSize: '0 B' };
   }
 }

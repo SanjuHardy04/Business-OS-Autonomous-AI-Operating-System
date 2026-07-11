@@ -1,4 +1,5 @@
 import type { ConnectionConfig, ConnectionResult } from './types';
+import { AuraConfigSchema } from './types';
 import { getConnection } from './store';
 
 const TIMEOUT_MS = 10000;
@@ -19,7 +20,7 @@ export async function readAuraDashboard(): Promise<ConnectionResult> {
   if (!config) {
     return { type: 'aura', status: 'disabled', error: 'Not configured', data: {} };
   }
-  const cfg = config as any;
+  const cfg = AuraConfigSchema.parse(config);
   const start = Date.now();
   try {
     const res = await fetchWithTimeout(`${cfg.baseUrl.replace(/\/$/, '')}/dashboard`, {

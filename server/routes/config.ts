@@ -338,14 +338,18 @@ app.post('/backup/offsite/upload/:name', createHandler(async (c) => {
 
   if (config.provider === 'r2' || config.provider === 'b2') {
     const url = `${config.endpoint}/${config.bucket}/${storagePath}`;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 120_000);
     const res = await fetch(url, {
       method: 'PUT',
+      signal: controller.signal,
       headers: {
         'Content-Type': 'application/octet-stream',
         'Content-Length': String(content.length),
       },
       body: content,
     });
+    clearTimeout(timeoutId);
     if (!res.ok) {
       throw ApiError.internal(`Upload failed: ${res.status} ${res.statusText}`);
     }

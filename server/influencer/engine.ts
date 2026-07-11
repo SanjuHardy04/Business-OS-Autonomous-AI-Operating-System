@@ -1,9 +1,11 @@
 import { getState, addPendingVideo, completeVideo, updateInfluencer } from './store';
 import type { VideoGenerationRequest, VideoGenerationResult } from './types';
 
+const HIGGSFIELD_API_URL = 'https://api.higgsfield.ai/v1';
+
 export function getHiggsfieldApiEndpoint(config: { connectionMethod: string; apiKey?: string }): string | null {
   if (config.connectionMethod === 'api_key' && config.apiKey) {
-    return 'https://api.higgsfield.ai/v1';
+    return HIGGSFIELD_API_URL;
   }
   return null;
 }
@@ -55,8 +57,11 @@ export async function requestVideoGeneration(req: VideoGenerationRequest): Promi
 
     const estimatedCost = estimateCost(req.duration);
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 60_000);
     const response = await fetch(`${endpoint}/generate`, {
       method: 'POST',
+      signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${state.config.apiKey}`,
@@ -69,6 +74,7 @@ export async function requestVideoGeneration(req: VideoGenerationRequest): Promi
         format: req.format,
       }),
     });
+    clearTimeout(timeoutId);
 
     if (!response.ok) {
       const errText = await response.text().catch(() => 'Unknown error');

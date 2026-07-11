@@ -23,6 +23,18 @@ let cache: Record<string, string> = {};
 let storeData: KeystoreData = {};
 let _keysDirOverride: string | null = null;
 
+const keyChangeListeners: Array<(provider: string) => void> = [];
+
+export function onKeyChanged(listener: (provider: string) => void): void {
+  keyChangeListeners.push(listener);
+}
+
+function notifyKeyChanged(provider: string): void {
+  for (const listener of keyChangeListeners) {
+    try { listener(provider); } catch { /* swallow */ }
+  }
+}
+
 function keysDir(): string {
   return _keysDirOverride ?? getSubDir('keys');
 }
@@ -81,21 +93,24 @@ export function initKeystore(keysDir?: string) {
     try {
       cache[provider] = decrypt(blob, masterKey);
     } catch {
-      console.warn(`⚠️ Failed to decrypt key for: ${provider}`);
+      console.warn(`Failed to decrypt key for: ${provider}`);
     }
   }
   const providers = Object.keys(cache);
   if (providers.length > 0) {
-    console.log(`🔑 Loaded ${providers.length} provider key(s): ${providers.join(', ')}`);
+    console.log(`Loaded ${providers.length} provider key(s): ${providers.join(', ')}`);
   }
 }
 
 export function setProviderKey(provider: string, key: string) {
   if (!masterKey) throw new Error('Keystore not initialized');
+  // Overwrite previous cached value before replacing
+  if (provider in cache) cache[provider] = '';
   const blob = encrypt(key, masterKey);
   storeData[provider] = blob;
   saveStore(storeData);
   cache[provider] = key;
+  notifyKeyChanged(provider);
 }
 
 export function getProviderKey(provider: string): string | null {
@@ -106,7 +121,10 @@ export function deleteProviderKey(provider: string): boolean {
   if (!storeData[provider]) return false;
   delete storeData[provider];
   saveStore(storeData);
+  // Overwrite cached value before removing the reference
+  cache[provider] = '';
   delete cache[provider];
+  notifyKeyChanged(provider);
   return true;
 }
 
@@ -123,5 +141,9 @@ export function hasAnyKeys(): boolean {
 }
 
 export function clearCache() {
+  for (const provider of Object.keys(cache)) {
+    cache[provider] = '';
+  }
   cache = {};
+  masterKey = Buffer.alloc(32, 0);
 }

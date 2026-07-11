@@ -25,7 +25,7 @@ function importLegacyEnvKeys(): number {
   }
 
   if (imported > 0) {
-    console.log(`🔑 Imported ${imported} legacy env key(s) into encrypted keystore`);
+    console.log(`Imported ${imported} legacy env key(s) into encrypted keystore`);
     refreshProviders();
   }
 
@@ -49,11 +49,11 @@ function loadCustomProviders() {
       }
       loaded++;
     } catch (err) {
-      console.warn(`⚠️ Failed to load custom provider "${cfg.name}":`, err);
+      console.warn(`Failed to load custom provider "${cfg.name}":`, err);
     }
   }
   if (loaded > 0) {
-    console.log(`🔌 Loaded ${loaded} custom provider(s): ${providers.map(p => p.name).join(', ')}`);
+    console.log(`Loaded ${loaded} custom provider(s): ${providers.map(p => p.name).join(', ')}`);
   }
 }
 
@@ -80,9 +80,11 @@ export function bootstrapFromDisk() {
 
   if (hasAnyKeys()) {
     wakeAgentsIfConfigured().then(woken => {
-      if (woken > 0) console.log(`🤖 Activated ${woken} agent(s) from saved API keys`);
+      if (woken > 0) console.log(`Activated ${woken} agent(s) from saved API keys`);
+    }).catch(err => {
+      console.error(`Agent wake failed: ${err instanceof Error ? err.message : 'Unknown'}`);
     });
   }
 
-  console.log(`📋 Bootstrapped: "${settings.businessName}" · provider=${defaults.activeProvider}${hasAnyKeys() ? ' · keys=ready' : ' · demo mode'}`);
+  console.log(`Bootstrapped: "${settings.businessName}" · provider=${defaults.activeProvider}${hasAnyKeys() ? ' · keys=ready' : ' · demo mode'}`);
 }

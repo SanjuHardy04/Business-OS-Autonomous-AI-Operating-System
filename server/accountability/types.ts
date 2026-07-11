@@ -166,11 +166,11 @@ export const THRESHOLD_COLORS: Record<string, string> = {
 };
 
 export const THRESHOLD_BADGES: Record<string, string> = {
-  elite: '🟢',
-  normal: '🔵',
-  warning: '🟡',
-  reduced: '🟠',
-  locked: '🔴',
+  elite: '',
+  normal: '',
+  warning: '',
+  reduced: '',
+  locked: '',
 };
 
 export function generateMetricId(): string {

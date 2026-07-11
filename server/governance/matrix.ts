@@ -1,11 +1,12 @@
+import { logger } from '../observability/logger';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'fs';
 import { join } from 'path';
-import { homedir } from 'os';
 import type { Role, ActionType, AuthorityLevel, PermissionEntry } from './types';
+import { getSubDir } from '../config';
 import { ROLES, ACTION_TYPES, AUTHORITY_LEVELS } from './types';
 
 function configDir(): string {
-  return process.env.BUSINESS_OS_CONFIG_DIR || join(homedir(), '.business-os', 'config');
+  return process.env.BUSINESS_OS_CONFIG_DIR || getSubDir('config');
 }
 
 function matrixFile(): string { return join(configDir(), 'permission-matrix.json'); }
@@ -57,8 +58,8 @@ let matrix: Record<Role, Partial<Record<ActionType, AuthorityLevel>>> = loadMatr
 function loadMatrix(): Record<Role, Partial<Record<ActionType, AuthorityLevel>>> {
   try {
     if (existsSync(matrixFile())) return JSON.parse(readFileSync(matrixFile(), 'utf-8'));
-  } catch {}
-  return JSON.parse(JSON.stringify(DEFAULT_MATRIX));
+  } catch { logger.warn('matrix', 'Failed to load permissions, using defaults'); }
+  return structuredClone(DEFAULT_MATRIX);
 }
 
 function persist(): void {
@@ -67,7 +68,7 @@ function persist(): void {
     writeFileSync(matrixTmp(), str, 'utf-8');
     renameSync(matrixTmp(), matrixFile());
   } catch (e) {
-    console.error('Failed to save permission matrix:', e);
+    logger.error('matrix', 'Failed to save permission matrix', { error: e instanceof Error ? e.message : String(e) });
   }
 }
 
@@ -86,7 +87,7 @@ export function checkAuthority(role: Role, action: ActionType, requiredLevel: Au
 }
 
 export function getMatrix(): Record<Role, Partial<Record<ActionType, AuthorityLevel>>> {
-  return JSON.parse(JSON.stringify(matrix));
+  return structuredClone(matrix);
 }
 
 export function setPermission(role: Role, action: ActionType, level: AuthorityLevel | null): void {
@@ -101,6 +102,6 @@ export function setPermission(role: Role, action: ActionType, level: AuthorityLe
 }
 
 export function resetMatrix(): void {
-  matrix = JSON.parse(JSON.stringify(DEFAULT_MATRIX));
+  matrix = structuredClone(DEFAULT_MATRIX);
   persist();
 }

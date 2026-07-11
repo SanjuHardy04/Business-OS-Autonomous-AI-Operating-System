@@ -1,10 +1,11 @@
 import { randomBytes, createCipheriv, createDecipheriv, createHash } from 'crypto';
 import { gzipSync, gunzipSync } from 'zlib';
 import { existsSync, readFileSync, writeFileSync, unlinkSync, renameSync, mkdirSync, readdirSync, statSync, copyFileSync } from 'fs';
+import { readdir, readFile, stat } from 'fs/promises';
 import { join, basename, resolve, relative } from 'path';
-import { homedir } from 'os';
-import { getDataDir, getSubDir, readSettings, writeSettings, readDefaults, writeDefaults, formatBytes } from './config';
+import { getDataDir, getSubDir, readSettings, writeSettings, formatBytes } from './config';
 import { listConfiguredProviders, hasAnyKeys } from './keystore';
+import { logger } from './observability/logger';
 import { getAgents, addLog } from './store';
 
 const ALGORITHM = 'aes-256-gcm';
@@ -42,90 +43,76 @@ function getBackupKey(): Buffer {
 }
 
 async function collectBackupData(): Promise<BackupEntry[]> {
-  const entries: BackupEntry[] = [];
   const dataDir = getDataDir();
 
-  const configDir = getSubDir('config');
-  if (existsSync(configDir)) {
-    const files = readdirSync(configDir);
-    for (const file of files) {
-      const fp = join(configDir, file);
-      if (statSync(fp).isFile()) {
-        entries.push({ path: `config/${file}`, content: readFileSync(fp, 'utf-8') });
-      }
+  async function readDir(dir: string, prefix: string): Promise<BackupEntry[]> {
+    try {
+      const files = await readdir(dir);
+      const results = await Promise.all(files.map(async file => {
+        const fp = join(dir, file);
+        const s = await stat(fp);
+        if (!s.isFile()) return null;
+        const content = await readFile(fp, 'utf-8');
+        return { path: `${prefix}/${file}`, content };
+      }));
+      return results.filter((e): e is BackupEntry => e !== null);
+    } catch {
+      return [];
     }
   }
 
-  const keysDir = getSubDir('keys');
-  if (existsSync(keysDir)) {
-    for (const file of ['master.key', 'keystore.json', BACKUP_KEY_FILE]) {
-      const fp = join(keysDir, file);
-      if (existsSync(fp)) {
-        entries.push({ path: `keys/${file}`, content: readFileSync(fp, 'utf-8') });
+  const [configEntries, keysEntries, vectorEntries, logEntries, memoryEntries, archiveEntries] = await Promise.all([
+    readDir(getSubDir('config'), 'config'),
+    (async () => {
+      const keysDir = getSubDir('keys');
+      try {
+        const results = await Promise.all(
+          ['master.key', 'keystore.json', BACKUP_KEY_FILE].map(async file => {
+            const fp = join(keysDir, file);
+            const content = await readFile(fp, 'utf-8').catch(() => null);
+            return content ? { path: `keys/${file}`, content } : null;
+          })
+        );
+        return results.filter((e): e is BackupEntry => e !== null);
+      } catch {
+        return [];
       }
-    }
-  }
-
-  const vectorDir = getSubDir('vectors');
-  if (existsSync(vectorDir)) {
-    const files = readdirSync(vectorDir);
-    for (const file of files) {
-      const fp = join(vectorDir, file);
-      if (statSync(fp).isFile()) {
-        entries.push({ path: `vectors/${file}`, content: readFileSync(fp, 'utf-8') });
+    })(),
+    readDir(getSubDir('vectors'), 'vectors'),
+    readDir(getSubDir('logs'), 'logs'),
+    (async () => {
+      const memoryDir = getSubDir('memory');
+      return readDir(memoryDir, 'memory');
+    })(),
+    (async () => {
+      const archiveDir = join(getSubDir('memory'), 'episodic-archive');
+      try {
+        const files = await readdir(archiveDir);
+        const results = await Promise.all(files.map(async file => {
+          const fp = join(archiveDir, file);
+          const s = await stat(fp);
+          if (!s.isFile() || s.size >= 50 * 1024 * 1024) return null;
+          const content = await readFile(fp, 'utf-8').catch(() => null);
+          return content ? { path: `memory/episodic-archive/${file}`, content } : null;
+        }));
+        return results.filter((e): e is BackupEntry => e !== null);
+      } catch {
+        return [];
       }
-    }
-  }
-
-  const logDir = getSubDir('logs');
-  if (existsSync(logDir)) {
-    const files = readdirSync(logDir);
-    for (const file of files) {
-      const fp = join(logDir, file);
-      if (statSync(fp).isFile()) {
-        entries.push({ path: `logs/${file}`, content: readFileSync(fp, 'utf-8') });
-      }
-    }
-  }
-
-  const memoryDir = join(homedir(), '.business-os', 'memory');
-  if (existsSync(memoryDir)) {
-    const memoryFiles = readdirSync(memoryDir);
-    for (const file of memoryFiles) {
-      const fp = join(memoryDir, file);
-      if (statSync(fp).isFile()) {
-        try {
-          entries.push({ path: `memory/${file}`, content: readFileSync(fp, 'utf-8') });
-        } catch {
-          // Skip unreadable files
-        }
-      }
-    }
-
-    const archiveDir = join(memoryDir, 'episodic-archive');
-    if (existsSync(archiveDir)) {
-      const archiveFiles = readdirSync(archiveDir);
-      for (const file of archiveFiles) {
-        const fp = join(archiveDir, file);
-        if (statSync(fp).isFile() && statSync(fp).size < 50 * 1024 * 1024) {
-          try {
-            entries.push({ path: `memory/episodic-archive/${file}`, content: readFileSync(fp, 'utf-8') });
-          } catch {
-            // Skip unreadable or oversized archive files
-          }
-        }
-      }
-    }
-  }
+    })(),
+  ]);
 
   const runtimeData = JSON.stringify({
     agents: await getAgents(),
     providerKeys: listConfiguredProviders(),
     hasAnyKeys: hasAnyKeys(),
   });
-  entries.push({ path: 'runtime.json', content: runtimeData });
 
-  return entries;
+  return [
+    ...configEntries, ...keysEntries, ...vectorEntries,
+    ...logEntries, ...memoryEntries, ...archiveEntries,
+    { path: 'runtime.json', content: runtimeData },
+  ];
 }
 
 function computeHash(data: Buffer): string {
@@ -184,7 +171,7 @@ export async function createBackup(): Promise<{ path: string; hash: string; size
     writeFileSync(tmpFile, finalBuf);
     renameSync(tmpFile, backupPath);
   } catch (e) {
-    try { unlinkSync(tmpFile); } catch {}
+    try { unlinkSync(tmpFile); } catch { logger.warn('[BACKUP] Failed to cleanup tmp file', (e as Error)?.message); }
     throw e;
   }
 
@@ -305,7 +292,7 @@ export function listBackups(): { name: string; size: string; date: string; hash:
     try {
       const header = readBackupHeader(fp);
       hash = header.hash.slice(0, 12);
-    } catch {}
+    } catch { logger.warn('[BACKUP] Failed to read header for', name); }
     return { name, size: formatBytes(stat.size), date: stat.mtime.toISOString(), hash };
   });
 }
@@ -340,7 +327,7 @@ export async function restoreBackup(name: string): Promise<{ ok: boolean; error?
         const settingsDir = getSubDir('config');
         if (!existsSync(settingsDir)) mkdirSync(settingsDir, { recursive: true });
         writeFileSync(join(settingsDir, 'restored-runtime.json'), JSON.stringify(data, null, 2), 'utf-8');
-      } catch {}
+      } catch { logger.warn('BACKUP', 'Failed to write restored runtime.json'); }
     }
 
     addLog({
@@ -365,7 +352,7 @@ export function cleanupOldBackups(retention: number): number {
   for (const b of toDelete) {
     try {
       unlinkSync(join(getSubDir('backups'), b.name));
-    } catch {}
+    } catch { logger.warn('[BACKUP] Failed to delete old backup', b.name); }
   }
   return toDelete.length;
 }
@@ -418,10 +405,68 @@ const DEFAULT_STORAGE_CONFIG: BackupStorageConfig = {
 
 const STORAGE_CONFIG_FILE = 'backup-storage.json';
 
+interface EncryptedCredentials {
+  iv: string;
+  tag: string;
+  data: string;
+}
+
+interface RawStorageFile {
+  provider: string;
+  bucket?: string;
+  endpoint?: string;
+  accessKeyId?: string;
+  secretAccessKey?: string;
+  encryptedCredentials?: EncryptedCredentials;
+}
+
+function encryptCredentials(plain: string, key: Buffer): EncryptedCredentials {
+  const iv = randomBytes(16);
+  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  let encrypted = cipher.update(plain, 'utf-8', 'hex');
+  encrypted += cipher.final('hex');
+  return { iv: iv.toString('hex'), tag: cipher.getAuthTag().toString('hex'), data: encrypted };
+}
+
+function decryptCredentials(blob: EncryptedCredentials, key: Buffer): string {
+  const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(blob.iv, 'hex'));
+  decipher.setAuthTag(Buffer.from(blob.tag, 'hex'));
+  let decrypted = decipher.update(blob.data, 'hex', 'utf-8');
+  decrypted += decipher.final('utf-8');
+  return decrypted;
+}
+
 export function readBackupStorageConfig(): BackupStorageConfig {
   try {
     const raw = readFileSync(join(getSubDir('config'), STORAGE_CONFIG_FILE), 'utf-8');
-    return { ...DEFAULT_STORAGE_CONFIG, ...JSON.parse(raw) };
+    const parsed: RawStorageFile = JSON.parse(raw);
+
+    // Old-format: plaintext credentials — migrate on next write, return as-is
+    if (parsed.accessKeyId !== undefined) {
+      return {
+        provider: parsed.provider as BackupStorageConfig['provider'],
+        bucket: parsed.bucket ?? '',
+        endpoint: parsed.endpoint ?? '',
+        accessKeyId: parsed.accessKeyId ?? '',
+        secretAccessKey: parsed.secretAccessKey ?? '',
+      };
+    }
+
+    // New-format: encrypted credentials
+    if (parsed.encryptedCredentials) {
+      const key = getBackupKey();
+      const credsJson = decryptCredentials(parsed.encryptedCredentials, key);
+      const creds = JSON.parse(credsJson);
+      return {
+        provider: parsed.provider as BackupStorageConfig['provider'],
+        bucket: parsed.bucket ?? '',
+        endpoint: parsed.endpoint ?? '',
+        accessKeyId: creds.accessKeyId ?? '',
+        secretAccessKey: creds.secretAccessKey ?? '',
+      };
+    }
+
+    return { ...DEFAULT_STORAGE_CONFIG };
   } catch {
     return { ...DEFAULT_STORAGE_CONFIG };
   }
@@ -430,7 +475,22 @@ export function readBackupStorageConfig(): BackupStorageConfig {
 export function writeBackupStorageConfig(config: Partial<BackupStorageConfig>): BackupStorageConfig {
   const current = readBackupStorageConfig();
   const updated = { ...current, ...config };
-  writeFileSync(join(getSubDir('config'), STORAGE_CONFIG_FILE), JSON.stringify(updated, null, 2), 'utf-8');
+
+  // Encrypt the sensitive credentials and store only non-sensitive fields in the clear
+  const key = getBackupKey();
+  const credsJson = JSON.stringify({
+    accessKeyId: updated.accessKeyId,
+    secretAccessKey: updated.secretAccessKey,
+  });
+  const encrypted = encryptCredentials(credsJson, key);
+
+  const toWrite: RawStorageFile = {
+    provider: updated.provider,
+    bucket: updated.bucket,
+    endpoint: updated.endpoint,
+    encryptedCredentials: encrypted,
+  };
+  writeFileSync(join(getSubDir('config'), STORAGE_CONFIG_FILE), JSON.stringify(toWrite, null, 2), 'utf-8');
   return updated;
 }
 
@@ -503,7 +563,7 @@ export function startBackupScheduler() {
     try {
       const result = await createBackup();
       cleanupOldBackups(schedule.retentionCount);
-      try { (await import('./journal')).truncateJournal(); } catch {}
+      try { (await import('./journal')).truncateJournal(); } catch { logger.error('BACKUP', 'Failed to truncate journal after backup'); }
       const sched = readBackupSchedule();
       sched.lastRun = new Date().toISOString();
       sched.nextRun = new Date(Date.now() + ms).toISOString();

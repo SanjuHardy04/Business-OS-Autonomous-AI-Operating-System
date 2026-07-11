@@ -1,6 +1,6 @@
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, statSync, renameSync, createReadStream, createWriteStream } from 'fs';
 import { join, extname } from 'path';
-import { homedir } from 'os';
+import { getSubDir } from '../config';
 import { createGunzip } from 'zlib';
 import { pipeline } from 'stream/promises';
 import {
@@ -12,13 +12,15 @@ import {
 import { observabilityConfig } from './config';
 import { initWal, appendWal, readAndClearWal } from './wal';
 import { exportCustomSpanToOtel } from './otel-bridge';
+import { logger } from './logger';
+import { withFileLock } from '../lib/FileLock';
 
 const TAG = 'TRACING';
 
 function log(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [${TAG}] [${level}] ${msg}${extraStr}`);
+  logger.error('TRACING', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 let config: TraceConfig = { ...TRACE_CONFIG_DEFAULTS };
@@ -56,7 +58,7 @@ function ensureDir(dir: string): void {
 
 function getTraceDir(): string {
   if (config.jsonlDir) return config.jsonlDir;
-  const base = observabilityConfig.LOG_DIR || join(homedir(), '.business-os', 'traces');
+  const base = observabilityConfig.LOG_DIR || getSubDir('traces');
   return base;
 }
 
@@ -291,7 +293,10 @@ function getExportFilePath(): string {
 function exportSpan(span: Span): void {
   try {
     const line = JSON.stringify(span) + '\n';
-    appendFileSync(getExportFilePath(), line, 'utf-8');
+    const fp = getExportFilePath();
+    withFileLock(fp, () => {
+      appendFileSync(fp, line, 'utf-8');
+    }).catch(e => logger.warn('[TRACE] Lock-based export write failed', (e as Error)?.message));
   } catch (e: any) {
     log('ERROR', 'Failed to export span', { spanId: span.spanId, error: e?.message });
   }
@@ -398,7 +403,7 @@ export function startRetentionScheduler(): void {
   if (retentionInterval) return;
   log('INFO', 'Starting trace retention scheduler');
   retentionInterval = setInterval(() => {
-    runRetention().catch(() => {});
+    runRetention().catch(e => logger.warn('[TRACE] Retention run failed', (e as Error)?.message));
   }, 3600_000);
   runRetentionSweep();
 }
@@ -435,7 +440,7 @@ async function runRetention(): Promise<void> {
 }
 
 function runRetentionSweep(): void {
-  runRetention().catch(() => {});
+  runRetention().catch(e => logger.warn('[TRACE] Retention sweep failed', (e as Error)?.message));
 }
 
 // Rehydrate: load JSONL files on startup
@@ -486,7 +491,7 @@ export function rehydrateFromDisk(): { spansLoaded: number; tracesReconstructed:
               if (span.endTime && (!trace.endTime || span.endTime > trace.endTime)) {
                 trace.endTime = span.endTime;
               }
-              if (!trace.endTime && (!trace.endTime || span.startTime < trace.startTime)) {
+              if (trace.startTime === undefined || span.startTime < trace.startTime) {
                 trace.startTime = span.startTime;
               }
               if (span.durationMs !== undefined) {

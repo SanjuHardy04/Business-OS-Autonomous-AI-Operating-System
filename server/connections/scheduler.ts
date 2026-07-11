@@ -7,11 +7,24 @@ import { readGoogleAds } from './google-ads';
 import { readResend } from './resend';
 import { readZendesk } from './zendesk';
 import { readSearchConsole } from './search-console';
+import { logger } from '../observability/logger';
 import type { ConnectionType, ConnectionResult } from './types';
+import { FIVE_MINUTES_MS, MINUTE_MS } from '../constants';
 
 const POLL_INTERVAL_MS = 30000;
-const MAX_CYCLE_MS = 60000;
+const MAX_CYCLE_MS = MINUTE_MS;
+const CONNECTION_TIMEOUT_MS = 30000;
 const LOG_PREFIX = '[CONN-SCHEDULER]';
+
+async function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: NodeJS.Timeout;
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+    }),
+  ]).finally(() => clearTimeout(timer!));
+}
 
 const readers: Record<string, () => Promise<ConnectionResult>> = {
   aura: readAuraDashboard,
@@ -91,13 +104,13 @@ function recordFailure(type: string, latencyMs: number, error: string) {
 
   if (s.consecutiveFailures >= 5 && !s.circuitBreakerUntil) {
     s.circuitBreakerUntil = Date.now() + 5 * 60 * 1000;
-    try { console.warn(`${LOG_PREFIX} ${type}: Circuit breaker opened — 5 consecutive failures, skipping for 5 minutes`); } catch {}
+    logger.warn('CONN-SCHEDULER', `${type}: Circuit breaker opened — 5 consecutive failures, skipping for 5 minutes`);
   }
 
   if (s.currentBackoffMs < POLL_INTERVAL_MS) {
     s.currentBackoffMs = s.currentBackoffMs === 0 ? POLL_INTERVAL_MS : s.currentBackoffMs * 2;
   }
-  if (s.currentBackoffMs > 300000) s.currentBackoffMs = 300000;
+  if (s.currentBackoffMs > FIVE_MINUTES_MS) s.currentBackoffMs = FIVE_MINUTES_MS;
 }
 
 function isCircuitOpen(type: string): boolean {
@@ -105,7 +118,7 @@ function isCircuitOpen(type: string): boolean {
   if (!s.circuitBreakerUntil) return false;
   if (Date.now() >= s.circuitBreakerUntil) {
     s.circuitBreakerUntil = null;
-    try { console.log(`${LOG_PREFIX} ${type}: Circuit breaker reset — retrying connection`); } catch {}
+    logger.info('CONN-SCHEDULER', `${type}: Circuit breaker reset — retrying connection`);
     return false;
   }
   return true;
@@ -113,7 +126,7 @@ function isCircuitOpen(type: string): boolean {
 
 async function pollOnce() {
   if (isRunning) {
-    try { console.warn(`${LOG_PREFIX} Skipping — previous cycle still in progress`); } catch {}
+    logger.warn('CONN-SCHEDULER', 'Skipping — previous cycle still in progress');
     return;
   }
   if (isShuttingDown) return;
@@ -132,7 +145,7 @@ async function pollOnce() {
 
     if (enabled.length < allEnabled.length) {
       const skipped = allEnabled.filter(t => !enabled.includes(t));
-      try { console.log(`${LOG_PREFIX} [${cycleId}] Cycle starting: ${enabled.length} active, ${skipped.length} skipped (circuit open) — ${skipped.join(', ')}`); } catch {}
+      logger.info('CONN-SCHEDULER', `[${cycleId}] Cycle starting: ${enabled.length} active, ${skipped.length} skipped (circuit open) — ${skipped.join(', ')}`);
     }
 
     const results = await Promise.allSettled(
@@ -141,16 +154,16 @@ async function pollOnce() {
         if (!reader) return;
         const tStart = Date.now();
         try {
-          const result = await reader();
+          const result = await withTimeout(reader(), CONNECTION_TIMEOUT_MS, type);
           const latency = Date.now() - tStart;
           result.latencyMs = latency;
           setConnectionResult(type, result);
           if (result.status === 'error') {
             recordFailure(type, latency, result.error || 'Unknown error');
-            try { console.error(`${LOG_PREFIX} [${cycleId}] ${type}: ❌ ${result.error} (${latency}ms)`); } catch {}
+            logger.error('CONN-SCHEDULER', `[${cycleId}] ${type}: ${result.error} (${latency}ms)`);
           } else {
             recordSuccess(type, latency);
-            try { console.log(`${LOG_PREFIX} [${cycleId}] ${type}: ✅ OK (${latency}ms)`); } catch {}
+            logger.info('CONN-SCHEDULER', `[${cycleId}] ${type}: OK (${latency}ms)`);
           }
         } catch (e: any) {
           const latency = Date.now() - tStart;
@@ -160,14 +173,14 @@ async function pollOnce() {
           };
           setConnectionResult(type, result);
           recordFailure(type, latency, errMsg);
-          try { console.error(`${LOG_PREFIX} [${cycleId}] ${type}: ❌ ${errMsg} (${latency}ms)`); } catch {}
+          logger.error('CONN-SCHEDULER', `[${cycleId}] ${type}: ${errMsg} (${latency}ms)`);
         }
       })
     );
 
     const totalMs = Date.now() - startTotal;
     if (totalMs > MAX_CYCLE_MS) {
-      try { console.warn(`${LOG_PREFIX} [${cycleId}] Cycle took ${totalMs}ms — exceeded ${MAX_CYCLE_MS}ms threshold`); } catch {}
+      logger.warn('CONN-SCHEDULER', `[${cycleId}] Cycle took ${totalMs}ms — exceeded ${MAX_CYCLE_MS}ms threshold`);
     }
 
     const success = enabled.filter(t => {
@@ -181,7 +194,7 @@ async function pollOnce() {
     lastCycleTime = new Date().toISOString();
 
     if (success > 0 || fail > 0) {
-      try { console.log(`${LOG_PREFIX} [${cycleId}] Cycle #${cycleCount} complete: ${success} ok, ${fail} fail, ${totalMs}ms`); } catch {}
+      logger.info('CONN-SCHEDULER', `[${cycleId}] Cycle #${cycleCount} complete: ${success} ok, ${fail} fail, ${totalMs}ms`);
     }
   } finally {
     isRunning = false;
@@ -192,10 +205,10 @@ export function startConnectionScheduler() {
   if (intervalId) return;
   startTime = Date.now();
   isShuttingDown = false;
-  pollOnce().catch(() => {});
-  try { console.log(`${LOG_PREFIX} Started (${POLL_INTERVAL_MS / 1000}s interval)`); } catch {}
+    pollOnce().catch(e => logger.error('[SCHED] Interval poll failed', (e as Error)?.message));
+  logger.info('CONN-SCHEDULER', `Started (${POLL_INTERVAL_MS / 1000}s interval)`);
   intervalId = setInterval(() => {
-    pollOnce().catch(() => {});
+  pollOnce().catch(e => logger.error('[SCHED] Initial poll failed', (e as Error)?.message));
   }, POLL_INTERVAL_MS);
 }
 
@@ -206,13 +219,13 @@ export async function stopConnectionScheduler(): Promise<void> {
     intervalId = null;
   }
   if (isRunning) {
-    try { console.log(`${LOG_PREFIX} Waiting for in-flight cycle to finish...`); } catch {}
+    logger.info('CONN-SCHEDULER', 'Waiting for in-flight cycle to finish...');
     const waitStart = Date.now();
     while (isRunning && Date.now() - waitStart < 10000) {
       await new Promise(r => setTimeout(r, 100));
     }
   }
-  try { console.log(`${LOG_PREFIX} Stopped`); } catch {}
+  logger.info('CONN-SCHEDULER', 'Stopped');
   isShuttingDown = false;
 }
 

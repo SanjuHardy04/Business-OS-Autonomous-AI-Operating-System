@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { createHandler, safeInt } from '../lib/BaseRouter';
 import { buildDashboardSummary } from '../dashboard/aggregator';
+import { logger } from '../observability/logger';
 import { readRecentSnapshots } from '../dashboard/snapshots';
 
 const app = new Hono();
@@ -31,9 +32,9 @@ app.get('/summary', createHandler(async (c) => {
     return c.json(summary);
   } catch (e: any) {
     const msg = e?.message || e?.issues || 'Failed to build dashboard summary';
-    console.error('[DASHBOARD] buildDashboardSummary() failed:', e instanceof Error ? e.stack : e);
+    logger.error('[DASHBOARD] buildDashboardSummary() failed:', e instanceof Error ? e.stack : e);
     if (e?.issues) {
-      console.error('[DASHBOARD] Zod issues:', JSON.stringify(e.issues, null, 2));
+      logger.error('[DASHBOARD] Zod issues:', JSON.stringify(e.issues, null, 2));
     }
     return c.json({
       ...FALLBACK,

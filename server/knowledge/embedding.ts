@@ -1,16 +1,23 @@
+import { logger } from '../observability/logger';
 import { getConfig } from './store';
 import { MAX_VECTOR_DIMENSIONS } from './types';
+
+const OPENAI_EMBEDDING_URL = 'https://api.openai.com/v1/embeddings';
 
 function log(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [KNOWLEDGE-EMBED] [${level}] ${msg}${extraStr}`);
+  logger.error('knowledge-embed', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 let embeddingApiKey: string | null = null;
 
 export function setEmbeddingApiKey(key: string | null): void {
-  embeddingApiKey = key;
+  embeddingApiKey = key ?? '';
+}
+
+export function clearEmbeddingApiKey(): void {
+  embeddingApiKey = '';
 }
 
 async function callOpenAIEmbedding(text: string, model: string): Promise<number[] | null> {
@@ -19,7 +26,7 @@ async function callOpenAIEmbedding(text: string, model: string): Promise<number[
     return null;
   }
   try {
-    const response = await fetch('https://api.openai.com/v1/embeddings', {
+    const response = await fetch(OPENAI_EMBEDDING_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

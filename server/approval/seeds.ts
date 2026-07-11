@@ -1,5 +1,7 @@
+import { logger } from '../observability/logger';
 import { ApprovalRequest } from './types';
 import { getPendingApprovals, addApproval } from './store';
+import { HOUR_MS } from '../constants';
 
 export const SEED_APPROVALS: ApprovalRequest[] = [
   {
@@ -34,7 +36,7 @@ export const SEED_APPROVALS: ApprovalRequest[] = [
     createdAt: new Date(Date.now() - 7200000).toISOString(),
     expiresAt: new Date(Date.now() + 7200000).toISOString(),
     escalationCount: 1,
-    lastEscalatedAt: new Date(Date.now() - 3600000).toISOString(),
+    lastEscalatedAt: new Date(Date.now() - HOUR_MS).toISOString(),
   },
   {
     id: 'appr-seed-002',
@@ -64,7 +66,7 @@ export const SEED_APPROVALS: ApprovalRequest[] = [
     rollbackPlan: 'Reduce budget back to $200 within 24 hours. Pause campaigns if ROAS drops below 2.5x.',
     resourceIds: [],
     status: 'pending',
-    createdAt: new Date(Date.now() - 3600000).toISOString(),
+    createdAt: new Date(Date.now() - HOUR_MS).toISOString(),
     expiresAt: new Date(Date.now() + 10800000).toISOString(),
     escalationCount: 0,
   },
@@ -105,7 +107,7 @@ export const SEED_APPROVALS: ApprovalRequest[] = [
 export async function seedApprovals(): Promise<number> {
   const existing = getPendingApprovals();
   if (existing.length >= 3) {
-    console.log('[APPROVAL] Approvals already seeded, skipping');
+    logger.info('[APPROVAL] Approvals already seeded, skipping');
     return 0;
   }
   let seeded = 0;
@@ -113,6 +115,6 @@ export async function seedApprovals(): Promise<number> {
     await addApproval(appr);
     seeded++;
   }
-  console.log(`[APPROVAL] Seeded ${seeded} approval requests`);
+  logger.info(`[APPROVAL] Seeded ${seeded} approval requests`);
   return seeded;
 }

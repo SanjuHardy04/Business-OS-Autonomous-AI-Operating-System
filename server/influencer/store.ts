@@ -1,9 +1,10 @@
+import { logger } from '../observability/logger';
 import { existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, mkdirSync } from 'fs';
 import { join } from 'path';
-import { homedir } from 'os';
 import type { InfluencerState, InfluencerProfile, InfluencerConfig } from './types';
+import { getSubDir } from '../config';
 import { createDefaultConfig, createDefaultInfluencers } from './seeds';
-const DATA_DIR = join(homedir(), '.business-os', 'config');
+const DATA_DIR = getSubDir('config');
 const STATE_PATH = join(DATA_DIR, 'influencer-state.json');
 const STATE_TMP = STATE_PATH + '.tmp';
 const STATE_BAK = STATE_PATH + '.bak';
@@ -13,7 +14,7 @@ let cache: InfluencerState | null = null;
 function log(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [INFLUENCER] [${level}] ${msg}${extraStr}`);
+  logger.error('influencer', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 function ensureDir(): void {

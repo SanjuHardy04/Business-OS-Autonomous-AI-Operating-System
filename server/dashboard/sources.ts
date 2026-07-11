@@ -20,14 +20,6 @@ export function budget(from: string): DataSource {
   return { type: 'budget', from };
 }
 
-export function estimated(method: string): DataSource {
-  return { type: 'estimated', method };
-}
-
-export function billed(provider: string): DataSource {
-  return { type: 'billed', provider, period: new Date().toISOString().slice(0, 7) };
-}
-
 export function internal(component: string): DataSource {
   return { type: 'internal', component };
 }
@@ -38,15 +30,15 @@ export function unknown(): DataSource {
 
 export function sourceLabel(source: DataSource): string {
   switch (source.type) {
-    case 'manual': return '📝 Manual';
-    case 'webhook': return `💳 ${source.source}`;
-    case 'aura': return '🟢 Aura';
-    case 'calculated': return '🧮 Calculated';
-    case 'budget': return '📊 Budget';
-    case 'estimated': return '🤖 Estimated';
-    case 'billed': return '💰 Billed';
-    case 'internal': return '🔍 Internal';
-    case 'unknown': return '⚠️ Unknown';
+    case 'manual': return 'Manual';
+    case 'webhook': return `${source.source}`;
+    case 'aura': return 'Aura';
+    case 'calculated': return 'Calculated';
+    case 'budget': return 'Budget';
+    case 'estimated': return 'Estimated';
+    case 'billed': return 'Billed';
+    case 'internal': return 'Internal';
+    case 'unknown': return 'Unknown';
   }
 }
 

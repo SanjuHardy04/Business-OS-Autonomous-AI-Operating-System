@@ -1,3 +1,4 @@
+import { logger } from '../observability/logger';
 import { addEntry, getAllEntries } from './store';
 import { computeVector } from './vector';
 import {
@@ -8,7 +9,7 @@ import {
 
 function log(level: string, msg: string) {
   const ts = new Date().toISOString();
-  console.error(`[${ts}] [KNOWLEDGE-SEEDS] [${level}] ${msg}`);
+  logger.error('knowledge-seeds', `[${ts}] [${level}] ${msg}`);
 }
 
 const seedDocs: { title: string; content: string; category: KnowledgeCategory; sourceAgent: string; trustLevel: number; score: number; tags: string[]; accessLevel: KnowledgeEntry['accessLevel'] }[] = [

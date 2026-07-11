@@ -1,6 +1,7 @@
 import { trace, context, propagation, SpanKind, SpanStatusCode, TraceFlags } from '@opentelemetry/api';
 import { BasicTracerProvider, BatchSpanProcessor } from '@opentelemetry/sdk-trace-base';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
+import { logger } from './logger';
 import { resourceFromAttributes } from '@opentelemetry/resources';
 import { ATTR_SERVICE_NAME } from '@opentelemetry/semantic-conventions';
 
@@ -8,12 +9,12 @@ let provider: BasicTracerProvider | null = null;
 let processor: BatchSpanProcessor | null = null;
 let initialized = false;
 
+const OTEL_DEFAULT_URL = 'http://localhost:4318/v1/traces';
+
 const TAG = 'OTEL';
 
 function log(level: string, msg: string, extra?: unknown) {
-  const ts = new Date().toISOString();
-  const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [${TAG}] [${level}] ${msg}${extraStr}`);
+  logger.error(TAG, `${msg}${extra ? ` ${JSON.stringify(extra)}` : ''}`);
 }
 
 export interface OtelConfig {
@@ -29,7 +30,7 @@ export interface OtelConfig {
 
 const DEFAULT_CONFIG: OtelConfig = {
   enabled: true,
-  endpoint: 'http://localhost:4318/v1/traces',
+  endpoint: OTEL_DEFAULT_URL,
   serviceName: 'aethos-api',
   sampleRate: 1,
   exportTimeoutMs: 30_000,

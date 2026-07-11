@@ -1,7 +1,10 @@
+import { logger } from '../observability/logger';
 import { existsSync, writeFileSync, renameSync, readFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
-import { homedir } from 'os';
+import { DAY_MS } from '../constants';
 import { BaseFileStore } from '../lib/BaseFileStore';
+import { getSubDir } from '../config';
+import { withFileLock } from '../lib/FileLock';
 import {
   HallucinationConfig, HallucinationConfigSchema, HallucinationResult, HallucinationStats,
   HallucinationStatsSchema, FeedbackEntry, FeedbackEntrySchema,
@@ -10,13 +13,13 @@ import {
   generateResultId, generateFeedbackId,
 } from './types';
 
-const DATA_DIR = join(homedir(), '.business-os', 'config');
+const DATA_DIR = getSubDir('config');
 const EVENTS_PATH = join(DATA_DIR, HALLUCINATION_EVENTS_FILE);
 
 function storeLog(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [HALLUCINATION] [${level}] ${msg}${extraStr}`);
+  logger.error('hallucination', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 class ConfigFileStore extends BaseFileStore<HallucinationConfig> {
@@ -74,25 +77,28 @@ function loadEvents(): string[] {
   }
 }
 
-function persistEvents(): boolean {
+async function persistEvents(): Promise<boolean> {
   try {
-    if (!existsSync(DATA_DIR)) { mkdirSync(DATA_DIR, { recursive: true }); }
-    const data = (eventsCache || []).join('\n') + '\n';
-    writeFileSync(EVENTS_PATH, data, 'utf-8');
-    return true;
-  } catch (err) {
-    storeLog('ERROR', 'Failed to persist events', { error: err instanceof Error ? err.message : 'Unknown' });
+    return withFileLock(EVENTS_PATH, () => {
+      if (!existsSync(DATA_DIR)) { mkdirSync(DATA_DIR, { recursive: true }); }
+      const data = (eventsCache || []).join('\n') + '\n';
+      writeFileSync(EVENTS_PATH, data, 'utf-8');
+    }).then(() => true).catch(err => {
+      storeLog('ERROR', 'Failed to persist events', { error: err instanceof Error ? err.message : 'Unknown' });
+      return false;
+    });
+  } catch {
     return false;
   }
 }
 
-export function addResult(result: Omit<HallucinationResult, 'id'>): HallucinationResult {
+export async function addResult(result: Omit<HallucinationResult, 'id'>): Promise<HallucinationResult> {
   const full: HallucinationResult = { ...result, id: generateResultId() };
   const events = loadEvents();
   events.push(JSON.stringify(full));
   while (events.length > MAX_EVENTS) events.shift();
   eventsCache = events;
-  persistEvents();
+  await persistEvents();
   statsCache = null;
   return full;
 }
@@ -135,7 +141,7 @@ export function addFeedback(entry: Omit<FeedbackEntry, 'id'>): FeedbackEntry {
 export function getFeedback(windowDays?: number): FeedbackEntry[] {
   const all = loadFeedback();
   if (!windowDays) return all;
-  const cutoff = new Date(Date.now() - windowDays * 86400000).toISOString();
+  const cutoff = new Date(Date.now() - windowDays * DAY_MS).toISOString();
   return all.filter(e => e.timestamp >= cutoff);
 }
 
@@ -148,24 +154,29 @@ export function computeStats(): HallucinationStats {
   }
   const results = events.map(e => JSON.parse(e) as HallucinationResult);
   const total = results.length;
-  const totalPassed = results.filter(r => r.action === 'pass').length;
-  const totalPassedWithWarning = results.filter(r => r.action === 'pass_with_warning').length;
-  const totalFlagged = results.filter(r => r.action === 'flag').length;
-  const totalBlocked = results.filter(r => r.action === 'block').length;
-  const avgConfidence = +(results.reduce((s, r) => s + r.confidence, 0) / total).toFixed(3);
-  const avgDuration = Math.round(results.reduce((s, r) => s + r.durationMs, 0) / total);
 
-  const byAgent: Record<string, { checks: number; blocked: number; avgConfidence: number }> = {};
+  const byAgent: Record<string, { checks: number; blocked: number; confidenceSum: number; avgConfidence: number }> = {};
   const byRiskLevel: Record<string, number> = {};
+  let totalPassed = 0, totalPassedWithWarning = 0, totalFlagged = 0, totalBlocked = 0;
+  let confidenceSum = 0, durationSum = 0;
   for (const r of results) {
-    if (!byAgent[r.agentId]) byAgent[r.agentId] = { checks: 0, blocked: 0, avgConfidence: 0 };
+    if (r.action === 'pass') totalPassed++;
+    else if (r.action === 'pass_with_warning') totalPassedWithWarning++;
+    else if (r.action === 'flag') totalFlagged++;
+    else if (r.action === 'block') totalBlocked++;
+    confidenceSum += r.confidence;
+    durationSum += r.durationMs;
+    if (!byAgent[r.agentId]) byAgent[r.agentId] = { checks: 0, blocked: 0, confidenceSum: 0, avgConfidence: 0 };
     byAgent[r.agentId].checks++;
+    byAgent[r.agentId].confidenceSum += r.confidence;
     if (r.action === 'block') byAgent[r.agentId].blocked++;
     byRiskLevel[r.riskLevel] = (byRiskLevel[r.riskLevel] || 0) + 1;
   }
-  for (const [id, data] of Object.entries(byAgent)) {
-    const agentResults = results.filter(r => r.agentId === id);
-    data.avgConfidence = +(agentResults.reduce((s, r) => s + r.confidence, 0) / agentResults.length).toFixed(3);
+  const avgConfidence = +(confidenceSum / total).toFixed(3);
+  const avgDuration = Math.round(durationSum / total);
+  for (const data of Object.values(byAgent)) {
+    data.avgConfidence = +(data.confidenceSum / data.checks).toFixed(3);
+    delete (data as any).confidenceSum;
   }
 
   const stats: HallucinationStats = {

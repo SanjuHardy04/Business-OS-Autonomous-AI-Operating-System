@@ -4,7 +4,6 @@ export const TRUST_LEVELS = ['L1', 'L2', 'L3', 'L4', 'L5'] as const;
 export type TrustLevel = typeof TRUST_LEVELS[number];
 
 export const TRUST_LEVEL_ORDER: Record<TrustLevel, number> = { L1: 1, L2: 2, L3: 3, L4: 4, L5: 5 };
-export const TRUST_LEVEL_FROM_ORDER: Record<number, TrustLevel> = { 1: 'L1', 2: 'L2', 3: 'L3', 4: 'L4', 5: 'L5' };
 
 export const TRUST_FILE = 'trust.json';
 export const TRUST_EVENTS_FILE = 'trust-events.json';
@@ -156,9 +155,9 @@ export const TRUST_LEVEL_COLORS: Record<TrustLevel, string> = {
 };
 
 export const TRUST_LEVEL_BADGES: Record<TrustLevel, string> = {
-  L1: '🔴',
-  L2: '🟡',
-  L3: '🟢',
-  L4: '🔵',
-  L5: '💎',
+  L1: '',
+  L2: '',
+  L3: '',
+  L4: '',
+  L5: '',
 };

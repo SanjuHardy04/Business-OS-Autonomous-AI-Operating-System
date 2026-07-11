@@ -192,7 +192,7 @@ export const CONNECTION_META: Record<ConnectionType, {
 }> = {
   aura: {
     label: 'Aura Dashboard',
-    icon: '🟢',
+    icon: '',
     description: 'Your product dashboard — MRR, users, churn, CSAT, signups',
     agents: ['Revenue Tracker', 'Success Agent', 'Feedback Analyzer', 'Head of Sales'],
     fields: [
@@ -202,7 +202,7 @@ export const CONNECTION_META: Record<ConnectionType, {
   },
   github: {
     label: 'GitHub',
-    icon: '🐙',
+    icon: '',
     description: 'Code repository — bugs, PRs, security alerts',
     agents: ['Bug Fixer', 'Code Reviewer', 'Security Agent'],
     fields: [
@@ -212,7 +212,7 @@ export const CONNECTION_META: Record<ConnectionType, {
   },
   vercel: {
     label: 'Vercel',
-    icon: '☁️',
+    icon: '',
     description: 'Hosting & deployments — deploy status, server health, costs',
     agents: ['Deployment Agent', 'Infrastructure Agent', 'Cost Tracker'],
     fields: [
@@ -221,7 +221,7 @@ export const CONNECTION_META: Record<ConnectionType, {
   },
   meta: {
     label: 'Meta Ads',
-    icon: '📺',
+    icon: '',
     description: 'Facebook & Instagram ads — spend, ROAS, campaign performance',
     agents: ['Ad Manager'],
     fields: [
@@ -230,7 +230,7 @@ export const CONNECTION_META: Record<ConnectionType, {
   },
   'google-ads': {
     label: 'Google Ads',
-    icon: '🎯',
+    icon: '',
     description: 'Google search & display ads — spend, ROAS, conversions',
     agents: ['Ad Manager'],
     fields: [
@@ -239,7 +239,7 @@ export const CONNECTION_META: Record<ConnectionType, {
   },
   resend: {
     label: 'Resend (Email)',
-    icon: '📧',
+    icon: '',
     description: 'Transactional & marketing emails — send rate, opens, clicks',
     agents: ['Email Marketing Agent'],
     fields: [
@@ -248,7 +248,7 @@ export const CONNECTION_META: Record<ConnectionType, {
   },
   zendesk: {
     label: 'Zendesk',
-    icon: '🎧',
+    icon: '',
     description: 'Customer support — tickets, response time, satisfaction',
     agents: ['Customer Support Agent', 'Feedback Analyzer'],
     fields: [
@@ -258,7 +258,7 @@ export const CONNECTION_META: Record<ConnectionType, {
   },
   'search-console': {
     label: 'Google Search Console',
-    icon: '🔍',
+    icon: '',
     description: 'SEO — keyword rankings, impressions, clicks, CTR',
     agents: ['SEO Agent'],
     fields: [

@@ -1,14 +1,17 @@
 import { getConfig, addResult, computeStats, getFeedback, updateConfig, getResultsByAgent } from './store';
+import type { FeedbackEntry } from './types';
 import {
   HallucinationResult, Claim, VerifierResult, Intent, RiskLevel,
   ConfidenceAction, HallucinationConfig,
   INTENT_RISK_MAP, generateResultId,
 } from './types';
+import { logger } from '../observability/logger';
+import { SECOND_MS } from '../constants';
 
 function log(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [HALLUCINATION-ENGINE] [${level}] ${msg}${extraStr}`);
+  logger.error('hallucination-engine', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 function classifyIntent(prompt: string, system?: string): Intent {
@@ -52,7 +55,7 @@ function computeRiskLevel(intent: Intent, output: string, system?: string): Risk
   for (const kw of securityKeywords) { if (outputLower.includes(kw)) riskScore += 1.5; }
 
   const outputLen = output.length;
-  if (outputLen > 5000) riskScore += 0.5;
+  if (outputLen > 5 * SECOND_MS) riskScore += 0.5;
   if (outputLen > 10000) riskScore += 1;
 
   if (riskScore >= 8) return 'critical';
@@ -155,7 +158,7 @@ function getAction(confidence: number, config: HallucinationConfig): ConfidenceA
   return 'block';
 }
 
-export function runPipeline(input: {
+export async function runPipeline(input: {
   agentId: string;
   prompt: string;
   output: string;
@@ -163,7 +166,7 @@ export function runPipeline(input: {
   policyCompliance?: number;
   knowledgeResults?: { sourceId: string; excerpt: string; similarity: number }[];
   verifierResults?: { verifierModel: string; supported: boolean; score: number; issues: string[] }[];
-}): HallucinationResult {
+}): Promise<HallucinationResult> {
   const startTime = Date.now();
   const config = getConfig();
 
@@ -189,7 +192,7 @@ export function runPipeline(input: {
       durationMs: 0,
     };
     result.durationMs = Date.now() - startTime;
-    addResult(result);
+    await addResult(result);
     return result;
   }
 
@@ -279,8 +282,21 @@ export function runPipeline(input: {
     durationMs: Date.now() - startTime,
   };
 
-  addResult(result);
+  await addResult(result);
   return result;
+}
+
+/**
+ * Classify founder feedback against the system's blocking decisions.
+ *  - truePositive  : system blocked AND founder agreed (approve_blocked)
+ *  - falsePositive : system blocked BUT founder overrode it (override_threshold)
+ *  - falseNegative : system passed BUT founder rejected the pass (reject_passed)
+ */
+export function classifyFeedback(feedback: FeedbackEntry[]) {
+  const truePositives = feedback.filter(f => f.systemAction === 'block' && f.founderAction === 'approve_blocked');
+  const falsePositives = feedback.filter(f => f.systemAction === 'block' && f.founderAction === 'override_threshold');
+  const falseNegatives = feedback.filter(f => f.systemAction !== 'block' && f.founderAction === 'reject_passed');
+  return { truePositives, falsePositives, falseNegatives };
 }
 
 export function applyFeedbackAutoTune(): string[] {
@@ -290,8 +306,7 @@ export function applyFeedbackAutoTune(): string[] {
   const feedback = getFeedback(config.feedbackWindowDays);
   if (feedback.length < 10) return [`Not enough feedback data: ${feedback.length}/10 needed`];
 
-  const falsePositives = feedback.filter(f => f.systemAction === 'block' && f.founderAction === 'approve_blocked');
-  const falseNegatives = feedback.filter(f => f.systemAction !== 'block' && f.founderAction === 'reject_passed');
+  const { truePositives, falsePositives, falseNegatives } = classifyFeedback(feedback);
 
   const fpRate = falsePositives.length / Math.max(feedback.length, 1);
   const fnRate = falseNegatives.length / Math.max(feedback.length, 1);

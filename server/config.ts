@@ -2,7 +2,7 @@ import { mkdirSync, existsSync, writeFileSync, readFileSync, readdirSync, statSy
 import { join, basename } from 'path';
 import { homedir } from 'os';
 
-let BUSINESS_OS_DIR = join(homedir(), '.business-os');
+export let BUSINESS_OS_DIR = join(homedir(), '.business-os');
 
 /** Test-only override — call with `undefined` to reset to default. */
 export function setDataDirOverride(dir?: string) {
@@ -22,7 +22,7 @@ export function initDataDir() {
   for (const sub of SUBDIRS) {
     ensureDir(join(BUSINESS_OS_DIR, sub));
   }
-  console.log(`📁 Data directory: ${BUSINESS_OS_DIR}`);
+  console.log(`Data directory: ${BUSINESS_OS_DIR}`);
 }
 
 export function getDataDir(): string {
@@ -56,7 +56,7 @@ export function onConfigWrite(cb: (name: string, data: string) => void): void {
 export function writeConfigFile(name: string, data: string) {
   assertSafeConfigName(name);
   writeFileSync(join(BUSINESS_OS_DIR, 'config', name), data, 'utf-8');
-  try { _onWrite?.(name, data); } catch {}
+  try { _onWrite?.(name, data); } catch { console.warn('[CONFIG] onWrite callback failed for', name); }
 }
 
 export interface GeneralSettings {
@@ -116,7 +116,7 @@ function getDirSize(dir: string): number {
         total += statSync(fullPath).size;
       }
     }
-  } catch {}
+  } catch { console.warn('[CONFIG] Failed to stat files in dir'); }
   return total;
 }
 

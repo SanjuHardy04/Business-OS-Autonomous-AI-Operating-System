@@ -13,8 +13,7 @@ import * as semantic from '../memory/semantic';
 import * as retrieval from '../memory/retrieval';
 import { runConsolidation, getConsolidationInfo } from '../memory/consolidation';
 import { getMemoryMetrics } from '../memory/metrics';
-import { homedir } from 'os';
-import { join } from 'path';
+import { getSubDir } from '../config';
 
 const VALID_AGENTS = new Set([
   'system', 'exec-ceo', 'exec-ceo-ai', 'exec-coo', 'sec-ciso', 'eng-lead',
@@ -24,7 +23,7 @@ const VALID_AGENTS = new Set([
 
 const VALID_DEPARTMENTS = new Set(['exec', 'sec', 'eng', 'mkt', 'sales', 'hr', 'ops', 'fin', 'legal', 'product']);
 
-const MEMORY_DATA_DIR = join(homedir(), '.business-os', 'memory');
+const MEMORY_DATA_DIR = getSubDir('memory');
 
 function checkDiskSpace(): { available: number; total: number; warning: boolean } {
   try {
@@ -138,7 +137,7 @@ app.post('/write', createHandler(async (c) => {
     throw ApiError.conflict('Write rate limit exceeded — try again shortly');
   }
 
-  const entry = episodic.addEpisode({
+  const entry = await episodic.addEpisode({
     agentId,
     department,
     trigger,

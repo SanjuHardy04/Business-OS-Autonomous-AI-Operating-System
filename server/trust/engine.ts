@@ -1,3 +1,4 @@
+import { logger } from '../observability/logger';
 import {
   type TrustProfile, type TrustLevel, type LevelChangeEvent,
   TRUST_LEVELS, TRUST_LEVEL_ORDER, DEMOTION_THRESHOLDS, PROMOTION_REQUIREMENTS,
@@ -6,11 +7,12 @@ import {
   getProfile, getAllProfiles, updateProfile, recordLevelChange,
   getLevelChangeEvents, updateStats,
 } from './store';
+import { HOUR_MS } from '../constants';
 
 function log(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[ts] [TRUST-ENGINE] [${level}] ${msg}${extraStr}`);
+  logger.error('trust-engine', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 export function getLevelOrder(level: TrustLevel): number {
@@ -188,10 +190,10 @@ export async function checkDemotion(agentId: string): Promise<{ demoted: boolean
   }
 
   const recentEvents = getLevelChangeEvents(100, agentId);
-  const weekAgo = new Date(Date.now() - D.demotionWindowHours * 3600000).toISOString();
+  const weekAgo = new Date(Date.now() - D.demotionWindowHours * HOUR_MS).toISOString();
   const recentDemotions = recentEvents.filter(e => e.timestamp >= weekAgo && (e.trigger === 'auto_demote' || e.trigger === 'manual_demote'));
   if (recentDemotions.length >= D.maxDemotionsInWindow) {
-    const lockUntil = new Date(Date.now() + D.lockHoursAfterYoYo * 3600000).toISOString();
+    const lockUntil = new Date(Date.now() + D.lockHoursAfterYoYo * HOUR_MS).toISOString();
     await executeDemotion(profile, current, 'L1', 'yoyo_lock', `${recentDemotions.length} demotions in 7 days — locking at L1 for 24h`);
     await updateProfile(agentId, { frozen: true, frozenUntil: lockUntil } as any);
     return { demoted: true, from: current, to: 'L1', reason: `Yo-yo pattern detected — locked at L1 for 24h` };

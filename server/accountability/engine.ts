@@ -2,21 +2,24 @@ import {
   getProfile, getAllProfiles, updateProfile, getConfig, addMetricEvent,
   getMetricEvents, getRecentMetricEvents,
 } from './store';
+import { logger } from '../observability/logger';
+import { DAY_MS } from '../constants';
 import {
   SCORE_WINDOW_DAYS, BASELINE_SCORE, MIN_CONFIDENCE_ACTIONS, STALE_DAYS_THRESHOLD,
   STALE_DECAY_PER_DAY,
   type MetricEvent, type MetricScores, type MetricMetadata, type ScoreSnapshot,
   type AccountabilityProfile, type ScenarioWarning, type WarningSeverity,
 } from './types';
+import { MINUTE_MS } from '../constants';
 
 function log(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [ACCOUNTABILITY-ENGINE] [${level}] ${msg}${extraStr}`);
+  logger.error('accountability-engine', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 export function filterWindow(events: MetricEvent[], windowDays: number): MetricEvent[] {
-  const cutoff = new Date(Date.now() - windowDays * 86400000).toISOString();
+  const cutoff = new Date(Date.now() - windowDays * DAY_MS).toISOString();
   return events.filter(e => e.timestamp >= cutoff);
 }
 
@@ -127,7 +130,7 @@ export function detectFounderAbsence(profile: AccountabilityProfile, config: { s
   if (!profile.lastCalculationTime) return null;
   const lastCalc = new Date(profile.lastCalculationTime).getTime();
   const now = Date.now();
-  const daysSinceCalc = (now - lastCalc) / 86400000;
+  const daysSinceCalc = (now - lastCalc) / DAY_MS;
   if (daysSinceCalc <= config.staleDaysThreshold) return null;
   const excessDays = daysSinceCalc - config.staleDaysThreshold;
   const decay = +(excessDays * config.staleDecayPerDay).toFixed(2);
@@ -165,7 +168,7 @@ export function detectZombie(profile: AccountabilityProfile, recentAllEvents: Me
   const costEvents = recentAllEvents.filter(e => e.agentId === profile.agentId && e.metricType === 'cost_efficiency');
   if (costEvents.length === 0) return null;
   const interactionTypes = ['approval', 'correction', 'founder_rating', 'escalation_false', 'escalation_missed'];
-  const cutoff7d = new Date(Date.now() - 7 * 86400000).toISOString();
+  const cutoff7d = new Date(Date.now() - 7 * DAY_MS).toISOString();
   const recentInteractions = recentAllEvents.filter(e =>
     e.agentId === profile.agentId &&
     interactionTypes.includes(e.metricType) &&
@@ -207,17 +210,18 @@ export function detectDeathSpiral(
   if (profile.frozen) return null;
   const now = Date.now();
   const lastEventTime = recentAllEvents.length > 0
-    ? Math.max(...recentAllEvents.filter(e => e.agentId === profile.agentId).map(e => new Date(e.timestamp).getTime()))
+    ? recentAllEvents.filter(e => e.agentId === profile.agentId).reduce(
+        (max, e) => Math.max(max, new Date(e.timestamp).getTime()), 0)
     : 0;
-  const minsSinceLastEvent = lastEventTime > 0 ? (now - lastEventTime) / 60000 : 999;
+  const minsSinceLastEvent = lastEventTime > 0 ? (now - lastEventTime) / MINUTE_MS : 999;
   if (minsSinceLastEvent <= 60) return null;
   const approvalEvents = recentAllEvents.filter(e =>
     e.agentId === profile.agentId && e.metricType === 'approval',
   );
   const latestApproval = approvalEvents.length > 0
-    ? Math.max(...approvalEvents.map(e => new Date(e.timestamp).getTime()))
+    ? approvalEvents.reduce((max, e) => Math.max(max, new Date(e.timestamp).getTime()), 0)
     : 0;
-  const minsSinceApproval = latestApproval > 0 ? (now - latestApproval) / 60000 : 999;
+  const minsSinceApproval = latestApproval > 0 ? (now - latestApproval) / MINUTE_MS : 999;
   if (minsSinceApproval <= 30) return null;
   const profileFrozen = profile.frozen;
   return makeWarning(
@@ -327,7 +331,7 @@ export async function calculateAgentScore(agentId: string): Promise<ScoreSnapsho
   const zombie = detectZombie(profile, allRecentEvents);
   if (zombie) {
     warnings.push(zombie);
-    updateProfile(profile.agentId, { zombieDetected: true } as any).catch(() => {});
+    updateProfile(profile.agentId, { zombieDetected: true } as any).catch(e => logger.warn('accountability', 'Failed to update zombie flag', { error: (e as Error)?.message }));
   }
 
   const flood = detectFlood(profile, allRecentEvents);
@@ -336,7 +340,7 @@ export async function calculateAgentScore(agentId: string): Promise<ScoreSnapsho
   const deathSpiral = detectDeathSpiral(profile, allRecentEvents);
   if (deathSpiral) {
     warnings.push(deathSpiral);
-    updateProfile(profile.agentId, { frozen: true } as any).catch(() => {});
+    updateProfile(profile.agentId, { frozen: true } as any).catch(e => logger.warn('accountability', 'Failed to update frozen flag', { error: (e as Error)?.message }));
   }
 
   const thresholdStatus = getThresholdStatus(finalScore, config);

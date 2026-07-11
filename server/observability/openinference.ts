@@ -1,6 +1,6 @@
 import { startSpan, endSpan, recordSpanException } from './tracing';
 import type { SpanAttributes } from './types';
-import type { AIResponse, AIProvider } from '../ai/provider';
+import type { AIResponse, AIProvider, GenerateOptions } from '../ai/provider';
 
 export function tracedLlmCall(
   params: {
@@ -147,7 +147,7 @@ export function wrapProviderWithOpenInference(
           traceId: defaultTraceId,
           parentSpanId: defaultParentSpanId,
         },
-        () => provider.generate(prompt, system, model, options as any),
+        () => provider.generate(prompt, system, model, options as GenerateOptions),
       );
       return result.response;
     },

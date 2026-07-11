@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { z } from 'zod';
 import { createHandler, safeInt } from '../lib/BaseRouter';
 import { ApiError } from '../lib/ApiError';
 import { getMatrix, setPermission, resetMatrix, DEFAULT_MATRIX } from '../governance/matrix';
@@ -6,6 +7,16 @@ import { getAllBudgets, getBudget, setBudget, resetBudgets } from '../governance
 import { getAuditLog, clearAuditLog } from '../governance/audit';
 import { enforce, recordActionComplete } from '../governance/enforcer';
 import { ROLES, ACTION_TYPES, AUTHORITY_LEVELS } from '../governance/types';
+
+const EnforceRequestSchema = z.object({
+  agentId: z.string().min(1),
+  agentName: z.string().optional(),
+  agentRole: z.string().optional(),
+  action: z.string().min(1),
+  resource: z.string().min(1),
+  amount: z.number().optional(),
+  requiredAuthority: z.enum(AUTHORITY_LEVELS).optional(),
+});
 
 const app = new Hono();
 
@@ -73,7 +84,7 @@ app.delete('/audit', async (c) => {
 app.post('/enforce', createHandler(async (c) => {
   const body = await c.req.json().catch(() => null);
   if (!body) throw ApiError.badRequest('Invalid JSON');
-  const { agentId, agentName, agentRole, action, resource, amount, requiredAuthority } = body as any;
+  const { agentId, agentName, agentRole, action, resource, amount, requiredAuthority } = EnforceRequestSchema.parse(body);
   if (!agentId || !action || !resource) {
     throw ApiError.badRequest('agentId, action, and resource are required');
   }

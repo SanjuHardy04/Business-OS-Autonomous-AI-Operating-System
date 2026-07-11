@@ -1,3 +1,4 @@
+import { logger } from '../observability/logger';
 import { existsSync, renameSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
@@ -11,7 +12,7 @@ import {
 function storeLog(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [POLICY] [${level}] ${msg}${extraStr}`);
+  logger.error('policy', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 class PolicyStore extends BaseFileStore<Policy[]> {
@@ -30,11 +31,12 @@ const policyStore = new PolicyStore();
 const violationsStore = new ViolationsStore();
 
 export function getAllPolicies(): Policy[] {
-  return policyStore.getAll();
+  return policyStore.getAll().map(p => structuredClone(p));
 }
 
 export function getPolicy(id: string): Policy | undefined {
-  return getAllPolicies().find(p => p.id === id);
+  const found = getAllPolicies().find(p => p.id === id);
+  return found ? structuredClone(found) : undefined;
 }
 
 export function getPoliciesByCategory(category: string): Policy[] {

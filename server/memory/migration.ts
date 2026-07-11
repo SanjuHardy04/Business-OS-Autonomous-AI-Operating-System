@@ -1,8 +1,9 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
-import { homedir } from 'os';
+import { logger } from '../observability/logger';
+import { getSubDir } from '../config';
 
-const DATA_DIR = join(homedir(), '.business-os', 'memory');
+const DATA_DIR = getSubDir('memory');
 const VERSION_PATH = join(DATA_DIR, 'memory-schema.json');
 
 const CURRENT_VERSION = 1;
@@ -14,7 +15,7 @@ interface SchemaMeta {
 
 function log(level: string, msg: string) {
   const ts = new Date().toISOString();
-  console.error(`[${ts}] [MEMORY-MIGRATION] [${level}] ${msg}`);
+  logger.error('memory-migration', `[${ts}] [${level}] ${msg}`);
 }
 
 function readMeta(): SchemaMeta {

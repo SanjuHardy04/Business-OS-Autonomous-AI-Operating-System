@@ -1,10 +1,11 @@
+import { logger } from '../observability/logger';
 import { existsSync, readFileSync, writeFileSync, renameSync, mkdirSync } from 'fs';
 import { join } from 'path';
-import { homedir } from 'os';
 import type { Sop, SopExecution } from './types';
+import { getSubDir } from '../config';
 import { SEED_SOPS } from './seeds';
 
-const DATA_DIR = join(homedir(), '.business-os', 'config');
+const DATA_DIR = getSubDir('config');
 const SOPS_FILE = join(DATA_DIR, 'sops.json');
 const SOPS_TMP = join(DATA_DIR, 'sops.json.tmp');
 const EXECUTIONS_FILE = join(DATA_DIR, 'sop-executions.json');
@@ -24,7 +25,7 @@ function loadFromDisk<T>(file: string, fallback: T): T {
     const tmpFile = file + '.tmp';
     try {
       if (existsSync(tmpFile)) return JSON.parse(readFileSync(tmpFile, 'utf-8'));
-    } catch {}
+    } catch { logger.warn('sop', 'Failed to parse tmp store file'); }
   }
   return fallback;
 }
@@ -41,13 +42,18 @@ function enqueueWrite(file: string, tmpFile: string, data: unknown): void {
     try {
       atomicWrite(file, tmpFile, data);
     } catch (e) {
-      console.error(`Failed to save ${file}:`, e);
+      logger.error('sop', `Failed to save ${file}`, { error: e instanceof Error ? e.message : String(e) });
     }
   });
 }
 
 let sops: Sop[] = loadFromDisk<Sop[]>(SOPS_FILE, [...SEED_SOPS]);
 let executions: SopExecution[] = loadFromDisk<SopExecution[]>(EXECUTIONS_FILE, []);
+
+export function invalidateCache(): void {
+  sops = loadFromDisk<Sop[]>(SOPS_FILE, [...SEED_SOPS]);
+  executions = loadFromDisk<SopExecution[]>(EXECUTIONS_FILE, []);
+}
 
 let runningSops = new Set<string>();
 
@@ -71,12 +77,13 @@ function persistExecutions(): void {
 }
 
 export function getAllSops(departmentId?: string): Sop[] {
-  if (departmentId) return sops.filter(s => s.departmentId === departmentId);
-  return sops;
+  const list = departmentId ? sops.filter(s => s.departmentId === departmentId) : sops;
+  return list.map(s => structuredClone(s));
 }
 
 export function getSop(id: string): Sop | undefined {
-  return sops.find(s => s.id === id);
+  const found = sops.find(s => s.id === id);
+  return found ? structuredClone(found) : undefined;
 }
 
 export function createSop(data: Omit<Sop, 'id' | 'version' | 'createdAt' | 'updatedAt'>): Sop {
@@ -118,12 +125,13 @@ export function setSopRunning(id: string, running: boolean): void {
 }
 
 export function getAllExecutions(sopId?: string): SopExecution[] {
-  if (sopId) return executions.filter(e => e.sopId === sopId);
-  return [...executions].sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime());
+  const list = sopId ? executions.filter(e => e.sopId === sopId) : executions;
+  return list.map(e => structuredClone(e)).sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime());
 }
 
 export function getExecution(id: string): SopExecution | undefined {
-  return executions.find(e => e.id === id);
+  const found = executions.find(e => e.id === id);
+  return found ? structuredClone(found) : undefined;
 }
 
 export function createExecution(sop: Sop): SopExecution {

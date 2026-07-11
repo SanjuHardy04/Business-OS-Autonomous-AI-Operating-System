@@ -12,9 +12,9 @@ import { querySpans, getTrace, listTraces, getTraceStatus, getTraceConfig, updat
 import { SpanQuerySchema } from '../observability/types';
 import { watch, statSync, openSync, readSync, closeSync } from 'fs';
 import { join } from 'path';
-import { homedir } from 'os';
+import { getSubDir } from '../config';
 
-const LOG_DIR = observabilityConfig.LOG_DIR || join(homedir(), '.business-os', 'logs');
+const LOG_DIR = observabilityConfig.LOG_DIR || getSubDir('logs');
 
 const OBSERVABILITY_API_KEY = process.env.OBSERVABILITY_API_KEY || null;
 const CONFIG_WRITE_ENABLED = process.env.OBSERVABILITY_CONFIG_WRITE !== 'false';

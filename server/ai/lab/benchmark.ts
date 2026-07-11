@@ -7,9 +7,11 @@ import { buildModelScore } from './scorer';
 import type { RawResults } from './scorer';
 import { detectAllDrift, checkEmergencyFreeze } from './drift';
 import { generateRecommendations, autoApplyDemotions } from './recommender';
+import { logger } from '../../observability/logger';
 import { getAllRoutes, getRoute, detectProvider } from '../model-router';
 import type { TaskType } from '../token-budgets';
 import { costManager } from '../cost-manager';
+import { MINUTE_MS } from '../../constants';
 
 let running = false;
 let lastRunTime = 0;
@@ -94,7 +96,7 @@ export async function runBenchmark(): Promise<BenchmarkRun> {
 
     const emergencyFreeze = checkEmergencyFreeze(driftReports);
     if (emergencyFreeze.freeze && config.emergencyFreezeEnabled) {
-      console.error(`[LAB] Emergency freeze triggered: ${emergencyFreeze.reason}`);
+      logger.error('lab', `Emergency freeze triggered: ${emergencyFreeze.reason}`);
     }
 
     const rankings = autoApplyDemotions(allResults);
@@ -116,12 +118,12 @@ export async function runBenchmark(): Promise<BenchmarkRun> {
     lastRunTime = Date.now();
 
     const status = getRunStatus();
-    console.log(`[LAB] Benchmark ${runId} completed: ${totalModels} models, ${totalPrompts} prompts in ${durationMs}ms`);
+    logger.info('lab', `Benchmark ${runId} completed: ${totalModels} models, ${totalPrompts} prompts in ${durationMs}ms`);
     if (rankings.applied > 0) {
-      console.log(`[LAB] Auto-demotions applied: ${rankings.details.join(', ')}`);
+      logger.info('lab', `Auto-demotions applied: ${rankings.details.join(', ')}`);
     }
     if (driftReports.length > 0) {
-      console.log(`[LAB] Drift reports generated: ${driftReports.length} (${driftReports.filter(d => d.severity === 'critical').length} critical)`);
+      logger.info('lab', `Drift reports generated: ${driftReports.length} (${driftReports.filter(d => d.severity === 'critical').length} critical)`);
     }
 
     return completedRun;
@@ -282,13 +284,23 @@ export async function runBenchmarksScheduler(): Promise<void> {
   try {
     await runBenchmark();
   } catch (err: any) {
-    console.error('[LAB] Scheduler run failed:', err?.message || err);
+    logger.error('lab', 'Scheduler run failed', { error: err?.message || err });
   }
 }
 
+let _labSchedulerTimer: ReturnType<typeof setInterval> | null = null;
+
 export function setupLabScheduler(): void {
-  setInterval(() => {
-    runBenchmarksScheduler().catch(() => {});
-  }, 60000);
-  console.log('[LAB] Scheduler initialized (checking every 60s)');
+  _labSchedulerTimer = setInterval(() => {
+    runBenchmarksScheduler().catch(e => logger.error('lab', 'Scheduled benchmark run failed', { error: (e as Error)?.message }));
+  }, MINUTE_MS);
+  logger.info('lab', 'Scheduler initialized (checking every 60s)');
+}
+
+export function stopLabScheduler(): void {
+  if (_labSchedulerTimer !== null) {
+    clearInterval(_labSchedulerTimer);
+    _labSchedulerTimer = null;
+    logger.info('lab', 'Scheduler stopped');
+  }
 }

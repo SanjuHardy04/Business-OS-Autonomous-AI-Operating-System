@@ -1,8 +1,8 @@
 import { mkdirSync, rmdirSync, existsSync, readFileSync, writeFileSync, statSync } from 'fs';
 import { join } from 'path';
-import { homedir } from 'os';
+import { getSubDir } from '../config';
 
-const LOCK_DIR = join(homedir(), '.business-os', '.memory-lock');
+const LOCK_DIR = join(getSubDir('memory'), '.memory-lock');
 const LOCK_FILE = join(LOCK_DIR, 'instance.lock');
 const STALE_MS = 10_000;
 

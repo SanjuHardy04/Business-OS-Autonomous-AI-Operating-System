@@ -7,11 +7,12 @@ import {
 import {
   getEnabledPolicies, getPoliciesForAgent, recordEvaluation,
 } from './store';
+import { logger } from '../observability/logger';
 
 function log(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [POLICY-ENGINE] [${level}] ${msg}${extraStr}`);
+  logger.error('policy-engine', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 export interface RuleCheck {

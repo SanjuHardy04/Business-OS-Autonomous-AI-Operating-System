@@ -1,6 +1,8 @@
 import type { AIProvider, AIResponse, GenerateOptions } from './provider';
 import { getTokenBudget } from './token-budgets';
 
+const TIMEOUT_MS = 120_000;
+
 export interface GenericProviderConfig {
   name: string;
   baseUrl: string;
@@ -36,14 +38,18 @@ export function createGenericProvider(config: GenericProviderConfig): AIProvider
       if (system) messages.push({ role: 'system', content: system });
       messages.push({ role: 'user', content: prompt });
 
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
       const res = await fetch(chatUrl, {
         method: 'POST',
+        signal: controller.signal,
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${config.apiKey}`,
         },
         body: JSON.stringify({ model: modelId, messages, max_tokens: maxTokens }),
       });
+      clearTimeout(timeoutId);
 
       if (!res.ok) {
         const err = await res.text();

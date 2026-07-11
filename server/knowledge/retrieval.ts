@@ -2,6 +2,7 @@ import { getStateRaw, incrementQueryCount, updateEntry } from './store';
 import { computeVector, searchVectors, calculateRelevanceScore, filterByTrustLevel, formatResults } from './vector';
 import { bm25Search } from './embedding';
 import { getConfig } from './store';
+import { logger } from '../observability/logger';
 import {
   type KnowledgeQuery, type KnowledgeResult,
   MIN_CONFIDENCE_THRESHOLD,
@@ -10,7 +11,7 @@ import {
 function log(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [KNOWLEDGE-RETRIEVAL] [${level}] ${msg}${extraStr}`);
+  logger.error('knowledge-retrieval', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 export async function queryKnowledge(query: KnowledgeQuery): Promise<{

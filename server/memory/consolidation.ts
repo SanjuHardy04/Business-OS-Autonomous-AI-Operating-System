@@ -1,3 +1,4 @@
+import { logger } from '../observability/logger';
 import {
   EpisodicEntry, ConsolidationStats, nowISO,
   deptFromAgentId, CONTRADICTION_GAP,
@@ -9,7 +10,7 @@ import * as semantic from './semantic';
 function log(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [MEMORY-CONSOLIDATION] [${level}] ${msg}${extraStr}`);
+  logger.error('memory-consolidation', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 let lastConsolidation: string | null = null;
@@ -136,7 +137,7 @@ export async function runConsolidation(): Promise<ConsolidationStats> {
     const archiveStart = performance.now();
     const staleWorking = working.getStaleWorkingMemories();
     for (const wm of staleWorking) {
-      const ep = episodic.addEpisode({
+      const ep = await episodic.addEpisode({
         agentId: wm.agentId,
         department: deptFromAgentId(wm.agentId),
         trigger: wm.currentTask || 'conversation',

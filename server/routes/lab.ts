@@ -7,6 +7,7 @@ import {
   updateRecommendation, approveRecommendation, rejectRecommendation,
   getDriftReports, getRecentDrift, getRunHistory, getScores,
 } from '../ai/lab/store';
+import { logger } from '../observability/logger';
 import { seedPrompts, getFreshPrompts } from '../ai/lab/seeds';
 import { runBenchmark, isRunning, getRunStatus } from '../ai/lab/benchmark';
 import { generateRecommendations } from '../ai/lab/recommender';
@@ -141,7 +142,7 @@ app.post('/run/async', createHandler((c) => {
     throw ApiError.conflict('Benchmark already running');
   }
   runBenchmark().catch((err) => {
-    console.error('[LAB] Async benchmark failed:', err?.message || err);
+    logger.error('[LAB] Async benchmark failed:', err?.message || err);
   });
   return c.json({ message: 'Benchmark started', running: true });
 }));

@@ -1,12 +1,11 @@
+import { logger } from './logger';
 import type { Context, Next } from 'hono';
 import { getOtelTracer, isOtelInitialized } from './otel';
 
 const TAG = 'AUTO-INSTRUMENT';
 
 function log(level: string, msg: string, extra?: unknown) {
-  const ts = new Date().toISOString();
-  const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [${TAG}] [${level}] ${msg}${extraStr}`);
+  logger.error(TAG, `${msg}${extra ? ` ${JSON.stringify(extra)}` : ''}`);
 }
 
 export async function otelAutoInstrument(c: Context, next: Next): Promise<void> {

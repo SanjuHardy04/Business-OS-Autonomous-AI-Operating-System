@@ -34,7 +34,7 @@ export function createFileStore<T>(opts: {
 
   return {
     read(): T[] {
-      return data;
+      return [...data];
     },
 
     async write(val: T[]): Promise<boolean> {

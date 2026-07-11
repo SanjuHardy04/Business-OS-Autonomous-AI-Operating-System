@@ -5,13 +5,15 @@ import {
 } from './types';
 import { createFileStore } from './store';
 import type { FileStore } from './store';
+import { logger } from '../observability/logger';
+import { SECOND_MS } from '../constants';
 
 const TAG = 'EVENTS';
 
 function log(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [${TAG}] [${level}] ${msg}${extraStr}`);
+  logger.error(TAG.toLowerCase(), `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 function sleep(ms: number): Promise<void> {
@@ -181,7 +183,7 @@ async function deliverWithRetry(sub: Subscription, event: BusEvent): Promise<voi
   for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
     try {
       const timeoutPromise = new Promise<void>((_, reject) => {
-        setTimeout(() => reject(new Error('Delivery timeout (5s)')), 5000);
+        setTimeout(() => reject(new Error('Delivery timeout (5s)')), 5 * SECOND_MS);
       });
 
       await Promise.race([sub.handler(event), timeoutPromise]);

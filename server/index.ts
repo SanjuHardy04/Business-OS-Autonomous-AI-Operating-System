@@ -1,3 +1,4 @@
+import { DAY_MS, FIVE_MINUTES_MS, MINUTE_MS } from './constants';
 import 'dotenv/config';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
@@ -8,6 +9,8 @@ import logs from './routes/logs';
 import analytics from './routes/analytics';
 import configRoutes from './routes/config';
 import sops from './routes/sops';
+
+const _appTimers: Set<ReturnType<typeof setInterval>> = new Set();
 import governance from './routes/governance';
 import priority from './routes/priority';
 import events from './routes/events';
@@ -59,7 +62,7 @@ import { traceMiddleware, w3cTraceMiddleware } from './middleware/trace';
 import { rateLimitMiddleware } from './middleware/rate-limiter';
 import { responseCacheMiddleware } from './middleware/response-cache';
 import { otelAutoInstrument } from './observability/auto-instrumentation';
-import { initLogger } from './observability/logger';
+import { initLogger, logger } from './observability/logger';
 import { classifyError as classifyObservabilityError } from './observability/error-classifier';
 import { fireAlert } from './observability/alerts';
 import { startMetricsCollection as startObsMetrics, stopMetricsCollection as stopObsMetrics } from './observability/metrics';
@@ -79,19 +82,19 @@ truncateJournal();
 // Observability system init
 if (observabilityConfig.OBSERVABILITY_ENABLED) {
   initLogger();
-  startMetricsCollection();
+  startObsMetrics();
 
   // Initialize tracing system
   try {
     updateTraceConfig({ enabled: true });
     const rehydrated = rehydrateFromDisk();
     if (rehydrated.spansLoaded > 0) {
-      console.log(`[TRACING] Rehydrated ${rehydrated.spansLoaded} spans, ${rehydrated.tracesReconstructed} traces from disk`);
+      logger.info('TRACING', `Rehydrated ${rehydrated.spansLoaded} spans, ${rehydrated.tracesReconstructed} traces from disk`);
     }
     startRetentionScheduler();
-    console.log('[TRACING] System initialized');
+    logger.info('TRACING', 'System initialized');
   } catch (e: any) {
-    console.error('[TRACING] Init failed:', e?.message || e);
+    logger.error('[TRACING] Init failed:', e?.message || e);
   }
 
   // Initialize OpenTelemetry SDK
@@ -103,13 +106,13 @@ if (observabilityConfig.OBSERVABILITY_ENABLED) {
       sampleRate: observabilityConfig.OTEL_SAMPLE_RATE,
     });
     if (initOtel()) {
-      console.log(`[OTEL] SDK initialized — exporting to ${observabilityConfig.OTEL_EXPORTER_OTLP_ENDPOINT}`);
+      logger.info('OTEL', `SDK initialized — exporting to ${observabilityConfig.OTEL_EXPORTER_OTLP_ENDPOINT}`);
     }
   } catch (e: any) {
-    console.error('[OTEL] Init failed:', e?.message || e);
+    logger.error('[OTEL] Init failed:', e?.message || e);
   }
 
-  console.log('[OBSERVABILITY] System initialized');
+  logger.info('OBSERVABILITY', 'System initialized');
 }
 
 startBackupScheduler();
@@ -117,65 +120,65 @@ startSopScheduler();
 startConnectionScheduler();
 
 seedPolicies(seedData).then(count => {
-  if (count > 0) console.log(`[POLICY] Auto-seeded ${count} policies`);
-  else console.log(`[POLICY] Policies already seeded`);
+  if (count > 0) logger.info('POLICY', `Auto-seeded ${count} policies`);
+  else logger.info('POLICY', 'Policies already seeded');
 }).catch(e => {
-  console.error('[POLICY] Auto-seed failed:', e?.message || e);
+  logger.error('[POLICY] Auto-seed failed:', e?.message || e);
 });
 
 seedApprovals().then(count => {
-  if (count > 0) console.log(`[APPROVAL] Auto-seeded ${count} approval requests`);
+  if (count > 0) logger.info('APPROVAL', `Auto-seeded ${count} approval requests`);
 }).catch(e => {
-  console.error('[APPROVAL] Auto-seed failed:', e?.message || e);
+  logger.error('[APPROVAL] Auto-seed failed:', e?.message || e);
 });
 
 seedTrustProfiles(trustSeedData).then(count => {
-  if (count > 0) console.log(`[TRUST] Auto-seeded ${count} trust profiles`);
-  else console.log(`[TRUST] Trust profiles already seeded`);
+  if (count > 0) logger.info('TRUST', `Auto-seeded ${count} trust profiles`);
+  else logger.info('TRUST', 'Trust profiles already seeded');
 }).catch(e => {
-  console.error('[TRUST] Auto-seed failed:', e?.message || e);
+  logger.error('[TRUST] Auto-seed failed:', e?.message || e);
 });
 
 seedAccountability(accountabilitySeedData).then(count => {
-  if (count > 0) console.log(`[ACCOUNTABILITY] Auto-seeded ${count} profiles`);
-  else console.log(`[ACCOUNTABILITY] Profiles already seeded`);
+  if (count > 0) logger.info('ACCOUNTABILITY', `Auto-seeded ${count} profiles`);
+  else logger.info('ACCOUNTABILITY', 'Profiles already seeded');
   startAccountabilityScheduler();
 }).catch(e => {
-  console.error('[ACCOUNTABILITY] Auto-seed failed:', e?.message || e);
+  logger.error('[ACCOUNTABILITY] Auto-seed failed:', e?.message || e);
   startAccountabilityScheduler();
 });
 
-setInterval(() => {
-  escalateStaleApprovals().catch(() => {});
-}, 600000);
+_appTimers.add(setInterval(() => {
+  escalateStaleApprovals().catch(e => logger.warn('[INDEX] escalateStaleApprovals failed', (e as Error)?.message));
+}, 600000));
 
 seedKnowledgeBase().then(count => {
-  if (count > 0) console.log(`[KNOWLEDGE] Auto-seeded ${count} knowledge entries`);
-  else console.log(`[KNOWLEDGE] Already seeded`);
+  if (count > 0) logger.info('KNOWLEDGE', `Auto-seeded ${count} knowledge entries`);
+  else logger.info('KNOWLEDGE', 'Already seeded');
 }).catch(e => {
-  console.error('[KNOWLEDGE] Auto-seed failed:', e?.message || e);
+  logger.error('[KNOWLEDGE] Auto-seed failed:', e?.message || e);
 });
 
-setInterval(() => {
+_appTimers.add(setInterval(() => {
   decayConfidence().then(c => {
-    if (c > 0) console.log(`[KNOWLEDGE] Decayed ${c} stale entries`);
-  }).catch(() => {});
-}, 86400000);
+    if (c > 0) logger.info('KNOWLEDGE', `Decayed ${c} stale entries`);
+  }).catch(e => logger.warn('[INDEX] decayConfidence failed', (e as Error)?.message));
+}, DAY_MS));
 
 import { runScheduledChecks as runSandboxChecks } from './sandbox/orchestrator';
 
-setInterval(() => {
-  runSandboxChecks();
-}, 60000);
+_appTimers.add(setInterval(() => {
+runSandboxChecks();
+  }, MINUTE_MS));
 
 import { getConfig as getHConfig } from './hallucination/store';
 import { applyFeedbackAutoTune } from './hallucination/engine';
 getHConfig();
-console.log('[HALLUCINATION] System initialized');
+logger.info('HALLUCINATION', 'System initialized');
 
-setInterval(() => {
-  try { applyFeedbackAutoTune(); } catch {}
-}, 86400000);
+_appTimers.add(setInterval(() => {
+  try { applyFeedbackAutoTune(); } catch (e) { logger.error('[INDEX] applyFeedbackAutoTune failed', (e as Error)?.message); }
+}, DAY_MS));
 
 setEmbeddingApiKey(process.env.OPENAI_API_KEY || null);
 
@@ -188,9 +191,9 @@ import { runConsolidation } from './memory/consolidation';
 // Memory System — lock, migrate, init
 const hasLock = acquireLock();
 if (!hasLock) {
-  console.warn('[MEMORY] Could not acquire file lock — another instance may be running');
+  logger.warn('MEMORY', 'Could not acquire file lock — another instance may be running');
 }
-console.log(`[MEMORY] File lock ${hasLock ? 'acquired' : 'skipped'}`);
+logger.info('MEMORY', `File lock ${hasLock ? 'acquired' : 'skipped'}`);
 
 runMigrations();
 startMetricsCollection();
@@ -198,61 +201,71 @@ startMetricsCollection();
 // Initialize Memory System
 import('./memory/working').then(w => {
   w.createOrUpdateWorkingMemory('system');
-  console.log('[MEMORY] Working memory initialized');
-}).catch(e => console.error('[MEMORY] Working memory init failed:', e?.message || e));
+  logger.info('MEMORY', 'Working memory initialized');
+}).catch(e => logger.error('[MEMORY] Working memory init failed:', e?.message || e));
 
 import('./memory/episodic').then(e => {
-  console.log('[MEMORY] Episodic memory ready');
-}).catch(e => console.error('[MEMORY] Episodic init failed:', e?.message || e));
+  logger.info('MEMORY', 'Episodic memory ready');
+}).catch(e => logger.error('[MEMORY] Episodic init failed:', e?.message || e));
 
 import('./memory/semantic').then(s => {
-  console.log('[MEMORY] Semantic memory ready');
-}).catch(e => console.error('[MEMORY] Semantic init failed:', e?.message || e));
+  logger.info('MEMORY', 'Semantic memory ready');
+}).catch(e => logger.error('[MEMORY] Semantic init failed:', e?.message || e));
 
 import('./memory/consolidation').then(c => {
   c.runConsolidation().then(stats => {
-    console.log(`[MEMORY] Startup consolidation: ${stats.episodesProcessed} episodes, ${stats.factsExtracted} facts extracted`);
-  }).catch(() => {});
-}).catch(e => console.error('[MEMORY] Consolidation init failed:', e?.message || e));
+    logger.info('MEMORY', `Startup consolidation: ${stats.episodesProcessed} episodes, ${stats.factsExtracted} facts extracted`);
+    }).catch(e => logger.warn('[INDEX] Consolidation run failed', (e as Error)?.message));
+  }).catch(e => logger.error('[MEMORY] Consolidation init failed:', e?.message || e));
 
 // Scheduled: consolidate every 6 hours (21,600,000 ms)
 const CONSOLIDATION_INTERVAL_MS = 6 * 60 * 60 * 1000;
-setInterval(() => {
+_appTimers.add(setInterval(() => {
   runConsolidation().then(stats => {
     if (stats.episodesProcessed > 0 || stats.factsExtracted > 0) {
-      console.log(`[MEMORY] Scheduled consolidation: ${stats.episodesProcessed} episodes, ${stats.factsExtracted} facts`);
+      logger.info('MEMORY', `Scheduled consolidation: ${stats.episodesProcessed} episodes, ${stats.factsExtracted} facts`);
     }
-  }).catch(() => {});
-}, CONSOLIDATION_INTERVAL_MS);
+  }).catch(e => logger.warn('[INDEX] Scheduled consolidation failed', (e as Error)?.message));
+}, CONSOLIDATION_INTERVAL_MS));
 
 // Scheduled: prune stale working memories every 30 minutes
 const PRUNE_INTERVAL_MS = 30 * 60 * 1000;
-setInterval(() => {
+_appTimers.add(setInterval(() => {
   const pruned = pruneStaleWorkingMemories();
   if (pruned > 0) {
-    console.log(`[MEMORY] Pruned ${pruned} stale working memories`);
+    logger.info('MEMORY', `Pruned ${pruned} stale working memories`);
   }
-}, PRUNE_INTERVAL_MS);
+}, PRUNE_INTERVAL_MS));
 
-process.on('exit', () => releaseLock());
-process.on('SIGINT', () => { stopObsMetrics(); shutdownOtel().catch(()=>{}); releaseLock(); process.exit(0); });
-process.on('SIGTERM', () => { stopObsMetrics(); shutdownOtel().catch(()=>{}); releaseLock(); process.exit(0); });
+export function shutdown(): void {
+  for (const timer of _appTimers) {
+    clearInterval(timer);
+  }
+  _appTimers.clear();
+  stopObsMetrics();
+  shutdownOtel().catch(e => logger.warn('[INDEX] shutdownOtel failed', (e as Error)?.message));
+  releaseLock();
+}
+
+process.on('exit', () => shutdown());
+process.on('SIGINT', () => { shutdown(); process.exit(0); });
+process.on('SIGTERM', () => { shutdown(); process.exit(0); });
 
 // Initialize Model Evaluation Lab
 loadState();
 const seededCount = seedPrompts();
-if (seededCount > 0) console.log(`[LAB] Auto-seeded ${seededCount} benchmark prompts`);
-else console.log('[LAB] Prompts already seeded');
+if (seededCount > 0) logger.info('LAB', `Auto-seeded ${seededCount} benchmark prompts`);
+else logger.info('LAB', 'Prompts already seeded');
 setupLabScheduler();
 
 // Run promotion/demotion checks every 5 minutes
-setInterval(() => {
+_appTimers.add(setInterval(() => {
   runAllPromotionChecks().then(r => {
     if (r.promoted > 0 || r.demoted > 0) {
-      console.log(`[TRUST] Auto-check: ${r.promoted} promoted, ${r.demoted} demoted (${r.checked} checked)`);
+      logger.info('TRUST', `Auto-check: ${r.promoted} promoted, ${r.demoted} demoted (${r.checked} checked)`);
     }
-  }).catch(() => {});
-}, 300000);
+  }).catch(e => logger.warn('[INDEX] runAllPromotionChecks failed', (e as Error)?.message));
+}, FIVE_MINUTES_MS));
 
 const app = new Hono();
 
@@ -303,39 +316,64 @@ app.route('/api/prompts', promptsRoutes);
 
 const port = env.PORT;
 
-console.log(`Server running on http://localhost:${port}`);
-console.log(`Storage: ${env.SUPABASE_URL ? 'Supabase' : 'In-Memory (fallback)'}`);
-console.log(`Fortress mode: ${env.FOUNDER_MASTER_KEY ? 'ENABLED' : 'DISABLED (set FOUNDER_MASTER_KEY)'}`);
+logger.info('SERVER', `Server running on http://localhost:${port}`);
+logger.info('SERVER', `Storage: ${env.SUPABASE_URL ? 'Supabase' : 'In-Memory (fallback)'}`);
+logger.info('SERVER', `Fortress mode: ${env.FOUNDER_MASTER_KEY ? 'ENABLED' : 'DISABLED (set FOUNDER_MASTER_KEY)'}`);
 
 // Startup smoke test — validates dashboard pipeline on boot, not on first user click
 import('./dashboard/aggregator').then(({ buildDashboardSummary }) => {
   buildDashboardSummary()
-    .then(() => console.log('[DASHBOARD] Startup smoke test: ✅ Dashboard pipeline OK'))
+    .then(() =>       logger.info('DASHBOARD', 'Startup smoke test: Dashboard pipeline OK'))
     .catch((e: any) => {
-      console.error('[DASHBOARD] Startup smoke test: ❌ Dashboard pipeline FAILED');
-      console.error('[DASHBOARD] Startup smoke test error:', e?.stack || e?.message || e);
+      logger.error('DASHBOARD', 'Startup smoke test: Dashboard pipeline FAILED');
+      logger.error('DASHBOARD', 'Startup smoke test error', { error: e?.stack || e?.message || e });
     });
 }).catch((e: any) => {
-  console.error('[DASHBOARD] Startup smoke test: ❌ Failed to import aggregator module');
-  console.error('[DASHBOARD] Import error:', e?.stack || e?.message || e);
+  logger.error('DASHBOARD', 'Startup smoke test: Failed to import aggregator module');
+  logger.error('DASHBOARD', 'Import error', { error: e?.stack || e?.message || e });
 });
 
-if (typeof Bun !== 'undefined') {
+function startServer(): void {
+  const bind = (p: number) => {
+    if (typeof Bun !== 'undefined') {
+      Bun.serve({ fetch: app.fetch, port: p, development: false });
+    } else {
+      serve({ fetch: app.fetch, port: p });
+    }
+  };
+
   try {
-    Bun.serve({ fetch: app.fetch, port, development: false });
-  } catch {
-    Bun.serve({ fetch: app.fetch, port, development: false });
-  }
-} else {
-  try {
-    serve({ fetch: app.fetch, port });
-  } catch {
-    serve({ fetch: app.fetch, port });
+    bind(port);
+    logger.info('SERVER', `Listening on port ${port}`);
+  } catch (err: any) {
+    const msg = err?.message || String(err);
+    const portInUse = /address in use|EADDRINUSE|already in use/i.test(msg);
+    logger.error('SERVER', `Failed to bind port ${port}`, { error: msg });
+
+    // Real survival value: only retry when the port is actually occupied, and then on a
+    // different (free) port. Retrying the identical call just re-throws the same error.
+    if (portInUse && typeof Bun !== 'undefined') {
+      const fallbackPort = port + 1;
+      try {
+        bind(fallbackPort);
+        logger.info('SERVER', `Port ${port} in use — listening on fallback port ${fallbackPort}`);
+        return;
+      } catch (err2: any) {
+        logger.error('SERVER', `Fallback port ${fallbackPort} also failed`, { error: err2?.message || err2 });
+      }
+    }
+
+    if (observabilityConfig.OBSERVABILITY_ENABLED) {
+      fireAlert('server_start_failed', 'critical', `Server failed to bind port ${port}: ${msg}`);
+    }
+    process.exit(1);
   }
 }
 
+startServer();
+
 process.on('uncaughtException', (err) => {
-  console.error('[SERVER] Uncaught exception:', err?.message || String(err));
+  logger.error('SERVER', 'Uncaught exception', { error: err?.message || String(err) });
   if (observabilityConfig.OBSERVABILITY_ENABLED) {
     classifyObservabilityError(err, 'server');
     fireAlert('uncaught_exception', 'critical', `Uncaught exception: ${err?.message || String(err)}`);
@@ -343,7 +381,7 @@ process.on('uncaughtException', (err) => {
 });
 
 process.on('unhandledRejection', (reason) => {
-  console.error('[SERVER] Unhandled rejection:', reason);
+  logger.error('SERVER', 'Unhandled rejection', { reason: String(reason) });
   if (observabilityConfig.OBSERVABILITY_ENABLED) {
     classifyObservabilityError(reason, 'server');
     fireAlert('unhandled_rejection', 'warning', `Unhandled rejection: ${reason}`);

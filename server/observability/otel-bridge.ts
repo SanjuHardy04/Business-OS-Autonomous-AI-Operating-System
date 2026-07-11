@@ -1,12 +1,11 @@
+import { logger } from './logger';
 import { type Span } from './types';
 import { getOtelConfig, getOtelTracer, isOtelInitialized, propagation, context, SpanKind, SpanStatusCode, TraceFlags } from './otel';
 
 const TAG = 'OTEL-BRIDGE';
 
 function log(level: string, msg: string, extra?: unknown) {
-  const ts = new Date().toISOString();
-  const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [${TAG}] [${level}] ${msg}${extraStr}`);
+  logger.error(TAG, `${msg}${extra ? ` ${JSON.stringify(extra)}` : ''}`);
 }
 
 function mapKind(kind: Span['kind']): SpanKind {

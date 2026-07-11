@@ -1,3 +1,4 @@
+import { logger } from '../observability/logger';
 import type { Conflict, ConflictProposal, ConflictStatus, PriorityLevel } from './types';
 import { PRIORITY_RANK, PRIORITY_LEVELS } from './types';
 import { createFileStore, safeParseDateMs } from './store';
@@ -13,9 +14,7 @@ const store: FileStore<Conflict> = createFileStore<Conflict>({
 });
 
 function log(level: string, msg: string, extra?: unknown) {
-  const ts = new Date().toISOString();
-  const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [PRIORITY] [${level}] ${msg}${extraStr}`);
+  logger.error('priority', `${msg}${extra ? ` ${JSON.stringify(extra)}` : ''}`);
 }
 
 function generateId(): string {
@@ -60,12 +59,21 @@ function expireStaleConflicts(): void {
   }
 }
 
+let _expiryTimer: ReturnType<typeof setInterval> | null = null;
+
 function scheduleExpiry(): void {
-  setInterval(() => {
+  _expiryTimer = setInterval(() => {
     try { expireStaleConflicts(); } catch (err) {
       log('ERROR', 'Expiry sweep failed', { error: String(err) });
     }
   }, 60_000 * 5);
+}
+
+export function stopPriorityExpiry(): void {
+  if (_expiryTimer !== null) {
+    clearInterval(_expiryTimer);
+    _expiryTimer = null;
+  }
 }
 
 scheduleExpiry();

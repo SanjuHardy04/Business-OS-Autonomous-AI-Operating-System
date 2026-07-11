@@ -1,3 +1,4 @@
+import { logger } from '../observability/logger';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { ApiError } from './ApiError';
@@ -16,7 +17,7 @@ export function createHandler(handler: SafeHandler): (c: Context) => Promise<Res
         return c.json({ error: 'Validation failed', details: err.flatten() }, 400);
       }
       const message = err instanceof Error ? err.message : String(err);
-      console.error(`[ROUTE] Unhandled error: ${message}`);
+      logger.error('route', `Unhandled error: ${message}`);
       return c.json({ error: 'Internal server error' }, 500);
     }
   };

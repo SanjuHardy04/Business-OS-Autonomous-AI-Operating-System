@@ -1,6 +1,8 @@
+import { logger } from '../observability/logger';
 import { existsSync, renameSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
+import { DAY_MS } from '../constants';
 import { BaseFileStore } from '../lib/BaseFileStore';
 import {
   TrustProfile, TrustProfileSchema, LevelChangeEvent, LevelChangeEventSchema,
@@ -12,7 +14,7 @@ import {
 function storeLog(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [TRUST] [${level}] ${msg}${extraStr}`);
+  logger.error('trust', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 class ProfilesStore extends BaseFileStore<TrustProfile[]> {
@@ -39,11 +41,12 @@ function getAllEventsRaw(): LevelChangeEvent[] {
 }
 
 export function getProfile(agentId: string): TrustProfile | undefined {
-  return getAllRaw().find(p => p.agentId === agentId);
+  const found = getAllRaw().find(p => p.agentId === agentId);
+  return found ? { ...found } : undefined;
 }
 
 export function getAllProfiles(): TrustProfile[] {
-  return getAllRaw();
+  return [...getAllRaw()];
 }
 
 export function getOrCreateProfile(agentId: string, agentName?: string): TrustProfile {
@@ -161,7 +164,7 @@ export async function updateStats(agentId: string, actionType: string, approved?
 }
 
 export function getLevelChangeEvents(limit = 50, agentId?: string): LevelChangeEvent[] {
-  let events = getAllEventsRaw().sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+  let events = [...getAllEventsRaw()].sort((a, b) => b.timestamp.localeCompare(a.timestamp));
   if (agentId) events = events.filter(e => e.agentId === agentId);
   return events.slice(0, limit);
 }
@@ -189,7 +192,7 @@ export function getTrustStats(): {
     if (p.frozen) frozenCount++;
   }
 
-  const dayAgo = new Date(Date.now() - 86400000).toISOString();
+  const dayAgo = new Date(Date.now() - DAY_MS).toISOString();
   const events = getAllEventsRaw().filter(e => e.timestamp >= dayAgo);
   const promoted24h = events.filter(e => e.trigger === 'auto_promote' || e.trigger === 'manual_promote' || e.trigger === 'founder_approve').length;
   const demoted24h = events.filter(e => e.trigger === 'auto_demote' || e.trigger === 'manual_demote').length;

@@ -1,3 +1,4 @@
+import { logger } from '../observability/logger';
 import {
   ClassificationRequest, ClassificationResult, ApprovalRequest,
   DecisionLevel, RiskLevel, APPROVAL_STATUSES,
@@ -5,11 +6,12 @@ import {
 } from './types';
 import { classifyDecision } from './classifier';
 import { addApproval as storeAddApproval, getPendingApprovals, updateApprovalStatus, recordTraining, getRateCount, getApproval, storeEscalation } from './store';
+import { MINUTE_MS } from '../constants';
 
 function log(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [APPROVAL-ENGINE] [${level}] ${msg}${extraStr}`);
+  logger.error('approval-engine', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 export interface EngineResult {
@@ -208,7 +210,7 @@ export async function handleFounderDecision(
     return {
       success: true,
       message: `Approved. The agent will execute "${result.action}".`,
-      undoWindowMs: 60000,
+      undoWindowMs: MINUTE_MS,
     };
   }
 
@@ -227,7 +229,7 @@ export async function handleUndo(approvalId: string): Promise<{ success: boolean
   if (!approval.decidedAt) return { success: false, message: 'No decision timestamp found.' };
 
   const elapsed = Date.now() - new Date(approval.decidedAt).getTime();
-  if (elapsed > 60000) {
+  if (elapsed > MINUTE_MS) {
     return { success: false, message: 'Undo window expired (60 seconds). Manual reversal required.' };
   }
 

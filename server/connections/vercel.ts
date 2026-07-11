@@ -1,14 +1,15 @@
 import type { ConnectionResult } from './types';
+import { VercelConfigSchema } from './types';
 import { getConnection } from './store';
 
+const VERCEL_API_URL = 'https://api.vercel.com';
 const TIMEOUT_MS = 10000;
 
 export async function readVercel(): Promise<ConnectionResult> {
   const config = getConnection('vercel');
   if (!config) return { type: 'vercel', status: 'disabled', error: 'Not configured', data: {} };
-  const cfg = config as any;
+  const cfg = VercelConfigSchema.parse(config);
   const start = Date.now();
-  const base = 'https://api.vercel.com';
   const headers = {
     'Authorization': `Bearer ${cfg.token}`,
     'Content-Type': 'application/json',
@@ -18,8 +19,8 @@ export async function readVercel(): Promise<ConnectionResult> {
     const controller = new AbortController();
     const id = setTimeout(() => controller.abort(), TIMEOUT_MS);
     const [deploymentsRes, projectsRes] = await Promise.all([
-      fetch(`${base}/v6/deployments${teamParam ? '&' : '?'}limit=1`, { headers, signal: controller.signal }),
-      fetch(`${base}/v9/projects${teamParam}`, { headers, signal: controller.signal }),
+      fetch(`${VERCEL_API_URL}/v6/deployments${teamParam ? '&' : '?'}limit=1`, { headers, signal: controller.signal }),
+      fetch(`${VERCEL_API_URL}/v9/projects${teamParam}`, { headers, signal: controller.signal }),
     ]);
     clearTimeout(id);
     const latencyMs = Date.now() - start;

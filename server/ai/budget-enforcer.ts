@@ -84,8 +84,9 @@ export function checkBudget(agentId: string): BudgetCheckResult {
   }
 
   // Daily spike warning
+  const todaySpend = costManager.getSpendSince(dayStart);
   if (currentHourSpend > expectedHourly * config.dailySpikeThreshold && currentSpend < softCapAmount) {
-    warnings.push(`Daily spike detected: $${(currentSpend - costManager.getSpendSince(dayStart) + currentHourSpend).toFixed(2)} today, expected $${expectedDaily.toFixed(2)}`);
+    warnings.push(`Daily spike detected: $${todaySpend.toFixed(2)} today, expected $${expectedDaily.toFixed(2)} (current hour $${currentHourSpend.toFixed(2)} vs expected hourly $${expectedHourly.toFixed(2)})`);
   }
 
   // Admin override bypasses hard cap

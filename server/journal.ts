@@ -1,7 +1,9 @@
 import { appendFileSync, existsSync, readFileSync, writeFileSync, mkdirSync } from 'fs';
-import { join, resolve, normalize } from 'path';
+import { join, resolve, normalize, dirname } from 'path';
 import { createHash } from 'crypto';
 import { getSubDir } from './config';
+import { logger } from './observability/logger';
+import { withFileLock } from './lib/FileLock';
 
 interface JournalEntry {
   t: string;
@@ -27,8 +29,10 @@ export function logDataWrite(relativePath: string, content: string): void {
       c: content,
       h: createHash('sha256').update(content).digest('hex').slice(0, 12),
     };
-    appendFileSync(getJournalPath(), JSON.stringify(entry) + '\n');
-  } catch {}
+    withFileLock(getJournalPath(), () => {
+      appendFileSync(getJournalPath(), JSON.stringify(entry) + '\n');
+      }).catch(e => logger.warn('[JOURNAL] Lock-based truncation failed', (e as Error)?.message));
+  } catch { logger.warn('JOURNAL', 'Failed to append entry'); }
 }
 
 export function getJournalStats(): { totalEntries: number; oldestEntry: string | null; newestEntry: string | null } {
@@ -59,7 +63,7 @@ export function getEntriesSince(timestamp: string): JournalEntry[] {
       if (entry.t > timestamp) {
         entries.push(entry);
       }
-    } catch {}
+    } catch { logger.warn('JOURNAL', 'Failed to parse journal line'); }
   }
 
   return entries;
@@ -95,7 +99,7 @@ export function replayJournalEntries(entries: JournalEntry[], dataDir: string): 
         continue;
       }
 
-      const dir = targetPath.substring(0, targetPath.lastIndexOf('/'));
+      const dir = dirname(targetPath);
       if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
 
       writeFileSync(targetPath, entry.c, 'utf-8');
@@ -116,7 +120,9 @@ export function truncateJournal(): void {
     const content = readFileSync(path, 'utf-8');
     const lines = content.split('\n').filter(Boolean);
     if (lines.length > MAX_ENTRIES) {
-      writeFileSync(path, lines.slice(-MAX_ENTRIES).join('\n') + '\n');
+      withFileLock(path, () => {
+        writeFileSync(path, lines.slice(-MAX_ENTRIES).join('\n') + '\n');
+    }).catch(e => logger.warn('[JOURNAL] Lock-based append failed', (e as Error)?.message));
     }
-  } catch {}
+  } catch { logger.warn('JOURNAL', 'Failed to compact truncated journal'); }
 }

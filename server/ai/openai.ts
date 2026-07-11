@@ -1,7 +1,8 @@
 import type { AIProvider, AIResponse, GenerateOptions } from './provider';
 import { getTokenBudget } from './token-budgets';
 
-const OPENAI_API = 'https://api.openai.com/v1/chat/completions';
+const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
+const TIMEOUT_MS = 120_000;
 
 const MODEL_MAP: Record<string, string> = {
   'gpt-5.4': 'gpt-5.4',
@@ -24,14 +25,18 @@ export function createOpenAIProvider(apiKey: string): AIProvider {
       if (system) messages.push({ role: 'system', content: system });
       messages.push({ role: 'user', content: prompt });
 
-      const res = await fetch(OPENAI_API, {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
+      const res = await fetch(OPENAI_API_URL, {
         method: 'POST',
+        signal: controller.signal,
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({ model: modelId, messages, max_tokens: maxTokens }),
       });
+      clearTimeout(timeoutId);
 
       if (!res.ok) {
         const err = await res.text();

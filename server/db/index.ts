@@ -46,7 +46,7 @@ async function initializeDatabase(): Promise<void> {
     db = drizzle(postgresClient, { schema }) as unknown as Db;
   } catch (err) {
     initFailed = true;
-    console.warn('⚠️ Database initialization failed — falling back to in-memory storage');
+    console.warn('Database initialization failed — falling back to in-memory storage');
     console.warn(`  ${err instanceof Error ? err.message : String(err)}`);
 
     db = null;

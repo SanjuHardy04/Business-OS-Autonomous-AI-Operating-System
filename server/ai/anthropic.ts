@@ -2,7 +2,7 @@ import type { AIProvider, AIResponse, GenerateOptions } from './provider';
 import type { TaskType } from './token-budgets';
 import { getTokenBudget, getNextTier } from './token-budgets';
 
-const ANTHROPIC_API = 'https://api.anthropic.com/v1/messages';
+const ANTHROPIC_API_URL = 'https://api.anthropic.com/v1/messages';
 
 const ANTHROPIC_TIMEOUT_MS = 60_000;
 
@@ -46,7 +46,7 @@ export function createAnthropicProvider(apiKey: string): AIProvider {
       };
       if (systemContent) body.system = systemContent;
 
-      const res = await fetchWithTimeout(ANTHROPIC_API, {
+      const res = await fetchWithTimeout(ANTHROPIC_API_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

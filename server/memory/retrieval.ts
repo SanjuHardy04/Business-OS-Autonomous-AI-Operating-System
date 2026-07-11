@@ -1,3 +1,4 @@
+import { logger } from '../observability/logger';
 import {
   MemoryQuery, MemoryQueryResult, EpisodicEntry, SemanticFact,
   deptFromAgentId, RETRIEVAL_TOP_K,
@@ -9,7 +10,7 @@ import * as semantic from './semantic';
 function log(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [MEMORY-RETRIEVAL] [${level}] ${msg}${extraStr}`);
+  logger.error('memory-retrieval', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 interface ScoredEpisodic {

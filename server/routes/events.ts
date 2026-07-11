@@ -6,6 +6,7 @@ import {
 } from '../events/bus';
 import { createHandler, safeInt, parseBody } from '../lib/BaseRouter';
 import { ApiError } from '../lib/ApiError';
+import { EventPublishSchema } from '../events/types';
 
 const app = new Hono();
 
@@ -15,7 +16,7 @@ app.post('/publish', createHandler(async (c) => {
   if (typeof body.type !== 'string' || body.type.length === 0) throw ApiError.badRequest('type must be a non-empty string');
   if (typeof body.source !== 'string' || body.source.length === 0) throw ApiError.badRequest('source must be a non-empty string');
   try {
-    const event = await publish(body as any);
+    const event = await publish(EventPublishSchema.parse(body));
     return c.json(event, 201);
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Unknown error';

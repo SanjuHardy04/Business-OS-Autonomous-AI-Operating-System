@@ -1,3 +1,4 @@
+import { logger } from '../observability/logger';
 import { calculateAllAgentScores, scanForCollisions } from './engine';
 import { getConfig, updateProfile, getAllProfiles } from './store';
 import type { ScenarioWarning } from './types';
@@ -5,7 +6,7 @@ import type { ScenarioWarning } from './types';
 function log(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [ACCOUNTABILITY-SUB] [${level}] ${msg}${extraStr}`);
+  logger.error('accountability-sub', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 let intervalHandle: ReturnType<typeof setInterval> | null = null;
@@ -88,7 +89,7 @@ export function startScheduler(): void {
   const config = getConfig();
   intervalHandle = setInterval(runScheduledCalculation, config.calculationIntervalMs);
   log('INFO', `Scheduler started — interval: ${config.calculationIntervalMs}ms`);
-  runScheduledCalculation().catch(() => {});
+  runScheduledCalculation().catch(e => logger.error('accountability-sub', 'Scheduled calculation failed', { error: (e as Error)?.message }));
 }
 
 export function stopScheduler(): void {

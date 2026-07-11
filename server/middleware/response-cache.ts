@@ -46,10 +46,10 @@ export async function responseCacheMiddleware(c: Context, next: Next) {
 
   const existing = cache.get(key);
   if (existing && now < existing.expiresAt) {
-    return c.newResponse(existing.body, 200 as any, {
+    return c.newResponse(existing.body, { status: 200, headers: {
       'Content-Type': 'application/json',
       'X-Cache': 'HIT',
-    });
+    } });
   }
 
   if (existing) cache.delete(key);

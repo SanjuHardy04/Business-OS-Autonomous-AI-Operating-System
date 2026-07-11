@@ -1,4 +1,5 @@
 import { SafetyResult, nowISO } from './types';
+import { SECOND_MS } from '../constants';
 
 interface PolicyCheckResult {
   policyId: string;
@@ -53,7 +54,7 @@ export function evaluateSafety(
   }
 
   const delay = Date.now() - start;
-  if (delay > 5000) {
+  if (delay > 5 * SECOND_MS) {
     const _slowWarning = true;
   }
 

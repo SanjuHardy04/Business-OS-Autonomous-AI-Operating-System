@@ -2,7 +2,7 @@ import type { AIProvider, AIResponse, GenerateOptions } from './provider';
 import { createAnthropicProvider } from './anthropic';
 import { createOpenAIProvider } from './openai';
 import { createGeminiProvider } from './gemini';
-import { getProviderKey } from '../keystore';
+import { getProviderKey, onKeyChanged } from '../keystore';
 import { classifyTask, getNextTier } from './token-budgets';
 import type { TaskType } from './token-budgets';
 import { getRoute, detectProvider } from './model-router';
@@ -44,6 +44,11 @@ const BUILTIN_FACTORIES: Record<string, (key: string) => AIProvider> = {
 const customProviderInstances: Record<string, AIProvider> = {};
 let builtinProviderInstances: Record<string, AIProvider> = {};
 
+// When keystore keys change, invalidate cached providers so they rebuild with the new key
+onKeyChanged((provider: string) => {
+  invalidateProvider(provider);
+});
+
 function buildBuiltinProvider(name: string): AIProvider | null {
   const factory = BUILTIN_FACTORIES[name];
   if (!factory) return null;
@@ -68,8 +73,29 @@ export function registerProvider(name: string, provider: AIProvider) {
 }
 
 export function unregisterProvider(name: string) {
+  // Zero the captured key in closures before removing references
+  if (customProviderInstances[name]) {
+    customProviderInstances[name] = null as unknown as AIProvider;
+  }
+  if (builtinProviderInstances[name]) {
+    builtinProviderInstances[name] = null as unknown as AIProvider;
+  }
   delete customProviderInstances[name];
   delete builtinProviderInstances[name];
+}
+
+export function invalidateProvider(name: string) {
+  // Replace cached instance with null so the closure-captured key is freed.
+  // The next getProviderOrThrow call will rebuild a fresh provider with the
+  // current keystore key.
+  if (builtinProviderInstances[name]) {
+    builtinProviderInstances[name] = null as unknown as AIProvider;
+    delete builtinProviderInstances[name];
+  }
+  if (customProviderInstances[name]) {
+    customProviderInstances[name] = null as unknown as AIProvider;
+    delete customProviderInstances[name];
+  }
 }
 
 export function getRegisteredProviders(): string[] {

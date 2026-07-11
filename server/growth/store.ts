@@ -1,20 +1,25 @@
 import { existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, mkdirSync } from 'fs';
 import { join } from 'path';
-import { homedir } from 'os';
 import type { GrowthState, GrowthConfig, Milestone, GrowthStrategy, ValuationSnapshot } from './types';
+import { getSubDir } from '../config';
+import { logger } from '../observability/logger';
 import { createDefaultConfig, createDefaultMilestones, createDefaultStrategy } from './seeds';
 
-const DATA_DIR = join(homedir(), '.business-os', 'config');
+const DATA_DIR = getSubDir('config');
 const STATE_PATH = join(DATA_DIR, 'growth-state.json');
 const STATE_TMP = STATE_PATH + '.tmp';
 const STATE_BAK = STATE_PATH + '.bak';
 
 let cache: GrowthState | null = null;
 
+export function invalidateCache(): void {
+  cache = null;
+}
+
 function log(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [GROWTH] [${level}] ${msg}${extraStr}`);
+  logger.error('growth', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 function ensureDir(): void {

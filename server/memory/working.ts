@@ -1,6 +1,5 @@
 import { existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, mkdirSync, unlinkSync } from 'fs';
 import { join } from 'path';
-import { homedir } from 'os';
 import {
   WorkingMemory, WORKING_TTL_MS, WORKING_MAX_TURNS,
   WORKING_STORE_FILE, WORKING_SCHEMA, nowISO, generateSessionId,
@@ -8,8 +7,11 @@ import {
 } from './types';
 import { trackRead, trackWrite } from './metrics';
 import { acquireLock, releaseLock } from './lock';
+import { getSubDir } from '../config';
+import { logger } from '../observability/logger';
+import { MINUTE_MS } from '../constants';
 
-const DATA_DIR = join(homedir(), '.business-os', 'memory');
+const DATA_DIR = getSubDir('memory');
 const WORKING_PATH = join(DATA_DIR, WORKING_STORE_FILE);
 const WORKING_TMP = WORKING_PATH + '.tmp';
 const WORKING_BAK = WORKING_PATH + '.bak';
@@ -17,7 +19,7 @@ const WORKING_BAK = WORKING_PATH + '.bak';
 function log(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [MEMORY-WORKING] [${level}] ${msg}${extraStr}`);
+  logger.error('memory-working', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 function ensureDataDir(): void {
@@ -27,6 +29,10 @@ function ensureDataDir(): void {
 let cache: WorkingMemory[] | null = null;
 let rateTimestamps: number[] = [];
 let rateLimitHits = 0;
+
+export function invalidateCache(): void {
+  cache = null;
+}
 
 function loadFromDisk(): WorkingMemory[] {
   if (!existsSync(WORKING_PATH)) return [];
@@ -92,12 +98,13 @@ function getCache(): WorkingMemory[] {
 export function getWorkingMemory(agentId: string, sessionId?: string): WorkingMemory | undefined {
   const all = getCache();
   const now = Date.now();
-  return all.find(m => {
+  const found = all.find(m => {
     if (m.agentId !== agentId) return false;
     if (sessionId && m.sessionId !== sessionId) return false;
     const age = now - new Date(m.updatedAt).getTime();
     return age < WORKING_TTL_MS;
   });
+  return found ? structuredClone(found) : undefined;
 }
 
 export function getActiveSessionIds(agentId: string): string[] {
@@ -116,16 +123,13 @@ export function createOrUpdateWorkingMemory(agentId: string): WorkingMemory {
   let existing = all.find(m => m.agentId === agentId && (Date.now() - new Date(m.updatedAt).getTime()) < WORKING_TTL_MS);
 
   if (existing) {
-    existing = {
-      ...existing,
-      updatedAt: nowISO(),
-    };
-    const idx = all.findIndex(m => m.sessionId === existing!.sessionId);
+    const updated: WorkingMemory = { ...structuredClone(existing), updatedAt: nowISO() };
+    const idx = all.findIndex(m => m.sessionId === updated.sessionId);
     if (idx !== -1) {
-      all[idx] = existing;
+      all[idx] = updated;
       cache = all;
     }
-    return existing;
+    return structuredClone(updated);
   }
 
   const session: WorkingMemory = {
@@ -181,7 +185,7 @@ function appendTurnToSession(mem: WorkingMemory, role: 'user' | 'assistant' | 's
 export function getStaleWorkingMemories(ageMs: number = WORKING_TTL_MS): WorkingMemory[] {
   const all = getCache();
   const cutoff = Date.now() - ageMs;
-  return all.filter(m => new Date(m.updatedAt).getTime() <= cutoff);
+  return all.filter(m => new Date(m.updatedAt).getTime() <= cutoff).map(m => structuredClone(m));
 }
 
 export function pruneStaleWorkingMemories(): number {
@@ -197,13 +201,13 @@ export function pruneStaleWorkingMemories(): number {
 
 export function getGlobalWriteRate(): number {
   const now = Date.now();
-  rateTimestamps = rateTimestamps.filter(t => now - t < 60000);
+  rateTimestamps = rateTimestamps.filter(t => now - t < MINUTE_MS);
   return rateTimestamps.length;
 }
 
 export function checkWriteRate(): boolean {
   const now = Date.now();
-  rateTimestamps = rateTimestamps.filter(t => now - t < 60000);
+  rateTimestamps = rateTimestamps.filter(t => now - t < MINUTE_MS);
   if (rateTimestamps.length >= MEMORY_WRITE_CIRCUIT_BREAKER) {
     rateLimitHits++;
     return false;

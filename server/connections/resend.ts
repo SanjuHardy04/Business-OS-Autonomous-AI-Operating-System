@@ -1,17 +1,19 @@
 import type { ConnectionResult } from './types';
+import { ResendConfigSchema } from './types';
 import { getConnection } from './store';
 
+const RESEND_API_URL = 'https://api.resend.com/audiences';
 const TIMEOUT_MS = 10000;
 
 export async function readResend(): Promise<ConnectionResult> {
   const config = getConnection('resend');
   if (!config) return { type: 'resend', status: 'disabled', error: 'Not configured', data: {} };
-  const cfg = config as any;
+  const cfg = ResendConfigSchema.parse(config);
   const start = Date.now();
   try {
     const controller = new AbortController();
     const id = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    const res = await fetch('https://api.resend.com/audiences', {
+    const res = await fetch(RESEND_API_URL, {
       headers: {
         'Authorization': `Bearer ${cfg.apiKey}`,
         'Content-Type': 'application/json',

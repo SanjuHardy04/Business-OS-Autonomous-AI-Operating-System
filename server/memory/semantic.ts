@@ -1,6 +1,5 @@
 import { existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, mkdirSync, unlinkSync } from 'fs';
 import { join } from 'path';
-import { homedir } from 'os';
 import {
   SemanticFact, SEMANTIC_FACT_SCHEMA, SEMANTIC_CONFIDENCE_MIN,
   CONTRADICTION_GAP, nowISO, generateFactId, AgentDepartment,
@@ -8,8 +7,10 @@ import {
 } from './types';
 import { trackRead, trackWrite } from './metrics';
 import { acquireLock, releaseLock } from './lock';
+import { logger } from '../observability/logger';
+import { getSubDir } from '../config';
 
-const DATA_DIR = join(homedir(), '.business-os', 'memory');
+const DATA_DIR = getSubDir('memory');
 const SEMANTIC_PATH = join(DATA_DIR, 'memory-semantic.json');
 const SEMANTIC_TMP = SEMANTIC_PATH + '.tmp';
 const SEMANTIC_BAK = SEMANTIC_PATH + '.bak';
@@ -17,7 +18,7 @@ const SEMANTIC_BAK = SEMANTIC_PATH + '.bak';
 function log(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [MEMORY-SEMANTIC] [${level}] ${msg}${extraStr}`);
+  logger.error('memory-semantic', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 function ensureDataDir(): void {
@@ -25,6 +26,10 @@ function ensureDataDir(): void {
 }
 
 let cache: SemanticFact[] | null = null;
+
+export function invalidateCache(): void {
+  cache = null;
+}
 
 function loadFromDisk(): SemanticFact[] {
   if (!existsSync(SEMANTIC_PATH)) return [];
@@ -93,31 +98,32 @@ function getCache(): SemanticFact[] {
 }
 
 export function getAllFacts(): SemanticFact[] {
-  return getCache();
+  return getCache().map(f => structuredClone(f));
 }
 
 export function getActiveFacts(): SemanticFact[] {
-  return getCache().filter(f => !f.supersededAt && !f.isContested);
+  return getCache().filter(f => !f.supersededAt && !f.isContested).map(f => structuredClone(f));
 }
 
 export function getFactById(factId: string): SemanticFact | undefined {
-  return getCache().find(f => f.factId === factId);
+  const found = getCache().find(f => f.factId === factId);
+  return found ? structuredClone(found) : undefined;
 }
 
 export function getFactsBySubject(subject: string): SemanticFact[] {
-  return getCache().filter(f => f.subject.toLowerCase() === subject.toLowerCase());
+  return getCache().filter(f => f.subject.toLowerCase() === subject.toLowerCase()).map(f => structuredClone(f));
 }
 
 export function getFactsByAgent(agentId: string): SemanticFact[] {
-  return getCache().filter(f => f.sourceAgentId === agentId);
+  return getCache().filter(f => f.sourceAgentId === agentId).map(f => structuredClone(f));
 }
 
 export function getFactsByDepartment(department: AgentDepartment): SemanticFact[] {
-  return getCache().filter(f => f.sourceDepartment === department);
+  return getCache().filter(f => f.sourceDepartment === department).map(f => structuredClone(f));
 }
 
 export function getContestedFacts(): SemanticFact[] {
-  return getCache().filter(f => f.isContested);
+  return getCache().filter(f => f.isContested).map(f => structuredClone(f));
 }
 
 export function searchFacts(query: string, department?: AgentDepartment, limit = 20): SemanticFact[] {
@@ -138,7 +144,7 @@ export function searchFacts(query: string, department?: AgentDepartment, limit =
     return bScore - aScore;
   });
 
-  return results.slice(0, limit);
+  return results.slice(0, limit).map(f => structuredClone(f));
 }
 
 function subjectMatchScore(fact: SemanticFact, query: string): number {
@@ -178,7 +184,7 @@ export function findContradictions(fact: {
     if (eNorm === fNorm) return false;
     const confGap = Math.abs(e.confidence - fact.confidence);
     return confGap <= CONTRADICTION_GAP;
-  });
+  }).map(e => structuredClone(e));
 }
 
 export function addFact(data: {

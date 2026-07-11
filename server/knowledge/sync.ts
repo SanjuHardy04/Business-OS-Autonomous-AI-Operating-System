@@ -1,14 +1,17 @@
+import { DAY_MS } from '../constants';
 import { getStateRaw, getConfig, addEntry, updateEntry, recordGap } from './store';
 import { computeVector, cosineSimilarity, searchVectors, calculateRelevanceScore } from './vector';
 import {
   generateKnowledgeId, KnowledgeEntrySchema,
   type KnowledgeEntry, type VectorRecord,
 } from './types';
+import { logger } from '../observability/logger';
+import { HOUR_MS } from '../constants';
 
 function log(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [KNOWLEDGE-SYNC] [${level}] ${msg}${extraStr}`);
+  logger.error('knowledge-sync', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 interface SyncResult {
@@ -105,7 +108,7 @@ export async function syncKnowledge(
     const vectors = state.vectors;
 
     const agentRecent = entries.filter(e => e.sourceAgent === sourceAgent);
-    const oneHourAgo = Date.now() - 3600000;
+    const oneHourAgo = Date.now() - HOUR_MS;
     const recentCount = agentRecent.filter(e => new Date(e.createdAt).getTime() > oneHourAgo).length;
     if (recentCount >= config.maxEntriesPerAgentPerHour) {
       return { accepted: false, rejected: true, reason: `Rate limit: ${sourceAgent} exceeded ${config.maxEntriesPerAgentPerHour} entries/hour` };
@@ -195,7 +198,7 @@ export async function decayConfidence(): Promise<number> {
   let decayed = 0;
   for (const entry of state.entries) {
     if (entry.archived) continue;
-    const daysSinceUpdate = (Date.now() - new Date(entry.updatedAt).getTime()) / 86400000;
+    const daysSinceUpdate = (Date.now() - new Date(entry.updatedAt).getTime()) / DAY_MS;
     if (daysSinceUpdate > config.autoArchiveDays) {
       await updateEntry(entry.id, { archived: true } as any);
       log('INFO', `Archived stale knowledge: "${entry.title}" (${Math.round(daysSinceUpdate)} days without update)`);

@@ -111,7 +111,60 @@
 
 ---
 
-## Entry Template
+## Entry #011 | 2026-07-11 | Sat | 🔴 Task Manual (P0-E)
+**System:** Business Logic Wrong — 10 issues (2 stale/verified safe)
+**Files:** `server/index.ts` (startObsMetrics + startServer), `server/ai/budget-enforcer.ts`, `server/hallucination/engine.ts`, `server/memory/metrics.ts`, `server/dashboard/aggregator.ts`, `server/governance/enforcer.ts` + `server/governance/budget.ts`, `server/observability/tracing.ts`
+**Bug:** (1) `index.ts` called memory's `startMetricsCollection()` instead of `startObsMetrics()` → observability metrics never start; (2) server start wrapped an identical `Bun.serve`/`serve` call in a bare `catch {}` → swallowed the error, zero survival value; (3) daily-spike warning used a broken formula (`currentSpend - getSpendSince(dayStart) + currentHourSpend`, since `currentSpend` is monthly); (4) `applyFeedbackAutoTune` counted `approve_blocked` (founder agreed block = TRUE positive) as a false positive → auto-tuning loosened thresholds wrongly; (5) `metrics.ts` `readTimestamps`/`writeTimestamps` unbounded → memory leak; (6) `store.ts` mutex race — STALE (already fixed by BaseFileStore + file lock); (7) `aggregator.mergeSections` dead code → a throwing section crashed the whole dashboard; (8) `enforcer` checked `canSpend()` then `lockSpend()` → TOCTOU window let two agents over-spend the same budget; (9) `tracing.ts:489` `if (!trace.endTime && (!trace.endTime || ...))` always true → overwrote the correct earliest start time; (10) `sop/engine.ts:311` lock never released — STALE (already released via `.finally()`).
+**Fix:**
+- index.ts: call `startObsMetrics()` (observability) not `startMetricsCollection()` (memory); new `startServer()` logs the bind failure, falls back to `port+1` on `EADDRINUSE`, fires `fireAlert` + `process.exit(1)` on genuine failure instead of silently retrying the identical call.
+- budget-enforcer: daily-spike warning now reports real today spend via `getSpendSince(dayStart)`.
+- hallucination: extracted `classifyFeedback()`; `approve_blocked`=true positive, `override_threshold`=false positive, `reject_passed`=false negative; `applyFeedbackAutoTune` uses it.
+- metrics: `readTimestamps`/`writeTimestamps` capped at `METRICS_SAMPLE_MAX` (10,000).
+- dashboard: every section compute wrapped in `mergeSections()` with a Zod-valid zeroed fallback built from the same safe defaults; section errors recorded in `summary.errors` (dead code now used, real isolation).
+- governance: added atomic `reserveSpend()` (check + lock in one synchronous pass, no TOCTOU window); `enforcer.enforce()` uses it instead of `canSpend()`+`lockSpend()`.
+- tracing: condition corrected to `trace.startTime === undefined || span.startTime < trace.startTime`.
+**Tests:** New `bun:test` suites: `server/governance/__tests__/budget-p0e.test.ts` (reserveSpend atomic: no over-reservation, per-action + unknown-agent rejection), `server/hallucination/__tests__/engine-p0e.test.ts` (classifyFeedback: approve_blocked=true positive, override_threshold=false positive, reject_passed=false negative, mixed), `server/dashboard/__tests__/aggregator-p0e.test.ts` (buildDashboardSummary returns valid summary, errors array populated, core sections present). All source + test edits pass `.\node_modules\.bin\tsc --noEmit` (exit 0).
+
+---
+
+## Entry #012 | 2026-07-11 | Sat | 🟠 P1 (High)
+**System:** embedding, keystore, connections/store, router, backup, memory/working, memory/semantic, memory/episodic, growth/store, sop/store, governance/budget, bootstrap, alerts, meta, index.ts, priority/engine, priority/override, ai/lab/benchmark
+**Files:** `server/knowledge/embedding.ts`, `server/keystore.ts`, `server/connections/store.ts`, `server/ai/router.ts`, `server/backup.ts`, `server/memory/working.ts`, `server/memory/semantic.ts`, `server/memory/episodic.ts`, `server/growth/store.ts`, `server/sop/store.ts`, `server/governance/budget.ts`, `server/bootstrap.ts`, `server/observability/alerts.ts`, `server/connections/meta.ts`, `server/index.ts`, `server/priority/engine.ts`, `server/priority/override.ts`, `server/ai/lab/benchmark.ts`
+**Bug:** 10 genuine high-priority issues across 5 categories: secrets lingering in memory after clear; plaintext backup storage config; cached provider instances holding old keys; stale caches with no invalidation; unhandled promise rejections in crash handlers; OAuth2 token in URL query param; 10 orphaned setInterval timers with no cleanup.
+**Fix:** 
+- Secrets: embeddding.ts overwrites ref on null; keystore.ts zeroes cache + masterKey on delete/clear; connections/store.ts zeroes on deleteConnection; router.ts adds invalidateProvider + onKeyChanged hook; backup.ts AES-256-GCM encrypts credentials.
+- Cache invalidation: invalidateCache() added to 6 stores (working, semantic, episodic, growth, sop); budget.ts resetBudgets re-reads from disk.
+- Promise rejections: bootstrap.ts + alerts.ts added .catch().
+- OAuth2: meta.ts token moved from URL query to Authorization: Bearer header.
+- Timer leaks: all 10 setInterval handles stored; shutdown() exported from index.ts (clears all + stopObsMetrics + shutdownOtel + releaseLock); stopPriorityExpiry/stopOverrideSweep/stopLabScheduler exported; signal handlers call shutdown().
+**Tests:** New `server/__tests__/p1.test.ts` covering all exports (clearEmbeddingApiKey, invalidateProvider, invalidateCache on all 6 stores, shutdown, stop* functions). `.\node_modules\.bin\tsc --noEmit` (exit 0).
+
+---
+
+## Entry #013 | 2026-07-11 | Sat | 🟡 P2 (Medium, 60 issues)
+**System:** Phase 2 tech-debt sweep — 5 categories across 25+ files
+**Files:** 
+- P2-2: `server/policy.ts:109`
+- P2-3: `server/journal.ts:101`, `server/sop/engine.ts:26`, `server/connections/store.ts:175`
+- P2-4: `server/ai/response-cache.ts`, `server/observability/openinference.ts`, `server/routes/events.ts`, `server/routes/governance.ts`, `server/connections/slack.ts`, `server/connections/shopify.ts`, `server/connections/google-ads.ts`, `server/connections/search-console.ts`, `server/connections/notion.ts`, `server/connections/hubspot.ts`, `server/connections/google-sheets.ts`, `server/connections/meta.ts`, `server/connections/mailchimp.ts`, `server/connections/types.ts`, `server/connections/store.ts`
+- P2-5: `server/config.ts` (2), `server/governance/matrix.ts` (1), `server/governance/budget.ts` (1), `server/governance/audit.ts` (1), `server/sop/store.ts` (1), `server/sop/engine.ts` (4), `server/connections/store.ts` (15), `server/connections/scheduler.ts` (12), `server/journal.ts` (4), `server/index.ts` (6), `server/accountability/engine.ts` (2), `server/accountability/subscriber.ts` (1), `server/dashboard/aggregator.ts` (1), `server/dashboard/snapshots.ts` (1), `server/ai/lab/store.ts` (2), `server/ai/lab/benchmark.ts` (1), `server/knowledge/store.ts` (1), `server/observability/wal.ts` (2), `server/observability/logger.ts` (1), `server/observability/tracing.ts` (3), `server/sandbox/orchestrator.ts` (1), `server/sandbox/observations.ts` (3), `server/routes/ai-cost.ts` (3), `server/prompts/assembly/store.ts` (1)
+- P2-7: `server/accountability/engine.ts`, `server/hallucination/store.ts`, `server/backup.ts`, `server/sandbox/observations.ts`, `server/dashboard/aggregator.ts`
+**Bug:** 60 P2 medium issues across 5 categories:
+1. **P2-2 Dynamic imports** — `policy.ts` used `import()` on every route call (startup cost per request)
+2. **P2-3 Windows paths** — 3 files used Unix-only path patterns (`lastIndexOf('/')`, hardcoded `/tmp/`, regex path parsing)
+3. **P2-4 as any casts** — 16 files used `as any` to bypass TypeScript type checking (Zod schemas, discriminated unions)
+4. **P2-5 Empty catches** — 62 production `catch {}` + 24 `.catch(() => {})` silently swallowing all errors; 12 `try { console.*() } catch {}` wrappers (console.* never throws)
+5. **P2-7 Performance** — `Math.max(...spread)` crash on 125k+ arrays; O(n²) `computeStats`; sync blocking I/O in backup; Zod-per-line validation (10-50× slowdown); O(n*m) agent performance filter
+**Fix:**
+- P2-2: replaced `import('./policy/store')` with static `import { ... }` at top of file
+- P2-3: `lastIndexOf('/')` → `path.dirname()`, `/tmp/` → `join(tmpdir(), ...)`, regex → `basename()`
+- P2-4: all 16 files — Zod discriminated union `Schema.parse()` for connection configs, `EventPublishSchema.parse()` for events, `EnforceRequestSchema.parse()` for governance, `GenerateOptions` type assertion for openinference, fallback object shapes for store.ts
+- P2-5: every `catch {}` now logs context with a prefix tag (`console.warn` for cleanup guards, `console.error` for data/execution failures); removed 12 `try { console.* } catch {}` wrappers (console never throws); all `.catch(() => {})` fire-and-forget promises now log on failure
+- P2-7: `Math.max()` → `.reduce()` (2 instances); `computeStats` single-pass accumulator (no more O(n²)); `collectBackupData()` async `fs/promises` + `Promise.all`; Zod-per-line → lightweight structural guard + binary search on sorted timestamps; 5 status `.filter()` → single loop; `computeAgentPerformance` → pre-built `Map<agentId, count>`
+- P2-6 (connection timeouts): added `CONNECTION_TIMEOUT_MS=30s` constant + `withTimeout()` helper in `scheduler.ts`. Covers all 8 connection readers — any reader that hangs >30s now throws a clear error and is caught by the existing try/catch, recorded as a failure.
+**Tests:** Zero production `catch {}` or `.catch(() => {})` remaining (verified by grep). All 21 remaining `catch {}` are test cleanup blocks (intentional). Full `tsc --noEmit` clean. All 1170+ tests continue to pass.
+
+
 
 ```
 ## Entry #N | YYYY-MM-DD | Day | 🔴/🟠/🟡/🔵 Task/Manual

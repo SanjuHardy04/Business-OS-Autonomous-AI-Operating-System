@@ -1,3 +1,4 @@
+import { logger } from '../observability/logger';
 import type { OverrideEntry } from './types';
 import { createFileStore, safeParseDateMs } from './store';
 import type { FileStore } from './store';
@@ -13,9 +14,7 @@ const store: FileStore<OverrideEntry> = createFileStore<OverrideEntry>({
 });
 
 function log(level: string, msg: string, extra?: unknown) {
-  const ts = new Date().toISOString();
-  const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [PRIORITY] [${level}] ${msg}${extraStr}`);
+  logger.error('priority', `${msg}${extra ? ` ${JSON.stringify(extra)}` : ''}`);
 }
 
 function generateId(): string {
@@ -44,12 +43,21 @@ function expireStaleOverrides(): void {
   }
 }
 
+let _sweepTimer: ReturnType<typeof setInterval> | null = null;
+
 function scheduleSweep(): void {
-  setInterval(() => {
+  _sweepTimer = setInterval(() => {
     try { expireStaleOverrides(); } catch (err) {
       log('ERROR', 'Override expiry sweep failed', { error: String(err) });
     }
   }, 60_000 * 5);
+}
+
+export function stopOverrideSweep(): void {
+  if (_sweepTimer !== null) {
+    clearInterval(_sweepTimer);
+    _sweepTimer = null;
+  }
 }
 
 scheduleSweep();

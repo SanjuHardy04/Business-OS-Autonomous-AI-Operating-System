@@ -1,12 +1,16 @@
+import { DAY_MS } from '../constants';
 import type { ConnectionResult } from './types';
+import { SearchConsoleConfigSchema } from './types';
 import { getConnection } from './store';
+
+const SEARCH_CONSOLE_API_URL = 'https://searchconsole.googleapis.com';
 
 const TIMEOUT_MS = 10000;
 
 export async function readSearchConsole(): Promise<ConnectionResult> {
   const config = getConnection('search-console');
   if (!config) return { type: 'search-console', status: 'disabled', error: 'Not configured', data: {} };
-  const cfg = config as any;
+  const cfg = SearchConsoleConfigSchema.parse(config);
   const start = Date.now();
   try {
     if (!cfg.accessToken) {
@@ -18,14 +22,14 @@ export async function readSearchConsole(): Promise<ConnectionResult> {
     }
     const controller = new AbortController();
     const id = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    const res = await fetch(`https://searchconsole.googleapis.com/v1/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`, {
+    const res = await fetch(`${SEARCH_CONSOLE_API_URL}/v1/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${cfg.accessToken}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        startDate: new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10),
+        startDate: new Date(Date.now() - 30 * DAY_MS).toISOString().slice(0, 10),
         endDate: new Date().toISOString().slice(0, 10),
         dimensions: ['query'],
         rowLimit: 10,

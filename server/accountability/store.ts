@@ -1,7 +1,8 @@
+import { logger } from '../observability/logger';
 import { existsSync, renameSync } from 'fs';
-import { join } from 'path';
-import { homedir } from 'os';
+import { DAY_MS } from '../constants';
 import { BaseFileStore } from '../lib/BaseFileStore';
+import { getSubDir } from '../config';
 import {
   AccountabilityProfile, AccountabilityProfileSchema, AccountabilityConfig, AccountabilityConfigSchema,
   MetricEvent, MetricEventSchema,
@@ -10,13 +11,14 @@ import {
   type ScoreSnapshot, type MetricScores, type MetricMetadata,
   generateMetricId,
 } from './types';
+import { FIVE_MINUTES_MS } from '../constants';
 
-const DATA_DIR = join(homedir(), '.business-os', 'config');
+const DATA_DIR = getSubDir('config');
 
 function storeLog(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [ACCOUNTABILITY] [${level}] ${msg}${extraStr}`);
+  logger.error('accountability', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 class ProfilesStore extends BaseFileStore<AccountabilityProfile[]> {
@@ -42,7 +44,7 @@ const eventsStore = new EventsStore();
 const configStore = new ConfigStore();
 
 const DEFAULT_CONFIG: AccountabilityConfig = {
-  calculationIntervalMs: 300000,
+  calculationIntervalMs: FIVE_MINUTES_MS,
   scoreBaseline: 6,
   confidenceThreshold: 50,
   eliteThreshold: 9.0,
@@ -95,11 +97,12 @@ export async function updateConfig(updates: Partial<AccountabilityConfig>): Prom
 }
 
 export function getProfile(agentId: string): AccountabilityProfile | undefined {
-  return getAllRaw().find(p => p.agentId === agentId);
+  const found = getAllRaw().find(p => p.agentId === agentId);
+  return found ? { ...found } : undefined;
 }
 
 export function getAllProfiles(): AccountabilityProfile[] {
-  return getAllRaw();
+  return [...getAllRaw()];
 }
 
 export function getOrCreateProfile(agentId: string, agentName?: string): AccountabilityProfile {
@@ -152,13 +155,13 @@ export function addMetricEvent(event: Omit<MetricEvent, 'id'>): MetricEvent {
 }
 
 export function getMetricEvents(agentId: string, windowDays: number): MetricEvent[] {
-  const cutoff = new Date(Date.now() - windowDays * 86400000).toISOString();
-  return getAllEventsRaw().filter(e => e.agentId === agentId && e.timestamp >= cutoff);
+  const cutoff = new Date(Date.now() - windowDays * DAY_MS).toISOString();
+  return getAllEventsRaw().filter(e => e.agentId === agentId && e.timestamp >= cutoff).map(e => structuredClone(e));
 }
 
 export function getRecentMetricEvents(windowDays: number): MetricEvent[] {
-  const cutoff = new Date(Date.now() - windowDays * 86400000).toISOString();
-  return getAllEventsRaw().filter(e => e.timestamp >= cutoff);
+  const cutoff = new Date(Date.now() - windowDays * DAY_MS).toISOString();
+  return getAllEventsRaw().filter(e => e.timestamp >= cutoff).map(e => structuredClone(e));
 }
 
 export function getAllAgentsFromSeed(): { id: string; name: string }[] {

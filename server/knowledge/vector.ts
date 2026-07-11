@@ -1,11 +1,13 @@
+import { DAY_MS } from '../constants';
 import type { KnowledgeEntry, VectorRecord, KnowledgeResult } from './types';
 import { getConfig } from './store';
+import { logger } from '../observability/logger';
 import { generateEmbedding } from './embedding';
 
 function log(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [KNOWLEDGE-VECTOR] [${level}] ${msg}${extraStr}`);
+  logger.error('knowledge-vector', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 export function cosineSimilarity(a: number[], b: number[]): number {
@@ -49,7 +51,7 @@ export function calculateRelevanceScore(
   entry: KnowledgeEntry,
 ): number {
   const config = getConfig();
-  const daysSinceCreation = (Date.now() - new Date(entry.createdAt).getTime()) / 86400000;
+  const daysSinceCreation = (Date.now() - new Date(entry.createdAt).getTime()) / DAY_MS;
   const recencyBoost = Math.max(0, 1 - (daysSinceCreation / 90));
   const authorityBoost = entry.sourceAgentTrustLevel / 5;
   const sourceTrust = entry.sourceAgentScore / 10;

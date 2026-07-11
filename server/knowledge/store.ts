@@ -1,7 +1,8 @@
 import { existsSync, writeFileSync, renameSync, readdirSync, mkdirSync } from 'fs';
 import { join } from 'path';
-import { homedir } from 'os';
+import { logger } from '../observability/logger';
 import { BaseFileStore } from '../lib/BaseFileStore';
+import { getSubDir } from '../config';
 import {
   KnowledgeState, KnowledgeStateSchema, KnowledgeConfig, KnowledgeConfigSchema,
   KnowledgeEntry, KNOWLEDGE_FILE, KNOWLEDGE_CONFIG_FILE,
@@ -9,13 +10,13 @@ import {
   type VectorRecord,
 } from './types';
 
-const DATA_DIR = join(homedir(), '.business-os', 'knowledge');
+const DATA_DIR = getSubDir('knowledge');
 const DOCS_DIR = join(DATA_DIR, 'docs');
 
 function storeLog(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [KNOWLEDGE] [${level}] ${msg}${extraStr}`);
+  logger.error('KNOWLEDGE', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 class StateFileStore extends BaseFileStore<KnowledgeState> {
@@ -38,7 +39,7 @@ function ensureDocDirs(): void {
   for (const sub of subs) {
     const p = join(DOCS_DIR, sub);
     if (!existsSync(p)) {
-      try { mkdirSync(p, { recursive: true }); } catch {}
+      try { mkdirSync(p, { recursive: true }); } catch { logger.warn('KNOWLEDGE', 'Failed to create doc dir'); }
     }
   }
 }
@@ -58,8 +59,13 @@ function loadStateFromDisk(): KnowledgeState {
 }
 
 export function getStateRaw(): KnowledgeState {
-  if (stateCache) return stateCache;
+  if (stateCache) return structuredClone(stateCache);
   stateCache = loadStateFromDisk();
+  return structuredClone(stateCache);
+}
+
+function getStateInternal(): KnowledgeState {
+  if (!stateCache) stateCache = loadStateFromDisk();
   return stateCache;
 }
 
@@ -85,7 +91,8 @@ export async function updateConfig(updates: Partial<KnowledgeConfig>): Promise<K
 }
 
 export function getEntry(knowledgeId: string): KnowledgeEntry | undefined {
-  return getStateRaw().entries.find(e => e.id === knowledgeId);
+  const found = getStateRaw().entries.find(e => e.id === knowledgeId);
+  return found ? { ...found } : undefined;
 }
 
 export function getAllEntries(category?: string): KnowledgeEntry[] {
@@ -96,11 +103,11 @@ export function getAllEntries(category?: string): KnowledgeEntry[] {
 
 export function getAllVectors(): VectorRecord[] {
   const state = getStateRaw();
-  return state.vectors;
+  return [...state.vectors];
 }
 
 export async function addEntry(entry: KnowledgeEntry, vector: VectorRecord): Promise<boolean> {
-  const state = getStateRaw();
+  const state = getStateInternal();
   state.entries.push(entry);
   state.vectors.push(vector);
   if (stateStore.doAtomicWrite(state)) {
@@ -111,7 +118,7 @@ export async function addEntry(entry: KnowledgeEntry, vector: VectorRecord): Pro
 }
 
 export async function updateEntry(id: string, updates: Partial<KnowledgeEntry>): Promise<KnowledgeEntry | null> {
-  const state = getStateRaw();
+  const state = getStateInternal();
   const idx = state.entries.findIndex(e => e.id === id);
   if (idx === -1) return null;
   state.entries[idx] = { ...state.entries[idx], ...updates, id, updatedAt: new Date().toISOString() } as KnowledgeEntry;
@@ -123,13 +130,14 @@ export async function updateEntry(id: string, updates: Partial<KnowledgeEntry>):
 }
 
 export async function deleteEntry(id: string): Promise<boolean> {
-  const state = getStateRaw();
+  const state = getStateInternal();
   const idx = state.entries.findIndex(e => e.id === id);
   if (idx === -1) return false;
+  const entry = state.entries[idx];
   state.entries.splice(idx, 1);
   state.vectors = state.vectors.filter(v => v.knowledgeId !== id);
   if (stateStore.doAtomicWrite(state)) {
-    const docPath = getDocFilePath(state.entries.find(e => e.id === id));
+    const docPath = getDocFilePath(entry);
     if (docPath && existsSync(docPath)) renameSync(docPath, docPath + '.deleted.' + Date.now());
     return true;
   }
@@ -137,13 +145,13 @@ export async function deleteEntry(id: string): Promise<boolean> {
 }
 
 export async function incrementQueryCount(): Promise<void> {
-  const state = getStateRaw();
+  const state = getStateInternal();
   state.totalQueries++;
   stateStore.doAtomicWrite(state);
 }
 
 export async function recordGap(): Promise<void> {
-  const state = getStateRaw();
+  const state = getStateInternal();
   state.totalGaps++;
   stateStore.doAtomicWrite(state);
 }

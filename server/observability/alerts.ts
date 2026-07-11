@@ -75,7 +75,9 @@ export function fireAlert(type: string, severity: ErrorSeverity, message: string
   );
 
   if (severity === 'critical' && !deduped) {
-    deliverCriticalAlert(alert);
+    deliverCriticalAlert(alert).catch(err => {
+      logger.error('alerts', 'Critical alert delivery failed', { alertId: alert.id, error: err instanceof Error ? err.message : 'Unknown' });
+    });
   }
 
   return alert;
@@ -149,20 +151,25 @@ async function sendWebhookAlert(alert: AlertEvent): Promise<void> {
   const url = observabilityConfig.ALERT_WEBHOOK_URL;
   if (!url) return;
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 10_000);
   const response = await fetch(url, {
     method: 'POST',
+    signal: controller.signal,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      event: 'alert',
-      id: alert.id,
-      type: alert.type,
-      severity: alert.severity,
-      message: alert.message,
-      traceId: alert.traceId,
-      timestamp: alert.timestamp,
-      data: alert.data,
-    }),
-  });
+      body: JSON.stringify({
+        event: 'alert',
+        id: alert.id,
+        type: alert.type,
+        severity: alert.severity,
+        message: alert.message,
+        traceId: alert.traceId,
+        timestamp: alert.timestamp,
+        source: alert.source,
+        data: alert.data,
+      }),
+    });
+    clearTimeout(timeoutId);
 
   if (!response.ok) {
     throw new Error(`Webhook returned ${response.status}`);

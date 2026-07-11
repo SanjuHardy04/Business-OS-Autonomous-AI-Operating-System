@@ -1,10 +1,11 @@
+import { logger } from '../observability/logger';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'fs';
 import { join } from 'path';
-import { homedir } from 'os';
 import type { AgentBudget, BudgetLimit } from './types';
+import { getSubDir } from '../config';
 
 function configDir(): string {
-  return process.env.BUSINESS_OS_CONFIG_DIR || join(homedir(), '.business-os', 'config');
+  return process.env.BUSINESS_OS_CONFIG_DIR || getSubDir('config');
 }
 
 function budgetFile(): string { return join(configDir(), 'agent-budgets.json'); }
@@ -26,7 +27,7 @@ let thisMonth = new Date().toISOString().slice(0, 7);
 function loadBudgets(): Record<string, AgentBudget> {
   try {
     if (existsSync(budgetFile())) return JSON.parse(readFileSync(budgetFile(), 'utf-8'));
-  } catch {}
+  } catch { logger.warn('budget', 'Failed to load budgets, using defaults'); }
   const initial: Record<string, AgentBudget> = {};
   const now = new Date().toISOString();
   for (const [id, limits] of Object.entries(DEFAULT_BUDGETS)) {
@@ -48,7 +49,7 @@ function persist(): void {
     writeFileSync(budgetTmp(), str, 'utf-8');
     renameSync(budgetTmp(), budgetFile());
   } catch (e) {
-    console.error('Failed to save budgets:', e);
+    logger.error('budget', 'Failed to save budgets', { error: e instanceof Error ? e.message : String(e) });
   }
 }
 
@@ -101,6 +102,35 @@ export function lockSpend(agentId: string, amount: number): boolean {
   return true;
 }
 
+/**
+ * Atomically check the budget AND reserve (lock) the amount in a single synchronous pass.
+ * This closes the TOCTOU window that existed when callers ran `canSpend()` and then
+ * `lockSpend()` as two separate operations: under concurrency both could pass the check
+ * and then over-reserve the same budget.
+ */
+export function reserveSpend(agentId: string, amount: number): { allowed: boolean; reason: string } {
+  checkDateRollover();
+  const budget = budgets[agentId];
+  if (!budget) return { allowed: false, reason: 'No budget configured for this agent' };
+
+  if (amount > budget.perAction) {
+    return { allowed: false, reason: `$${amount} exceeds per-action limit of $${budget.perAction}` };
+  }
+  const availableToday = budget.daily - (budget.spentToday + budget.locked);
+  if (amount > availableToday) {
+    return { allowed: false, reason: `$${amount} exceeds remaining daily budget of $${availableToday}` };
+  }
+  const availableMonthly = budget.monthly - budget.spentThisMonth;
+  if (amount > availableMonthly) {
+    return { allowed: false, reason: `$${amount} exceeds remaining monthly budget of $${availableMonthly}` };
+  }
+
+  budget.locked += amount;
+  budget.updatedAt = new Date().toISOString();
+  persist();
+  return { allowed: true, reason: 'Budget reserved' };
+}
+
 export function recordSpend(agentId: string, amount: number): void {
   if (budgets[agentId]) {
     budgets[agentId].locked = Math.max(0, budgets[agentId].locked - amount);
@@ -144,6 +174,7 @@ export function setBudget(agentId: string, limits: Partial<BudgetLimit>): AgentB
 }
 
 export function resetBudgets(): void {
+  budgets = loadBudgets();
   const now = new Date().toISOString();
   for (const [id, limits] of Object.entries(DEFAULT_BUDGETS)) {
     if (budgets[id]) {

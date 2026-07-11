@@ -1,6 +1,5 @@
 import { existsSync, readFileSync, appendFileSync, mkdirSync, renameSync, writeFileSync, copyFileSync, unlinkSync } from 'fs';
 import { join } from 'path';
-import { homedir } from 'os';
 import {
   EpisodicEntry, EPISODIC_ENTRY_SCHEMA, EPISODIC_STORE_CAP,
   EPISODIC_ARCHIVE_DAYS, MAX_EPISODES_PER_HOUR, generateEpisodeId, nowISO,
@@ -8,8 +7,12 @@ import {
 } from './types';
 import { trackRead, trackWrite } from './metrics';
 import { acquireLock, releaseLock } from './lock';
+import { withFileLock } from '../lib/FileLock';
+import { HOUR_MS } from '../constants';
+import { logger } from '../observability/logger';
+import { getSubDir } from '../config';
 
-const DATA_DIR = join(homedir(), '.business-os', 'memory');
+const DATA_DIR = getSubDir('memory');
 const EPISODIC_PATH = join(DATA_DIR, 'memory-episodic.jsonl');
 const EPISODIC_ARCHIVE_DIR = join(DATA_DIR, 'episodic-archive');
 const EPISODIC_INDEX_PATH = join(DATA_DIR, 'memory-episodic-index.json');
@@ -19,7 +22,7 @@ const EPISODIC_INDEX_BAK = EPISODIC_INDEX_PATH + '.bak';
 function log(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [MEMORY-EPISODIC] [${level}] ${msg}${extraStr}`);
+  logger.error('memory-episodic', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 function ensureDataDir(): void {
@@ -33,6 +36,10 @@ interface EpisodicIndex {
 
 let index: EpisodicIndex | null = null;
 let rateCounter: { agentId: string; time: number }[] = [];
+
+export function invalidateCache(): void {
+  index = null;
+}
 
 function loadIndex(): EpisodicIndex {
   if (index) return index;
@@ -101,15 +108,17 @@ function saveIndex(idx: EpisodicIndex): boolean {
   }
 }
 
-function appendToJournal(entry: EpisodicEntry): boolean {
-  try {
-    ensureDataDir();
-    appendFileSync(EPISODIC_PATH, JSON.stringify(entry) + '\n', 'utf-8');
-    return true;
-  } catch (err) {
-    log('ERROR', 'Failed to append to episodic journal', { error: err instanceof Error ? err.message : 'Unknown' });
-    return false;
-  }
+async function appendToJournal(entry: EpisodicEntry): Promise<boolean> {
+  return withFileLock(EPISODIC_PATH, () => {
+    try {
+      ensureDataDir();
+      appendFileSync(EPISODIC_PATH, JSON.stringify(entry) + '\n', 'utf-8');
+      return true;
+    } catch (err) {
+      log('ERROR', 'Failed to append to episodic journal', { error: err instanceof Error ? err.message : 'Unknown' });
+      return false;
+    }
+  });
 }
 
 function checkStoreCap(): boolean {
@@ -126,7 +135,7 @@ function checkStoreCap(): boolean {
 
 function checkAgentRate(agentId: string): boolean {
   const now = Date.now();
-  rateCounter = rateCounter.filter(r => now - r.time < 3600000);
+  rateCounter = rateCounter.filter(r => now - r.time < HOUR_MS);
   const agentCount = rateCounter.filter(r => r.agentId === agentId).length;
   if (agentCount >= MAX_EPISODES_PER_HOUR) {
     return false;
@@ -179,7 +188,7 @@ export function getRecentEpisodes(limit = 50): EpisodicEntry[] {
     .slice(0, limit);
 }
 
-export function addEpisode(data: {
+export async function addEpisode(data: {
   agentId: string;
   department: string;
   trigger: string;
@@ -191,7 +200,7 @@ export function addEpisode(data: {
   trustLevel?: string;
   tokens?: number;
   hallucinationRisk?: number;
-}): EpisodicEntry | null {
+}): Promise<EpisodicEntry | null> {
   if (!checkStoreCap()) {
     log('WARN', 'Episode rejected — store at capacity');
     return null;
@@ -225,7 +234,7 @@ export function addEpisode(data: {
 
   const entry = parsed.data;
 
-  if (!appendToJournal(entry)) return null;
+  if (!await appendToJournal(entry)) return null;
 
   const idx = loadIndex();
   idx.episodes.push(entry);
@@ -278,14 +287,16 @@ export function getArchiveCandidates(olderThanDays: number = EPISODIC_ARCHIVE_DA
   return idx.episodes.filter(e => e.timestamp < cutoff && !e.archivedAt);
 }
 
-export function archiveEpisodes(episodes: EpisodicEntry[]): boolean {
+export async function archiveEpisodes(episodes: EpisodicEntry[]): Promise<boolean> {
   if (episodes.length === 0) return true;
   try {
     ensureDataDir();
     const archiveFile = join(EPISODIC_ARCHIVE_DIR, `archive-${Date.now()}.jsonl`);
-    for (const ep of episodes) {
-      appendFileSync(archiveFile, JSON.stringify({ ...ep, archivedAt: nowISO() }) + '\n', 'utf-8');
-    }
+    await withFileLock(archiveFile, () => {
+      for (const ep of episodes) {
+        appendFileSync(archiveFile, JSON.stringify({ ...ep, archivedAt: nowISO() }) + '\n', 'utf-8');
+      }
+    });
     const idx = loadIndex();
     const archivedIds = new Set(episodes.map(e => e.episodeId));
     idx.episodes = idx.episodes.filter(e => !archivedIds.has(e.episodeId));

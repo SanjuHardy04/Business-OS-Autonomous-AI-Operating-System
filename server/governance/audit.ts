@@ -1,10 +1,11 @@
+import { logger } from '../observability/logger';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'fs';
 import { join } from 'path';
-import { homedir } from 'os';
 import type { AuditEntry, AuthorityLevel } from './types';
+import { getSubDir } from '../config';
 
 function configDir(): string {
-  return process.env.BUSINESS_OS_CONFIG_DIR || join(homedir(), '.business-os', 'config');
+  return process.env.BUSINESS_OS_CONFIG_DIR || getSubDir('config');
 }
 
 function auditFile(): string { return join(configDir(), 'governance-audit.json'); }
@@ -16,7 +17,7 @@ let entries: AuditEntry[] = loadAudit();
 function loadAudit(): AuditEntry[] {
   try {
     if (existsSync(auditFile())) return JSON.parse(readFileSync(auditFile(), 'utf-8'));
-  } catch {}
+  } catch { logger.warn('audit', 'Failed to load audit log'); }
   return [];
 }
 
@@ -27,7 +28,7 @@ function persist(): void {
     writeFileSync(auditTmp(), str, 'utf-8');
     renameSync(auditTmp(), auditFile());
   } catch (e) {
-    console.error('Failed to save audit log:', e);
+    logger.error('audit', 'Failed to save audit log', { error: e instanceof Error ? e.message : String(e) });
   }
 }
 

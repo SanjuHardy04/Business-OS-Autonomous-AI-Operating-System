@@ -1,7 +1,7 @@
 import type { Role, ActionType, AuthorityLevel, EnforceResult } from './types';
 import { ROLES } from './types';
 import { checkPermission, checkAuthority } from './matrix';
-import { canSpend, lockSpend, recordSpend, unlockSpend } from './budget';
+import { reserveSpend, recordSpend, unlockSpend } from './budget';
 import { logAudit } from './audit';
 
 const ACTION_ALIASES: Record<string, ActionType> = {
@@ -95,13 +95,12 @@ export async function enforce(
   }
 
   if (amount !== undefined && amount > 0) {
-    const budgetCheck = canSpend(agentId, amount);
+    const budgetCheck = reserveSpend(agentId, amount);
     if (!budgetCheck.allowed) {
       const result: EnforceResult = { allowed: false, escalated: true, reason: budgetCheck.reason, authorityLevel: authNeeded };
       logAudit(agentId, agentName, action, resource, 'escalated', budgetCheck.reason, authNeeded);
       return result;
     }
-    lockSpend(agentId, amount);
   }
 
   const result: EnforceResult = {

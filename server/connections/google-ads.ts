@@ -1,12 +1,14 @@
 import type { ConnectionResult } from './types';
+import { GoogleAdsConfigSchema } from './types';
 import { getConnection } from './store';
 
+const GOOGLE_ADS_API_URL = 'https://googleads.googleapis.com';
 const TIMEOUT_MS = 10000;
 
 export async function readGoogleAds(): Promise<ConnectionResult> {
   const config = getConnection('google-ads');
   if (!config) return { type: 'google-ads', status: 'disabled', error: 'Not configured', data: {} };
-  const cfg = config as any;
+  const cfg = GoogleAdsConfigSchema.parse(config);
   const start = Date.now();
   try {
     if (!cfg.accessToken) {
@@ -20,7 +22,7 @@ export async function readGoogleAds(): Promise<ConnectionResult> {
     if (cfg.loginCustomerId) headers['login-customer-id'] = cfg.loginCustomerId;
     const controller = new AbortController();
     const id = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    const res = await fetch('https://googleads.googleapis.com/v16/customers:listAccessibleCustomers', {
+    const res = await fetch(`${GOOGLE_ADS_API_URL}/v16/customers:listAccessibleCustomers`, {
       method: 'GET',
       headers,
       signal: controller.signal,

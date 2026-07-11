@@ -1,3 +1,4 @@
+import { DAY_MS } from '../constants';
 import { z } from 'zod';
 
 export const SANDBOX_DIR = 'sandbox';
@@ -20,7 +21,7 @@ export const CANARY_TRAFFIC_PCT = 10;
 export const PARTIAL_TRAFFIC_PCT = 30;
 export const CANARY_DURATION_MS = 3600000;
 export const PARTIAL_DURATION_MS = 21600000;
-export const FULL_DURATION_MS = 86400000;
+export const FULL_DURATION_MS = DAY_MS;
 export const AUTO_ROLLBACK_ERROR_THRESHOLD = 2.0;
 export const AUTO_ROLLBACK_LATENCY_THRESHOLD = 1.5;
 export const HEALTH_CHECK_INTERVAL_MS = 60000;

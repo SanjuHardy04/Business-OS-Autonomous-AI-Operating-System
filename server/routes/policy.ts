@@ -8,6 +8,7 @@ import {
   getViolationsCount,
 } from '../policy/store';
 import { evaluateAction, getPolicyStats } from '../policy/engine';
+import { seedData } from '../policy/seeds';
 import { CreatePolicySchema, PolicyEvaluationRequestSchema, POLICY_CATEGORY_INFO, categoryLabel } from '../policy/types';
 import { createHandler, validateBody, safeInt } from '../lib/BaseRouter';
 import { ApiError } from '../lib/ApiError';
@@ -106,7 +107,6 @@ app.post('/evaluate', createHandler(async (c) => {
 }));
 
 app.post('/seed', createHandler(async (c) => {
-  const { seedData } = await import('../policy/seeds');
   const count = await seedPolicies(seedData);
   return c.json({ seeded: count, message: count > 0 ? `Seeded ${count} policies` : 'Policies already seeded' });
 }));

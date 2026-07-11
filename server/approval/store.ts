@@ -1,14 +1,16 @@
+import { logger } from '../observability/logger';
 import { BaseFileStore } from '../lib/BaseFileStore';
 import {
   ApprovalRequest, TrainingExample,
   APPROVAL_STORE_FILE, APPROVAL_TRAINING_FILE,
   MAX_HISTORY, DecisionLevel,
 } from './types';
+import { HOUR_MS, MINUTE_MS } from '../constants';
 
 function storeLog(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
   const extraStr = extra ? ` ${JSON.stringify(extra)}` : '';
-  console.error(`[${ts}] [APPROVAL-STORE] [${level}] ${msg}${extraStr}`);
+  logger.error('approval-store', `[${ts}] [${level}] ${msg}${extraStr}`);
 }
 
 class ApprovalsFileStore extends BaseFileStore<ApprovalRequest[]> {
@@ -69,7 +71,7 @@ export function getApprovalsByLevel(level: DecisionLevel): ApprovalRequest[] {
 
 export function getRateCount(): number {
   const now = Date.now();
-  rateCounter = rateCounter.filter(t => now - t.time < 3600000);
+  rateCounter = rateCounter.filter(t => now - t.time < HOUR_MS);
   return rateCounter.length;
 }
 
@@ -191,7 +193,7 @@ function calculateAvgResponseTime(approvals: ApprovalRequest[]): number {
   const totalMs = decided.reduce((sum, a) => {
     return sum + (new Date(a.decidedAt!).getTime() - new Date(a.createdAt).getTime());
   }, 0);
-  return Math.round(totalMs / decided.length / 60000);
+  return Math.round(totalMs / decided.length / MINUTE_MS);
 }
 
 export function getRecordCount(): { pending: number; total: number } {

@@ -5,10 +5,14 @@ let metricsResetTimer: ReturnType<typeof setInterval> | null = null;
 
 const METRICS_WINDOW_MS = 60_000;
 const METRICS_LATENCY_SAMPLE_MAX = 10_000;
+const METRICS_SAMPLE_MAX = METRICS_LATENCY_SAMPLE_MAX;
 
 export function trackRead(latencyMs: number): void {
   const now = Date.now();
   readTimestamps.push(now);
+  if (readTimestamps.length > METRICS_SAMPLE_MAX) {
+    readTimestamps = readTimestamps.slice(-METRICS_SAMPLE_MAX);
+  }
   readLatencies.push(latencyMs);
   if (readLatencies.length > METRICS_LATENCY_SAMPLE_MAX) {
     readLatencies = readLatencies.slice(-METRICS_LATENCY_SAMPLE_MAX);
@@ -17,6 +21,9 @@ export function trackRead(latencyMs: number): void {
 
 export function trackWrite(): void {
   writeTimestamps.push(Date.now());
+  if (writeTimestamps.length > METRICS_SAMPLE_MAX) {
+    writeTimestamps = writeTimestamps.slice(-METRICS_SAMPLE_MAX);
+  }
 }
 
 export function getReadsLastMinute(): number {

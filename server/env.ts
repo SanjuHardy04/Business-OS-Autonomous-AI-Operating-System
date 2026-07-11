@@ -33,14 +33,14 @@ function parseEnv(): z.infer<typeof envSchema> {
   const result = envSchema.safeParse(process.env);
   if (result.success) return result.data;
 
-  console.warn('⚠️ Environment validation issues:');
+  console.warn('Environment validation issues:');
   for (const issue of result.error.issues) {
     console.warn(`  - ${issue.path.join('.')}: ${issue.message}`);
   }
 
   const fallback = envSchema.safeParse(FALLBACK_ENV);
   if (fallback.success) {
-    console.warn('⚠️ Using safe defaults (PORT=3001, in-memory storage)');
+    console.warn('Using safe defaults (PORT=3001, in-memory storage)');
     return fallback.data;
   }
 

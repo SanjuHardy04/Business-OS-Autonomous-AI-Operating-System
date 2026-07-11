@@ -1,7 +1,7 @@
 import type { AIProvider, AIResponse, GenerateOptions } from './provider';
 import { getTokenBudget } from './token-budgets';
 
-const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta/models';
+const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 const GEMINI_TIMEOUT_MS = 60_000;
 
@@ -31,7 +31,7 @@ export function createGeminiProvider(apiKey: string): AIProvider {
       const budget = options?.taskType ? getTokenBudget(options.taskType) : 4096;
       const maxTokens = options?.maxTokens ?? budget;
 
-      const url = `${GEMINI_API}/${modelId}:generateContent`;
+      const url = `${GEMINI_API_URL}/${modelId}:generateContent`;
       const contents: Record<string, unknown>[] = [{ role: 'user', parts: [{ text: prompt }] }];
       const body: Record<string, unknown> = {
         contents,

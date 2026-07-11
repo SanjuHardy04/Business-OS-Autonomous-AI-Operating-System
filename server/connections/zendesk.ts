@@ -1,4 +1,5 @@
 import type { ConnectionResult } from './types';
+import { ZendeskConfigSchema } from './types';
 import { getConnection } from './store';
 
 const TIMEOUT_MS = 10000;
@@ -6,7 +7,7 @@ const TIMEOUT_MS = 10000;
 export async function readZendesk(): Promise<ConnectionResult> {
   const config = getConnection('zendesk');
   if (!config) return { type: 'zendesk', status: 'disabled', error: 'Not configured', data: {} };
-  const cfg = config as any;
+  const cfg = ZendeskConfigSchema.parse(config);
   const start = Date.now();
   const base = `https://${cfg.subdomain}.zendesk.com`;
   const auth = Buffer.from(`${cfg.email || ''}/token:${cfg.apiToken}`).toString('base64');

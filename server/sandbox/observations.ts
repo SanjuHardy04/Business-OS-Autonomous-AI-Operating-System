@@ -1,6 +1,10 @@
 import { existsSync, mkdirSync, writeFileSync, readFileSync, appendFileSync, statSync } from 'fs';
 import { join } from 'path';
+import { DAY_MS } from '../constants';
 import { getSubDir } from '../config';
+import { logger } from '../observability/logger';
+import { withFileLock } from '../lib/FileLock';
+import { HOUR_MS } from '../constants';
 import {
   Observation, PublishObservationSchema, ObservationSchema,
   OBSERVATIONS_FILE, MAX_OBSERVATIONS, MAX_OBSERVATIONS_PER_HR, SANDBOX_DIR,
@@ -31,14 +35,19 @@ export function loadObservations(): Observation[] {
   }
   const raw = readFileSync(fp, 'utf-8').trim();
   if (!raw) { observations = []; return observations; }
+  function isValidObservation(obj: unknown): obj is Observation {
+    if (!obj || typeof obj !== 'object') return false;
+    const o = obj as Record<string, unknown>;
+    return typeof o.id === 'string' && typeof o.agentId === 'string'
+      && typeof o.action === 'string' && typeof o.timestamp === 'string';
+  }
   const lines = raw.split('\n');
   const parsed: Observation[] = [];
   for (const line of lines) {
     try {
       const obj = JSON.parse(line);
-      const result = ObservationSchema.safeParse(obj);
-      if (result.success) parsed.push(result.data);
-    } catch {}
+      if (isValidObservation(obj)) parsed.push(obj as Observation);
+    } catch { logger.warn('[OBSERVATIONS] Failed to parse observation line'); }
   }
   observations = parsed.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
   if (observations.length > MAX_OBSERVATIONS) {
@@ -51,7 +60,9 @@ export function loadObservations(): Observation[] {
 function persistAll(): void {
   const fp = getFilePath();
   const lines = observations.map(o => JSON.stringify(o));
-  writeFileSync(fp, lines.join('\n') + '\n', 'utf-8');
+  withFileLock(fp, () => {
+    writeFileSync(fp, lines.join('\n') + '\n', 'utf-8');
+  }).catch(e => logger.warn('[OBS] Lock-based persistAll failed', (e as Error)?.message));
 }
 
 export function recordObservation(data: unknown): Observation | null {
@@ -79,7 +90,9 @@ export function recordObservation(data: unknown): Observation | null {
       observations = observations.slice(-MAX_OBSERVATIONS);
       persistAll();
     } else {
-      appendFileSync(getFilePath(), JSON.stringify(validated) + '\n', 'utf-8');
+      withFileLock(getFilePath(), () => {
+        appendFileSync(getFilePath(), JSON.stringify(validated) + '\n', 'utf-8');
+  }).catch(e => logger.warn('[OBS] Lock-based persist failed', (e as Error)?.message));
     }
 
     return validated;
@@ -95,7 +108,14 @@ export function getObservations(agentId?: string, limit = 100): Observation[] {
 }
 
 export function getObservationsInRange(startISO: string, endISO: string): Observation[] {
-  return loadObservations().filter(o => o.timestamp >= startISO && o.timestamp <= endISO);
+  const all = loadObservations();
+  if (all.length === 0 || endISO < all[0].timestamp || startISO > all[all.length - 1].timestamp) return [];
+  let lo = 0, hi = all.length;
+  while (lo < hi) { const mid = (lo + hi) >>> 1; if (all[mid].timestamp < startISO) lo = mid + 1; else hi = mid; }
+  const start = lo;
+  hi = all.length;
+  while (lo < hi) { const mid = (lo + hi) >>> 1; if (all[mid].timestamp <= endISO) lo = mid + 1; else hi = mid; }
+  return all.slice(start, lo);
 }
 
 export function getObservationCount(agentId?: string): number {
@@ -105,7 +125,7 @@ export function getObservationCount(agentId?: string): number {
 }
 
 export function getObservationCountLastHour(agentId: string): number {
-  const oneHourAgo = new Date(Date.now() - 3600000).toISOString();
+  const oneHourAgo = new Date(Date.now() - HOUR_MS).toISOString();
   return loadObservations().filter(o => o.agentId === agentId && o.timestamp >= oneHourAgo).length;
 }
 
@@ -116,7 +136,7 @@ export function checkFlood(agentId: string, threshold: number): boolean {
 export function cleanupObservations(): number {
   loadObservations();
   const before = observations.length;
-  const cutoff = new Date(Date.now() - 90 * 86400000).toISOString();
+  const cutoff = new Date(Date.now() - 90 * DAY_MS).toISOString();
   observations = observations.filter(o => o.timestamp >= cutoff);
   if (observations.length > MAX_OBSERVATIONS) {
     observations = observations.slice(-MAX_OBSERVATIONS);

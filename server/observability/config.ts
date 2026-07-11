@@ -1,4 +1,7 @@
+import { logger } from './logger';
 import { z } from 'zod';
+
+const OTEL_DEFAULT_URL = 'http://localhost:4318/v1/traces';
 
 export const OBSERVABILITY_CONFIG_DEFAULTS = {
   LOG_DIR_DEFAULT: undefined as string | undefined,
@@ -21,7 +24,7 @@ export const OBSERVABILITY_CONFIG_DEFAULTS = {
   SMTP_PASS: undefined as string | undefined,
   OBSERVABILITY_ENABLED: true,
   OTEL_ENABLED: true,
-  OTEL_EXPORTER_OTLP_ENDPOINT: 'http://localhost:4318/v1/traces',
+  OTEL_EXPORTER_OTLP_ENDPOINT: OTEL_DEFAULT_URL,
   OTEL_SERVICE_NAME: 'aethos-api',
   OTEL_SAMPLE_RATE: 1,
 };
@@ -47,7 +50,7 @@ export const ObservabilityConfigSchema = z.object({
   SMTP_PASS: z.string().optional(),
   OBSERVABILITY_ENABLED: z.boolean().default(true),
   OTEL_ENABLED: z.boolean().default(true),
-  OTEL_EXPORTER_OTLP_ENDPOINT: z.string().default('http://localhost:4318/v1/traces'),
+  OTEL_EXPORTER_OTLP_ENDPOINT: z.string().default(OTEL_DEFAULT_URL),
   OTEL_SERVICE_NAME: z.string().default('aethos-api'),
   OTEL_SAMPLE_RATE: z.number().min(0).max(1).default(1),
 });
@@ -106,9 +109,9 @@ function loadConfig(): ObservabilityConfig {
 
   const result = ObservabilityConfigSchema.safeParse(config);
   if (!result.success) {
-    console.warn('[OBSERVABILITY] Config validation issues:');
+    logger.warn('observability', 'Config validation issues');
     for (const issue of result.error.issues) {
-      console.warn(`  - ${issue.path.join('.')}: ${issue.message}`);
+      logger.warn('observability', `Config issue: ${issue.path.join('.')}: ${issue.message}`);
     }
     return ObservabilityConfigSchema.parse(OBSERVABILITY_CONFIG_DEFAULTS);
   }

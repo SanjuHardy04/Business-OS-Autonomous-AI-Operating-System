@@ -1,5 +1,7 @@
+import { logger } from '../observability/logger';
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'fs';
 import { join } from 'path';
+import { DAY_MS, HOUR_MS, SECOND_MS } from '../constants';
 import { getSubDir } from '../config';
 import { isDemoMode } from '../store';
 import { recordObservation, getObservations, getObservationCountLastHour, getObservationStats } from './observations';
@@ -49,7 +51,7 @@ function persist(): void {
     };
     writeFileSync(getExpPath(), JSON.stringify(data, null, 2), 'utf-8');
   } catch (err) {
-    console.error('[Sandbox] Persist error:', err);
+    logger.error('sandbox', 'Persist error', { error: err });
   }
 }
 
@@ -89,7 +91,7 @@ export function loadState(): void {
       if (r.success) config = r.data;
     }
   } catch (err) {
-    console.error('[Sandbox] Load error, starting fresh:', err);
+    logger.error('[Sandbox] Load error, starting fresh:', err);
     experiments = [];
     agentStates = new Map();
   }
@@ -97,8 +99,8 @@ export function loadState(): void {
 
 function seedDemoData(): void {
   const now = nowISO();
-  const day = 86400000;
-  const hours = (n: number) => n * 3600000;
+  const day = DAY_MS;
+  const hours = (n: number) => n * HOUR_MS;
 
   experiments = [
     {
@@ -298,7 +300,7 @@ export function checkAccess(agentId: string): { allowed: boolean; reason?: strin
   }
 
   if (getObservationCountLastHour(agentId) > config.floodThresholdPerAgent) {
-    updateAgentState(agentId, { accessLevel: 'blocked', blockedUntil: new Date(Date.now() + 3600000).toISOString(), blockedReason: 'Flood detected — observation rate exceeded threshold' });
+    updateAgentState(agentId, { accessLevel: 'blocked', blockedUntil: new Date(Date.now() + HOUR_MS).toISOString(), blockedReason: 'Flood detected — observation rate exceeded threshold' });
     return { allowed: false, reason: 'Flood detected — sandbox access temporarily blocked', accessLevel: 'blocked' };
   }
 
@@ -724,7 +726,7 @@ function simulateRolloutStep(experimentId: string, stepIndex: number): void {
     exp.updatedAt = nowISO();
     experiments[idx] = exp;
     persist();
-  }, stepIndex === 0 ? 5000 : stepIndex === 1 ? 10000 : 15000);
+  }, stepIndex === 0 ? 5 * SECOND_MS : stepIndex === 1 ? 10000 : 15000);
 }
 
 export function runFullPipeline(data: unknown): {
@@ -772,12 +774,13 @@ export function getExperiments(agentId?: string, status?: ExperimentStatus): Exp
   let result = experiments;
   if (agentId) result = result.filter(e => e.agentId === agentId);
   if (status) result = result.filter(e => e.status === status);
-  return result.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return result.map(e => structuredClone(e)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export function getExperiment(id: string): Experiment | undefined {
   loadState();
-  return experiments.find(e => e.id === id);
+  const found = experiments.find(e => e.id === id);
+  return found ? structuredClone(found) : undefined;
 }
 
 export function cancelExperiment(experimentId: string): { experiment?: Experiment; error?: string } {
@@ -803,12 +806,13 @@ export function cancelExperiment(experimentId: string): { experiment?: Experimen
 
 export function getAgentState(agentId: string): SandboxAgentState | undefined {
   loadState();
-  return agentStates.get(agentId);
+  const found = agentStates.get(agentId);
+  return found ? structuredClone(found) : undefined;
 }
 
 export function getAllAgentStates(): SandboxAgentState[] {
   loadState();
-  return Array.from(agentStates.values());
+  return Array.from(agentStates.values()).map(s => structuredClone(s));
 }
 
 export function updateConfig(newConfig: Partial<SandboxConfig>): SandboxConfig {
@@ -1016,5 +1020,5 @@ export function resetData(): void {
   try {
     const fp = getExpPath();
     if (existsSync(fp)) writeFileSync(fp, JSON.stringify({ experiments: [], agentStates: [], config: SandboxConfigSchema.parse({}) }, null, 2), 'utf-8');
-  } catch {}
+  } catch { logger.warn('sandbox', 'Failed to reset experiments file'); }
 }

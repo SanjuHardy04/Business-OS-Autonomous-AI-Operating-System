@@ -1,7 +1,8 @@
 import { randomBytes, createCipheriv, createDecipheriv, createHash } from 'crypto';
 import { existsSync, readFileSync, writeFileSync, renameSync, copyFileSync, unlinkSync } from 'fs';
-import { join } from 'path';
+import { join, basename } from 'path';
 import { getSubDir } from '../config';
+import { logger } from '../observability/logger';
 import type { ConnectionType, ConnectionConfig, ConnectionResult } from './types';
 import { CONNECTION_TYPES, ConnectionConfigSchema, ConnectionResultSchema } from './types';
 
@@ -54,7 +55,7 @@ function contentHash(data: string): string {
 function logOp(op: StoreOpLog) {
   lastOpLog.push(op);
   if (lastOpLog.length > 50) lastOpLog.shift();
-  try { console.log(`[CONN-STORE] ${op.op} ${op.type} — ${op.ok ? 'OK' : 'FAIL'}${op.error ? ': ' + op.error : ''}`); } catch {}
+  logger.info('CONN-STORE', `${op.op} ${op.type} — ${op.ok ? 'OK' : 'FAIL'}${op.error ? ': ' + op.error : ''}`);
 }
 
 export function getOpLog(): StoreOpLog[] {
@@ -83,7 +84,7 @@ function initMasterKey(): Buffer {
   if (!verify || hexSafe(key) !== verify) {
     throw new Error('Write-verify failed for key file — disk may be failing');
   }
-  try { console.log(`[CONN-STORE] Created new encryption key at ${kf}`); } catch {}
+  logger.info('CONN-STORE', `Created new encryption key at ${kf}`);
   return key;
 }
 
@@ -101,7 +102,7 @@ function decrypt(blob: EncryptedBlob, key: Buffer): string {
   let decrypted = decipher.update(blob.data, 'hex', 'utf-8');
   decrypted += decipher.final('utf-8');
   if (blob.hash && contentHash(decrypted) !== blob.hash) {
-    try { console.warn(`[CONN-STORE] Integrity check FAILED — content hash mismatch`); } catch {}
+    logger.warn('CONN-STORE', 'Integrity check FAILED — content hash mismatch');
   }
   return decrypted;
 }
@@ -119,16 +120,16 @@ function loadStore(): ConnectionsData {
   try {
     return JSON.parse(readFileSync(sf, 'utf-8'));
   } catch {
-    try { console.warn(`[CONN-STORE] Corrupt store file — trying backup`); } catch {}
+    logger.warn('CONN-STORE', 'Corrupt store file — trying backup');
     const bak = sf + '.bak';
     if (existsSync(bak)) {
       try {
         const data = JSON.parse(readFileSync(bak, 'utf-8'));
         const corrupt = sf + '.corrupt.' + Date.now();
-        try { copyFileSync(sf, corrupt); } catch {}
-        try { console.warn(`[CONN-STORE] Recovered from backup, saved corrupt original as ${corrupt}`); } catch {}
+        try { copyFileSync(sf, corrupt); } catch { logger.warn('CONN-STORE', 'Failed to save corrupt original'); }
+        logger.warn('CONN-STORE', `Recovered from backup, saved corrupt original as ${corrupt}`);
         return data;
-      } catch {}
+      } catch { logger.warn('CONN-STORE', 'Backup file also corrupt'); }
     }
     return {};
   }
@@ -149,7 +150,7 @@ function saveStore(data: ConnectionsData) {
 function saveWithBackup(fp: string, data: string) {
   if (existsSync(fp)) {
     const bak = fp + '.bak';
-    try { copyFileSync(fp, bak); } catch {}
+    try { copyFileSync(fp, bak); } catch { logger.warn('CONN-STORE', 'Failed to create backup copy'); }
   }
   const tmp = fp + '.tmp';
   writeFileSync(tmp, data);
@@ -157,7 +158,7 @@ function saveWithBackup(fp: string, data: string) {
   if (contentHash(written) !== contentHash(data)) {
     throw new Error('Write-verify failed — disk may be failing');
   }
-  try { unlinkSync(fp); } catch {}
+  try { unlinkSync(fp); } catch { logger.warn('CONN-STORE', 'Failed to remove old file'); }
   renameSync(tmp, fp);
 }
 
@@ -171,10 +172,10 @@ function safeReadJson<T>(fp: string, fallback: T): T {
       try {
         const data = JSON.parse(readFileSync(bak, 'utf-8'));
         const corrupt = fp + '.corrupt.' + Date.now();
-        try { copyFileSync(fp, corrupt); } catch {}
-        try { console.warn(`[CONN-STORE] Recovered ${fp.replace(/.*\//, '')} from backup`); } catch {}
+        try { copyFileSync(fp, corrupt); } catch { logger.warn('CONN-STORE', 'Failed to save corrupt file'); }
+        logger.warn('CONN-STORE', `Recovered ${basename(fp)} from backup`);
         return data;
-      } catch {}
+      } catch { logger.warn('CONN-STORE', 'Backup also corrupt'); }
     }
     return fallback;
   }
@@ -183,7 +184,7 @@ function safeReadJson<T>(fp: string, fallback: T): T {
 function validateConfig(raw: unknown): ConnectionConfig | null {
   const result = ConnectionConfigSchema.safeParse(raw);
   if (result.success) return result.data;
-  try { console.warn(`[CONN-STORE] Schema validation failed: ${result.error.issues.map(i => i.path.join('.') + ': ' + i.message).join('; ')}`); } catch {}
+  logger.warn('CONN-STORE', `Schema validation failed: ${result.error.issues.map(i => i.path.join('.') + ': ' + i.message).join('; ')}`);
   return null;
 }
 
@@ -197,9 +198,14 @@ export function initConnectionsStore() {
   try {
     masterKey = initMasterKey();
   } catch (e: any) {
-    try { console.error(`[CONN-STORE] Fatal: ${e.message}`); } catch {}
+    logger.error('CONN-STORE', `Fatal: ${e.message}`);
     return;
   }
+  // Zero previous cache before loading
+  for (const type of Object.keys(cache)) {
+    cache[type] = {} as ConnectionConfig;
+  }
+  cache = {};
   const store = loadStore();
   let loaded = 0;
   let failed = 0;
@@ -218,7 +224,7 @@ export function initConnectionsStore() {
     } catch (e: any) {
       failed++;
       logOp({ ts: new Date().toISOString(), op: 'init', type, ok: false, error: e?.message || 'Decrypt failed' });
-      try { console.warn(`[CONN-STORE] Failed to decrypt/validate connection: ${type} — ${e?.message}`); } catch {}
+      logger.warn('CONN-STORE', `Failed to decrypt/validate connection: ${type} — ${e?.message}`);
     }
   }
   resultsCache = safeReadJson(join(storeDir(), RESULTS_FILE), {}) as Record<string, ConnectionResult>;
@@ -226,12 +232,12 @@ export function initConnectionsStore() {
     const validated = validateResult(raw);
     if (!validated) {
       delete resultsCache[type];
-      try { console.warn(`[CONN-STORE] Removed invalid result from cache: ${type}`); } catch {}
+      logger.warn('CONN-STORE', `Removed invalid result from cache: ${type}`);
     }
   }
   lastResultsPersist = Date.now();
   if (loaded > 0 || failed > 0) {
-    try { console.log(`[CONN-STORE] Init complete: ${loaded} loaded, ${failed} failed`); } catch {}
+    logger.info('CONN-STORE', `Init complete: ${loaded} loaded, ${failed} failed`);
   }
 }
 
@@ -267,6 +273,8 @@ export async function deleteConnection(type: ConnectionType): Promise<boolean> {
     const store = loadStore();
     delete store[type];
     saveStore(store);
+    // Overwrite cached credentials before removing reference
+    cache[type] = {} as ConnectionConfig;
     delete cache[type];
     delete resultsCache[type];
     persistResults();
@@ -290,7 +298,7 @@ export function listConnections(): { type: string; configured: boolean; status?:
       status: config ? (result?.status || 'pending') : 'disabled',
       lastSync: result?.lastSync,
       error: result?.error,
-      displayName: config ? (config as any).displayName : undefined,
+      displayName: config ? (config as { displayName?: string }).displayName : undefined,
     };
   });
 }
@@ -336,7 +344,7 @@ export function getAllResults(): Record<string, ConnectionResult> {
 export function getEnabledConnections(): ConnectionType[] {
   return CONNECTION_TYPES.filter(t => {
     const config = cache[t];
-    return config && (config as any).enabled !== false;
+    return config && (config as { enabled?: boolean }).enabled !== false;
   }) as ConnectionType[];
 }
 

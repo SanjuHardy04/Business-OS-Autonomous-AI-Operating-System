@@ -29,6 +29,7 @@ import { calculated, internal, manual, budget, aura } from './sources';
 import { writeSnapshot, readRecentSnapshots } from './snapshots';
 import { detectAnomalies } from './anomalies';
 import { generateTopDecisions } from './decisions';
+import { logger } from '../observability/logger';
 
 const DATA_DIR = getDataDir();
 
@@ -261,12 +262,18 @@ function computeIncidents(agents: Agent[]): IncidentsSection {
 }
 
 function computeAgentPerformance(agents: Agent[], sopExecs: SopExecution[]): AgentPerformance[] {
+  const completedByAgent = new Map<string, number>();
+  for (const exec of sopExecs) {
+    if (exec.status === 'completed') {
+      completedByAgent.set(exec.sopId, (completedByAgent.get(exec.sopId) ?? 0) + 1);
+    }
+  }
   return agents.map(a => ({
     id: a.id,
     name: a.name,
     model: a.model ?? 'unknown',
     status: a.status,
-    tasksCompleted: sopExecs.filter(e => e.sopId === a.id && e.status === 'completed').length,
+    tasksCompleted: completedByAgent.get(a.id) ?? 0,
     successRate: 94,
     spend: a.costToday ?? 0,
     budget: a.dailyBudget ?? 25,
@@ -306,18 +313,23 @@ function computeApprovalData(approvals: Record<string, unknown>[]): ApprovalsSec
   };
 }
 
-function mergeSections(
-  compute: () => RevenueSection | CostSection | AiSpendSection | GrowthSection |
-    ModelQualitySection | SecuritySection | CustomerSection | MarketingSection |
-    HealthSection | IncidentsSection | AgentsSection | ApprovalsSection,
-): { section: any; errors: { section: string; message: string }[] } {
+/**
+ * Isolate a single dashboard section computation. On success the section is returned; on
+ * throw the section falls back to a Zod-valid zeroed value (produced by calling
+ * `fallbackCompute` with the same safe defaults used elsewhere) and the error is recorded so
+ * the dashboard still builds instead of taking the whole summary down with it.
+ */
+function mergeSections<T>(
+  compute: () => T,
+  fallbackCompute: () => T,
+): { section: T; errors: { section: string; message: string }[] } {
   const sectionName = compute.name || 'section';
   try {
     return { section: compute(), errors: [] };
   } catch (e: any) {
     return {
-      section: { source: { type: 'unknown' as const } },
-      errors: [{ section: sectionName, message: e.message || 'Unknown error' }],
+      section: fallbackCompute(),
+      errors: [{ section: sectionName, message: e?.message || 'Unknown error' }],
     };
   }
 }
@@ -331,7 +343,7 @@ function computeHallucination(): HallucinationSection {
       const c = getConfig();
       config.autoTuneEnabled = c.autoTuneEnabled;
       config.enabled = c.enabled;
-    } catch {}
+    } catch (e) { logger.warn('[AGGREGATOR] Failed to load hallucination config', (e as Error)?.message); }
     return {
       totalChecks: stats.totalChecks,
       avgConfidence: stats.avgConfidence,
@@ -383,29 +395,56 @@ export async function buildDashboardSummary(): Promise<DashboardSummary> {
   const demoMode = !hasKeys;
   const connResults = await safeCall(() => getAllResults(), {});
 
-  // 2. Compute each section
-  const revenue = computeRevenue(agents, connResults);
-  const costs = computeCosts(agents, budgets);
-  const aiSpend = computeAiSpend(agents, budgets);
-  const growth = computeGrowth(agents, connResults);
-  const modelQuality = computeModelQuality(agents);
-  const security = computeSecurity(keys, eventStats);
-  const customers = computeCustomers(connResults);
-  const marketing = computeMarketing(connResults);
-  const health = computeHealth(agents, backupHealth);
-  const incidents = computeIncidents(agents);
-  const valuation = computeValuationSection();
-  const agentsPerf: AgentsSection = {
-    total: agents.length,
-    active: agents.filter(a => a.status === 'active').length,
-    paused: agents.filter(a => a.status === 'paused').length,
-    killed: agents.filter(a => a.status === 'killed').length,
-    error: agents.filter(a => a.status === 'error').length,
-    offline: agents.filter(a => a.status === 'offline').length,
-    list: computeAgentPerformance(agents, sopExecs),
-    source: internal('agent store'),
-  };
-  const approvalsData = computeApprovalData(approvals);
+  // 2. Compute each section (each isolated via mergeSections so one bad section can't
+  //    take the whole dashboard down; errors are recorded and a zeroed fallback is used)
+  const revenueR = mergeSections(() => computeRevenue(agents, connResults), () => computeRevenue([], {}));
+  const costsR = mergeSections(() => computeCosts(agents, budgets), () => computeCosts([], {}));
+  const aiSpendR = mergeSections(() => computeAiSpend(agents, budgets), () => computeAiSpend([], {}));
+  const growthR = mergeSections(() => computeGrowth(agents, connResults), () => computeGrowth([], {}));
+  const modelQualityR = mergeSections(() => computeModelQuality(agents), () => computeModelQuality([]));
+  const securityR = mergeSections(() => computeSecurity(keys, eventStats), () => computeSecurity([], { totalEvents: 0, totalSubs: 0, dlqCount: 0, oldestEvent: null, newestEvent: null }));
+  const customersR = mergeSections(() => computeCustomers(connResults), () => computeCustomers({}));
+  const marketingR = mergeSections(() => computeMarketing(connResults), () => computeMarketing({}));
+  const healthR = mergeSections(() => computeHealth(agents, backupHealth), () => computeHealth([], { healthy: false, totalBackups: 0, totalSize: '0 B', lastBackup: null, encrypted: false, offsiteConfigured: false }));
+  const incidentsR = mergeSections(() => computeIncidents(agents), () => computeIncidents([]));
+  const valuationR = mergeSections(() => computeValuationSection(), () => computeValuationSection());
+  const agentsPerfR = mergeSections<AgentsSection>(() => {
+    let active = 0, paused = 0, killed = 0, error = 0, offline = 0;
+    for (const a of agents) {
+      if (a.status === 'active') active++;
+      else if (a.status === 'paused') paused++;
+      else if (a.status === 'killed') killed++;
+      else if (a.status === 'error') error++;
+      else if (a.status === 'offline') offline++;
+    }
+    return {
+      total: agents.length, active, paused, killed, error, offline,
+      list: computeAgentPerformance(agents, sopExecs),
+      source: internal('agent store'),
+    };
+  }, () => ({
+    total: 0, active: 0, paused: 0, killed: 0, error: 0, offline: 0,
+    list: [], source: internal('agent store'),
+  }));
+  const approvalsR = mergeSections(() => computeApprovalData(approvals), () => computeApprovalData([]));
+
+  for (const r of [revenueR, costsR, aiSpendR, growthR, modelQualityR, securityR, customersR, marketingR, healthR, incidentsR, valuationR, agentsPerfR, approvalsR]) {
+    errors.push(...r.errors);
+  }
+
+  const revenue = revenueR.section;
+  const costs = costsR.section;
+  const aiSpend = aiSpendR.section;
+  const growth = growthR.section;
+  const modelQuality = modelQualityR.section;
+  const security = securityR.section;
+  const customers = customersR.section;
+  const marketing = marketingR.section;
+  const health = healthR.section;
+  const incidents = incidentsR.section;
+  const valuation = valuationR.section;
+  const agentsPerf = agentsPerfR.section;
+  const approvalsData = approvalsR.section;
 
   // 2.5. Compute cost savings (Layer 1 + Layer 2 combined)
   const costStats = costManager.getStats();
@@ -429,7 +468,7 @@ export async function buildDashboardSummary(): Promise<DashboardSummary> {
   const summary: DashboardSummary = {
     timestamp: new Date().toISOString(),
     stale: false,
-    errors: [],
+    errors,
     revenue,
     costs,
     aiSpend,
@@ -461,17 +500,17 @@ export async function buildDashboardSummary(): Promise<DashboardSummary> {
   const result = DashboardSummarySchema.safeParse(summary);
   if (!result.success) {
     const issues = result.error.issues.map(i => `[${i.path.join('.')}] ${i.message} (got: ${JSON.stringify(i.message)})`).join('\n  ');
-    console.error(`[DASHBOARD] Zod validation failed — ${result.error.issues.length} issue(s):\n  ${issues}`);
-    console.error('[DASHBOARD] Full summary object keys:', Object.keys(summary).join(', '));
+    logger.error('DASHBOARD', `Zod validation failed — ${result.error.issues.length} issue(s):\n  ${issues}`);
+    logger.error('[DASHBOARD] Full summary object keys:', Object.keys(summary).join(', '));
     throw new Error(`Dashboard validation failed: ${issues.slice(0, 300)}`);
   }
   const validated = result.data;
 
-  // 7. Persist snapshot (async, non-blocking)
+  // 7. Persist snapshot (non-blocking)
   try {
-    writeSnapshot(validated);
+    await writeSnapshot(validated);
   } catch (e: any) {
-    console.error('[DASHBOARD] Snapshot write failed (non-blocking):', e?.message);
+    logger.error('[DASHBOARD] Snapshot write failed (non-blocking):', e?.message);
   }
 
   return validated;
