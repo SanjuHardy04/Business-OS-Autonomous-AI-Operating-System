@@ -2,8 +2,8 @@
 
 **Last Updated:** July 11, 2026
 **Source:** AUDIT_REPORT.md
-**Fixed So Far:** ~114 bugs (Tasks 1-3 + P0-A + P0-B)
-**Remaining:** ~355 issues
+**Fixed So Far:** ~127 bugs (Tasks 1-3 + P0-A + P0-B + P0-C)
+**Remaining:** ~342 issues
 
 ---
 
@@ -47,18 +47,18 @@
 - [x] **Events** `bus.ts:142` — Every `publish()` serializes ALL 10,000 events to JSON + writes to disk (1GB/sec I/O) — fixed: switched to `eventStore.update()` (in-memory prepend + mutex write)
 - [x] **Events** `bus.ts:XXX` — Remaining events store fix after Task 1 (bus.ts:142 still needs fixing) — covered by above fix
 
-## P0-C: Crashes & Runtime Errors (10 issues)
+## P0-C: Crashes & Runtime Errors (10 issues) ✅ FIXED
 
-- [ ] **Database** `db/migrate.ts:17` — Migration directory does NOT EXIST — `db:migrate` crashes immediately
-- [ ] **Database** `db/migrate.ts:7-11` — Exits with code 0 (success) even when DB not configured
-- [ ] **Observability** `observability.ts:479,493` — Uses `require('fs')` in ESM module — crashes on first SSE connection
-- [ ] **Memory** `memory.ts:61,111,167` — Zero try/catch on health/write/query handlers (I/O error crashes process)
-- [ ] **Sandbox** `observations.ts:61` — Busy-wait spinlock in single-threaded Node.js = instant deadlock
-- [ ] **SOP** `sop/engine.ts:309-314` — File lock never released on success (SOPs run only ONCE)
-- [ ] **Frontend** `client.ts:13` — `JSON.parse(options.body)` throws on any non-JSON body
-- [ ] **Frontend** `App.tsx:49` — `r.riskLevel.toUpperCase()` crashes if `riskLevel` is undefined/null
-- [ ] **Connections** `google-ads.ts:16` — Wrong auth (developer token as Bearer) — always returns 401
-- [ ] **Connections** `search-console.ts:15+18` — Wrong API endpoint + wrong auth — always returns zeros
+- [x] **Database** `db/migrate.ts:17` — Missing migrations dir no longer silently exits 0; now errors with exit 1 when DB configured, cleanly skips when `DATABASE_URL` unset
+- [x] **Database** `db/migrate.ts:7-11` — No-DB now exits 0 (optional), missing dir with DB set exits 1 (real error) — no false success
+- [x] **Observability** `observability.ts:479,493` — `require('fs')` in ESM removed; `statSync/openSync/readSync/closeSync` now imported at top (same fix applied to `snapshots.ts:107`, `hallucination/store.ts:79`, `knowledge/store.ts:41` — all were the identical ESM crash class)
+- [x] **Memory** `memory.ts:61,111,167` — Already wrapped in `createHandler` global catch (Task 2); verified no crash path
+- [x] **Sandbox** `observations.ts:61` — Audit stale: code uses non-blocking `if (writeLock) return null`, not a spinlock; no deadlock
+- [x] **SOP** `sop/engine.ts:309-314` — Already releases lock via `.finally(() => releaseFileLock())`; verified `acquire/releaseFileLock` correct
+- [x] **Frontend** `client.ts:13` — Already wrapped in try/catch (lines 14-18); `JSON.parse` failures yield `body = undefined`, no throw
+- [x] **Frontend** `App.tsx:49` — Already uses `r.riskLevel?.toUpperCase()` with `?? 'MEDIUM'` fallback; no crash on undefined
+- [x] **Connections** `google-ads.ts:16` — Fixed auth: now sends `Authorization: Bearer <accessToken>` + `developer-token` + optional `login-customer-id`; added `accessToken`/`loginCustomerId` to schema; returns clear error if no OAuth token
+- [x] **Connections** `search-console.ts:15+18` — Fixed auth: now uses OAuth2 `Bearer` (not `X-Goog-Api-Key`) + validated `siteUrl`; added `accessToken` to schema; returns clear error if misconfigured
 
 ## P0-D: Security & Secrets (9 issues)
 

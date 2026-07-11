@@ -34,6 +34,8 @@ export const MetaConfigSchema = z.object({
 export const GoogleAdsConfigSchema = z.object({
   type: z.literal('google-ads'),
   developerToken: z.string().min(1),
+  accessToken: z.string().optional(),
+  loginCustomerId: z.string().optional(),
   clientId: z.string().optional(),
   clientSecret: z.string().optional(),
   enabled: z.boolean().default(true),
@@ -56,6 +58,7 @@ export const ZendeskConfigSchema = z.object({
 export const SearchConsoleConfigSchema = z.object({
   type: z.literal('search-console'),
   apiKey: z.string().min(1),
+  accessToken: z.string().optional(),
   siteUrl: z.string().optional(),
   enabled: z.boolean().default(true),
 });

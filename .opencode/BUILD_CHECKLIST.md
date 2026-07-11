@@ -1,5 +1,6 @@
 # Build & Bug Fix Checklist
 
+> 🔴 MANDATORY FLOW (per global AGENTS.md): READ THIS FILE + `BUILD_STATUS.md` BEFORE any new build. After EVERY bug fix, auto-update BOTH files. Build code so it passes every checklist item and avoids every Known Bug Pattern — ship correct, not broken-then-fixed.
 > Auto-read every session. Before any new build or bug fix, run ALL relevant checks.
 > After each fix, update the Known Bug Patterns section with the new pattern found.
 
@@ -61,12 +62,21 @@ These were found and fixed in P0 fixes. Check for these patterns in new code:
 - [ ] `write([event, ...read()])` serializes ALL records every time → use `update()` with mutator
 
 ### Crashes & Runtime
-- [ ] `require('fs')` in ESM module — crashes immediately
+- [ ] `require('fs')` in ESM module — crashes immediately  ⚠️ FIXED in prod (observability.ts, snapshots.ts, hallucination/store.ts, knowledge/store.ts) — only `__tests__/backup.test.ts` still uses it (vitest provides `require`, safe)
 - [ ] Zero try/catch on I/O handlers → process crash
 - [ ] Busy-wait spinlock in single-threaded Node.js → deadlock
 - [ ] File lock never released → resource runs once only
 - [ ] `JSON.parse(options.body)` throws on non-JSON → use parseBody()
 - [ ] `.toUpperCase()` on undefined/null → guard with optional chaining
+- [ ] **Wrong OAuth auth header** — sending `developer-token` as `Bearer` (google-ads) or using `X-Goog-Api-Key` instead of OAuth2 `Bearer` (search-console) → always 401 / zeros. Use `Authorization: Bearer <accessToken>` + provider-specific headers.
+- [ ] **DB migrate misreports status** — exiting 0 when DB not configured hides real errors; missing migrations dir must exit 1, not 0.
+
+### Verified Safe (Stale Audit — DO NOT re-fix)
+- `memory.ts` health/write/query — already wrapped in `createHandler` global catch
+- `observations.ts:61` — uses non-blocking `if (writeLock) return null`, NOT a spinlock
+- `sop/engine.ts:309` — file lock released via `.finally(() => releaseFileLock())`
+- `client.ts:13` — `JSON.parse` already wrapped in try/catch (body = undefined on fail)
+- `App.tsx:49` — already `r.riskLevel?.toUpperCase() ?? 'MEDIUM'`
 
 ### Business Logic
 - [ ] Wrong metrics collection called → verify startMetricsCollection

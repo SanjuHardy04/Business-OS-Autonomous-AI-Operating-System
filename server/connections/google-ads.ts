@@ -9,13 +9,20 @@ export async function readGoogleAds(): Promise<ConnectionResult> {
   const cfg = config as any;
   const start = Date.now();
   try {
+    if (!cfg.accessToken) {
+      return { type: 'google-ads', status: 'error', error: 'Missing OAuth2 access token (developer token alone is not sufficient for the Google Ads API)', data: {} };
+    }
+    const headers: Record<string, string> = {
+      'Authorization': `Bearer ${cfg.accessToken}`,
+      'developer-token': cfg.developerToken,
+      'Content-Type': 'application/json',
+    };
+    if (cfg.loginCustomerId) headers['login-customer-id'] = cfg.loginCustomerId;
     const controller = new AbortController();
     const id = setTimeout(() => controller.abort(), TIMEOUT_MS);
     const res = await fetch('https://googleads.googleapis.com/v16/customers:listAccessibleCustomers', {
-      headers: {
-        'developer-token': cfg.developerToken,
-        'Content-Type': 'application/json',
-      },
+      method: 'GET',
+      headers,
       signal: controller.signal,
     });
     clearTimeout(id);

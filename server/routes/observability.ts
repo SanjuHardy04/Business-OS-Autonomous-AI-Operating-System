@@ -10,7 +10,7 @@ import { getAgentMetrics, getAgentMetricsRegistry, resetAgentMetrics } from '../
 import { observabilityConfig } from '../observability/config';
 import { querySpans, getTrace, listTraces, getTraceStatus, getTraceConfig, updateTraceConfig } from '../observability/tracing';
 import { SpanQuerySchema } from '../observability/types';
-import { watch } from 'fs';
+import { watch, statSync, openSync, readSync, closeSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
 
@@ -472,7 +472,6 @@ app.get('/logs/stream', (c) => {
 
       let filePos = 0;
       try {
-        const { statSync, openSync, readSync, closeSync } = require('fs');
         const st = statSync(logPath);
         filePos = st.size;
       } catch { /* new file */ }
@@ -486,7 +485,6 @@ app.get('/logs/stream', (c) => {
       const watcher = watch(logPath, (eventType) => {
         if (!running || eventType !== 'change') return;
         try {
-          const { statSync, openSync, readSync, closeSync } = require('fs');
           const st = statSync(logPath);
           if (st.size <= filePos) return;
           const size = st.size - filePos;

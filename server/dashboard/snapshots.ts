@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync, renameSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync, renameSync, statSync } from 'fs';
 import { join } from 'path';
 import { gzipSync, gunzipSync } from 'zlib';
 import { getSubDir } from '../config';
@@ -104,7 +104,7 @@ export function getSnapshotHealth(): { totalSnapshots: number; oldestTimestamp: 
     const lines = content.trim().split('\n').filter(Boolean);
     const first = lines[0] ? JSON.parse(lines[0]) : null;
     const last = lines[lines.length - 1] ? JSON.parse(lines[lines.length - 1]) : null;
-    const stat = require('fs').statSync(fp);
+    const stat = statSync(fp);
     const size = stat.size < 1024 ? `${stat.size} B` : stat.size < 1024 * 1024 ? `${(stat.size / 1024).toFixed(1)} KB` : `${(stat.size / (1024 * 1024)).toFixed(1)} MB`;
     return {
       totalSnapshots: lines.length,

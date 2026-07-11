@@ -86,6 +86,15 @@
 
 ---
 
+## Entry #009 | 2026-07-11 | Sat | 🔴 Task Manual (P0-C)
+**System:** db migrate, observability, dashboard snapshots, hallucination store, knowledge store, google-ads, search-console
+**Files:** `server/db/migrate.ts`, `server/routes/observability.ts`, `server/dashboard/snapshots.ts:107`, `server/hallucination/store.ts:79`, `server/knowledge/store.ts:41`, `server/connections/types.ts`, `server/connections/google-ads.ts`, `server/connections/search-console.ts`
+**Bug:** 10 P0-C crashes from audit. Genuinely broken: `migrate.ts` misreported DB status; `observability.ts` used `require('fs')` in ESM → crashed on first SSE connection; `google-ads.ts` sent developer-token as Bearer (always 401); `search-console.ts` used `X-Goog-Api-Key` + wrong endpoint (always zeros). 3 MORE production files (`snapshots.ts`, `hallucination/store.ts`, `knowledge/store.ts`) had the identical `require('fs')` ESM crash. 6 audit items already safe (stale): `memory.ts` (createHandler catch), `observations.ts` (non-blocking if-lock), `sop/engine.ts` (lock released via .finally), `client.ts` (try/catch), `App.tsx` (?.), observability top import already had fsync functions.
+**Fix:** `migrate.ts`: no `DATABASE_URL` → exit 0 (optional), missing migrations dir with DB set → exit 1. `observability.ts` + 3 others: replaced `require('fs')` with top-level ESM imports. `types.ts`: added `accessToken`/`loginCustomerId` to GoogleAds, `accessToken` to SearchConsole. `google-ads.ts`/`search-console.ts`: OAuth2 Bearer + developer-token + clear misconfig errors.
+**Tests:** `.\node_modules\.bin\tsc --noEmit` → 0 errors (exit 0); `migrate.ts` smoke test → exit 0 with correct skip message; grep confirms no production `require('fs')` remains (only `__tests__/backup.test.ts` uses it under vitest — safe)
+
+---
+
 ## Entry Template
 
 ```

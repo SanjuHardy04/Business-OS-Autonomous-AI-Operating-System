@@ -1,4 +1,4 @@
-import { existsSync, writeFileSync, renameSync, readFileSync } from 'fs';
+import { existsSync, writeFileSync, renameSync, readFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
 import { BaseFileStore } from '../lib/BaseFileStore';
@@ -76,7 +76,7 @@ function loadEvents(): string[] {
 
 function persistEvents(): boolean {
   try {
-    if (!existsSync(DATA_DIR)) { const { mkdirSync } = require('fs'); mkdirSync(DATA_DIR, { recursive: true }); }
+    if (!existsSync(DATA_DIR)) { mkdirSync(DATA_DIR, { recursive: true }); }
     const data = (eventsCache || []).join('\n') + '\n';
     writeFileSync(EVENTS_PATH, data, 'utf-8');
     return true;

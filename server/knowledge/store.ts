@@ -1,4 +1,4 @@
-import { existsSync, writeFileSync, renameSync, readdirSync } from 'fs';
+import { existsSync, writeFileSync, renameSync, readdirSync, mkdirSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
 import { BaseFileStore } from '../lib/BaseFileStore';
@@ -38,7 +38,7 @@ function ensureDocDirs(): void {
   for (const sub of subs) {
     const p = join(DOCS_DIR, sub);
     if (!existsSync(p)) {
-      try { const { mkdirSync } = require('fs'); mkdirSync(p, { recursive: true }); } catch {}
+      try { mkdirSync(p, { recursive: true }); } catch {}
     }
   }
 }

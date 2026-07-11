@@ -8,14 +8,14 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator';
 async function main() {
   const url = process.env.DATABASE_URL;
   if (!url) {
-    console.log('No DATABASE_URL set — skipping migration.');
-    process.exit(1);
+    console.log('No DATABASE_URL set — skipping migration (database is optional).');
+    process.exit(0);
   }
 
   const migrationsDir = resolve('server/db/migrations');
   if (!existsSync(migrationsDir)) {
-    console.log(`Migrations directory not found at ${migrationsDir} — skipping.`);
-    process.exit(0);
+    console.error(`ERROR: Migrations directory not found at ${migrationsDir}. Cannot run migrations.`);
+    process.exit(1);
   }
 
   const client = postgres(url, { max: 1 });

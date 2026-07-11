@@ -9,13 +9,19 @@ export async function readSearchConsole(): Promise<ConnectionResult> {
   const cfg = config as any;
   const start = Date.now();
   try {
+    if (!cfg.accessToken) {
+      return { type: 'search-console', status: 'error', error: 'Missing OAuth2 access token (Search Console API requires OAuth2, not an API key)', data: {} };
+    }
+    const siteUrl = cfg.siteUrl;
+    if (!siteUrl) {
+      return { type: 'search-console', status: 'error', error: 'Missing siteUrl (e.g. sc-domain:example.com or https://example.com)', data: {} };
+    }
     const controller = new AbortController();
     const id = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    const siteUrl = cfg.siteUrl || 'sc_domain:auto';
     const res = await fetch(`https://searchconsole.googleapis.com/v1/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`, {
       method: 'POST',
       headers: {
-        'X-Goog-Api-Key': cfg.apiKey,
+        'Authorization': `Bearer ${cfg.accessToken}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
