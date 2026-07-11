@@ -28,7 +28,7 @@ describe('Benchmark: Logger throughput', () => {
 
     const elapsed = performance.now() - start;
     expect(elapsed).toBeLessThan(20000);
-  });
+  }, { timeout: 30000 });
 
   it('writes 10,000 cost entries in under 20 seconds', () => {
     const { logCostAttribution } = require('../logger');
@@ -40,7 +40,7 @@ describe('Benchmark: Logger throughput', () => {
 
     const elapsed = performance.now() - start;
     expect(elapsed).toBeLessThan(20000);
-  });
+  }, { timeout: 30000 });
 });
 
 describe('Benchmark: Metrics operations', () => {

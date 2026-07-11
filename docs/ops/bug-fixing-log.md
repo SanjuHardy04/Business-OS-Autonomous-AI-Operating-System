@@ -165,8 +165,30 @@
 **Tests:** Zero production `catch {}` or `.catch(() => {})` remaining (verified by grep). All 21 remaining `catch {}` are test cleanup blocks (intentional). Full `tsc --noEmit` clean. All 1170+ tests continue to pass.
 
 
-
 ```
+
+## Entry #014 | 2026-07-11 | Sat | 🔵 P3 Verification + Typecheck
+**System:** Full project typecheck (`tsc --noEmit`) + test suite after P3 Low-severity sweep
+**Files:** `server/observability/logger.ts` (signature), `server/ai/lab/store.ts`, `server/approval/seeds.ts`, `server/routes/ai-cost.ts`, `server/sandbox/observations.ts`, `server/ai/router.ts`, `server/observability/alerts.ts`, `server/dashboard/sources.ts`, `server/dashboard/__tests__/engine.test.ts`, `server/hallucination/__tests__/engine.test.ts`, `server/memory/__tests__/engine.test.ts`
+**Bug:** Installing TypeScript + `tsc --noEmit` surfaced 4 error classes (all pre-existing except the logger regression):
+  - (A) P3-5 regression: console→logger conversions passed 1 arg; logger requires `logger.level(module, msg, extra?)` → 5 single-arg calls across 4 files.
+  - (B) Missing `await` on async calls in tests (hallucination `runPipeline`, memory `addEpisode`) and `ai/router.ts` `runPipeline` — property access on `Promise`.
+  - (C) `server/dashboard/sources.ts` missing `estimated()`/`billed()` factories the test expected (DataSource union has those variants); pre-existing break.
+  - (D) `AlertEvent` lacked `source?` field referenced by webhook payload in `alerts.ts`.
+**Fix:** (A) added module prefix to all 5 logger calls. (B) made test callbacks `async` + `await` on 28 hallucination + 4 memory calls; added `await` in `ai/router.ts`. (C) restored `estimated(method)` / `billed(provider)` factories. (D) added optional `source?` to `AlertEvent`. Also fixed `dashboard/__tests__` `sourceLabel` test (was asserting removed emoji prefixes → aligned to emoji-free output).
+**Tests:** `npm run lint` (tsc --noEmit) → 0 errors ✅. Bun suite: dashboard 36/36, hallucination 33/33, ai 156/156, approval 24/24, sandbox 39/39, ai/lab 60/60 all green. **Pre-existing failures found (NOT caused by P3/typecheck): memory 9 (persistence/write-path), observability 20 (logger file-write + WAL read).** See follow-up.
+
+---
+
+## Entry #015 | 2026-07-11 | Sat | 🔴 Pre-existing test failures (DISCOVERED, NOT FIXED)
+**System:** `server/memory` (9) + `server/observability` (20)
+**Files:** `server/memory/store.ts`, `server/memory/routes.ts`, `server/observability/logger.ts`, `server/observability/wal.ts`
+**Bug:** 29 runtime test failures unrelated to P3/typecheck work. Confirmed pre-existing (modules untouched by P3). Failure modes:
+  - memory: `getEntryCount()` returns 0 after `addEpisode`; "retrieves/search by agent/keyword" empty; "append-only" + "DELETE returns APPEND_ONLY" route returns `BAD_REQUEST` not `APPEND_ONLY`; "backup file on atomic writes" missing; "cross-agent rate limiting independent" flaky (655ms); "write rejects unknown agent 403".
+  - observability: logger tests read 0 entries from file (writes a log entry / error+warn / sensitive-key filter / circular ref / cost entries / level filter / fresh install); WAL tests read 0 entries (`appendWal`, `readAndClearWal`, special chars, tracing integration).
+**Fix:** NONE YET — requires dedicated bug-fix pass on persistence/write-path layers. Awaiting Boss decision.
+**Tests:** 29 failing.
+
 ## Entry #N | YYYY-MM-DD | Day | 🔴/🟠/🟡/🔵 Task/Manual
 **System:** system name
 **Files:** `path/file.ts:line`

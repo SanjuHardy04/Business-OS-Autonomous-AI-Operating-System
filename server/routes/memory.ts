@@ -120,7 +120,7 @@ app.post('/write', createHandler(async (c) => {
 
   const access = validateAgentAccess(agentId);
   if (!access.valid) {
-    throw ApiError.forbidden(`Agent validation failed: ${access.reason}`);
+    throw new ApiError(403, 'INVALID_AGENT', `Agent validation failed: ${access.reason}`);
   }
 
   if (trustLevel === 'L1' || trustLevel === 'L2') {
@@ -256,7 +256,7 @@ app.get('/stats', createHandler(async (c) => {
 }));
 
 app.delete('/episodic/:episodeId', createHandler(async (c) => {
-  throw ApiError.badRequest('Episodic memory is append-only and cannot be deleted');
+  throw new ApiError(400, 'APPEND_ONLY', 'Episodic memory is append-only and cannot be deleted');
 }));
 
 export default app;

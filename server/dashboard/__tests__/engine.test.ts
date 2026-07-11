@@ -56,10 +56,10 @@ describe('Dashboard — Sources', () => {
     expect(S.unknown()).toEqual({ type: 'unknown' });
   });
 
-  test('sourceLabel returns emoji-prefixed string', () => {
-    expect(S.sourceLabel(S.manual())).toBe('📝 Manual');
-    expect(S.sourceLabel(S.unknown())).toBe('⚠️ Unknown');
-    expect(S.sourceLabel(S.webhook('stripe'))).toBe('💳 stripe');
+  test('sourceLabel returns readable label', () => {
+    expect(S.sourceLabel(S.manual())).toBe('Manual');
+    expect(S.sourceLabel(S.unknown())).toBe('Unknown');
+    expect(S.sourceLabel(S.webhook('stripe'))).toBe('stripe');
   });
 
   test('isFresh returns true for static types', () => {

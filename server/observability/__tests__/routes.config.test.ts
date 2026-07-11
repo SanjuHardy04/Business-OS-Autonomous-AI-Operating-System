@@ -1,20 +1,16 @@
 import { describe, it, expect, afterAll } from 'bun:test';
+import app from '../../routes/observability';
 
 const ORIGINAL_CONFIG_WRITE = process.env.OBSERVABILITY_CONFIG_WRITE;
 
 afterAll(() => {
   if (ORIGINAL_CONFIG_WRITE !== undefined) process.env.OBSERVABILITY_CONFIG_WRITE = ORIGINAL_CONFIG_WRITE;
   else delete process.env.OBSERVABILITY_CONFIG_WRITE;
-  delete require.cache[require.resolve('../../routes/observability')];
-  delete require.cache[require.resolve('../../observability/tracing')];
 });
 
 describe('Config Gating', () => {
   it('POST /traces/config returns 200 when OBSERVABILITY_CONFIG_WRITE is not set (default)', async () => {
     delete process.env.OBSERVABILITY_CONFIG_WRITE;
-    delete require.cache[require.resolve('../../routes/observability')];
-    delete require.cache[require.resolve('../../observability/tracing')];
-    const app = require('../../routes/observability').default;
 
     const res = await app.request('/traces/config', {
       method: 'POST',
@@ -36,10 +32,6 @@ describe('Config Gating', () => {
   it('POST /traces/config returns 403 when OBSERVABILITY_CONFIG_WRITE=false', async () => {
     process.env.OBSERVABILITY_CONFIG_WRITE = 'false';
 
-    delete require.cache[require.resolve('../../routes/observability')];
-    delete require.cache[require.resolve('../../observability/tracing')];
-    const app = require('../../routes/observability').default;
-
     const res = await app.request('/traces/config', {
       method: 'POST',
       body: JSON.stringify({ enabled: false }),
@@ -54,10 +46,6 @@ describe('Config Gating', () => {
   it('GET /traces/config still works when write is disabled', async () => {
     process.env.OBSERVABILITY_CONFIG_WRITE = 'false';
 
-    delete require.cache[require.resolve('../../routes/observability')];
-    delete require.cache[require.resolve('../../observability/tracing')];
-    const app = require('../../routes/observability').default;
-
     const res = await app.request('/traces/config');
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -66,10 +54,6 @@ describe('Config Gating', () => {
 
   it('POST /traces/config returns 200 when OBSERVABILITY_CONFIG_WRITE=true', async () => {
     process.env.OBSERVABILITY_CONFIG_WRITE = 'true';
-
-    delete require.cache[require.resolve('../../routes/observability')];
-    delete require.cache[require.resolve('../../observability/tracing')];
-    const app = require('../../routes/observability').default;
 
     const res = await app.request('/traces/config', {
       method: 'POST',

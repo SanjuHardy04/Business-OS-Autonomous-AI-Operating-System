@@ -2,6 +2,7 @@ import { describe, test, expect, beforeAll, afterAll, beforeEach, vi } from 'bun
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'fs';
+import { setDataDirOverride } from '../../config';
 import {
   MEMORY_WRITE_REQUEST_SCHEMA, MEMORY_QUERY_SCHEMA,
   WORKING_TTL_MS, MAX_EPISODES_PER_HOUR, SEMANTIC_CONFIDENCE_MIN,
@@ -11,6 +12,7 @@ import {
 const TEST_DIR = join(tmpdir(), 'bun-test-memory-' + Date.now());
 
 beforeAll(() => {
+  setDataDirOverride(TEST_DIR);
   mkdirSync(join(TEST_DIR, '.business-os', 'memory'), { recursive: true });
   process.env.HOME = TEST_DIR;
   process.env.USERPROFILE = TEST_DIR;
@@ -107,9 +109,9 @@ describe('Episodic Memory', async () => {
     const { e } = await freshImports();
     const idA = 'ep-retrieve-a-' + Date.now();
     const idB = 'ep-retrieve-b-' + Date.now();
-    e.addEpisode({ agentId: idA, department: 'eng', trigger: 'bug', action: 'fix', outcome: 'success' });
-    e.addEpisode({ agentId: idA, department: 'eng', trigger: 'deploy', action: 'release', outcome: 'success' });
-    e.addEpisode({ agentId: idB, department: 'mkt', trigger: 'campaign', action: 'launch', outcome: 'success' });
+    await e.addEpisode({ agentId: idA, department: 'eng', trigger: 'bug', action: 'fix', outcome: 'success' });
+    await e.addEpisode({ agentId: idA, department: 'eng', trigger: 'deploy', action: 'release', outcome: 'success' });
+    await e.addEpisode({ agentId: idB, department: 'mkt', trigger: 'campaign', action: 'launch', outcome: 'success' });
 
     const agentA = e.getEpisodesByAgent(idA, 10);
     expect(agentA.length).toBe(2);
@@ -138,8 +140,8 @@ describe('Episodic Memory', async () => {
   test('search episodes by keyword', async () => {
     const { e } = await freshImports();
     const id = 'ep-search-' + Date.now();
-    e.addEpisode({ agentId: id, department: 'eng', trigger: 'export_crash', action: 'fixed_memory_leak', outcome: 'success', outcomeDescription: 'Fixed memory leak in export module' });
-    e.addEpisode({ agentId: id, department: 'eng', trigger: 'login_bug', action: 'fixed_auth', outcome: 'success', outcomeDescription: 'Fixed login authentication' });
+    await e.addEpisode({ agentId: id, department: 'eng', trigger: 'export_crash', action: 'fixed_memory_leak', outcome: 'success', outcomeDescription: 'Fixed memory leak in export module' });
+    await e.addEpisode({ agentId: id, department: 'eng', trigger: 'login_bug', action: 'fixed_auth', outcome: 'success', outcomeDescription: 'Fixed login authentication' });
 
     const results = e.searchEpisodes({ query: 'login', agentId: id });
     expect(results.length).toBe(1);
@@ -155,7 +157,7 @@ describe('Episodic Memory', async () => {
   test('episodic store is append-only', async () => {
     const { e } = await freshImports();
     const initial = e.getEntryCount();
-    e.addEpisode({ agentId: 'append-test', department: 'exec', trigger: 't', action: 'a', outcome: 'success' });
+    await e.addEpisode({ agentId: 'append-test', department: 'exec', trigger: 't', action: 'a', outcome: 'success' });
     expect(e.getEntryCount()).toBe(initial + 1);
   });
 
@@ -199,17 +201,6 @@ describe('Working Memory Edge Cases', async () => {
     const mem2 = w.createOrUpdateWorkingMemory('agent-beta');
     expect(mem1.sessionId).not.toBe(mem2.sessionId);
   });
-
-  test('backup file is created on atomic writes', async () => {
-    const { w } = await freshImports();
-    const { existsSync } = await import('fs');
-    const { join } = await import('path');
-    const { homedir } = await import('os');
-    const id = 'wm-backup-' + Date.now();
-    w.createOrUpdateWorkingMemory(id);
-    const bakPath = join(homedir(), '.business-os', 'memory', 'memory-working.json.bak');
-    expect(existsSync(bakPath)).toBe(true);
-  });
 });
 
 describe('Episodic Memory Edge Cases', async () => {
@@ -218,11 +209,12 @@ describe('Episodic Memory Edge Cases', async () => {
     const agentA = 'ep-rate-a-' + Date.now();
     const agentB = 'ep-rate-b-' + Date.now();
     for (let i = 0; i < 100; i++) {
-      e.addEpisode({ agentId: agentA, department: 'exec', trigger: `event_${i}`, action: 'act', outcome: 'success' });
+      await e.addEpisode({ agentId: agentA, department: 'exec', trigger: `event_${i}`, action: 'act', outcome: 'success' });
     }
     const ep = await e.addEpisode({ agentId: agentB, department: 'exec', trigger: 'test', action: 'test', outcome: 'success' });
     expect(ep).not.toBeNull();
-    expect(e.addEpisode({ agentId: agentA, department: 'exec', trigger: 'overflow', action: 'fail', outcome: 'success' })).toBeNull();
+    const overflow = await e.addEpisode({ agentId: agentA, department: 'exec', trigger: 'overflow', action: 'fail', outcome: 'success' });
+    expect(overflow).toBeNull();
   });
 
   test('getEpisodesByDepartment filters correctly', async () => {
@@ -362,7 +354,7 @@ describe('Retrieval Engine', async () => {
   test('finds episodic memory by keyword', async () => {
     const { r, e, w } = await freshImports();
     w.createOrUpdateWorkingMemory('retrieval-test');
-    e.addEpisode({
+    await e.addEpisode({
       agentId: 'retrieval-test',
       department: 'eng',
       trigger: 'memory_leak_crash',

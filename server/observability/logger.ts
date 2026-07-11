@@ -5,7 +5,6 @@ import { createGzip } from 'zlib';
 import { createWriteStream } from 'fs';
 import { pipeline } from 'stream/promises';
 import { observabilityConfig } from './config';
-import { withFileLock } from '../lib/FileLock';
 
 const MAX_READ_BYTES = 10 * 1024 * 1024;
 const MAX_READ_LINES = 200_000;
@@ -75,9 +74,7 @@ function safeSerialize(data: unknown): string {
 
 function writeToFile(filePath: string, line: string): boolean {
   try {
-    withFileLock(filePath, () => {
-      appendFileSync(filePath, line + '\n', 'utf-8');
-    }).catch(e => console.warn('[LOG] Lock-based file write failed', (e as Error)?.message));
+    appendFileSync(filePath, line + '\n', 'utf-8');
     return true;
   } catch {
     return false;

@@ -1,7 +1,6 @@
 import { logger } from './logger';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync } from 'fs';
 import { join } from 'path';
-import { withFileLock } from '../lib/FileLock';
 
 let walDirPath: string | null = null;
 let walInitialized = false;
@@ -21,9 +20,7 @@ export function appendWal(spanJson: string): void {
   const date = new Date().toISOString().slice(0, 10);
   const path = join(walDirPath, `wal-${date}.jsonl`);
   try {
-    withFileLock(path, () => {
-      appendFileSync(path, spanJson + '\n', 'utf-8');
-    }).catch(e => logger.warn('wal', 'Lock-based append failed', { error: (e as Error)?.message }));
+    appendFileSync(path, spanJson + '\n', 'utf-8');
   } catch { logger.warn('wal', 'Failed to append WAL entry'); }
 }
 

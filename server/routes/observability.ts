@@ -17,7 +17,6 @@ import { getSubDir } from '../config';
 const LOG_DIR = observabilityConfig.LOG_DIR || getSubDir('logs');
 
 const OBSERVABILITY_API_KEY = process.env.OBSERVABILITY_API_KEY || null;
-const CONFIG_WRITE_ENABLED = process.env.OBSERVABILITY_CONFIG_WRITE !== 'false';
 
 // ----- Structured error response helper -----
 interface ErrorPayload {
@@ -368,7 +367,7 @@ app.get('/traces/config', async (c) => {
 app.post('/traces/config', async (c) => {
   const trackStart = Date.now();
 
-  if (!CONFIG_WRITE_ENABLED) {
+  if (process.env.OBSERVABILITY_CONFIG_WRITE === 'false') {
     trackRequest('observability', Date.now() - trackStart, true);
     return c.json(errorResponse('Config write is disabled via OBSERVABILITY_CONFIG_WRITE env var', null, 'CONFIG_WRITE_DISABLED'), 403);
   }

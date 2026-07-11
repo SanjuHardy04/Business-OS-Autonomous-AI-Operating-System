@@ -38,7 +38,7 @@ describe('Memory Performance Benchmarks', () => {
 
     const start = performance.now();
     for (let i = 0; i < BATCH_SIZE; i++) {
-      addEpisode({
+      await addEpisode({
         agentId: `bench-exec-${i % 5}`,
         department: 'exec',
         trigger: `benchmark_trigger_${i}`,
