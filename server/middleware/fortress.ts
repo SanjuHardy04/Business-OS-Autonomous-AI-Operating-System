@@ -51,12 +51,11 @@ function verifyMasterKey(key: string | undefined): boolean {
   return timingSafeEqual(Buffer.from(key), Buffer.from(env.FOUNDER_MASTER_KEY));
 }
 
-function verifyRequestSignature(c: Context): boolean {
+export async function verifyRequestSignature(c: Context): Promise<boolean> {
   if (env.REQUIRE_REQUEST_SIGNING !== 'true') return true;
 
   const timestamp = c.req.header('X-Request-Timestamp');
   const signature = c.req.header('X-Request-Signature');
-  const body = c.req.raw.body ? 'TODO' : '';
 
   if (!timestamp || !signature) return false;
 
@@ -64,8 +63,13 @@ function verifyRequestSignature(c: Context): boolean {
   const reqTime = parseInt(timestamp, 10);
   if (Math.abs(now - reqTime) > 300) return false;
 
+  // Read the RAW body once. Hono caches the parsed body, so downstream routes can still
+  // call c.req.json()/c.req.text() and get the same data. Signing a literal 'TODO' made the
+  // HMAC useless — the signature must cover the actual bytes the server will process.
+  const bodyText = await c.req.text().catch(() => '');
+
   const expectedSig = createHmac('sha256', env.FOUNDER_MASTER_KEY!)
-    .update(`${timestamp}.${body}`)
+    .update(`${timestamp}.${bodyText}`)
     .digest('hex');
 
   return timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSig));
@@ -100,7 +104,7 @@ export async function founderOnly(c: Context, next: Next) {
     return c.json({ error: 'Too many requests — please wait before retrying' }, 429);
   }
 
-  if (!verifyRequestSignature(c)) {
+  if (!(await verifyRequestSignature(c))) {
     return c.json({ error: 'Invalid request signature — check REQUIRE_REQUEST_SIGNING setting' }, 401);
   }
 

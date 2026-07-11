@@ -1,7 +1,7 @@
 import { randomBytes, createCipheriv, createDecipheriv, createHash } from 'crypto';
 import { gzipSync, gunzipSync } from 'zlib';
 import { existsSync, readFileSync, writeFileSync, unlinkSync, renameSync, mkdirSync, readdirSync, statSync, copyFileSync } from 'fs';
-import { join, basename } from 'path';
+import { join, basename, resolve, relative } from 'path';
 import { homedir } from 'os';
 import { getDataDir, getSubDir, readSettings, writeSettings, readDefaults, writeDefaults, formatBytes } from './config';
 import { listConfiguredProviders, hasAnyKeys } from './keystore';
@@ -233,10 +233,24 @@ function decryptBackup(fp: string): BackupEntry[] {
   return parsed.entries as BackupEntry[];
 }
 
-export function verifyBackup(name: string): { ok: boolean; error?: string; details?: Record<string, unknown> } {
-  const backupDir = getSubDir('backups');
-  const fp = join(backupDir, name);
+/**
+ * Resolve a backup name to an absolute path, strictly contained within the backups dir.
+ * Returns null if the name is unsafe (path traversal, separators, `..`, escapes the dir).
+ */
+export function resolveBackupPath(name: string): string | null {
+  if (!name || typeof name !== 'string') return null;
+  if (name.includes('/') || name.includes('\\') || name.includes('..') || name !== basename(name)) return null;
+  const dir = resolve(getSubDir('backups'));
+  const fp = resolve(dir, name);
+  if (relative(dir, fp) !== name) return null;
+  return fp;
+}
 
+export function verifyBackup(name: string): { ok: boolean; error?: string; details?: Record<string, unknown> } {
+  const fp = resolveBackupPath(name);
+  if (!fp) {
+    return { ok: false, error: 'Invalid backup name (path traversal blocked)' };
+  }
   if (!existsSync(fp)) {
     return { ok: false, error: 'Backup file not found' };
   }
@@ -465,8 +479,8 @@ export function writeBackupSchedule(schedule: Partial<BackupSchedule>): BackupSc
 let schedulerTimer: ReturnType<typeof setInterval> | null = null;
 
 export function getBackupPath(name: string): string | null {
-  const fp = join(getSubDir('backups'), name);
-  return existsSync(fp) ? fp : null;
+  const fp = resolveBackupPath(name);
+  return fp && existsSync(fp) ? fp : null;
 }
 
 export function getBackupTimestamp(name: string): string | null {

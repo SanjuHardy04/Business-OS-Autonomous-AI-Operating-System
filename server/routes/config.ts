@@ -6,12 +6,19 @@ import { setDefaults, getDefaults, refreshProviders, getActiveProviderName } fro
 import { updateContext } from '../ai/context';
 import { readSettings, writeSettings, getDataSizeBytes, formatBytes, getDataDir, getSubDir, writeDefaults } from '../config';
 import { getAgents, updateAgent, addLog, isDemoMode, wakeAgentsIfConfigured } from '../store';
-import { createBackup, listBackups, verifyBackup, restoreBackup, cleanupOldBackups, getBackupHealth, getBackupPath, getBackupTimestamp, readBackupSchedule, writeBackupSchedule, readBackupStorageConfig, writeBackupStorageConfig, startBackupScheduler, stopBackupScheduler } from '../backup';
+import { createBackup, listBackups, verifyBackup, restoreBackup, cleanupOldBackups, getBackupHealth, getBackupPath, getBackupTimestamp, resolveBackupPath, readBackupSchedule, writeBackupSchedule, readBackupStorageConfig, writeBackupStorageConfig, startBackupScheduler, stopBackupScheduler } from '../backup';
 import { getEntriesSince, replayJournalEntries, getJournalStats, truncateJournal } from '../journal';
 import { readFileSync, existsSync, writeFileSync, renameSync, unlinkSync } from 'fs';
-import { join } from 'path';
+import { join, basename } from 'path';
 
 const app = new Hono();
+
+/** Block path traversal in backup names (`../`, separators). Used at every backup endpoint. */
+function assertValidBackupName(name: string): void {
+  if (!name || name.includes('/') || name.includes('\\') || name.includes('..') || name !== basename(name)) {
+    throw ApiError.badRequest(`Invalid backup name (path traversal not allowed): ${name}`);
+  }
+}
 
 // ─── AI Provider Keys ───────────────────────────────────────────
 
@@ -229,6 +236,7 @@ app.get('/backup/list', async (c) => {
 
 app.post('/backup/verify/:name', async (c) => {
   const { name } = c.req.param();
+  assertValidBackupName(name);
   const result = verifyBackup(name);
   return c.json(result);
 });
@@ -320,8 +328,8 @@ app.post('/backup/offsite/upload/:name', createHandler(async (c) => {
   }
 
   const backupDir = getSubDir('backups');
-  const fp = join(backupDir, name);
-  if (!existsSync(fp)) {
+  const fp = resolveBackupPath(name);
+  if (!fp || !existsSync(fp)) {
     throw ApiError.notFound('Backup file', name);
   }
 
@@ -356,6 +364,7 @@ app.post('/backup/offsite/upload/:name', createHandler(async (c) => {
 
 app.get('/backup/download/:name', createHandler(async (c) => {
   const { name } = c.req.param();
+  assertValidBackupName(name);
   const fp = getBackupPath(name);
   if (!fp) {
     throw ApiError.notFound('Backup file', name);
@@ -375,6 +384,7 @@ const RESTORE_COOLDOWN_MS = 30_000;
 
 app.post('/backup/restore-with-replay/:name', createHandler(async (c) => {
   const { name } = c.req.param();
+  assertValidBackupName(name);
 
   if (restoreLock) {
     throw ApiError.conflict('A restore is already in progress. Wait for it to complete.');

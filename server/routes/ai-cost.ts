@@ -231,29 +231,38 @@ app.post('/budget/override', async (c) => {
   return c.json({ status: enable ? 'enabled' : 'disabled', adminOverride: enable });
 });
 
-app.post('/providers', async (c) => {
+app.post('/providers', createHandler(async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const { name, baseUrl, apiKey, pricing, modelPrefix } = body;
 
   if (!name || !baseUrl || !apiKey) {
-    return c.json({ error: 'name, baseUrl, and apiKey are required' }, 400);
+    throw ApiError.badRequest('name, baseUrl, and apiKey are required');
   }
 
+  // Persist key + provider config FIRST so a later failure can roll back cleanly.
   setProviderKey(name, apiKey);
   addCustomProvider({ name, baseUrl, pricing });
 
-  const provider = createGenericProvider({ name, baseUrl, apiKey, pricing });
-  registerProvider(name, provider);
+  try {
+    const provider = createGenericProvider({ name, baseUrl, apiKey, pricing });
+    registerProvider(name, provider);
 
-  const prefix = modelPrefix || `${name}-`;
-  registerModelProvider(prefix, name);
+    const prefix = modelPrefix || `${name}-`;
+    registerModelProvider(prefix, name);
 
-  if (pricing) {
-    setCustomPricing(name, pricing.input, pricing.output);
+    if (pricing) {
+      setCustomPricing(name, pricing.input, pricing.output);
+    }
+
+    return c.json({ status: 'registered', name, baseUrl, pricing, modelPrefix: prefix });
+  } catch (err) {
+    // Roll back partial state so we never leave a stored key with no working provider.
+    try { unregisterProvider(name); } catch {}
+    try { removeCustomProvider(name); } catch {}
+    try { deleteProviderKey(name); } catch {}
+    throw ApiError.internal(`Provider registration failed: ${(err as Error)?.message || 'unknown error'}`);
   }
-
-  return c.json({ status: 'registered', name, baseUrl, pricing, modelPrefix: prefix });
-});
+}));
 
 app.get('/providers', async (c) => {
   const providers = readCustomProviders();

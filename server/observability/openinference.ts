@@ -24,8 +24,7 @@ export function tracedLlmCall(
     'llm.agent_id': params.agentId,
     'llm.task_type': params.taskType,
     'llm.prompt.length': params.prompt.length,
-    'llm.prompt': params.prompt.slice(0, 2000),
-    'llm.system': (params.system || '').slice(0, 1000),
+    'llm.system.length': (params.system || '').length,
   };
 
   const span = startSpan({

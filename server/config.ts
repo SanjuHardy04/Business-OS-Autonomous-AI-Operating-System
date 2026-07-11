@@ -1,5 +1,5 @@
 import { mkdirSync, existsSync, writeFileSync, readFileSync, readdirSync, statSync } from 'fs';
-import { join } from 'path';
+import { join, basename } from 'path';
 import { homedir } from 'os';
 
 let BUSINESS_OS_DIR = join(homedir(), '.business-os');
@@ -33,7 +33,15 @@ export function getSubDir(sub: string): string {
   return join(BUSINESS_OS_DIR, sub);
 }
 
+/** Defense-in-depth: config file names must be plain basenames — block path traversal (`../`, separators). */
+function assertSafeConfigName(name: string): void {
+  if (!name || name.includes('/') || name.includes('\\') || name.includes('..') || name !== basename(name)) {
+    throw new Error(`Invalid config file name (path traversal blocked): ${name}`);
+  }
+}
+
 export function readConfigFile(name: string): string | null {
+  assertSafeConfigName(name);
   const fp = join(BUSINESS_OS_DIR, 'config', name);
   if (!existsSync(fp)) return null;
   return readFileSync(fp, 'utf-8');
@@ -46,6 +54,7 @@ export function onConfigWrite(cb: (name: string, data: string) => void): void {
 }
 
 export function writeConfigFile(name: string, data: string) {
+  assertSafeConfigName(name);
   writeFileSync(join(BUSINESS_OS_DIR, 'config', name), data, 'utf-8');
   try { _onWrite?.(name, data); } catch {}
 }

@@ -48,10 +48,14 @@ These were found and fixed in P0 fixes. Check for these patterns in new code:
 
 ### Auth & Security
 - [ ] Routes unprotected (no founderOnly) → global middleware at index.ts:268 covers all /api/*
-- [ ] API keys in URL query params (logged by proxies)
-- [ ] API keys in JSON response body
-- [ ] No timeout on external API calls
-- [ ] Path traversal in file operations (config.ts, backup endpoints)
+- [ ] API keys in URL query params (logged by proxies/load balancers) → send via header (`x-goog-api-key`, `x-api-key`, `Authorization: Bearer`)
+- [ ] API keys in JSON response body → never echo secrets back; return only non-sensitive metadata
+- [ ] No timeout on external AI/HTTP calls → wrap fetch with `AbortSignal.timeout(N)` so hangs abort and throw a clear error (prevents connection exhaustion)
+- [ ] Path traversal in file operations (config read/write, backup endpoints) → reject names containing `/`, `\`, `..`, or any non-basename; resolve + contain inside the target dir; return null/reject otherwise
+- [ ] Request signature signs a literal placeholder body (e.g. `'TODO'`) → HMAC must cover the ACTUAL request bytes (read `c.req.text()`); verify timestamp freshness (±300s) and use `timingSafeEqual`
+- [ ] Trace/request context via global mutable Map → concurrent requests bleed ids; use `AsyncLocalStorage` (`runWithTraceContext`) so context is per-async-invocation
+- [ ] Raw prompts/system messages stored in observability span attributes → PII/secret leak to disk; emit only `llm.prompt.length` / `llm.system.length`, never the content
+- [ ] Provider/credential registration with no rollback → on downstream failure, reverse partial state (unregister + remove config + delete key) so no dangling secret remains
 
 ### Data Loss
 - [ ] `renameSync(tmp, dst)` overwrites history instead of appending → read existing + append first

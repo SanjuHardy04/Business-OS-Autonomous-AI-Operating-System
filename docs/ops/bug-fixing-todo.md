@@ -2,8 +2,8 @@
 
 **Last Updated:** July 11, 2026
 **Source:** AUDIT_REPORT.md
-**Fixed So Far:** ~127 bugs (Tasks 1-3 + P0-A + P0-B + P0-C)
-**Remaining:** ~342 issues
+**Fixed So Far:** ~136 bugs (Tasks 1-3 + P0-A + P0-B + P0-C + P0-D)
+**Remaining:** ~333 issues
 
 ---
 
@@ -20,7 +20,7 @@
 
 ---
 
-# 🔴 P0 — CRITICAL (36 remaining)
+# 🔴 P0 — CRITICAL (27 remaining)
 
 ## P0-A: Auth Missing — All Routes Unprotected (12 issues) ✅ FIXED
 
@@ -60,17 +60,18 @@
 - [x] **Connections** `google-ads.ts:16` — Fixed auth: now sends `Authorization: Bearer <accessToken>` + `developer-token` + optional `login-customer-id`; added `accessToken`/`loginCustomerId` to schema; returns clear error if no OAuth token
 - [x] **Connections** `search-console.ts:15+18` — Fixed auth: now uses OAuth2 `Bearer` (not `X-Goog-Api-Key`) + validated `siteUrl`; added `accessToken` to schema; returns clear error if misconfigured
 
-## P0-D: Security & Secrets (9 issues)
+## P0-D: Security & Secrets (9 issues) ✅ FIXED
 
-- [ ] **AI** `gemini.ts:21` — API key sent in URL query parameter (logged by every proxy/load balancer)
-- [ ] **AI** `anthropic.ts:36` + `gemini.ts:34` — Zero timeout on AI API calls (hanging API exhausts connections)
-- [ ] **Config** `config.ts:37,48` — Path traversal vulnerability (`../../etc/passwd` reads/writes arbitrary files)
-- [ ] **Config Routes** `config.ts:232,319,365,388` — 4 backup endpoints with path traversal
-- [ ] **Observability** `log-correlation.ts:22-25` — Log correlation wrong trace ID (global Map instead of AsyncLocalStorage)
-- [ ] **Observability** `openinference.ts:27-28` — Full prompts + system messages stored in span attributes = PII leak
-- [ ] **Fortress** `fortress.ts:59` — Request signature uses literal `'TODO'` as body (HMAC useless)
-- [ ] **AI Cost Routes** `ai-cost.ts:232-254` — API key sent in JSON body + no try/catch + no rollback
-- [ ] **Observability** `openinference.ts:27-28` — Prompts (may contain PII/API keys) stored in span attributes on disk
+- [x] **AI** `gemini.ts:21` — API key sent in URL query parameter (logged by every proxy/load balancer) — fixed: key now in `x-goog-api-key` header, never in URL
+- [x] **AI** `anthropic.ts:36` + `gemini.ts:34` — Zero timeout on AI API calls (hanging API exhausts connections) — fixed: added `fetchWithTimeout` + `AbortSignal.timeout(60_000)`; aborts throw a clear "timed out" error
+- [x] **Config** `config.ts:37,48` — Path traversal vulnerability (`../../etc/passwd` reads/writes arbitrary files) — fixed: `assertSafeConfigName()` blocks `/`, `\`, `..` and any non-basename
+- [x] **Config Routes** `config.ts:232,319,365,388` — 4 backup endpoints with path traversal — fixed: `resolveBackupPath()` + `assertValidBackupName()` contain all names inside the backups dir
+- [x] **Observability** `log-correlation.ts:22-25` — Log correlation wrong trace ID (global Map instead of AsyncLocalStorage) — fixed: `AsyncLocalStorage`-based `runWithTraceContext`; `getTraceContext` reads the store; old setters are no-ops
+- [x] **Observability** `openinference.ts:27-28` — Full prompts + system messages stored in span attributes = PII leak — fixed: raw `llm.prompt`/`llm.system` removed; only `.length` is emitted
+- [x] **Fortress** `fortress.ts:59` — Request signature uses literal `'TODO'` as body (HMAC useless) — fixed: `verifyRequestSignature` is async and signs the real request body bytes via `c.req.text()`
+- [x] **AI Cost Routes** `ai-cost.ts:232-254` — API key sent in JSON body + no try/catch + no rollback — fixed: route wrapped in `createHandler`; on failure it rolls back `unregisterProvider`/`removeCustomProvider`/`deleteProviderKey` and throws `ApiError.internal`; response never echoes the key
+- [x] **Observability** `openinference.ts:27-28` — Prompts (may contain PII/API keys) stored in span attributes on disk — fixed: covered by the raw-prompt removal above (length-only)
+
 
 ## P0-E: Business Logic Wrong (10 issues)
 

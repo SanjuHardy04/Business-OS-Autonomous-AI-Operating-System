@@ -3,6 +3,19 @@ import { getTokenBudget } from './token-budgets';
 
 const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta/models';
 
+const GEMINI_TIMEOUT_MS = 60_000;
+
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  try {
+    return await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new Error(`Gemini request timed out after ${timeoutMs}ms`);
+    }
+    throw err;
+  }
+}
+
 const MODEL_MAP: Record<string, string> = {
   'gemini-3.5-flash': 'gemini-3.5-flash',
   'gemini-3.1-pro': 'gemini-3.1-pro',
@@ -18,7 +31,7 @@ export function createGeminiProvider(apiKey: string): AIProvider {
       const budget = options?.taskType ? getTokenBudget(options.taskType) : 4096;
       const maxTokens = options?.maxTokens ?? budget;
 
-      const url = `${GEMINI_API}/${modelId}:generateContent?key=${apiKey}`;
+      const url = `${GEMINI_API}/${modelId}:generateContent`;
       const contents: Record<string, unknown>[] = [{ role: 'user', parts: [{ text: prompt }] }];
       const body: Record<string, unknown> = {
         contents,
@@ -31,11 +44,11 @@ export function createGeminiProvider(apiKey: string): AIProvider {
         body.system_instruction = { parts: [{ text: system }] };
       }
 
-      const res = await fetch(url, {
+      const res = await fetchWithTimeout(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify(body),
-      });
+      }, GEMINI_TIMEOUT_MS);
 
       if (!res.ok) {
         const err = await res.text();

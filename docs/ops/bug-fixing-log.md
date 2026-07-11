@@ -95,6 +95,22 @@
 
 ---
 
+## Entry #010 | 2026-07-11 | Sat | 🔴 Task Manual (P0-D)
+**System:** Security & Secrets — 9 issues
+**Files:** `server/ai/gemini.ts`, `server/ai/anthropic.ts`, `server/config.ts`, `server/backup.ts`, `server/routes/config.ts`, `server/observability/log-correlation.ts`, `server/middleware/trace.ts`, `server/observability/openinference.ts`, `server/middleware/fortress.ts`, `server/routes/ai-cost.ts`
+**Bug:** (1) Gemini API key in URL query (proxies log it); (2) zero timeout on AI calls (hanging API exhausts connections); (3) config path traversal (`readConfigFile`/`writeConfigFile`); (4) 4 backup endpoints path traversal; (5) log correlation used a global Map → wrong trace id under concurrency; (6) openinference stored full prompts + system messages in span attributes (PII/secret leak); (7) fortress signed literal `'TODO'` body → HMAC useless; (8) ai-cost `/providers` echoed API key in response + no rollback on failure; (9) openinference prompt leak on disk (duplicate of 6).
+**Fix:**
+- gemini/anthropic: key moved to `x-goog-api-key`/`x-api-key` header; added `fetchWithTimeout` + `AbortSignal.timeout(60_000)` so hangs throw a clear "timed out" error.
+- config: `assertSafeConfigName()` rejects `/`, `\`, `..`, non-basename for `readConfigFile`/`writeConfigFile`.
+- backup/config routes: `resolveBackupPath()` + `assertValidBackupName()` keep names contained inside the backups dir (returns null/rejects otherwise).
+- log-correlation: rewrote to `AsyncLocalStorage` (`runWithTraceContext`); `getTraceContext` reads the store; old global setters are no-op stubs. `server/middleware/trace.ts` uses `runWithTraceContext(...)` to scope spans.
+- openinference: removed raw `llm.prompt`/`llm.system` from span attributes; emit only `.length`.
+- fortress: `verifyRequestSignature` is now async, reads the real body via `c.req.text()`, HMAC covers actual bytes; caller awaits it. `generateRequestSignature` exported for tests.
+- ai-cost `/providers`: wrapped in `createHandler`; persists key+config first, then on failure rolls back via `unregisterProvider`/`removeCustomProvider`/`deleteProviderKey`; throws `ApiError.internal`; response never includes the key.
+**Tests:** New `bun:test` suites added (run on WSL via `bun test`): `server/ai/__tests__/providers-security.test.ts` (gemini key+timeout), `server/ai/__tests__/anthropic-security.test.ts` (anthropic key+timeout), `server/__tests__/config-security.test.ts` (config+backup path traversal), `server/observability/__tests__/log-correlation.test.ts` (AsyncLocalStorage scoping/concurrency/nesting), `server/observability/__tests__/openinference.test.ts` (no raw prompt/system leak), `server/middleware/__tests__/fortress.test.ts` (real-body signature: valid/tampered/stale/missing/bypass/old-TODO regression), `server/routes/__tests__/ai-cost-rollback.test.ts` + `server/routes/__tests__/ai-cost-nokey-leak.test.ts` (rollback + no key echo). All source edits pass `.\node_modules\.bin\tsc --noEmit` (exit 0).
+
+---
+
 ## Entry Template
 
 ```

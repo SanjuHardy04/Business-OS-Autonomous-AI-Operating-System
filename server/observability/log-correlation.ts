@@ -1,28 +1,35 @@
+import { AsyncLocalStorage } from 'async_hooks';
 import { logger } from './logger';
 
-export interface CorrelatedLogEntry {
-  timestamp: string;
-  level: string;
-  module: string;
-  message: string;
-  data: Record<string, unknown>;
+export interface TraceContext {
   traceId: string;
+  spanId: string;
 }
 
-const activeTraceContext = new Map<string, { traceId: string; spanId: string }>();
+const traceStorage = new AsyncLocalStorage<TraceContext>();
 
-export function setTraceContext(spanId: string, traceId: string): void {
-  activeTraceContext.set(spanId, { traceId, spanId });
+/**
+ * Run `fn` with the given trace context active. Any `correlatedLogger` call made
+ * (directly or transitively) inside `fn` picks up THIS context — never a global one.
+ * This fixes the old global-Map design where concurrent requests bled trace IDs into
+ * each other's logs.
+ */
+export function runWithTraceContext<T>(ctx: TraceContext, fn: () => Promise<T>): Promise<T> {
+  return traceStorage.run(ctx, fn);
 }
 
-export function clearTraceContext(spanId: string): void {
-  activeTraceContext.delete(spanId);
+export function getTraceContext(): TraceContext | null {
+  return traceStorage.getStore() ?? null;
 }
 
-export function getTraceContext(): { traceId: string; spanId: string } | null {
-  if (activeTraceContext.size === 0) return null;
-  const entries = Array.from(activeTraceContext.values());
-  return entries[entries.length - 1];
+/** @deprecated Use `runWithTraceContext` — kept as a no-op for backward compatibility. */
+export function setTraceContext(_spanId: string, _traceId: string): void {
+  // No-op: trace context is now scoped per-async-context via AsyncLocalStorage.
+}
+
+/** @deprecated Use `runWithTraceContext` — kept as a no-op for backward compatibility. */
+export function clearTraceContext(_spanId: string): void {
+  // No-op: the store is automatically cleared when the run() scope exits.
 }
 
 export const correlatedLogger = {

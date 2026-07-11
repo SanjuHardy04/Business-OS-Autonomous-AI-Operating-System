@@ -4,6 +4,19 @@ import { getTokenBudget, getNextTier } from './token-budgets';
 
 const ANTHROPIC_API = 'https://api.anthropic.com/v1/messages';
 
+const ANTHROPIC_TIMEOUT_MS = 60_000;
+
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  try {
+    return await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new Error(`Anthropic request timed out after ${timeoutMs}ms`);
+    }
+    throw err;
+  }
+}
+
 const MODEL_MAP: Record<string, string> = {
   'claude-fable-5': 'claude-fable-5',
   'claude-opus-4-8': 'claude-opus-4-8',
@@ -33,7 +46,7 @@ export function createAnthropicProvider(apiKey: string): AIProvider {
       };
       if (systemContent) body.system = systemContent;
 
-      const res = await fetch(ANTHROPIC_API, {
+      const res = await fetchWithTimeout(ANTHROPIC_API, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -41,7 +54,7 @@ export function createAnthropicProvider(apiKey: string): AIProvider {
           'anthropic-version': '2023-06-01',
         },
         body: JSON.stringify(body),
-      });
+      }, ANTHROPIC_TIMEOUT_MS);
 
       if (!res.ok) {
         const err = await res.text();
