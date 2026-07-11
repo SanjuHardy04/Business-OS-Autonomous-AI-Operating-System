@@ -153,3 +153,10 @@ Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~144 fixed · ~325 r
 - `PROJECT_MEMORY.md` — Full project context (agents, architecture, files map)
 - `docs/architecture/THE_BUSINESS_OS_BIBLE.md` — Complete system playbook (39 sections, all 154 systems)
 - `docs/architecture/PHASE_3_GAP_ANALYSIS.md` — Complete 22-repo gap analysis report
+
+
+## 2026-07-12 -- JSONL File Locking (Entry #016)
+**System:** Observability (logger + WAL)
+**Files:** server/lib/FileLock.ts, server/observability/logger.ts, server/observability/wal.ts, server/observability/__tests__/wal.test.ts, server/observability/__tests__/benchmark.test.ts
+**Fix:** Added synchronous withFileLockSync() to FileLock.ts (atomic .lock file + spin retry). Wrapped logger.ts (3 JSONL outputs) and wal.ts (WAL JSONL) in sync lock. Zero async overhead. Updated wal.test.ts and benchmark timeouts.
+**Result:** 398/398 tests pass, tsc --noEmit clean. Last P2 item from bug-fixing-todo.md now [x].

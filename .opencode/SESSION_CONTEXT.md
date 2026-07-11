@@ -82,12 +82,15 @@ docs/deployment/ (2): FINAL_PRODUCTION_SETUP, DEPLOY_VERCEL_FORTRESS
    - P3-5: console.* → logger (46 production files → server/observability/logger.ts)
    - P3-6: Shallow clone fixes (events/store read→[...data]; trust/accountability/knowledge/policy/sop/sandbox/memory getters→structuredClone; governance/matrix JSON.parse→structuredClone)
 
-### Current Status
-- **Month 1 plan locked** — MONTH1_BUILD_PLAN.md has 25 tracked items (0/25 built)
-- **All P0 through P2 bugs fixed** — Production bugs caught/fixed: 56 total across 6 severity levels
-- **P3 (Low, 117 issues) COMPLETE** - full sweep done 2026-07-11: dead code, hardcoded paths/values, emoji stripped, console.*->logger (46 files), shallow clone fixes
-- **P4 (Info, 95 issues) remaining** — await Boss's direction
-- **All test suites green** — 22 systems built, ~1170+ tests passing
+### Completed This Session (2026-07-12)
+1. **JSONL file locking (P2 final)** — Added sync `withFileLockSync()` to `FileLock.ts` (atomic `.lock` file + spin retry). Wrapped `logger.ts` (3 JSONL outputs) and `wal.ts` (WAL JSONL) in sync lock. Updated `wal.test.ts` and benchmark timeouts.
+2. **All test suites green** — 398/398 pass (327 observability + 71 memory). `tsc --noEmit` clean (0 errors).
+3. **Last P2 bug fixed** — `bug-fixing-todo.md` now shows all P0-P3 complete.
 
-### Next Session
-Awaiting Boss's direction — P0-P2 all done. P3/P4 remaining but low-priority. Month 1 build plan is ready (recommended: #53 Universal App Contract to start building).
+### Updated Memory / Config Files (this session)
+- `docs/ops/bug-fixing-todo.md` — P2 JSONL locking `[x]`
+- `docs/ops/bug-fixing-log.md` — Entry #016
+- `.opencode/BUILD_STATUS.md` — P2 updated + 2026-07-12 entry appended
+- `.opencode/BUILD_CHECKLIST.md` — (implicitly complete via P2)
+- `.opencode/SESSION_CONTEXT.md` — This update
+- `loop-run-log.md` — New entry

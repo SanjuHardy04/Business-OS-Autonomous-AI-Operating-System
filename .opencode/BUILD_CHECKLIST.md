@@ -64,6 +64,7 @@ These were found and fixed in P0 fixes. Check for these patterns in new code:
 - [ ] In-memory store re-reads from disk every write → keep in-memory source of truth
 - [ ] Hardcoded file paths → use lazy getter + env var override (BUSINESS_OS_CONFIG_DIR)
 - [ ] `write([event, ...read()])` serializes ALL records every time → use `update()` with mutator
+- [ ] **JSONL concurrent writes without locking** → `appendFileSync` on `.jsonl` files interleaves lines under load; use synchronous `withFileLockSync(path, fn)` (atomic `.lock` file + spin retry) for zero-async overhead; applies to logger.ts (log/error/cost JSONL) and wal.ts (WAL JSONL)
 
 ### Crashes & Runtime
 - [ ] `require('fs')` in ESM module — crashes immediately  ⚠️ FIXED in prod (observability.ts, snapshots.ts, hallucination/store.ts, knowledge/store.ts) — only `__tests__/backup.test.ts` still uses it (vitest provides `require`, safe)

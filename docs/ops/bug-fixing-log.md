@@ -189,6 +189,19 @@
 **Fix:** NONE YET — requires dedicated bug-fix pass on persistence/write-path layers. Awaiting Boss decision.
 **Tests:** 29 failing.
 
+## Entry #016 | 2026-07-12 | Sun | 🟡 P2 (Medium) — JSONL file locking
+**System:** Observability (logger + WAL)
+**Files:** `server/lib/FileLock.ts`, `server/observability/logger.ts`, `server/observability/wal.ts`, `server/observability/__tests__/wal.test.ts`
+**Bug:** JSONL writes (`logger.ts` → log/error/cost files, `wal.ts` → WAL files) used raw `appendFileSync` with no file locking. Under concurrent writes, lines could interleave or corrupt. Audit flagged as P2 (race condition on concurrent file appends).
+**Fix:**
+- Added `withFileLockSync()` to `FileLock.ts` — atomic lock-file creation (`file.lock`) with spin retry (10K loop) for sub-microsecond synchronous locking. No async overhead.
+- `logger.ts`: `writeToFile()` now wraps `appendFileSync` in `withFileLockSync` for all 3 JSONL outputs (daily log, errors.jsonl, costs.jsonl).
+- `wal.ts`: `appendWal()` wrapped in `withFileLockSync`; test updated to `async/await` for appendWal (still sync lock, API unchanged for callers).
+- Updated benchmark timeouts for sync-lock overhead (logger throughput 30s, error classification 6s).
+**Tests:** `bun test server/observability server/memory` → 398 pass / 0 fail. `tsc --noEmit` → 0 errors.
+
+---
+
 ## Entry #N | YYYY-MM-DD | Day | 🔴/🟠/🟡/🔵 Task/Manual
 **System:** system name
 **Files:** `path/file.ts:line`

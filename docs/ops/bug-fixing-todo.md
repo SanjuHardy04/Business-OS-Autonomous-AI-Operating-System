@@ -114,7 +114,7 @@
 
 - [x] ~~**Race conditions in stores** (no mutexes)~~ — **FIXED ✅ Task 1**
 - [x] ~~**No file locking** on concurrent file writes~~ — **FIXED ✅ Task 1** (JSON stores, JSONL still open)
-- [ ] **No file locking** on JSONL files (still not locked after Task 1)
+- [x] **No file locking** on JSONL files (still not locked after Task 1) — **FIXED 2026-07-11**: Added sync `withFileLockSync()` to `logger.ts` (log, error, cost JSONL) and `wal.ts` (WAL JSONL); uses lock file with atomic create + spin retry for zero-async overhead
 - [x] **Dynamic imports on every call** — **FIXED 2026-07-11**: `policy.ts:109` replaced with static import
 - [x] **Windows-incompatible paths** — **FIXED 2026-07-11**: `journal.ts` (`lastIndexOf('/')` → `dirname()`), `sop/engine.ts` (`/tmp/` → `tmpdir()`), `connections/store.ts` (regex → `basename()`)
 - [x] **`as any` casts** everywhere — **FIXED 2026-07-11**: 16 files — response-cache.ts, openinference.ts, events.ts, governance.ts, 8 connection schemas, connections/store.ts (2), openinference (GenerateOptions)
