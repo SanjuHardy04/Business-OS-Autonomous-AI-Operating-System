@@ -258,9 +258,9 @@ app.post('/providers', createHandler(async (c) => {
     return c.json({ status: 'registered', name, baseUrl, pricing, modelPrefix: prefix });
   } catch (err) {
     // Roll back partial state so we never leave a stored key with no working provider.
-    try { unregisterProvider(name); } catch { logger.warn('[AI-COST] Rollback: unregisterProvider failed'); }
-    try { removeCustomProvider(name); } catch { logger.warn('[AI-COST] Rollback: removeCustomProvider failed'); }
-    try { deleteProviderKey(name); } catch { logger.warn('[AI-COST] Rollback: deleteProviderKey failed'); }
+    try { unregisterProvider(name); } catch { logger.warn('ai-cost', 'Rollback: unregisterProvider failed'); }
+    try { removeCustomProvider(name); } catch { logger.warn('ai-cost', 'Rollback: removeCustomProvider failed'); }
+    try { deleteProviderKey(name); } catch { logger.warn('ai-cost', 'Rollback: deleteProviderKey failed'); }
     throw ApiError.internal(`Provider registration failed: ${(err as Error)?.message || 'unknown error'}`);
   }
 }));

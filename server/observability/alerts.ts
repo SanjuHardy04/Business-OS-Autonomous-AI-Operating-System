@@ -10,6 +10,7 @@ export interface AlertEvent {
   data: Record<string, unknown>;
   traceId?: string;
   timestamp: string;
+  source?: string;
   acknowledged: boolean;
 }
 

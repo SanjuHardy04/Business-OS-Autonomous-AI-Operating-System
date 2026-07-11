@@ -48,8 +48,8 @@ function appendJsonl(file: string, record: unknown): void {
   try {
     withFileLock(file, () => {
       fs.appendFileSync(file, JSON.stringify(record) + '\n', 'utf-8');
-    }).catch(e => logger.warn('[AI-STORE] Lock-based JSONL append failed', (e as Error)?.message));
-  } catch { logger.warn('[AI-STORE] Failed to append to JSONL'); }
+    }).catch(e => logger.warn('ai-lab-store', 'Lock-based JSONL append failed', { error: (e as Error)?.message }));
+  } catch { logger.warn('ai-lab-store', 'Failed to append to JSONL'); }
 }
 
 function readJsonl<T>(file: string, max: number): T[] {

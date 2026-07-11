@@ -345,7 +345,7 @@ async function checkHallucination(
   output: string,
   system?: string,
 ): Promise<void> {
-  const hcResult = runPipeline({ agentId, prompt, output, system });
+  const hcResult = await runPipeline({ agentId, prompt, output, system });
   if (hcResult.action === 'block') {
     throw new Error(`[HALLUCINATION BLOCKED] Agent "${agentId}" output blocked: ${hcResult.refusalReason}`);
   }

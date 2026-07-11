@@ -24,6 +24,14 @@ export function internal(component: string): DataSource {
   return { type: 'internal', component };
 }
 
+export function estimated(method: string): DataSource {
+  return { type: 'estimated', method };
+}
+
+export function billed(provider: string): DataSource {
+  return { type: 'billed', provider, period: new Date().toISOString().slice(0, 7) };
+}
+
 export function unknown(): DataSource {
   return { type: 'unknown' };
 }

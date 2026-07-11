@@ -33,7 +33,7 @@ function delay(ms: number) {
   return new Promise(r => setTimeout(r, ms));
 }
 
-describe('Working Memory', () => {
+describe('Working Memory', async () => {
   test('creates new working memory for an agent', async () => {
     const { w } = await freshImports();
     const mem = w.createOrUpdateWorkingMemory('wm-create-' + Date.now());
@@ -82,10 +82,10 @@ describe('Working Memory', () => {
   });
 });
 
-describe('Episodic Memory', () => {
+describe('Episodic Memory', async () => {
   test('adds an episode', async () => {
     const { e } = await freshImports();
-    const ep = e.addEpisode({
+    const ep = await e.addEpisode({
       agentId: 'exec-ceo-ai',
       department: 'exec',
       trigger: 'customer_complaint',
@@ -123,7 +123,7 @@ describe('Episodic Memory', () => {
     const { e } = await freshImports();
     let added = 0;
     for (let i = 0; i < MAX_EPISODES_PER_HOUR + 5; i++) {
-      const ep = e.addEpisode({
+      const ep = await e.addEpisode({
         agentId: 'rate-limited-agent',
         department: 'exec',
         trigger: 'event',
@@ -161,7 +161,7 @@ describe('Episodic Memory', () => {
 
   test('rejects episode with hallucination risk', async () => {
     const { e } = await freshImports();
-    const ep = e.addEpisode({
+    const ep = await e.addEpisode({
       agentId: 'hallucination-agent',
       department: 'exec',
       trigger: 'fake_event',
@@ -173,7 +173,7 @@ describe('Episodic Memory', () => {
   });
 });
 
-describe('Working Memory Edge Cases', () => {
+describe('Working Memory Edge Cases', async () => {
   test('getWorkingMemory returns null for stale session', async () => {
     const { w } = await freshImports();
     const id = 'wm-stale-' + Date.now();
@@ -212,7 +212,7 @@ describe('Working Memory Edge Cases', () => {
   });
 });
 
-describe('Episodic Memory Edge Cases', () => {
+describe('Episodic Memory Edge Cases', async () => {
   test('cross-agent rate limiting is independent', async () => {
     const { e } = await freshImports();
     const agentA = 'ep-rate-a-' + Date.now();
@@ -220,7 +220,7 @@ describe('Episodic Memory Edge Cases', () => {
     for (let i = 0; i < 100; i++) {
       e.addEpisode({ agentId: agentA, department: 'exec', trigger: `event_${i}`, action: 'act', outcome: 'success' });
     }
-    const ep = e.addEpisode({ agentId: agentB, department: 'exec', trigger: 'test', action: 'test', outcome: 'success' });
+    const ep = await e.addEpisode({ agentId: agentB, department: 'exec', trigger: 'test', action: 'test', outcome: 'success' });
     expect(ep).not.toBeNull();
     expect(e.addEpisode({ agentId: agentA, department: 'exec', trigger: 'overflow', action: 'fail', outcome: 'success' })).toBeNull();
   });
@@ -236,7 +236,7 @@ describe('Episodic Memory Edge Cases', () => {
   });
 });
 
-describe('Semantic Memory', () => {
+describe('Semantic Memory', async () => {
   test('adds a fact', async () => {
     const { s } = await freshImports();
     const result = s.addFact({
@@ -301,7 +301,7 @@ describe('Semantic Memory', () => {
   });
 });
 
-describe('Semantic Memory Edge Cases', () => {
+describe('Semantic Memory Edge Cases', async () => {
   test('factExists detects existing facts', async () => {
     const { s } = await freshImports();
     s.addFact({ subject: 'ExistsCo', predicate: 'status', object: 'active', confidence: 0.9, sourceAgentId: 'a1', sourceDepartment: 'exec' });
@@ -345,7 +345,7 @@ describe('Semantic Memory Edge Cases', () => {
   });
 });
 
-describe('Retrieval Engine', () => {
+describe('Retrieval Engine', async () => {
   const defaultQuery = (agentId: string, query: string) => ({
     agentId, query,
     maxResults: 20, includeWorking: true, includeEpisodic: true, includeSemantic: true, crossDept: false,
@@ -402,7 +402,7 @@ describe('Retrieval Engine', () => {
   });
 });
 
-describe('Retrieval Engine Edge Cases', () => {
+describe('Retrieval Engine Edge Cases', async () => {
   test('cross-dept query without permission returns empty', async () => {
     const { r, e, w } = await freshImports();
     w.createOrUpdateWorkingMemory('dept-test');
@@ -427,7 +427,7 @@ describe('Retrieval Engine Edge Cases', () => {
   });
 });
 
-describe('Consolidation Engine', () => {
+describe('Consolidation Engine', async () => {
   test('runs consolidation without error', async () => {
     const { c, e, w } = await freshImports();
     w.createOrUpdateWorkingMemory('consolidation-test');
@@ -474,8 +474,8 @@ describe('Consolidation Engine', () => {
   });
 });
 
-describe('Types & Utilities', () => {
-  test('deptFromAgentId extracts department', () => {
+describe('Types & Utilities', async () => {
+  test('deptFromAgentId extracts department', async () => {
     expect(deptFromAgentId('exec-ceo-ai')).toBe('exec');
     expect(deptFromAgentId('eng-engineering-ai')).toBe('eng');
     expect(deptFromAgentId('mkt-content-ai')).toBe('mkt');
@@ -484,21 +484,21 @@ describe('Types & Utilities', () => {
     expect(deptFromAgentId('unknown-ai')).toBe('exec');
   });
 
-  test('generateEpisodeId creates unique IDs', () => {
+  test('generateEpisodeId creates unique IDs', async () => {
     const id1 = generateEpisodeId();
     const id2 = generateEpisodeId();
     expect(id1).not.toBe(id2);
     expect(id1).toStartWith('ep-');
   });
 
-  test('generateFactId creates unique IDs', () => {
+  test('generateFactId creates unique IDs', async () => {
     const id1 = generateFactId();
     const id2 = generateFactId();
     expect(id1).not.toBe(id2);
     expect(id1).toStartWith('fact-');
   });
 
-  test('MEMORY_WRITE_REQUEST_SCHEMA validates correctly', () => {
+  test('MEMORY_WRITE_REQUEST_SCHEMA validates correctly', async () => {
     const valid = MEMORY_WRITE_REQUEST_SCHEMA.safeParse({
       agentId: 'exec-ceo-ai',
       department: 'exec',

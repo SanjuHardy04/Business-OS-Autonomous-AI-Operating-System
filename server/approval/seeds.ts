@@ -107,7 +107,7 @@ export const SEED_APPROVALS: ApprovalRequest[] = [
 export async function seedApprovals(): Promise<number> {
   const existing = getPendingApprovals();
   if (existing.length >= 3) {
-    logger.info('[APPROVAL] Approvals already seeded, skipping');
+    logger.info('approval', 'Approvals already seeded, skipping');
     return 0;
   }
   let seeded = 0;
@@ -115,6 +115,6 @@ export async function seedApprovals(): Promise<number> {
     await addApproval(appr);
     seeded++;
   }
-  logger.info(`[APPROVAL] Seeded ${seeded} approval requests`);
+  logger.info('approval', `Seeded ${seeded} approval requests`);
   return seeded;
 }

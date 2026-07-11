@@ -47,7 +47,7 @@ export function loadObservations(): Observation[] {
     try {
       const obj = JSON.parse(line);
       if (isValidObservation(obj)) parsed.push(obj as Observation);
-    } catch { logger.warn('[OBSERVATIONS] Failed to parse observation line'); }
+    } catch { logger.warn('sandbox-observations', 'Failed to parse observation line'); }
   }
   observations = parsed.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
   if (observations.length > MAX_OBSERVATIONS) {
