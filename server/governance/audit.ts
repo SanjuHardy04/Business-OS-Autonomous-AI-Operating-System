@@ -1,17 +1,21 @@
-import { existsSync, readFileSync, renameSync, writeFileSync, appendFileSync } from 'fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
 import type { AuditEntry, AuthorityLevel } from './types';
 
-const AUDIT_FILE = join(homedir(), '.business-os', 'config', 'governance-audit.json');
-const AUDIT_TMP = join(homedir(), '.business-os', 'config', 'governance-audit.json.tmp');
+function configDir(): string {
+  return process.env.BUSINESS_OS_CONFIG_DIR || join(homedir(), '.business-os', 'config');
+}
+
+function auditFile(): string { return join(configDir(), 'governance-audit.json'); }
+function auditTmp(): string { return join(configDir(), 'governance-audit.json.tmp'); }
 const MAX_ENTRIES = 10000;
 
 let entries: AuditEntry[] = loadAudit();
 
 function loadAudit(): AuditEntry[] {
   try {
-    if (existsSync(AUDIT_FILE)) return JSON.parse(readFileSync(AUDIT_FILE, 'utf-8'));
+    if (existsSync(auditFile())) return JSON.parse(readFileSync(auditFile(), 'utf-8'));
   } catch {}
   return [];
 }
@@ -20,8 +24,8 @@ function persist(): void {
   try {
     if (entries.length > MAX_ENTRIES) entries = entries.slice(0, MAX_ENTRIES);
     const str = JSON.stringify(entries, null, 2);
-    writeFileSync(AUDIT_TMP, str, 'utf-8');
-    renameSync(AUDIT_TMP, AUDIT_FILE);
+    writeFileSync(auditTmp(), str, 'utf-8');
+    renameSync(auditTmp(), auditFile());
   } catch (e) {
     console.error('Failed to save audit log:', e);
   }

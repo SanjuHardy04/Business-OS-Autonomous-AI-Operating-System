@@ -46,7 +46,7 @@ function mapNewApprovals(requests: ApprovalRequest[]): Approval[] {
   return requests.map(r => ({
     id: r.id,
     department: r.department,
-    risk: (r.riskLevel === 'critical' ? 'HIGH' : r.riskLevel.toUpperCase()) as 'LOW' | 'MEDIUM' | 'HIGH',
+    risk: (r.riskLevel === 'critical' ? 'HIGH' : (r.riskLevel?.toUpperCase() as 'LOW' | 'MEDIUM' | 'HIGH') ?? 'MEDIUM'),
     action: r.action,
     summary: r.description || '',
     costImpact: `$${r.estimatedCost.toFixed(2)}`,

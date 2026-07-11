@@ -1,4 +1,6 @@
 import 'dotenv/config';
+import { existsSync } from 'fs';
+import { resolve } from 'path';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
@@ -7,6 +9,12 @@ async function main() {
   const url = process.env.DATABASE_URL;
   if (!url) {
     console.log('No DATABASE_URL set — skipping migration.');
+    process.exit(1);
+  }
+
+  const migrationsDir = resolve('server/db/migrations');
+  if (!existsSync(migrationsDir)) {
+    console.log(`Migrations directory not found at ${migrationsDir} — skipping.`);
     process.exit(0);
   }
 
@@ -14,7 +22,7 @@ async function main() {
   const db = drizzle(client);
 
   console.log('Running migrations...');
-  await migrate(db, { migrationsFolder: 'server/db/migrations' });
+  await migrate(db, { migrationsFolder: migrationsDir });
   console.log('Migrations complete.');
   await client.end();
 }

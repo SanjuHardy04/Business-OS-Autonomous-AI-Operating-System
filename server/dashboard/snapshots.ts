@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, readFileSync, writeFileSync, renameSync, unlinkSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync, renameSync } from 'fs';
 import { join } from 'path';
 import { gzipSync, gunzipSync } from 'zlib';
 import { getSubDir } from '../config';
@@ -64,7 +64,8 @@ export function writeSnapshot(summary: DashboardSummary): void {
     const fp = filePath();
     const line = JSON.stringify(summary) + '\n';
     const tmpFile = fp + '.tmp';
-    appendFileSync(tmpFile, line);
+    const existing = existsSync(fp) ? readFileSync(fp, 'utf-8') : '';
+    writeFileSync(tmpFile, existing + line);
     renameSync(tmpFile, fp);
     const count = countLines(fp);
     if (count > ROTATE_AT) {

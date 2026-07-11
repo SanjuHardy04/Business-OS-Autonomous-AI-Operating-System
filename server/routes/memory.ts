@@ -60,7 +60,7 @@ function validateAgentAccess(agentId: string): { valid: boolean; reason?: string
 
 const app = new Hono();
 
-app.get('/health', async (c) => {
+app.get('/health', createHandler(async (c) => {
   const workingEntries = working.getEntryCount();
   const episodeCount = episodic.getEntryCount();
   const factCount = semantic.getEntryCount();
@@ -108,7 +108,7 @@ app.get('/health', async (c) => {
     p95ReadLatency: metrics.p95ReadLatency,
     rateLimitHits: working.getRateLimitHits(),
   });
-});
+}));
 
 app.post('/write', createHandler(async (c) => {
   const body = await c.req.json();
@@ -182,12 +182,12 @@ app.post('/query', createHandler(async (c) => {
   return c.json(result);
 }));
 
-app.get('/episodic/:agentId', async (c) => {
+app.get('/episodic/:agentId', createHandler(async (c) => {
   const agentId = c.req.param('agentId');
   const limit = safeInt(c.req.query('limit'), 20, 1, 100);
   const episodes = episodic.getEpisodesByAgent(agentId, limit);
   return c.json({ agentId, episodes, count: episodes.length });
-});
+}));
 
 app.get('/semantic/search', createHandler(async (c) => {
   const q = c.req.query('q');
@@ -200,10 +200,10 @@ app.get('/semantic/search', createHandler(async (c) => {
   return c.json({ facts, count: facts.length });
 }));
 
-app.get('/semantic/contested', async (c) => {
+app.get('/semantic/contested', createHandler(async (c) => {
   const facts = semantic.getContestedFacts();
   return c.json({ facts, count: facts.length });
-});
+}));
 
 app.post('/semantic/resolve', createHandler(async (c) => {
   const body = await c.req.json();
@@ -218,16 +218,16 @@ app.post('/semantic/resolve', createHandler(async (c) => {
   return c.json({ success: true });
 }));
 
-app.post('/consolidate', async (c) => {
+app.post('/consolidate', createHandler(async (c) => {
   const stats = await runConsolidation();
   return c.json(stats);
-});
+}));
 
-app.get('/consolidation/status', async (c) => {
+app.get('/consolidation/status', createHandler(async (c) => {
   return c.json(getConsolidationInfo());
-});
+}));
 
-app.get('/stats', async (c) => {
+app.get('/stats', createHandler(async (c) => {
   const episodeCount = episodic.getEntryCount();
   const factCount = semantic.getEntryCount();
   const activeFacts = semantic.getActiveFacts().length;
@@ -254,7 +254,7 @@ app.get('/stats', async (c) => {
       warning: disk.warning,
     },
   });
-});
+}));
 
 app.delete('/episodic/:episodeId', createHandler(async (c) => {
   throw ApiError.badRequest('Episodic memory is append-only and cannot be deleted');

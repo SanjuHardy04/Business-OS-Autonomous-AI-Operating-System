@@ -1,9 +1,9 @@
 # 🚨 Bug Fixing TODO — Business OS Production Readiness
 
-**Last Updated:** July 9, 2026
+**Last Updated:** July 11, 2026
 **Source:** AUDIT_REPORT.md
-**Fixed So Far:** ~95 bugs (Tasks 1-3)
-**Remaining:** ~374 issues
+**Fixed So Far:** ~114 bugs (Tasks 1-3 + P0-A + P0-B)
+**Remaining:** ~355 issues
 
 ---
 
@@ -20,32 +20,32 @@
 
 ---
 
-# 🔴 P0 — CRITICAL (55 remaining)
+# 🔴 P0 — CRITICAL (36 remaining)
 
-## P0-A: Auth Missing — All Routes Unprotected (12 issues)
+## P0-A: Auth Missing — All Routes Unprotected (12 issues) ✅ FIXED
 
-- [ ] `routes/agents.ts` — Agent CRUD, pause, kill (add founderOnly)
-- [ ] `routes/approvals.ts` — Approve/reject decisions (add founderOnly)
-- [ ] `routes/approval-system.ts` — Classify, approve, reject approvals (add founderOnly)
-- [ ] `routes/sandbox.ts` — Create/run experiments, reset sandbox (add founderOnly)
-- [ ] `routes/hallucination.ts` — Run hallucination checks, reset data (add founderOnly)
-- [ ] `routes/ai-cost.ts` — Add/remove providers with API keys (add founderOnly)
-- [ ] `routes/events.ts` — Publish arbitrary events, clear DLQ (add founderOnly)
-- [ ] `routes/dashboard.ts` — Read all dashboard data (revenue, costs) (add founderOnly)
-- [ ] `routes/policy.ts` — Create/delete policies, reset everything (add founderOnly)
-- [ ] `routes/prompts.ts` — Read prompt internals, run resource-intensive tests (add founderOnly)
-- [ ] `routes/config.ts` — Read/write settings, manage backups (add founderOnly)
-- [ ] `routes/governance.ts` — Modify permissions, budgets, audit logs (add founderOnly)
+- [x] `routes/agents.ts` — Agent CRUD, pause, kill (covered by global founderOnly middleware)
+- [x] `routes/approvals.ts` — Approve/reject decisions (covered by global founderOnly middleware)
+- [x] `routes/approval-system.ts` — Classify, approve, reject approvals (covered by global founderOnly middleware)
+- [x] `routes/sandbox.ts` — Create/run experiments, reset sandbox (covered by global founderOnly middleware)
+- [x] `routes/hallucination.ts` — Run hallucination checks, reset data (covered by global founderOnly middleware)
+- [x] `routes/ai-cost.ts` — Add/remove providers with API keys (covered by global founderOnly middleware)
+- [x] `routes/events.ts` — Publish arbitrary events, clear DLQ (covered by global founderOnly middleware)
+- [x] `routes/dashboard.ts` — Read all dashboard data (revenue, costs) (covered by global founderOnly middleware)
+- [x] `routes/policy.ts` — Create/delete policies, reset everything (covered by global founderOnly middleware)
+- [x] `routes/prompts.ts` — Read prompt internals, run resource-intensive tests (covered by global founderOnly middleware)
+- [x] `routes/config.ts` — Read/write settings, manage backups (covered by global founderOnly middleware)
+- [x] `routes/governance.ts` — Modify permissions, budgets, audit logs (covered by global founderOnly middleware)
 
-## P0-B: Data Loss (7 issues)
+## P0-B: Data Loss (7 issues) ✅ FIXED
 
-- [ ] **Dashboard** `snapshots.ts:65-68` — `writeSnapshot` overwrites entire history (append, don't overwrite)
-- [ ] **Events** `bus.ts:327-362` — `replay()` iterates wrong direction, re-sends OLD events after restart
-- [ ] **Events** `bus.ts:107-117` — Idempotency protection resets every 10,000 requests (duplicate events slip through)
-- [ ] **Keystore** `keystore.ts:92-98` — `setProviderKey` read-modify-write race (two concurrent calls lose data)
-- [ ] **Governance** `budget.ts + audit.ts + matrix.ts` — Tests write to REAL production files (`~/.business-os/config/`)
-- [ ] **Events** `bus.ts:142` — Every `publish()` serializes ALL 10,000 events to JSON + writes to disk (1GB/sec I/O)
-- [ ] **Events** `bus.ts:XXX` — Remaining events store fix after Task 1 (bus.ts:142 still needs fixing)
+- [x] **Dashboard** `snapshots.ts:65-68` — `writeSnapshot` overwrites entire history (append, don't overwrite) — fixed: read existing + append + atomic write
+- [x] **Events** `bus.ts:327-362` — `replay()` iterates wrong direction, re-sends OLD events after restart — fixed: iterate cursor-1→0 (newer events, chronological order)
+- [x] **Events** `bus.ts:107-117` — Idempotency protection resets every 10,000 requests (duplicate events slip through) — fixed: Map + FIFO eviction (remove oldest 25%)
+- [x] **Keystore** `keystore.ts:92-98` — `setProviderKey` read-modify-write race (two concurrent calls lose data) — fixed: in-memory storeData source of truth, no re-read from disk
+- [x] **Governance** `budget.ts + audit.ts + matrix.ts` — Tests write to REAL production files (`~/.business-os/config/`) — fixed: lazy getter paths via BUSINESS_OS_CONFIG_DIR env var
+- [x] **Events** `bus.ts:142` — Every `publish()` serializes ALL 10,000 events to JSON + writes to disk (1GB/sec I/O) — fixed: switched to `eventStore.update()` (in-memory prepend + mutex write)
+- [x] **Events** `bus.ts:XXX` — Remaining events store fix after Task 1 (bus.ts:142 still needs fixing) — covered by above fix
 
 ## P0-C: Crashes & Runtime Errors (10 issues)
 

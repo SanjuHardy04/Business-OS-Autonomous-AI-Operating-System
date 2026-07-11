@@ -20,6 +20,7 @@ interface KeystoreData {
 
 let masterKey: Buffer | null = null;
 let cache: Record<string, string> = {};
+let storeData: KeystoreData = {};
 let _keysDirOverride: string | null = null;
 
 function keysDir(): string {
@@ -75,8 +76,8 @@ export function initKeystore(keysDir?: string) {
   }
   cache = {};
   masterKey = initMasterKey();
-  const store = loadStore();
-  for (const [provider, blob] of Object.entries(store)) {
+  storeData = loadStore();
+  for (const [provider, blob] of Object.entries(storeData)) {
     try {
       cache[provider] = decrypt(blob, masterKey);
     } catch {
@@ -92,9 +93,8 @@ export function initKeystore(keysDir?: string) {
 export function setProviderKey(provider: string, key: string) {
   if (!masterKey) throw new Error('Keystore not initialized');
   const blob = encrypt(key, masterKey);
-  const store = loadStore();
-  store[provider] = blob;
-  saveStore(store);
+  storeData[provider] = blob;
+  saveStore(storeData);
   cache[provider] = key;
 }
 
@@ -103,10 +103,9 @@ export function getProviderKey(provider: string): string | null {
 }
 
 export function deleteProviderKey(provider: string): boolean {
-  const store = loadStore();
-  if (!store[provider]) return false;
-  delete store[provider];
-  saveStore(store);
+  if (!storeData[provider]) return false;
+  delete storeData[provider];
+  saveStore(storeData);
   delete cache[provider];
   return true;
 }

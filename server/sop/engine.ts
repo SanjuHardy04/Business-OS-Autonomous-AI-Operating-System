@@ -308,9 +308,10 @@ export function startSopScheduler(): void {
       try {
         if (cronMatches(sop.trigger.value, now)) {
           if (!acquireFileLock(`schedule-${sop.id}`)) continue;
-          runSop(sop.id).catch(e => {
-            console.error(`Auto-SOP "${sop.name}" failed:`, e);
+          runSop(sop.id).finally(() => {
             releaseFileLock(`schedule-${sop.id}`);
+          }).catch(e => {
+            console.error(`Auto-SOP "${sop.name}" failed:`, e);
           });
         }
       } catch {}

@@ -3,8 +3,12 @@ import { join } from 'path';
 import { homedir } from 'os';
 import type { AgentBudget, BudgetLimit } from './types';
 
-const BUDGET_FILE = join(homedir(), '.business-os', 'config', 'agent-budgets.json');
-const BUDGET_TMP = join(homedir(), '.business-os', 'config', 'agent-budgets.json.tmp');
+function configDir(): string {
+  return process.env.BUSINESS_OS_CONFIG_DIR || join(homedir(), '.business-os', 'config');
+}
+
+function budgetFile(): string { return join(configDir(), 'agent-budgets.json'); }
+function budgetTmp(): string { return join(configDir(), 'agent-budgets.json.tmp'); }
 
 const DEFAULT_BUDGETS: Record<string, BudgetLimit> = {
   'master-orchestrator-ai': { daily: 100, perAction: 50, monthly: 3000 },
@@ -21,7 +25,7 @@ let thisMonth = new Date().toISOString().slice(0, 7);
 
 function loadBudgets(): Record<string, AgentBudget> {
   try {
-    if (existsSync(BUDGET_FILE)) return JSON.parse(readFileSync(BUDGET_FILE, 'utf-8'));
+    if (existsSync(budgetFile())) return JSON.parse(readFileSync(budgetFile(), 'utf-8'));
   } catch {}
   const initial: Record<string, AgentBudget> = {};
   const now = new Date().toISOString();
@@ -41,8 +45,8 @@ function loadBudgets(): Record<string, AgentBudget> {
 function persist(): void {
   try {
     const str = JSON.stringify(budgets, null, 2);
-    writeFileSync(BUDGET_TMP, str, 'utf-8');
-    renameSync(BUDGET_TMP, BUDGET_FILE);
+    writeFileSync(budgetTmp(), str, 'utf-8');
+    renameSync(budgetTmp(), budgetFile());
   } catch (e) {
     console.error('Failed to save budgets:', e);
   }

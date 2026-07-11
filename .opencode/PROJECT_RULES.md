@@ -13,6 +13,7 @@
    - `.opencode/PROJECT_MEMORY.md` (full project context — 38 agents, architecture, files map)
    - `.opencode/BUILD_STATUS.md` (current build progress, 154-system scope)
    - `.opencode/SESSION_CONTEXT.md` (last session state + key decisions)
+   - `.opencode/BUILD_CHECKLIST.md` (build & bug fix checklists + known bug patterns)
    - `.opencode/PROJECT_RULES.md` (this file — rules + session-start rule)
    - `MONTH1_BUILD_PLAN.md` (active build plan, 25 tracked items, current 0/25)
    - `ROADMAP_4MONTH.md` (4-month battle plan)
@@ -49,6 +50,12 @@
 
 ## 🔴 CRITICAL: DETECT PLATFORM FIRST
 - Before any command: is this Windows or Linux? Never assume Linux syntax works on Windows.
+
+## 🔴 BUILD & BUG FIX CHECKLIST — See `.opencode/BUILD_CHECKLIST.md`
+**Every new system (#53, #64, #141, #146, #21, #34, etc.) MUST pass ALL checks.
+Read `.opencode/BUILD_CHECKLIST.md` before every build or bug fix — auto-triggered by session read order.**
+
+**After any bug fix, append to `docs/ops/bug-fixing-log.md` + mark `[x]` in `docs/ops/bug-fixing-todo.md`.**
 
 ## Code Standards
 - TypeScript strict mode, no `any`, Zod on all inputs

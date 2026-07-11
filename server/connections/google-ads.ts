@@ -13,7 +13,6 @@ export async function readGoogleAds(): Promise<ConnectionResult> {
     const id = setTimeout(() => controller.abort(), TIMEOUT_MS);
     const res = await fetch('https://googleads.googleapis.com/v16/customers:listAccessibleCustomers', {
       headers: {
-        'Authorization': `Bearer ${cfg.developerToken}`,
         'developer-token': cfg.developerToken,
         'Content-Type': 'application/json',
       },

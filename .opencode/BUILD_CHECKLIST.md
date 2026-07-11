@@ -1,0 +1,101 @@
+# Build & Bug Fix Checklist
+
+> Auto-read every session. Before any new build or bug fix, run ALL relevant checks.
+> After each fix, update the Known Bug Patterns section with the new pattern found.
+
+---
+
+## 🔴 NEW SYSTEM BUILD CHECKLIST
+
+Before building ANY new system (#53, #64, #141, #146, etc.), verify ALL:
+
+```
+☐ Verify bug list is CURRENT — check if issue already fixed before acting
+☐ founderOnly auth on EVERY route (global middleware at index.ts:268)
+☐ Input validation (Zod — validateBody/parseBody)
+☐ Error handling (createHandler or try/catch — no silent crashes)
+☐ BaseFileStore for file persistence (not raw fs)
+☐ Lazy file path getters (not hardcoded paths — use env override)
+☐ In-memory source of truth (no re-read from disk on every write)
+☐ Append-mode for logs/history (not overwrite with renameSync)
+☐ Idempotency with FIFO eviction (not Set.clear() that loses all keys)
+☐ Tests (unit + integration — run after build)
+☐ Log in bug-fixing-log.md + mark [x] in bug-fixing-todo.md
+```
+
+---
+
+## 🔴 BUG FIX CHECKLIST
+
+```
+☐ Verify bug is STILL present — check current code before fixing
+☐ Identify root cause (not just symptom)
+☐ Check if SAME bug exists in other files/systems — fix ALL, not just one
+☐ Apply fix
+☐ Run tests (existing suite + manual verify)
+☐ Append entry to docs/ops/bug-fixing-log.md
+☐ Mark [x] in docs/ops/bug-fixing-todo.md
+☐ Update Fixed So Far count in bug-fixing-todo.md header
+☐ Add pattern to Known Bug Patterns below (if new type of bug)
+```
+
+---
+
+## 🧠 KNOWN BUG PATTERNS (check during every build)
+
+These were found and fixed in P0 fixes. Check for these patterns in new code:
+
+### Auth & Security
+- [ ] Routes unprotected (no founderOnly) → global middleware at index.ts:268 covers all /api/*
+- [ ] API keys in URL query params (logged by proxies)
+- [ ] API keys in JSON response body
+- [ ] No timeout on external API calls
+- [ ] Path traversal in file operations (config.ts, backup endpoints)
+
+### Data Loss
+- [ ] `renameSync(tmp, dst)` overwrites history instead of appending → read existing + append first
+- [ ] `replay()` iterates wrong direction → newer events first, cursor-1→0
+- [ ] Idempotency uses `Set.clear()` → use Map + FIFO eviction (remove oldest 25%)
+- [ ] In-memory store re-reads from disk every write → keep in-memory source of truth
+- [ ] Hardcoded file paths → use lazy getter + env var override (BUSINESS_OS_CONFIG_DIR)
+- [ ] `write([event, ...read()])` serializes ALL records every time → use `update()` with mutator
+
+### Crashes & Runtime
+- [ ] `require('fs')` in ESM module — crashes immediately
+- [ ] Zero try/catch on I/O handlers → process crash
+- [ ] Busy-wait spinlock in single-threaded Node.js → deadlock
+- [ ] File lock never released → resource runs once only
+- [ ] `JSON.parse(options.body)` throws on non-JSON → use parseBody()
+- [ ] `.toUpperCase()` on undefined/null → guard with optional chaining
+
+### Business Logic
+- [ ] Wrong metrics collection called → verify startMetricsCollection
+- [ ] Bare `catch {}` with zero survival value → log and handle
+- [ ] Spike/detection formula wrong → verify with real numbers
+- [ ] TRUE/FALSE inverted in feedback loops
+- [ ] Unbounded arrays growing forever → set max limit with eviction
+- [ ] TOCTOU race on budget check → lock before check-and-spend
+- [ ] Condition always true → verify comparison logic
+
+### Testing
+- [ ] Tests write to REAL production files → use env override for paths
+- [ ] Timing assertions too tight for Windows → allow 2x-3x margin
+- [ ] Test mutation poisons other tests → use structuredClone for shared defaults
+- [ ] `renameSync` on Windows fails when dst exists → unlinkSync guard before rename
+
+---
+
+## 📋 Bug Fix Log Template
+
+```
+## Entry #N | YYYY-MM-DD | Day | 🔴/🟠/🟡/🔵 Task/Manual
+**System:** system name
+**Files:** `path/file.ts:line`
+**Bug:** what the bug was
+**Fix:** what was done to fix it
+**Tests:** test results
+```
+
+---
+
+*Update this file after every bug fix if a new pattern is discovered.*

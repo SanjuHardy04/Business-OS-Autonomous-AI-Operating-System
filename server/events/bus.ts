@@ -104,15 +104,22 @@ function checkRateLimit(): boolean {
   return true;
 }
 
-const processedIdempotencyKeys = new Set<string>();
+const processedIdempotencyKeys = new Map<string, number>();
+const IDEMPOTENCY_MAX = 10_000;
+const IDEMPOTENCY_EVICT = 2_500;
 
 function checkIdempotency(key: string | undefined): boolean {
   if (!key) return true;
   if (processedIdempotencyKeys.has(key)) return false;
-  if (processedIdempotencyKeys.size > 10_000) {
-    processedIdempotencyKeys.clear();
+  if (processedIdempotencyKeys.size >= IDEMPOTENCY_MAX) {
+    let evicted = 0;
+    for (const [k] of processedIdempotencyKeys) {
+      if (evicted >= IDEMPOTENCY_EVICT) break;
+      processedIdempotencyKeys.delete(k);
+      evicted++;
+    }
   }
-  processedIdempotencyKeys.add(key);
+  processedIdempotencyKeys.set(key, Date.now());
   return true;
 }
 
@@ -139,7 +146,7 @@ export async function publish(raw: Omit<BusEvent, 'id' | 'timestamp' | 'seq'> & 
     timestamp: new Date().toISOString(),
   });
 
-  const succeeded = await eventStore.write([event, ...eventStore.read()]);
+  const succeeded = await eventStore.update(current => [event, ...current]);
   if (!succeeded) {
     log('ERROR', 'Event persisted but store write returned false', { id: event.id });
   }
@@ -345,7 +352,7 @@ export async function replay(): Promise<{ replayed: number; failed: number }> {
         }
       }
     } else {
-      for (let i = startIdx; i < events.length; i++) {
+      for (let i = startIdx - 1; i >= 0; i--) {
         if (!patternMatches(sub.pattern, events[i].type)) continue;
         try {
           await sub.handler(events[i]);

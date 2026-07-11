@@ -4,8 +4,12 @@ import { homedir } from 'os';
 import type { Role, ActionType, AuthorityLevel, PermissionEntry } from './types';
 import { ROLES, ACTION_TYPES, AUTHORITY_LEVELS } from './types';
 
-const MATRIX_FILE = join(homedir(), '.business-os', 'config', 'permission-matrix.json');
-const MATRIX_TMP = join(homedir(), '.business-os', 'config', 'permission-matrix.json.tmp');
+function configDir(): string {
+  return process.env.BUSINESS_OS_CONFIG_DIR || join(homedir(), '.business-os', 'config');
+}
+
+function matrixFile(): string { return join(configDir(), 'permission-matrix.json'); }
+function matrixTmp(): string { return join(configDir(), 'permission-matrix.json.tmp'); }
 
 export const DEFAULT_MATRIX: Record<Role, Partial<Record<ActionType, AuthorityLevel>>> = {
   founder: Object.fromEntries(ACTION_TYPES.map(a => [a, 'L6'] as const)) as Record<ActionType, AuthorityLevel>,
@@ -52,7 +56,7 @@ let matrix: Record<Role, Partial<Record<ActionType, AuthorityLevel>>> = loadMatr
 
 function loadMatrix(): Record<Role, Partial<Record<ActionType, AuthorityLevel>>> {
   try {
-    if (existsSync(MATRIX_FILE)) return JSON.parse(readFileSync(MATRIX_FILE, 'utf-8'));
+    if (existsSync(matrixFile())) return JSON.parse(readFileSync(matrixFile(), 'utf-8'));
   } catch {}
   return JSON.parse(JSON.stringify(DEFAULT_MATRIX));
 }
@@ -60,8 +64,8 @@ function loadMatrix(): Record<Role, Partial<Record<ActionType, AuthorityLevel>>>
 function persist(): void {
   try {
     const str = JSON.stringify(matrix, null, 2);
-    writeFileSync(MATRIX_TMP, str, 'utf-8');
-    renameSync(MATRIX_TMP, MATRIX_FILE);
+    writeFileSync(matrixTmp(), str, 'utf-8');
+    renameSync(matrixTmp(), matrixFile());
   } catch (e) {
     console.error('Failed to save permission matrix:', e);
   }

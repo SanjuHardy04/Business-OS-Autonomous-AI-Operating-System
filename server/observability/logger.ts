@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, mkdirSync, readdirSync, renameSync, unlinkSync, statSync, createReadStream } from 'fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, renameSync, unlinkSync, statSync, createReadStream, openSync, readSync, closeSync, fstatSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
 import { createGzip } from 'zlib';
@@ -218,7 +218,6 @@ export function readLogLines(level?: string, module?: string, limit = 200, offse
   if (!existsSync(filePath)) return [];
 
   try {
-    const { openSync, readSync, closeSync, fstatSync } = require('fs');
     const fd = openSync(filePath, 'r');
     const stat = fstatSync(fd);
     const readSize = Math.min(stat.size, MAX_READ_BYTES);
@@ -257,7 +256,6 @@ export function readCostLines(agentId?: string, limit = 200): LogEntry[] {
   if (!existsSync(filePath)) return [];
 
   try {
-    const { openSync, readSync, closeSync, fstatSync } = require('fs');
     const fd = openSync(filePath, 'r');
     const stat = fstatSync(fd);
     const readSize = Math.min(stat.size, MAX_READ_BYTES);
@@ -300,7 +298,6 @@ export function getLogStats(): { totalEntries: number; oldestEntry: string | nul
   const maxScanBytes = Math.min(size, MAX_READ_BYTES);
 
   try {
-    const { openSync, readSync, closeSync } = require('fs');
     const fd = openSync(filePath, 'r');
 
     const headBuf = Buffer.alloc(Math.min(maxScanBytes, 65536));

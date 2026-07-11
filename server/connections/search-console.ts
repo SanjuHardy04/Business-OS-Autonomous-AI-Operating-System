@@ -12,13 +12,18 @@ export async function readSearchConsole(): Promise<ConnectionResult> {
     const controller = new AbortController();
     const id = setTimeout(() => controller.abort(), TIMEOUT_MS);
     const siteUrl = cfg.siteUrl || 'sc_domain:auto';
-    const res = await fetch('https://searchconsole.googleapis.com/v1/urlInspection/index:inspect', {
+    const res = await fetch(`https://searchconsole.googleapis.com/v1/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${cfg.apiKey}`,
+        'X-Goog-Api-Key': cfg.apiKey,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ inspectionUrl: siteUrl, siteUrl }),
+      body: JSON.stringify({
+        startDate: new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10),
+        endDate: new Date().toISOString().slice(0, 10),
+        dimensions: ['query'],
+        rowLimit: 10,
+      }),
       signal: controller.signal,
     });
     clearTimeout(id);

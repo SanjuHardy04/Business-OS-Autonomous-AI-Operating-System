@@ -58,7 +58,7 @@ export function recordObservation(data: unknown): Observation | null {
   const parsed = PublishObservationSchema.safeParse(data);
   if (!parsed.success) return null;
 
-  while (writeLock) {}
+  if (writeLock) return null;
   writeLock = true;
   try {
     const obs: Observation = {

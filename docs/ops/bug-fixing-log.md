@@ -58,6 +58,34 @@
 
 ---
 
+## Entry #008 | 2026-07-11 | Sat | 🔴 Task Manual
+**System:** Dashboard snapshots, Events bus, Keystore, Governance (budget/audit/matrix)
+**Files:** `server/dashboard/snapshots.ts`, `server/events/bus.ts` (3 bugs), `server/keystore.ts`, `server/governance/budget.ts`, `server/governance/audit.ts`, `server/governance/matrix.ts`
+**Bug:** 7 P0-B data loss issues
+**Fix:**
+- B1: `snapshots.ts` — `writeSnapshot` used appendFileSync(tmp) + renameSync → lost history every call. Fix: read existing + append + atomic writeFileSync(tmp) + renameSync.
+- B2: `bus.ts:replay()` — `startIdx` branch iterated `startIdx → events.length-1` (toward OLD events). Fix: iterate `startIdx-1 → 0` (newer events only, chronological order).
+- B3: `bus.ts:idempotency` — `Set.clear()` at 10K → all past keys lost, duplicates slip through. Fix: `Map` + FIFO eviction (oldest 25% removed).
+- B4: `keystore.ts:setProviderKey` — `loadStore()` re-read disk each call → two writes interleave lose data. Fix: in-memory `storeData` as source of truth.
+- B5: `budget.ts/audit.ts/matrix.ts` — hardcoded `~/.business-os/config/` paths, tests wrote to real files. Fix: lazy getter functions + `BUSINESS_OS_CONFIG_DIR` env var override.
+- B6: `bus.ts:publish()` — `eventStore.write([event, ...eventStore.read()])` serialized ALL 10K events every publish. Fix: `eventStore.update(current => [event, ...current])` — mutex-protected in-memory prepend.
+- B7: Covered by B6 fix.
+**Tests:** Dashboard 35/35 ✓, Governance 35/35 ✓, Events 25/25 ✓, Keystore 18/18 ✓
+
+---
+
+## Entry #007 | 2026-07-11 | Sat | 🔴 Task Manual
+**System:** All 12 route files (P0-A from audit)
+**Files:** `server/index.ts:268`, `server/middleware/fortress.ts`
+**Bug:** Audit report flagged 12 route files as missing auth (`founderOnly` middleware)
+**Fix:** Verified `founderOnly` middleware is ALREADY applied globally to ALL `/api/*` routes at `server/index.ts:268` via `app.use('/api/*', founderOnly)`. No per-route auth needed — the fortress gate covers every endpoint. Bug list was from an older audit before global middleware was added.
+**Tests:** Server starts with `FOUNDER_MASTER_KEY` set → all routes return `401` without valid key. Server starts without key → all routes pass through (graceful degradation for dev).
+**Lessons:**
+- Always verify bug lists against current code before fixing — some may already be resolved
+- Added "verify if already fixed" step to PROJECT_RULES.md checklist
+
+---
+
 ## Entry Template
 
 ```

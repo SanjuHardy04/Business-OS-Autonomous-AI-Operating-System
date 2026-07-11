@@ -5,27 +5,29 @@
 
 ---
 
-## 📊 PHASING — 3 Phases, ~18 Days Build, 30-Day Trial
+## 📊 PHASING — 4 Phases, ~39 Days Build, 30-Day Trial
 
 ```
-WEEK -2 ────────────── WEEK -1 ────────────── DAY 1 ────────────────── DAY 30 ────►
-│  PHASE A (7 days)   │  PHASE B (6 days)    │  PHASE C (5 days)   │  TRIAL RUNS    │
-│  Foundation +       │  Agent Foundation +  │  Trial-Ready        │  Real users    │
-│  Connection         │  Safety              │  Systems            │  Real revenue  │
-│                     │                      │                     │  Real mistakes │
-│  ▸ TweetGenius app  │  ▸ #44/#134 Dept AI  │  ▸ #34 Marketing    │  All agents    │
-│  ▸ #53 App Contract │  ▸ #45 Inter-Dept    │  ▸ #48 Experiments  │  active        │
-│  ▸ #64 MCP          │  ▸ #49 QA            │  ▸ #43 Incident     │  5-layer       │
-│  ▸ #141 Browser     │  ▸ #37 Trust         │  ▸ #22 Comms Hub    │  tracking      │
-│  ▸ #146 Orchestrator│  ▸ #32 Psychology    │  ▸ #23 Tasks        │  Active        │
-│                     │  ▸ #33 Acquisition   │  ▸ #25 Unit Econ    │                │
-│                     │  ▸ #26 Devil's Adv.  │  ▸ #55 Product Intel│                │
-└─────────────────────┴──────────────────────┴──────────────────────┴────────────────┘
+WEEK -2 ────── WEEK -1 ─────── WEEK 1 ──────── DAY 1 ───────────────── DAY 30 ────►
+│ PHASE A (10d) │ PHASE B (6d) │ PHASE C (5d)│ PHASE D (app, last) │ TRIAL RUNS     │
+│ Foundation +  │ Agent Safety │ Trial-Ready │ ▶ TweetGenius App   │ Real users     │
+│ Connection    │              │             │   (after all infra) │ Real revenue   │
+│ ▸ #53 App Con │ ▸ #44/#134   │ ▸ #34 Mktg  │                     │ Real mistakes  │
+│ ▸ #64 MCP     │ ▸ #45 Inter  │ ▸ #48 Exp   │                     │ All agents     │
+│ ▸ #141 Browse │ ▸ #49 QA     │ ▸ #43 Incid │                     │ active         │
+│ ▸ #146 Orch   │ ▸ #37 Trust  │ ▸ #22 Comms │                     │ 5-layer        │
+│ ▸ #21 Kill Sw │ ▸ #32 Psych  │ ▸ #23 Tasks │                     │ tracking       │
+│                │ ▸ #33 Acq    │ ▸ #25 Econ  │                     │                │
+│                │ ▸ #26 DA     │ ▸ #55 Prod  │                     │                │
+│                │              │ ▸ #135 Multi│                     │                │
+│                │              │ ▸ #38 Zero  │                     │                │
+│                │              │ ▸ #41 Red   │                     │                │
+└────────────────┴─────────────┴─────────────┴─────────────────────┴────────────────┘
 ```
 
 ---
 
-# 🔴 PHASE A — FOUNDATION + CONNECTION (7 Days)
+# 🔴 PHASE A — FOUNDATION + CONNECTION (10 Days)
 
 **Goal:** Build the trial app + make sure AethOS can talk to the outside world.
 
@@ -40,7 +42,9 @@ WEEK -2 ────────────── WEEK -1 ───────
 | **Build time** | 8 days |
 | **Cost** | ~$0 (94% cost optimization, free tier hosting) |
 
-**Why first:** You can't run a trial without something to sell. This is the PRODUCT.
+**Why last:** Build Phase A-D first, then TweetGenius on top. App Contract (#53) + MCP (#64) + Browser (#141) + Orchestrator (#146) + Kill Switch (#21) must exist BEFORE the app connects to them. Foundation first, then the product on top.
+
+**Why build:** You can't run a trial without something to sell. This is the PRODUCT.
 
 **🎮 15-year-old story:** You're opening a lemonade stand. You need: a table (landing page), lemonade recipe (core feature), price sign (Stripe), cash register (analytics). Build the stand BEFORE you open for business.
 
@@ -423,8 +427,7 @@ WEEK -2 ────────────── WEEK -1 ───────
 # 📋 BUILD ORDER SUMMARY
 
 ```
-PHASE A — Foundation + Connection (7 days)
-  Day 1-8:  Build TweetGenius App 🐦
+PHASE A — Foundation + Connection (10 days)
   Day 1-4:  #53 Universal App Contract 🔌
   Day 2-6:  #64/#136 MCP Server + Client 🔌
   Day 5-8:  #141 Web Browser Agent 🕸️
@@ -452,7 +455,10 @@ PHASE C — Trial-Ready Systems (5 days)
   Day 28-30: #38 Zero Trust 🔐
   Day 28-31: #41 Red Team Testing 🔥
 
-TOTAL: ~31 days build → Then 30-day trial starts
+PHASE D — The App (Last)
+  Day 32-39: TweetGenius App 🐦 (LAST — needs #53, #64, #141, #146, #21 first)
+
+TOTAL: ~39 days build → Then 30-day trial starts
 ```
 
 ---
@@ -461,20 +467,21 @@ TOTAL: ~31 days build → Then 30-day trial starts
 
 | Category | Count | Build Days |
 |----------|-------|------------|
-| Trial App | 1 | 8 |
-| Phase A — Foundation | 6 | 10 |
-| Phase B — Agent Foundation | 7 | 8 |
+| Phase A — Foundation + Connection | 5 | 10 |
+| Phase B — Agent Foundation + Safety | 7 | 8 |
 | Phase C — Trial-Ready | 11 | 11 |
-| **Total** | **25 (1 app + 18 systems + 6 optional)** | **~31 days** |
+| Phase D — The App (last) | 1 | 8 |
+| **Total** | **24 systems + 1 app** | **~39 days** |
 
 ---
 
 ## ✅ PROGRESS TRACKER
 
 ```
-Phase A: [ ] TweetGenius App  [ ] #53  [ ] #64/#136  [ ] #141  [ ] #146  [ ] #21
-Phase B: [ ] #44/#134  [ ] #45  [ ] #49  [ ] #37  [ ] #32  [ ] #33  [ ] #26
-Phase C: [ ] #34  [ ] #48  [ ] #43  [ ] #22  [ ] #23  [ ] #25  [ ] #55  [ ] #135  [ ] #38  [ ] #41
+Phase A (Foundation): [ ] #53  [ ] #64/#136  [ ] #141  [ ] #146  [ ] #21
+Phase B (Agent Safety): [ ] #44/#134  [ ] #45  [ ] #49  [ ] #37  [ ] #32  [ ] #33  [ ] #26
+Phase C (Trial-Ready): [ ] #34  [ ] #48  [ ] #43  [ ] #22  [ ] #23  [ ] #25  [ ] #55  [ ] #135  [ ] #38  [ ] #41
+Phase D (App): [ ] TweetGenius App 🐦
 
 Total: 0/25 — Not started
 ```

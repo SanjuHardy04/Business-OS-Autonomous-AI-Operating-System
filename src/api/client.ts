@@ -10,7 +10,12 @@ function getAuthHeaders(): Record<string, string> {
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const body = options?.body ? JSON.parse(options.body as string) : undefined;
+  let body: unknown;
+  try {
+    body = options?.body ? JSON.parse(options.body as string) : undefined;
+  } catch {
+    body = undefined;
+  }
   let res: Response;
   try {
     res = await fetch(`${BASE}${path}`, {
