@@ -29,12 +29,11 @@ export function resetRateLimiter() {
 
 function getKey(c: Context): string {
   const agentId = c.get('agentId') as string | undefined;
-  if (agentId) return `agent:${agentId}`;
-  const forwarded = c.req.header('x-forwarded-for');
-  if (forwarded) return `ip:${forwarded.split(',')[0].trim()}`;
-  const realIp = c.req.header('x-real-ip');
-  if (realIp) return `ip:${realIp}`;
-  return `ip:unknown`;
+  const id = agentId ?? c.req.header('x-forwarded-for')?.split(',')[0].trim()
+    ?? c.req.header('x-real-ip') ?? 'unknown';
+  const path = new URL(c.req.url).pathname;
+  const prefix = path.startsWith('/api/') ? path.split('/').slice(0, 3).join('/') : 'other';
+  return `${prefix}:${id}`;
 }
 
 export async function rateLimitMiddleware(c: Context, next: Next) {

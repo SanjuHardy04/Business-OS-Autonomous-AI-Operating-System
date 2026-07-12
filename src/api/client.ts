@@ -808,4 +808,37 @@ export const api = {
     updateConfig: (data: Partial<import('../../server/contract/types').AppContractConfig>) =>
       request<import('../../server/contract/types').AppContractConfig>('/contract/config', { method: 'PUT', body: JSON.stringify(data) }),
   },
+  mcp: {
+    config: () => request<import('../../server/mcp/types').McpConfig>('/mcp'),
+    updateConfig: (data: Partial<import('../../server/mcp/types').McpConfig>) =>
+      request<import('../../server/mcp/types').McpConfig>('/mcp', { method: 'PUT', body: JSON.stringify(data) }),
+    servers: () => request<{ servers: import('../../server/mcp/types').McpRegisteredServer[]; total: number }>('/mcp/servers'),
+    get: (id: string) => request<import('../../server/mcp/types').McpRegisteredServer>(`/mcp/servers/${id}`),
+    add: (data: import('../../server/mcp/types').McpRegisteredServer) =>
+      request<import('../../server/mcp/types').McpConfig>('/mcp/servers', { method: 'POST', body: JSON.stringify(data) }),
+    update: (id: string, data: Partial<import('../../server/mcp/types').McpRegisteredServer>) =>
+      request<import('../../server/mcp/types').McpConfig>(`/mcp/servers/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    remove: (id: string) =>
+      request<import('../../server/mcp/types').McpConfig>(`/mcp/servers/${id}`, { method: 'DELETE' }),
+    connect: (id: string) =>
+      request<{ success: boolean; serverId: string; error?: string }>(`/mcp/servers/${id}/connect`, { method: 'POST' }),
+    disconnect: (id: string) =>
+      request<{ success: boolean; serverId: string }>(`/mcp/servers/${id}/disconnect`, { method: 'POST' }),
+    call: (data: import('../../server/mcp/types').McpCallRequest) =>
+      request<import('../../server/mcp/types').McpCallResult>('/mcp/call', { method: 'POST', body: JSON.stringify(data) }),
+    permissions: () => request<import('../../server/mcp/types').McpPermissionsConfig>('/mcp/permissions'),
+    updatePermissions: (data: Partial<import('../../server/mcp/types').McpPermissionsConfig>) =>
+      request<import('../../server/mcp/types').McpPermissionsConfig>('/mcp/permissions', { method: 'PUT', body: JSON.stringify(data) }),
+    agentPermission: (agentId: string) => request<import('../../server/mcp/types').AgentPermission>(`/mcp/permissions/${agentId}`),
+    setAgentPermission: (agentId: string, data: Partial<import('../../server/mcp/types').AgentPermission>) =>
+      request<import('../../server/mcp/types').AgentPermission>(`/mcp/permissions/${agentId}`, { method: 'PUT', body: JSON.stringify(data) }),
+    deleteAgentPermission: (agentId: string) =>
+      request<{ success: boolean }>(`/mcp/permissions/${agentId}`, { method: 'DELETE' }),
+    tools: () => request<{ localTools: import('../../server/mcp/types').McpTool[]; connectedServers: string[] }>('/mcp/tools'),
+    audit: (limit?: number) =>
+      request<{ entries: import('../../server/mcp/types').McpAuditLog[]; total: number }>(`/mcp/audit${limit ? `?limit=${limit}` : ''}`),
+    clearAudit: () => request<{ success: boolean }>('/mcp/audit', { method: 'DELETE' }),
+    discover: () => request<{ success: boolean }>('/mcp/discover', { method: 'POST' }),
+    health: () => request<{ config: import('../../server/mcp/types').McpConfig; permissions: Record<string, unknown>; registry: Record<string, unknown>; server: Record<string, unknown> }>('/mcp/health'),
+  },
 };

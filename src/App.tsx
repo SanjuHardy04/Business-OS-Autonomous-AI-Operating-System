@@ -37,6 +37,7 @@ import { ObservabilityDashboard } from './components/ObservabilityDashboard';
 import { HallucinationDashboard } from './components/HallucinationDashboard';
 import { ModelLab } from './components/ModelLab';
 import { PromptConsole } from './components/PromptConsole';
+import { McpSystem } from './components/McpSystem';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ShieldCheck, Bell, X } from 'lucide-react';
@@ -470,6 +471,11 @@ function AppContent() {
         {activeView === 'observability' && (
           <ErrorBoundary>
             <ObservabilityDashboard />
+          </ErrorBoundary>
+        )}
+        {activeView === 'mcp' && (
+          <ErrorBoundary>
+            <McpSystem />
           </ErrorBoundary>
         )}
 

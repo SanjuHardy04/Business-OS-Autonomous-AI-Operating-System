@@ -4,7 +4,7 @@ import {
   Power, CreditCard, BarChart3, ShieldAlert, FlaskConical,
   Shield, FileText, AlertTriangle, Plus, Settings as SettingsIcon, X, LogOut, ChevronRight,
   ChevronLeft, PanelLeftOpen, Scale, Gavel, Radio, LayoutDashboard, GitBranch, ScrollText, UserCheck,
-  TrendingUp, Brain, Beaker, Microscope, Activity, Terminal,
+  TrendingUp, Brain, Beaker, Microscope, Activity, Terminal, Plug,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -66,6 +66,12 @@ const NAV_SECTIONS = [
       { id: 'memory', label: 'AI Memory System', icon: Brain },
       { id: 'observability', label: 'Observability', icon: Activity },
       { id: 'prompt-console', label: 'Prompt Console', icon: Terminal },
+    ]
+  },
+  {
+    title: 'AGENT INTELLIGENCE & AUTONOMY',
+    items: [
+      { id: 'mcp', label: 'MCP Servers', icon: Plug },
     ]
   },
   {

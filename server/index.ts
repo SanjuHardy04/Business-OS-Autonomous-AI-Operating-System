@@ -318,6 +318,15 @@ app.route('/api/hallucination', hallucinationRoutes);
 app.route('/api/lab', labRoutes);
 app.route('/api/observability', observabilityRoutes);
 app.route('/api/prompts', promptsRoutes);
+import mcpRoutes from './routes/mcp';
+import { initMcpStores } from './mcp/store';
+import { discoverServers, startHealthChecks } from './mcp/registry';
+import { startHotReload } from './mcp/hot-reload';
+app.route('/api/mcp', mcpRoutes);
+initMcpStores();
+discoverServers().catch(e => logger.warn('[MCP] Discovery failed', (e as Error)?.message));
+startHealthChecks();
+startHotReload();
 
 const port = env.PORT;
 
