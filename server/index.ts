@@ -9,6 +9,7 @@ import logs from './routes/logs';
 import analytics from './routes/analytics';
 import configRoutes from './routes/config';
 import sops from './routes/sops';
+import ingestRoutes from './routes/ingest';
 
 const _appTimers: Set<ReturnType<typeof setInterval>> = new Set();
 import governance from './routes/governance';
@@ -30,6 +31,7 @@ import { seedPolicies } from './policy/store';
 import { seedData } from './policy/seeds';
 import { seedApprovals } from './approval/seeds';
 import { escalateStaleApprovals } from './approval/engine';
+import contractRoutes from './routes/contract';
 import trustRoutes from './routes/trust';
 import { seedTrustProfiles } from './trust/store';
 import { seedTrustProfiles as trustSeedData } from './trust/seeds';
@@ -272,6 +274,8 @@ const app = new Hono();
 const corsOrigins = process.env.CORS_ORIGINS
   ? process.env.CORS_ORIGINS.split(',').map(s => s.trim())
   : ['http://localhost:5173', 'http://127.0.0.1:5173'];
+app.route('/ingest', ingestRoutes);
+
 app.use('/*', cors({
   origin: corsOrigins,
   allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
@@ -300,6 +304,7 @@ app.route('/api/dashboard', dashboard);
 app.route('/api/policy', policy);
 app.route('/api/approval-system', approvalSystem);
 app.route('/api/connections', connections);
+app.route('/api/contract', contractRoutes);
 app.route('/api/trust', trustRoutes);
 app.route('/api/growth', growthRoutes);
 app.route('/api/psyche', psycheRoutes);

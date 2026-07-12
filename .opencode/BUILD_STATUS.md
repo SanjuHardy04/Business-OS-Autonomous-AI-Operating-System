@@ -48,7 +48,7 @@
 | 5 — Security & Resilience | #38-#43 | ⬜ |
 | 6 — Department AI | #44-#46 | ⬜ |
 | 7 — Advanced Systems | #47-#52 | ⬜ |
-| 8 — App Connection Layer | #53-#57 | ⬜ |
+| 8 — App Connection Layer | #53 ✅, #54-#57 ⬜ |
 | 9 — Founder Systems | #58-#63 | ⬜ |
 | 10 — Agent Intelligence & Autonomy | #64-#84 | ⬜ |
 | 11 — Enterprise Security | #85-#95 | ⬜ |
@@ -76,7 +76,7 @@
 - **Phase 15:** 1/4 complete (#131 Business OS Bible)
 - **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis — #133 OTel now built
 - **Addendum 2:** 9 systems (#146-#154) from 22-repo analysis
-- **Overall progress:** 22/154 systems shipped (14.3%)
+- **Overall progress:** 23/154 systems shipped (14.9%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
 - **Test coverage:** ~1180+ tests across all suites, all passing on Windows (4 pre-existing bugs + 1 P1 test suite)
@@ -160,6 +160,28 @@ Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~374 fixed · ~95 re
 **Files:** server/lib/FileLock.ts, server/observability/logger.ts, server/observability/wal.ts, server/observability/__tests__/wal.test.ts, server/observability/__tests__/benchmark.test.ts
 **Fix:** Added synchronous withFileLockSync() to FileLock.ts (atomic .lock file + spin retry). Wrapped logger.ts (3 JSONL outputs) and wal.ts (WAL JSONL) in sync lock. Zero async overhead. Updated wal.test.ts and benchmark timeouts.
 **Result:** 398/398 tests pass, tsc --noEmit clean. Last P2 item from bug-fixing-todo.md now [x].
+
+## 2026-07-12 -- System #53: Universal App Contract System (Sprint #53)
+**System:** #53 — Universal App Contract System (Phase 8, App Connection Layer)
+**Scope:** 15 Hono endpoints + React Apps tab UI for registering external SaaS apps, ingesting webhook events, dispatching commands with retry + DLQ, and managing app lifecycle.
+**Files:**
+- `server/contract/types.ts` — Zod schemas (AppManifest, AppRegistration, InboundEvent, UniversalEvent, Command, DlqEntry, AppContractConfig, HealthStatus), constants, ID generators
+- `server/contract/store.ts` — 5 BaseFileStore subclasses (Registry, Events, Dlq, Commands, Config) + 15 store functions
+- `server/contract/translator.ts` — Event translation, type subscription/support validation, payload estimation
+- `server/contract/receiver.ts` — Rate limiting (100/sec/app), idempotency (5min FIFO 10k window), API key auth, payload validation
+- `server/contract/dispatcher.ts` — HTTP delivery to `__aethos` endpoint, backoff retry, DLQ after MAX_RETRIES
+- `server/routes/contract.ts` — 15 admin Hono endpoints (health, list, get, register, update, delete, updateStatus, getEvents, getCommands, dispatchCommand, dlq list/resolve/retry, config get/put)
+- `server/routes/ingest.ts` — Public POST /ingest/event (API key auth only, no founderOnly)
+- `src/api/client.ts` — `api.contract.*` namespace (15 methods)
+- `src/components/settings/AppsPage.tsx` — App list + detail panel
+- `src/components/settings/RegisterAppModal.tsx` — Registration form
+- `src/components/settings/EventLogTab.tsx` — Event history viewer
+- `src/components/settings/CommandCenterTab.tsx` — Command dispatch UI
+- `src/components/settings/ApiKeysTab.tsx` — API key management
+- `src/components/settings/AppSettingsPanel.tsx` — App config editor
+- `src/components/Settings.tsx` — `AppWindow` tab wired between Growth and Connections
+- `server/contract/__tests__/store.test.ts` (13 tests), `translator.test.ts` (5), `receiver.test.ts` (7), `dispatcher.test.ts` (3), `routes.test.ts` (2), `contract-integration.test.ts` (1)
+**Result:** 30/30 tests pass, `bun test` clean, `tsc --noEmit` 0 errors.
 
 ## 2026-07-12 -- Test Suite Fixing (Entry #017)
 **Scope:** Remaining test failures across observability + foundation

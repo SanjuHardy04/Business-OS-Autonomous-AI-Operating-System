@@ -158,4 +158,15 @@ These were found and fixed in P0 fixes. Check for these patterns in new code:
 
 ---
 
-*Update this file after every bug fix if a new pattern is discovered.*
+### Known Bug Patterns from System #53 (2026-07-12)
+- [ ] **Idempotency keys with FIFO eviction** — Use `Map<string, number>` + size limit; when limit hit, `for (const key of map.keys()) { map.delete(key); break; }` to remove oldest. `Set.clear()` loses everything.
+- [ ] **Rate limiting per-tenant** — In-memory `Map<appId, number[]>` with sliding window (filter by timestamp), FIFO evict at 10k entries. Reset window cleanly on each request.
+- [ ] **HTTP dispatch with timeout + backoff** — Wrap `fetch()` with `AbortSignal.timeout(5000)`; on failure, `setTimeout(retry, RETRY_BACKOFF_MS * attempt)` up to `MAX_RETRIES`, then move to DLQ.
+- [ ] **Dead Letter Queue (DLQ) pattern** — Store failed commands with `retryCount`, `lastError`, `nextRetryAt`. `resolveDlqEntry(id)` re-dispatches with incremented retry; `retryDlqEntry(id)` resets retry count.
+- [ ] **Public ingestion endpoint (no founder auth)** — Mount `/ingest/*` routes **before** `founderOnly` middleware in `server/index.ts`. Auth via `x-api-key` header + API key validation against registry.
+- [ ] **File locking for all JSONL writes** — Use `withFileLockSync()` (sync spin-lock on `.lock` file) for every append to `.jsonl` files (logger, WAL, events, DLQ). No async lock overhead.
+- [ ] **In-memory source of truth + lazy file persistence** — BaseFileStore pattern: keep array in memory, `read()` returns `[...data]`, `write()` uses atomic temp+rename. Tests override paths via env.
+- [ ] **Zod discriminated unions for event/command types** — Use `z.union([...])` with `.parse()` at ingestion boundary; switch on `type` in translators/dispatchers for exhaustive handling.
+- [ ] **Windows-safe timing assertions** — For I/O benchmarks, set test `{ timeout: 60000 }` and use `toBeGreaterThanOrEqual` with generous margins (Windows 2-10x slower on fs ops).
+- [ ] **Payload size guard at ingestion** — Check `Buffer.byteLength(JSON.stringify(payload)) <= MAX_PAYLOAD_BYTES` before processing; reject with 413.
+- [ ] **Idempotency window with persistent key** — Store `idempotencyKey:eventId` in memory; evict oldest when >10k. Reject duplicate within 5min window with 409.

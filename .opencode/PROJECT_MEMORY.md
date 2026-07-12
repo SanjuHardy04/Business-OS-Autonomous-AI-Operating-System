@@ -520,6 +520,21 @@ All 154 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | Custom Provider UI | `src/components/Settings.tsx` | Add/test/remove providers, per-agent model dropdowns, 6-tab Command Center |
 | API Endpoints | `server/routes/ai-cost.ts` | Provider CRUD, test connection, agent model override CRUD |
 
+### Phase 8 — App Connection Layer: System #53 — Universal App Contract System ✅ (2026-07-12)
+| Component | File(s) | What it does |
+|---|---|---|
+| Core Types | `server/contract/types.ts` | Zod schemas: AppManifest, AppRegistration, InboundEvent, UniversalEvent, Command, DlqEntry, AppContractConfig, HealthStatus + constants + ID generators |
+| Store Layer | `server/contract/store.ts` | 5 BaseFileStore subclasses (Registry/Events/DLQ/Commands/Config) + 15 pure functions |
+| Translator | `server/contract/translator.ts` | translateEvent → UniversalEvent, subscription/support validation, payload size estimation |
+| Receiver | `server/contract/receiver.ts` | receiveEvent: rate limit 100/sec/app, idempotency 5min FIFO 10k, API key auth, payload size check |
+| Dispatcher | `server/contract/dispatcher.ts` | dispatchCommand: HTTP to appUrl/__aethos, 5s timeout, exponential backoff, DLQ after 3 retries |
+| Admin Routes | `server/routes/contract.ts` | 15 endpoints (health, list, get, register, update, delete, updateStatus, getEvents, getCommands, dispatchCommand, dlq list/resolve/retry, config get/put) — behind founderOnly |
+| Public Ingest | `server/routes/ingest.ts` | POST /ingest/event — public API key only (mounted before founderOnly middleware) |
+| Frontend | `src/components/settings/` | 6 components: AppsPage (list+detail), RegisterAppModal, EventLogTab, CommandCenterTab, ApiKeysTab, AppSettingsPanel |
+| Settings Integration | `src/components/Settings.tsx` | "Apps" tab with AppWindow icon between Growth and Connections |
+| API Client | `src/api/client.ts` | `api.contract.*` namespace (15 methods) |
+| Tests | `server/contract/__tests__/` | 30/30 pass (store 13, translator 5, receiver 7, dispatcher 3, routes 2, integration 1 — full lifecycle). tsc --noEmit clean |
+
 ### Bug Fixes Applied — Production
 | Issue | Fix |
 |---|---|

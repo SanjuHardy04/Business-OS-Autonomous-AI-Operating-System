@@ -2,12 +2,13 @@ import * as React from 'react';
 import {
   Settings as SettingsIcon, Key, Bot, Bell, Download,
   RefreshCw, Globe, Database, Briefcase, Shield, HardDrive, Clock,
-  ExternalLink, Trash2, CheckCircle, AlertCircle, XCircle, FileJson, TrendingUp, Users,
+  ExternalLink, Trash2, CheckCircle, AlertCircle, XCircle, FileJson,   TrendingUp, Users, AppWindow,
 } from 'lucide-react';
 
 import { api } from '../api/client';
 import { ConnectionCard } from './ConnectionCard';
 import { GrowthSettings } from './settings/GrowthSettings';
+import { AppsPage } from './settings/AppsPage';
 
 interface ProviderStatus {
   anthropic: boolean;
@@ -594,6 +595,7 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
     { id: 'agents', label: 'Agent Models', icon: <Users className="size-3.5" /> },
     { id: 'backup', label: 'Backup', icon: <HardDrive className="size-3.5" /> },
     { id: 'growth', label: 'Growth', icon: <TrendingUp className="size-3.5" /> },
+    { id: 'apps', label: 'Apps', icon: <AppWindow className="size-3.5" /> },
     { id: 'connections', label: 'Connections', icon: <Globe className="size-3.5" /> },
     { id: 'system', label: 'System', icon: <Shield className="size-3.5" /> },
   ];
@@ -1131,6 +1133,9 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
 
       {/* ─── GROWTH TAB ──────────────────────────────────────── */}
       {activeTab === 'growth' && <GrowthSettings />}
+
+      {/* ─── APPS TAB ─────────────────────────────────────────── */}
+      {activeTab === 'apps' && <AppsPage />}
 
       {/* ─── CONNECTIONS TAB ──────────────────────────────────── */}
       {activeTab === 'connections' && (

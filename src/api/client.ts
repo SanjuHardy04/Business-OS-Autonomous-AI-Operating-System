@@ -768,4 +768,44 @@ export const api = {
     classifyError: (data: { error: unknown; module: string; traceId?: string }) =>
       request<{ classified: { type: string; severity: string; message: string; data: Record<string, unknown> } }>('/observability/errors/classify', { method: 'POST', body: JSON.stringify(data) }),
   },
+  contract: {
+    health: () => request<import('../../server/contract/types').HealthStatus>('/contract/health'),
+    list: () => request<{ apps: import('../../server/contract/types').AppRegistration[]; total: number }>('/contract'),
+    get: (id: string) => request<import('../../server/contract/types').AppRegistration>(`/contract/${id}`),
+    register: (data: import('../../server/contract/types').RegisterAppRequest) =>
+      request<import('../../server/contract/types').AppRegistration>('/contract/register', { method: 'POST', body: JSON.stringify(data) }),
+    update: (id: string, data: Partial<import('../../server/contract/types').AppRegistration>) =>
+      request<import('../../server/contract/types').AppRegistration>(`/contract/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    delete: (id: string) =>
+      request<{ success: boolean }>(`/contract/${id}`, { method: 'DELETE' }),
+    updateStatus: (id: string, status: import('../../server/contract/types').AppRegistration['status']) =>
+      request<import('../../server/contract/types').AppRegistration>(`/contract/${id}/status`, { method: 'PUT', body: JSON.stringify({ status }) }),
+    events: (params?: { appId?: string; limit?: number }) => {
+      const p = new URLSearchParams();
+      if (params?.appId) p.set('appId', params.appId);
+      if (params?.limit) p.set('limit', String(params.limit));
+      return request<{ events: import('../../server/contract/types').UniversalEvent[]; total: number }>(`/contract/events${p.toString() ? `?${p}` : ''}`);
+    },
+    getEvents: (appId: string, limit?: number) =>
+      request<{ events: import('../../server/contract/types').UniversalEvent[]; total: number }>(`/contract/${appId}/events${limit ? `?limit=${limit}` : ''}`),
+    commands: (params?: { appId?: string; limit?: number }) => {
+      const p = new URLSearchParams();
+      if (params?.appId) p.set('appId', params.appId);
+      if (params?.limit) p.set('limit', String(params.limit));
+      return request<{ commands: import('../../server/contract/types').Command[] }>(`/contract/commands${p.toString() ? `?${p}` : ''}`);
+    },
+    getCommands: (appId: string, limit?: number) =>
+      request<{ commands: import('../../server/contract/types').Command[] }>(`/contract/${appId}/commands${limit ? `?limit=${limit}` : ''}`),
+    dispatchCommand: (appId: string, command: string, params?: Record<string, unknown>) =>
+      request<any>(`/contract/${appId}/command`, { method: 'POST', body: JSON.stringify({ command, params }) }),
+    dlq: (resolved?: boolean) =>
+      request<{ entries: import('../../server/contract/types').DlqEntry[] }>(`/contract/dlq${resolved ? '?resolved=true' : ''}`),
+    resolveDlq: (id: string) =>
+      request<{ success: boolean }>(`/contract/dlq/${id}/resolve`, { method: 'POST' }),
+    retryDlq: (id: string) =>
+      request<{ success: boolean; entry: import('../../server/contract/types').DlqEntry }>(`/contract/dlq/${id}/retry`, { method: 'POST' }),
+    config: () => request<import('../../server/contract/types').AppContractConfig>('/contract/config'),
+    updateConfig: (data: Partial<import('../../server/contract/types').AppContractConfig>) =>
+      request<import('../../server/contract/types').AppContractConfig>('/contract/config', { method: 'PUT', body: JSON.stringify(data) }),
+  },
 };

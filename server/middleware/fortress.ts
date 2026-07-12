@@ -86,7 +86,7 @@ function checkAllowedIps(ip: string): boolean {
 
 export async function founderOnly(c: Context, next: Next) {
   if (!env.FOUNDER_MASTER_KEY) {
-    // Fortress mode disabled — allow all requests
+    // Fortress mode disabled — allow all requests (dev mode)
     await next();
     return;
   }
