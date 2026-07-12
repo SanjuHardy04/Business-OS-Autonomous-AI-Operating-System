@@ -5,6 +5,7 @@ import { checkToolAllowed } from './permissions';
 
 const registeredLocalTools: McpTool[] = [];
 const registeredLocalResources: McpResource[] = [];
+const localToolHandlers: Map<string, (args: Record<string, unknown>) => Promise<{ success: boolean; content?: unknown; error?: string }>> = new Map();
 
 export function registerLocalTool(tool: McpTool): void {
   const existing = registeredLocalTools.findIndex(t => t.name === tool.name);
@@ -53,15 +54,31 @@ export async function executeToolCall(args: {
     if (!tool) {
       return { success: false, error: `Local tool '${args.toolName}' not found` };
     }
+    const handler = localToolHandlers.get(args.toolName);
+    if (handler) {
+      return handler(args.toolArgs);
+    }
     return { success: true, content: { message: `Tool '${args.toolName}' executed locally`, tool: args.toolName } };
   }
 
   return clientCallTool(args.serverId, args.toolName, args.toolArgs);
 }
 
+export function registerToolHandler(
+  toolName: string,
+  handler: (args: Record<string, unknown>) => Promise<{ success: boolean; content?: unknown; error?: string }>,
+): void {
+  localToolHandlers.set(toolName, handler);
+}
+
+export function getToolHandler(toolName: string): ((args: Record<string, unknown>) => Promise<{ success: boolean; content?: unknown; error?: string }>) | undefined {
+  return localToolHandlers.get(toolName);
+}
+
 export function clearLocalState(): void {
   registeredLocalTools.length = 0;
   registeredLocalResources.length = 0;
+  localToolHandlers.clear();
 }
 
 export async function getServerStatus(): Promise<{

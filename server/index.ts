@@ -246,6 +246,7 @@ export function shutdown(): void {
   _appTimers.clear();
   stopObsMetrics();
   shutdownOtel().catch(e => logger.warn('[INDEX] shutdownOtel failed', (e as Error)?.message));
+  shutdownBrowserSystem();
   releaseLock();
 }
 
@@ -322,11 +323,17 @@ import mcpRoutes from './routes/mcp';
 import { initMcpStores } from './mcp/store';
 import { discoverServers, startHealthChecks } from './mcp/registry';
 import { startHotReload } from './mcp/hot-reload';
+import browserRoutes from './routes/browser';
+import { initBrowserSystem, shutdownBrowserSystem } from './browser';
 app.route('/api/mcp', mcpRoutes);
+app.route('/api/browser', browserRoutes);
 initMcpStores();
 discoverServers().catch(e => logger.warn('[MCP] Discovery failed', (e as Error)?.message));
 startHealthChecks();
 startHotReload();
+initBrowserSystem().then(ready => {
+  if (ready) logger.info('BROWSER', 'System initialized at startup');
+}).catch(e => logger.error('[BROWSER] Startup init failed:', (e as Error)?.message));
 
 const port = env.PORT;
 
