@@ -72,7 +72,7 @@ WEEK -2 ────── WEEK -1 ─────── WEEK 1 ─────�
 
 ---
 
-### [ ] #64/#136 — MCP Server + Client 🔌
+### [x] #64/#136 — MCP Server + Client 🔌
 
 | Aspect | Detail |
 |--------|--------|
@@ -483,7 +483,7 @@ Phase B (Agent Safety): [ ] #44/#134  [ ] #45  [ ] #49  [ ] #37  [ ] #32  [ ] #3
 Phase C (Trial-Ready): [ ] #34  [ ] #48  [ ] #43  [ ] #22  [ ] #23  [ ] #25  [ ] #55  [ ] #135  [ ] #38  [ ] #41
 Phase D (App): [ ] TweetGenius App 🐦
 
-Total: 1/25 — Building (1 done: #53)
+Total: 2/25 — Building (2 done: #53, #64/#136)
 ```
 
 > **How to update:** When a system is built, change `[ ]` to `[x]` and add the date:

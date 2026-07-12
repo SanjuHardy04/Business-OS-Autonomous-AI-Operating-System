@@ -50,7 +50,7 @@
 | 7 — Advanced Systems | #47-#52 | ⬜ |
 | 8 — App Connection Layer | #53 ✅, #54-#57 ⬜ |
 | 9 — Founder Systems | #58-#63 | ⬜ |
-| 10 — Agent Intelligence & Autonomy | #64-#84 | ⬜ |
+| 10 — Agent Intelligence & Autonomy | #64 ✅, #65-#84 ⬜ |
 | 11 — Enterprise Security | #85-#95 | ⬜ |
 | 12 — Quality & Performance | #96-#108 | ⬜ |
 | 13 — Scale & Platform | #109-#125 | ⬜ |
@@ -76,12 +76,12 @@
 - **Phase 15:** 1/4 complete (#131 Business OS Bible)
 - **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis — #133 OTel now built
 - **Addendum 2:** 9 systems (#146-#154) from 22-repo analysis
-- **Overall progress:** 23/154 systems shipped (14.9%)
+- **Overall progress:** 24/154 systems shipped (15.6%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
 - **Test coverage:** ~1180+ tests across all suites, all passing on Windows (4 pre-existing bugs + 1 P1 test suite)
 - **Production bugs caught/fixed:** 65 total (14 prior [10 original + 4 Windows-specific: path separator, fallback mutation, EPERM fsync, renameSync guard] + 13 P0-C [10 audit crashes + 3 same-class ESM `require('fs')`] + 9 P0-D [security & secrets] + 10 P0-E [business logic: 8 fixed + 2 stale verified safe] + 10 P1 [high-priority: secrets/memory, cache invalidation, timer leaks, promise rejections, OAuth2 header] + 9 P2/P3 [JSONL locking, events poller, PromptStore, Fortress body, Governance setBudget, AI-cost nokey+rollback, benchmark/tracing timeouts])
-- **Tier 0 priorities:** #141 Web Browser Agent, #142 Self-Evolution, #136 MCP Production, #144 Production Runtime, #146 Workflow Orchestrator, #151 AI Router, #153 Knowledge Graph
+- **Tier 0 priorities:** #141 Web Browser Agent, #142 Self-Evolution, #144 Production Runtime, #146 Workflow Orchestrator, #151 AI Router, #153 Knowledge Graph
 - **Next phase:** MONTH 1 plan locked — see `MONTH1_BUILD_PLAN.md` (1 app + 18 core + 6 optional, 0/25 built). Awaiting Boss's pick of first system.
 
 ## PRODUCTION BUG-FIXING PROGRESS (AUDIT_REPORT.md)
@@ -106,7 +106,7 @@ Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~374 fixed · ~95 re
 
 30-day trial requires 18 core systems (not just the 9 in ROADMAP_4MONTH.md). Boss caught the missing connection layer (#53). Full list, organized in 3 build phases:
 
-**Phase A — Foundation + Connection:** TweetGenius app, #53 App Contract, #64/#136 MCP, #141 Browser, #146 Orchestrator, #21 Kill Switch
+**Phase A — Foundation + Connection:** TweetGenius app, #53 App Contract, #64/#136 MCP ✅, #141 Browser, #146 Orchestrator, #21 Kill Switch
 **Phase B — Agent Foundation + Safety:** #44/#134 Dept AI Instructions, #45 Inter-Dept Comms, #49 QA, #37 Trust, #32 Psychology, #33 Acquisition, #26 Devil's Advocate
 **Phase C — Trial-Ready:** #34 Marketing Engine, #48 Experimentation, #43 Incident Response, #22 Comms Hub, #23 Tasks, #25 Unit Economics, #55 Product Intel, #135 Multi-Channel, #38 Zero Trust, #41 Red Team
 
@@ -120,7 +120,7 @@ Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~374 fixed · ~95 re
 | 133 | Observability (OpenTelemetry) | ✅ SHIPPED — OTLP HTTP exporter, custom span bridge, auto-instrumentation, 35 tests | agno (41K★) | #20 |
 | 134 | Production System Prompts | P2 | system_prompts_leaks (53K★) | #44 |
 | 135 | Multi-Channel Messaging | P3 | CowAgent (45K★) | — |
-| 136 | MCP Server+Client (Production) | P10 | agno (41K★) | #64 |
+| 136 | MCP Server+Client (Production) | ✅ SHIPPED — P10 | agno (41K★) | #64 |
 | 137 | Skills Marketplace | P10 | antigravity (42K★) | #65/#81/#82 |
 | 138 | Subagent Delegation (agno Teams) | P10 | agno (41K★) | #66 |
 | 139 | Script Injection (Self-Extending) | P10 | browser-use (103K★) | #67 |
@@ -194,3 +194,25 @@ Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~374 fixed · ~95 re
 6. **AI-cost rollback (1)** — Test expected `registerProvider` to throw on bad URL → match actual behavior (validates on connect)
 7. **Benchmark timeouts (3)** — Windows perf slower than Linux → raised assertion limits (30s→60s, 6s→10s)
 **Result:** **327/327** observability + **71/71** memory = **398/398 all pass**. `tsc --noEmit` 0 errors.
+
+## 2026-07-12 -- System #64/#136: MCP Server + Client (Production)
+**System:** #64 — MCP Server + Client (Phase 10, Agent Intelligence & Autonomy) + #136 — MCP Production (Addendum 1)
+**Scope:** Full MCP protocol implementation — server exposes AethOS internal tools as callable resources; client lets AethOS agents consume external MCP server tools. Hot-reload config watcher. Per-agent permissions (19 blocked patterns, 12 blocked names, 3 blocked capabilities, path traversal prevention, audit logging). Registry with health checks. 15 Hono API endpoints.
+**Files:**
+- `server/mcp/types.ts` — Zod schemas (McpRegisteredServer, McpTool, McpResource, McpPrompt, McpPermissionsConfig, AuditEntry, McpConfig, ServerTransport, SecurityConfig)
+- `server/mcp/security.ts` — 19 blocked patterns (SQL injection, shell injection, SSRF, path traversal, prompt injection), 12 blocked names (eval, exec, spawn, python_repl, bash, sh, rm, dd, mkfs, chmod, curl, wget), 3 blocked capabilities (dangerous, admin, system)
+- `server/mcp/permissions.ts` — File-backed McpPermissionsStore, per-agent allow/block/ratelimit, checkToolAllowed, audit log with FIFO eviction (10k), configurable audit toggle
+- `server/mcp/store.ts` — McpConfigStore + McpRegisteredServerStore (BaseFileStore subclasses), getMcpConfig
+- `server/mcp/client.ts` — STDIO and Streamable-HTTP transport, connect/disconnect/callTool with timeouts
+- `server/mcp/server.ts` — Local tool/resource registry, executeToolCall (dispatches to client or local), getServerStatus, clearLocalState
+- `server/mcp/registry.ts` — discoverServers from config, connectServer/disconnectServer, health checks, getRegistryHealth
+- `server/mcp/hot-reload.ts` — Config watcher (interval-based), auto-connect new servers, auto-disconnect removed, auto-reconnect lost
+- `server/mcp/index.ts` — Barrel export
+- `server/routes/mcp.ts` — 15 Hono endpoints (list/get/create/update/delete servers, connect/disconnect, call tool, permissions CRUD, audit log, discover, health)
+- `server/middleware/rate-limiter.ts` — Fixed per-route-prefix rate limiting (not global `ip:unknown`)
+- `src/api/client.ts` — `api.mcp.*` namespace (15 methods)
+- `src/components/McpSystem.tsx` — Full React UI: server list, Add Server modal, tool schema viewer, permissions tab, audit filter, tool search, skeleton loading, empty states, relative timestamps
+- `src/components/Sidebar.tsx` — "AGENT INTELLIGENCE & AUTONOMY" section with MCP entry (Plug icon)
+- `src/App.tsx` — McpSystem import + `activeView === 'mcp'` route
+- `server/mcp/__tests__/` — 94 tests across 8 files (types 18, security 12, permissions 18, store 6, server 12, client 4, registry 3, hot-reload 1)
+**Result:** 94/94 MCP tests pass, 8/8 rate limiter tests pass, 1385/1386 full suite pass (1 pre-existing Budget test). `vite build` compiles 2318 modules clean (~11s). Hot-reload test fixed (beforeAll stopHotReload guard for side-effect from p1.test.ts loading server/index.ts).

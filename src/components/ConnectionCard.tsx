@@ -27,13 +27,6 @@ interface ConnectionCardProps {
 
 const defaultLabel: Record<string, string> = {
   aura: 'Aura Dashboard',
-  github: 'GitHub',
-  vercel: 'Vercel',
-  meta: 'Meta Ads',
-  'google-ads': 'Google Ads',
-  resend: 'Resend',
-  zendesk: 'Zendesk',
-  'search-console': 'Search Console',
 };
 
 function friendlyError(msg: string): string {

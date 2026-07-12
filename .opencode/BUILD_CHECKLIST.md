@@ -170,3 +170,12 @@ These were found and fixed in P0 fixes. Check for these patterns in new code:
 - [ ] **Windows-safe timing assertions** — For I/O benchmarks, set test `{ timeout: 60000 }` and use `toBeGreaterThanOrEqual` with generous margins (Windows 2-10x slower on fs ops).
 - [ ] **Payload size guard at ingestion** — Check `Buffer.byteLength(JSON.stringify(payload)) <= MAX_PAYLOAD_BYTES` before processing; reject with 413.
 - [ ] **Idempotency window with persistent key** — Store `idempotencyKey:eventId` in memory; evict oldest when >10k. Reject duplicate within 5min window with 409.
+
+### Known Bug Patterns from MCP #64/#136 (2026-07-12)
+- [ ] **Rate limiter per-route-prefix** — Don't use a single `ip:unknown` bucket across all routes. Key by `{routePrefix}:{ipOrIdentity}` so each route group gets its own 100 req/min bucket. Use `c.req.path.split('/').slice(0,3).join('/')` for prefix extraction.
+- [ ] **Per-agent MCP permissions** — Each agent needs its own allow/block/ratelimit config. Check tool name + server + args against blocked patterns/names/capabilities before executing. Audit every call (allowed or blocked) with FIFO eviction at 10k entries.
+- [ ] **MCP security blocklist — 3 layers**: (1) 12 blocked tool names (eval, exec, spawn, python_repl, bash, sh, rm, dd, mkfs, chmod, curl, wget), (2) 19 blocked regex patterns (SQL injection, shell injection, SSRF, path traversal, prompt injection), (3) 3 blocked capabilities (dangerous, admin, system). All checked before every tool call.
+- [ ] **STDIO transport timeout** — MCP STDIO processes can hang forever. Wrap with `AbortSignal.timeout(30000)` and cleanly kill the child process on timeout. Always store a `Map<serverId, ChildProcess>` for cleanup.
+- [ ] **Hot-reload interval leak** — Module-level `setInterval` for config watching must be stoppable. Export `stopHotReload()` that clears the interval and sets it to null. Stop in test `beforeAll` if other tests may trigger it via import side effects.
+- [ ] **MCP test isolation** — `executeToolCall` uses module-level server map. Export `clearLocalState()` and call it in `beforeEach` to prevent cross-test pollution.
+- [ ] **Default permissions for unknown agents** — When `checkToolAllowed` finds no permission config for an agent, create a sensible default (all tools allowed but audit enabled) rather than returning an error or allowing silently.

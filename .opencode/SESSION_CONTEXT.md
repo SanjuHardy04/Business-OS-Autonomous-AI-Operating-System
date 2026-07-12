@@ -121,11 +121,23 @@ docs/deployment/ (2): FINAL_PRODUCTION_SETUP, DEPLOY_VERCEL_FORTRESS
    - **Tests**: 30/30 pass (store 13, translator 5, receiver 7, dispatcher 3, routes 2, integration 1 — full lifecycle). `tsc --noEmit` clean.
    - **Memory updates**: MISSING_FEATURES_TODO.md #53 [x], BUILD_STATUS.md #53 ✅ (23/154 shipped), BUILD_CHECKLIST.md (9 new patterns), loop-run-log.md.
 
+### Completed This Session (2026-07-12 — System #64/#136 MCP Build)
+1. **Built System #64/#136 — MCP Server + Client (Production)** — Universal plug for agents to connect to ANY external tool:
+   - **Backend** (9 core files): `server/mcp/` — types (Zod), security (19 patterns/12 names/3 capabilities blocked), permissions (per-agent + audit), store (BaseFileStore config+server), client (STDIO + Streamable-HTTP), server (tool/resource registry), registry (discovery + health checks), hot-reload (config watcher), barrel
+   - **Routes**: `server/routes/mcp.ts` — 15 Hono endpoints behind founderOnly
+   - **Rate limiter fix**: `server/middleware/rate-limiter.ts` — per-route-prefix keys (not single `ip:unknown`)
+   - **Frontend**: `src/components/McpSystem.tsx` (full UI), `src/components/Sidebar.tsx` (AGENT INTELLIGENCE & AUTONOMY section + MCP entry), `src/App.tsx` (route)
+   - **API Client**: `api.mcp.*` namespace (15 methods) in `src/api/client.ts`
+   - **Tests**: 94 MCP tests across 8 files + 8 rate limiter tests = all pass. Full suite: 1385 pass, 1 pre-existing Budget failure. `vite build` compiles clean (2318 modules).
+2. **Memory updates**: MISSING_FEATURES_TODO.md #64+#136 [x], BUILD_STATUS.md #64+#136 ✅ (24/154 shipped), BUILD_CHECKLIST.md (7 MCP patterns), MONTH1_BUILD_PLAN.md [x] (2/25 done), loop-run-log.md.
+
 ### Updated Memory / Config Files (this session)
 - `docs/ops/bug-fixing-todo.md` — Date to July 12, count 351→358
 - `docs/ops/bug-fixing-log.md` — Entry #017
 - `docs/ops/everyday-project-testing-log.md` — Runs #4 (July 11) + #5 (July 12)
-- `.opencode/BUILD_STATUS.md` — Entry #017 appended (test suite fixing)
-- `.opencode/BUILD_CHECKLIST.md` — Windows timing patterns added
+- `.opencode/BUILD_STATUS.md` — Entry #017 + MCP entry appended
+- `.opencode/BUILD_CHECKLIST.md` — Windows + MCP patterns added
 - `.opencode/SESSION_CONTEXT.md` — This update
+- `MISSING_FEATURES_TODO.md` — #64, #136 [x]
+- `MONTH1_BUILD_PLAN.md` — #64/#136 [x], 2/25 done
 - `loop-run-log.md` — New entry

@@ -345,7 +345,7 @@
 
 ## PHASE 10 — AGENT INTELLIGENCE & AUTONOMY
 
-- [ ] **#64 — MCP SERVER + CLIENT**
+- [x] **#64 — MCP SERVER + CLIENT**
   Every AI tool in the world speaks MCP (Model Context Protocol). AethOS agents use MCP to discover and call ANY external tool instantly — databases, APIs, file systems, SaaS platforms. MCP Server exposes AethOS's internal tools to external AI agents. MCP Client lets AethOS agents consume tools from any MCP server. This is the UNIVERSAL PLUG interface. Without it, every tool integration is custom-built.
 
 - [ ] **#65 — SELF-IMPROVING SKILLS ENGINE**
@@ -408,7 +408,7 @@
 - [ ] **#84 — ADAPTER FRAMEWORK (1→MANY)**
   Write AethOS skills once → auto-adapt to Claude Code, Cursor, OpenCode, Gemini CLI, Copilot. Each adapter rewrites model names, transforms formats, enforces platform limits. Zero rewriting. wshobson pattern.
 
-- [ ] **#136 — MCP SERVER + CLIENT (Production)**
+- [x] **#136 — MCP SERVER + CLIENT (Production)**
   Enhances #64. Built-in MCP server exposing AethOS internal tools as callable resources. MCP Client with service discovery. Hot-reload tool support. Per-agent MCP permissions (19 blocked patterns, 12 blocked names, 3 blocked capabilities, path traversal prevention). agno pattern. Source: agno (41K★) + 500-Agents.
 
 - [ ] **#137 — SKILLS MARKETPLACE**
@@ -641,11 +641,17 @@
   - Part 7: Founder Operations — Daily routine, Month 1 checklist day-by-day, Monthly budget $65-$5,290, Monitoring, Troubleshooting
   - Appendix — Full API reference, Env vars, Mermaid diagrams, Commands, 145-system roadmap
 
----
+- [ ] **#150 — GITHUB MCP SERVER INTEGRATION**
+  Full GitHub MCP server coverage (31K★, official github/github-mcp-server v1.5.0, 20 tool sets). Connect Business OS agents to every major GitHub API: issue/PR management (CRUD, search, assign, comment), code browsing (read/search/compare files), Actions CI/CD (list workflows, trigger runs, get job logs, monitor artifacts), Dependabot alerts (list/get dependency vulnerabilities), Code Scanning SAST (list/get code scanning alerts), Secret Scanning (list/get secret protection alerts), Security Advisories (list/get CVEs), Discussions (list/get/create), Notifications (list/mark read), Labels (CRUD), Projects (beta boards), Stargazers (list/get community analytics), Gists (CRUD), Git API (low-level blobs/trees/refs/commits), User/Team/Org context (get_me, get_teams, get_team_members, org members/repos), Copilot agent bridge (assign copilot agent to issues → auto branches → auto PRs, request copilot code review). Remote server support with OAuth + PAT authentication, toolset granularity (enable/disable specific tool groups), read-only mode, lockdown mode (hide public issue details), insiders/feature-preview mode. GitHub Enterprise Server + ghe.com support. Run locally via Docker (`ghcr.io/github/github-mcp-server`) or connect to hosted remote (`https://api.githubcopilot.com/mcp/`). Without this: Business OS agents cannot natively operate any GitHub feature — every issue, PR, CI run, security alert, notification, or team operation requires manual human action. Source: [github/github-mcp-server](https://github.com/github/github-mcp-server).
+
+- [ ] **#151 — VERCEL MCP DEPLOYMENT INTEGRATION**
+  Full Vercel deployment lifecycle management via MCP. List, inspect, promote, cancel, and rollback deployments. Environment variables CRUD across preview and production environments. Query project metadata and custom domain configuration. Stream deployment and runtime logs for error diagnosis and debugging. Deploy custom MCP servers on Vercel Functions with OAuth, auto-scaling, and static URLs — run any MCP server as a serverless endpoint without managing containers. Read-write interface to Vercel REST API using personal access tokens. Pairs with GitHub MCP Server (#150) for end-to-end CI/CD from agent sessions: GitHub creates PRs → Vercel auto-deploys preview → agent promotes to production → agent monitors logs for errors. Without this: deployments, rollbacks, environment variable changes, and log debugging are manual Vercel dashboard operations — agents have zero visibility into the deployment pipeline. Source: [@vercel/mcp-adapter](https://vercel.com/docs/agent-resources/vercel-mcp), [vercel-labs/mcp-on-vercel](https://github.com/vercel-labs/mcp-on-vercel).
 
 ---
 
-**Total: 154 systems (17 built · 137 remaining)**
+---
+
+**Total: 156 systems (17 built · 139 remaining)**
 
 > Process: Build one → Update this file (mark [x]) → Ask approval for next → Move on.
 > Founder approval required before each build.

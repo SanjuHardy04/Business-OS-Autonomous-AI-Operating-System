@@ -141,6 +141,73 @@ function AddServerModal({ onClose, onAdded }: { onClose: () => void; onAdded: ()
   );
 }
 
+const DEMO_SERVERS = [
+  {
+    id: 'meta-ads',
+    name: 'Meta Ads',
+    description: 'Facebook & Instagram ad management — campaigns, spend, audience insights, ad creative',
+    icon: '📊',
+    url: 'https://mcp.meta.com/ads/v1',
+    command: 'npx @meta/ads-mcp',
+    tools: 29,
+  },
+  {
+    id: 'google-ads',
+    name: 'Google Ads',
+    description: 'Google search & display advertising — campaigns, keywords, conversions, ROAS tracking',
+    icon: '🔍',
+    url: 'https://mcp.googleapis.com/ads/v1',
+    command: 'npx @google-ads/mcp',
+    tools: 20,
+  },
+  {
+    id: 'resend',
+    name: 'Resend (Email)',
+    description: 'Transactional & marketing email delivery — send, track opens/clicks, manage audiences',
+    icon: '✉️',
+    url: 'https://mcp.resend.com/api',
+    command: 'npx resend-mcp',
+    tools: 10,
+  },
+  {
+    id: 'zendesk',
+    name: 'Zendesk',
+    description: 'Customer support platform — tickets, satisfaction scores, response time metrics',
+    icon: '🎫',
+    url: 'https://mcp.zendesk.com/api',
+    command: 'npx @zendesk/mcp',
+    tools: 20,
+  },
+  {
+    id: 'search-console',
+    name: 'Google Search Console',
+    description: 'SEO & search performance — keyword rankings, impressions, clicks, CTR analytics',
+    icon: '🌐',
+    url: 'https://mcp.googleapis.com/searchconsole/v1',
+    command: 'npx @search-console/mcp',
+    tools: 8,
+  },
+  {
+    id: 'github',
+    name: 'GitHub',
+    description: 'Full GitHub API — issues, PRs, Actions CI/CD, code scanning, Dependabot, discussions, notifications, Copilot agent bridge, 20 tool sets',
+    icon: '🐙',
+    url: 'https://api.githubcopilot.com/mcp/',
+    command: 'docker run -i --rm -e GITHUB_PERSONAL_ACCESS_TOKEN ghcr.io/github/github-mcp-server',
+    tools: 150,
+    repo: 'github/github-mcp-server',
+  },
+  {
+    id: 'vercel',
+    name: 'Vercel',
+    description: 'Deployment lifecycle — list, promote, rollback, env vars, log streaming, project & domain management',
+    icon: '▲',
+    url: 'https://vercel.com/docs/agent-resources/vercel-mcp',
+    command: 'npx -y @vercel/mcp-adapter',
+    tools: 18,
+  },
+];
+
 export function McpSystem() {
   const [config, setConfig] = React.useState<McpConfig | null>(null);
   const [loading, setLoading] = React.useState(true);
@@ -294,70 +361,127 @@ export function McpSystem() {
       </div>
 
       {activeTab === 'servers' && (
-        <div className="space-y-3">
-          {(config?.servers || []).length === 0 ? (
-            <div className="text-center py-12 text-[var(--color-muted)]">
-              <Plug className="size-10 mx-auto mb-3 opacity-40" />
-              <div className="text-sm font-medium">No MCP servers configured</div>
-              <div className="text-xs mt-1">Click "Add Server" to connect your first MCP server.</div>
-              <button onClick={() => setShowAddModal(true)} className="mt-4 px-3 py-1.5 text-xs rounded-lg bg-indigo-500/10 text-indigo-600 hover:bg-indigo-500/20 transition-colors inline-flex items-center gap-1.5">
+        <div className="space-y-6">
+
+          {/* ─── Quick Add Demo Servers ───────────────────── */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-[var(--color-text)]">Quick Add Demo Servers</h2>
+              <span className="text-[10px] text-[var(--color-muted)] bg-[var(--color-surface-secondary)] px-2 py-0.5 rounded-full">Pre-configured</span>
+            </div>
+            <p className="text-xs text-[var(--color-muted)]">One-click add pre-configured MCP server entries. Update the URL and add your API key after adding.</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {DEMO_SERVERS.map(demo => {
+                const alreadyAdded = config?.servers.some(s => s.id === demo.id);
+                return (
+                  <div key={demo.id} className={`rounded-xl border p-4 ${alreadyAdded ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-[var(--color-border)] bg-[var(--color-surface)]'} hover:bg-[var(--color-surface-secondary)] transition-colors`}>
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="text-lg">{demo.icon}</span>
+                        <div>
+                          <div className="text-sm font-medium text-[var(--color-text)]">{demo.name}</div>
+                          <div className="text-[10px] text-[var(--color-muted)] font-mono">{demo.tools} tools</div>
+                        </div>
+                      </div>
+                      {alreadyAdded ? (
+                        <span className="text-[10px] text-emerald-500 font-medium">Added</span>
+                      ) : (
+                        <button
+                          onClick={async () => {
+                            try {
+                              await api.mcp.add({
+                                id: demo.id,
+                                transport: { type: 'streamable-http', url: demo.url, timeoutMs: 30000, retryCount: 3 },
+                                status: 'disconnected', enabled: true,
+                                serverInfo: { name: demo.name, version: '1.0.0' },
+                                tools: [], resources: [], prompts: [],
+                              });
+                              fetchData();
+                            } catch (e) { setError(e instanceof Error ? e.message : 'Failed to add demo server'); }
+                          }}
+                          className="px-2.5 py-1 text-[10px] rounded-lg bg-indigo-500/10 text-indigo-600 hover:bg-indigo-500/20 transition-colors font-medium">
+                          Quick Add
+                        </button>
+                      )}
+                    </div>
+                    <div className="text-xs text-[var(--color-muted)] mt-2 line-clamp-2">{demo.description}</div>
+                    <div className="text-[10px] text-[var(--color-muted)] mt-2 font-mono truncate">{demo.url}</div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* ─── Configured Servers ──────────────────────────── */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-[var(--color-text)]">Configured Servers ({(config?.servers || []).length})</h2>
+              <button onClick={() => setShowAddModal(true)} className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg bg-indigo-500/10 text-indigo-600 hover:bg-indigo-500/20 transition-colors">
                 <Plus className="size-3.5" /> Add Server
               </button>
             </div>
-          ) : (
-            config?.servers.map(server => (
-              <div key={server.id} className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      {statusIcon(server.status)}
-                      <span className="font-medium text-sm text-[var(--color-text)]">{server.serverInfo?.name || server.id}</span>
-                      {server.serverInfo && (
-                        <span className="text-[10px] text-[var(--color-muted)]">v{server.serverInfo.version}</span>
-                      )}
-                      <span className={`text-[10px] font-medium ${statusColor(server.status)}`}>{server.status}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-xs text-[var(--color-muted)] mt-1">
-                      <span className="bg-[var(--color-surface-secondary)] px-1.5 py-0.5 rounded text-[10px]">{server.transport.type}</span>
-                      {server.transport.url && <span className="truncate max-w-[200px]">{server.transport.url}</span>}
-                      {!server.transport.url && server.transport.command && <span className="truncate max-w-[200px]">{server.transport.command}</span>}
-                      {server.lastSeen && <span className="flex items-center gap-1"><Clock className="size-3" />{relativeTime(server.lastSeen)}</span>}
-                    </div>
-                    <div className="flex gap-3 text-[10px] text-[var(--color-muted)] mt-1">
-                      <span>Tools: {server.tools.length}</span>
-                      <span>Resources: {server.resources.length}</span>
-                      <span>Prompts: {server.prompts.length}</span>
-                    </div>
-                    {server.error && <div className="text-xs text-red-500 mt-1 flex items-center gap-1"><AlertTriangle className="size-3" />{server.error}</div>}
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    {server.status !== 'connected' ? (
-                      <button onClick={() => handleConnect(server.id)} className="flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-lg bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 transition-colors">
-                        <Play className="size-3" /> Connect
-                      </button>
-                    ) : (
-                      <button onClick={() => handleDisconnect(server.id)} className="flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-lg bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 transition-colors">
-                        <Square className="size-3" /> Disconnect
-                      </button>
-                    )}
-                    <button onClick={() => handleDelete(server.id)} className="flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-lg bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors" title="Delete server">
-                      <Trash2 className="size-3" />
-                    </button>
-                  </div>
-                </div>
-                {server.tools.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[var(--color-border)] pt-3">
-                    {server.tools.slice(0, 12).map(tool => (
-                      <button key={tool.name} onClick={() => setSelectedTool({ serverId: server.id, tool })} className="px-2 py-0.5 text-[10px] rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 transition-colors" title={tool.description}>
-                        {tool.name}
-                      </button>
-                    ))}
-                    {server.tools.length > 12 && <span className="px-2 py-0.5 text-[10px] text-[var(--color-muted)]">+{server.tools.length - 12} more</span>}
-                  </div>
-                )}
+            {(config?.servers || []).length === 0 ? (
+              <div className="text-center py-12 text-[var(--color-muted)]">
+                <Plug className="size-10 mx-auto mb-3 opacity-40" />
+                <div className="text-sm font-medium">No MCP servers configured</div>
+                <div className="text-xs mt-1">Add one from the demo gallery above or click "Add Server" to configure your own.</div>
               </div>
-            ))
-          )}
+            ) : (
+              config?.servers.map(server => (
+                <div key={server.id} className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        {statusIcon(server.status)}
+                        <span className="font-medium text-sm text-[var(--color-text)]">{server.serverInfo?.name || server.id}</span>
+                        {server.serverInfo && (
+                          <span className="text-[10px] text-[var(--color-muted)]">v{server.serverInfo.version}</span>
+                        )}
+                        <span className={`text-[10px] font-medium ${statusColor(server.status)}`}>{server.status}</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-[var(--color-muted)] mt-1">
+                        <span className="bg-[var(--color-surface-secondary)] px-1.5 py-0.5 rounded text-[10px]">{server.transport.type}</span>
+                        {server.transport.url && <span className="truncate max-w-[200px]">{server.transport.url}</span>}
+                        {!server.transport.url && server.transport.command && <span className="truncate max-w-[200px]">{server.transport.command}</span>}
+                        {server.lastSeen && <span className="flex items-center gap-1"><Clock className="size-3" />{relativeTime(server.lastSeen)}</span>}
+                      </div>
+                      <div className="flex gap-3 text-[10px] text-[var(--color-muted)] mt-1">
+                        <span>Tools: {server.tools.length}</span>
+                        <span>Resources: {server.resources.length}</span>
+                        <span>Prompts: {server.prompts.length}</span>
+                      </div>
+                      {server.error && <div className="text-xs text-red-500 mt-1 flex items-center gap-1"><AlertTriangle className="size-3" />{server.error}</div>}
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {server.status !== 'connected' ? (
+                        <button onClick={() => handleConnect(server.id)} className="flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-lg bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 transition-colors">
+                          <Play className="size-3" /> Connect
+                        </button>
+                      ) : (
+                        <button onClick={() => handleDisconnect(server.id)} className="flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-lg bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 transition-colors">
+                          <Square className="size-3" /> Disconnect
+                        </button>
+                      )}
+                      <button onClick={() => handleDelete(server.id)} className="flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-lg bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors" title="Delete server">
+                        <Trash2 className="size-3" />
+                      </button>
+                    </div>
+                  </div>
+                  {server.tools.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[var(--color-border)] pt-3">
+                      {server.tools.slice(0, 12).map(tool => (
+                        <button key={tool.name} onClick={() => setSelectedTool({ serverId: server.id, tool })} className="px-2 py-0.5 text-[10px] rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 transition-colors" title={tool.description}>
+                          {tool.name}
+                        </button>
+                      ))}
+                      {server.tools.length > 12 && <span className="px-2 py-0.5 text-[10px] text-[var(--color-muted)]">+{server.tools.length - 12} more</span>}
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+
         </div>
       )}
 

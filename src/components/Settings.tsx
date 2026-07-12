@@ -584,7 +584,7 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
   const [activeTab, setActiveTab] = React.useState('general');
 
   React.useEffect(() => {
-    if (activeTab !== 'connections') return;
+    if (activeTab !== 'integrations') return;
     const timer = setInterval(() => { refreshConnections(); }, 10000);
     return () => clearInterval(timer);
   }, [activeTab]);
@@ -595,8 +595,7 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
     { id: 'agents', label: 'Agent Models', icon: <Users className="size-3.5" /> },
     { id: 'backup', label: 'Backup', icon: <HardDrive className="size-3.5" /> },
     { id: 'growth', label: 'Growth', icon: <TrendingUp className="size-3.5" /> },
-    { id: 'apps', label: 'Apps', icon: <AppWindow className="size-3.5" /> },
-    { id: 'connections', label: 'Connections', icon: <Globe className="size-3.5" /> },
+    { id: 'integrations', label: 'Connections', icon: <AppWindow className="size-3.5" /> },
     { id: 'system', label: 'System', icon: <Shield className="size-3.5" /> },
   ];
 
@@ -1134,64 +1133,62 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
       {/* ─── GROWTH TAB ──────────────────────────────────────── */}
       {activeTab === 'growth' && <GrowthSettings />}
 
-      {/* ─── APPS TAB ─────────────────────────────────────────── */}
-      {activeTab === 'apps' && <AppsPage />}
+      {/* ─── INTEGRATIONS TAB (Connections + Apps) ─────────────── */}
+      {activeTab === 'integrations' && (
+        <div className="space-y-6">
 
-      {/* ─── CONNECTIONS TAB ──────────────────────────────────── */}
-      {activeTab === 'connections' && (
-        <div className="space-y-4">
-          {connOffline && (
-            <div className="rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-950/20 px-4 py-3 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2">
-              <AlertCircle className="size-4 shrink-0" />
-              Server unreachable — connection status may be outdated
+          {/* Section: External Service Connections */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-[#1c1917] dark:text-[#f0ece6]">Service Connections</h3>
+              <div className="flex items-center gap-2">
+                {connHealth && !connOffline && connHealth.configured > 0 && (
+                  <span className="text-xs text-emerald-600 dark:text-emerald-400">{connHealth.configured} connected</span>
+                )}
+                <button onClick={refreshConnections} className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1">
+                  <RefreshCw className="size-3" /> Refresh
+                </button>
+              </div>
             </div>
-          )}
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-[#8a8075] dark:text-[#87807a]">
-              Connect external services so agents can pull real data automatically.
-              {connHealth && !connOffline && (
-                <span className="ml-2">
-                  {connHealth.configured > 0 && <span className="text-emerald-600 dark:text-emerald-400">{connHealth.configured} connected</span>}
-                  {connHealth.errored > 0 && <span className="text-rose-600 dark:text-rose-400 ml-2">{connHealth.errored} failing</span>}
-                  {connHealth.synced > 0 && <span className="text-[#8a8075] dark:text-[#87807a] ml-2">· {connHealth.synced} synced</span>}
-                </span>
-              )}
-            </p>
-            <div className="flex items-center gap-2">
-              <button onClick={handleConnRetry} disabled={connRetrying}
-                className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1">
-                <RefreshCw className={`size-3 ${connRetrying ? 'animate-spin' : ''}`} /> {connRetrying ? 'Polling...' : 'Poll All'}
-              </button>
-              <button onClick={refreshConnections} className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1">
-                <RefreshCw className="size-3" /> Refresh
-              </button>
+            {connOffline && (
+              <div className="rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-950/20 px-4 py-3 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2">
+                <AlertCircle className="size-4 shrink-0" />
+                Server unreachable — connection status may be outdated
+              </div>
+            )}
+            <div className="grid gap-4">
+              {connList.map(c => {
+                const meta = connMeta[c.type];
+                if (!meta) return null;
+                return (
+                  <ConnectionCard
+                    key={c.type}
+                    type={c.type}
+                    label={meta.label}
+                    icon={meta.icon}
+                    description={meta.description}
+                    agents={meta.agents}
+                    displayName={c.displayName}
+                    lastSync={c.lastSync}
+                    fields={meta.fields as { key: string; label: string; type: 'text' | 'password' | 'url'; placeholder: string }[]}
+                    configured={c.configured}
+                    status={c.status as 'connected' | 'error' | 'pending' | 'disabled'}
+                    error={c.error}
+                    onSave={config => handleConnSave(c.type, config)}
+                    onRemove={() => handleConnRemove(c.type)}
+                    onRetry={c.status === 'error' ? handleConnRetry : undefined}
+                  />
+                );
+              })}
             </div>
           </div>
-          <div className="grid gap-4">
-            {connList.map(c => {
-              const meta = connMeta[c.type];
-              if (!meta) return null;
-              return (
-                <ConnectionCard
-                  key={c.type}
-                  type={c.type}
-                  label={meta.label}
-                  icon={meta.icon}
-                  description={meta.description}
-                  agents={meta.agents}
-                  displayName={c.displayName}
-                  lastSync={c.lastSync}
-                  fields={meta.fields as { key: string; label: string; type: 'text' | 'password' | 'url'; placeholder: string }[]}
-                  configured={c.configured}
-                  status={c.status as 'connected' | 'error' | 'pending' | 'disabled'}
-                  error={c.error}
-                  onSave={config => handleConnSave(c.type, config)}
-                  onRemove={() => handleConnRemove(c.type)}
-                  onRetry={c.status === 'error' ? handleConnRetry : undefined}
-                />
-              );
-            })}
-          </div>
+
+          {/* Divider */}
+          <div className="border-t border-[#e8e4de] dark:border-[#2a2724]" />
+
+          {/* Section: Registered Apps */}
+          <AppsPage />
+
         </div>
       )}
 

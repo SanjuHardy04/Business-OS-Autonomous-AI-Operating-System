@@ -1,12 +1,6 @@
 import { getEnabledConnections, setConnectionResult } from './store';
 import { readAuraDashboard } from './aura';
-import { readGitHub } from './github';
-import { readVercel } from './vercel';
-import { readMeta } from './meta';
-import { readGoogleAds } from './google-ads';
-import { readResend } from './resend';
-import { readZendesk } from './zendesk';
-import { readSearchConsole } from './search-console';
+
 import { logger } from '../observability/logger';
 import type { ConnectionType, ConnectionResult } from './types';
 import { FIVE_MINUTES_MS, MINUTE_MS } from '../constants';
@@ -28,13 +22,6 @@ async function withTimeout<T>(promise: Promise<T>, ms: number, label: string): P
 
 const readers: Record<string, () => Promise<ConnectionResult>> = {
   aura: readAuraDashboard,
-  github: readGitHub,
-  vercel: readVercel,
-  meta: readMeta,
-  'google-ads': readGoogleAds,
-  resend: readResend,
-  zendesk: readZendesk,
-  'search-console': readSearchConsole,
 };
 
 interface PerConnectionStats {
