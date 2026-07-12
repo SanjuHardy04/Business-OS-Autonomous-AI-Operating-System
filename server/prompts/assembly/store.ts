@@ -1,7 +1,7 @@
 import { logger } from '../../observability/logger';
 import * as fs from 'fs';
 import * as path from 'path';
-import { withFileLock } from '../../lib/FileLock';
+import { withFileLockSync } from '../../lib/FileLock';
 import {
   PromptFile,
   PromptMetadata,
@@ -157,9 +157,9 @@ export class PromptStore {
       const filePath = this.storePath(filename);
       const dir = path.dirname(filePath);
       if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-      withFileLock(filePath, () => {
+      withFileLockSync(filePath, () => {
         fs.appendFileSync(filePath, JSON.stringify(entry) + '\n', 'utf-8');
-      }).catch(e => logger.warn('prompt-assembly', 'Lock-based append failed', { error: (e as Error)?.message }));
+      });
       this.pruneJsonl(filename);
       return true;
     } catch {

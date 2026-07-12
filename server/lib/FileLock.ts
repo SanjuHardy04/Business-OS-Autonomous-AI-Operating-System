@@ -1,8 +1,16 @@
-import { MultiFileMutex } from './BaseFileStore';
+import type { MultiFileMutex as MultiFileMutexType } from './BaseFileStore';
 
-const mutex = new MultiFileMutex();
+let _mutex: MultiFileMutexType | null = null;
+async function getMutex(): Promise<MultiFileMutexType> {
+  if (!_mutex) {
+    const { MultiFileMutex } = await import('./BaseFileStore');
+    _mutex = new MultiFileMutex();
+  }
+  return _mutex!;
+}
 
 export async function withFileLock<T>(filePath: string, fn: () => T): Promise<T> {
+  const mutex = await getMutex();
   await mutex.acquire(filePath);
   try {
     return fn();

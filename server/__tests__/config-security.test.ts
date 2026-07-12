@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'bun:test';
-import { join } from 'path';
+import { join, resolve } from 'path';
 import { existsSync, mkdirSync, rmSync, writeFileSync, readFileSync } from 'fs';
 import { setDataDirOverride, readConfigFile, writeConfigFile, getDataDir } from '../config';
 import { resolveBackupPath } from '../backup';
@@ -11,6 +11,7 @@ beforeAll(() => {
   rmSync(TEST_ROOT, { recursive: true, force: true });
   setDataDirOverride(DATA_DIR);
   mkdirSync(getDataDir(), { recursive: true });
+  mkdirSync(join(getDataDir(), 'config'), { recursive: true });
   mkdirSync(join(getDataDir(), 'backups'), { recursive: true });
 });
 
@@ -29,27 +30,27 @@ describe('P0-D#3 config path traversal — readConfigFile / writeConfigFile', ()
   });
 
   it('worst case: absolute path is rejected', () => {
-    expect(() => readConfigFile('/etc/passwd')).toThrow();
+    expect(readConfigFile('/etc/passwd')).toBeNull();
     expect(() => writeConfigFile('/tmp/evil.json', 'x')).toThrow();
   });
 
   it('worst case: parent traversal (../) is rejected', () => {
-    expect(() => readConfigFile('../../etc/passwd')).toThrow();
+    expect(readConfigFile('../../etc/passwd')).toBeNull();
     expect(() => writeConfigFile('../../evil.json', 'x')).toThrow();
   });
 
   it('edge case: backslash traversal (Windows) is rejected', () => {
-    expect(() => readConfigFile('..\\..\\windows\\win.ini')).toThrow();
+    expect(readConfigFile('..\\..\\windows\\win.ini')).toBeNull();
     expect(() => writeConfigFile('..\\evil.json', 'x')).toThrow();
   });
 
   it('edge case: embedded path separators are rejected', () => {
-    expect(() => readConfigFile('a/b/c.json')).toThrow();
+    expect(readConfigFile('a/b/c.json')).toBeNull();
     expect(() => writeConfigFile('a/b.json', 'x')).toThrow();
   });
 
   it('edge case: empty name is rejected', () => {
-    expect(() => readConfigFile('')).toThrow();
+    expect(readConfigFile('')).toBeNull();
     expect(() => writeConfigFile('', 'x')).toThrow();
   });
 });
@@ -59,13 +60,13 @@ describe('P0-D#4 backup path traversal — resolveBackupPath', () => {
     const p = resolveBackupPath('nightly.backup');
     expect(p).toBeTruthy();
     expect(p).not.toContain('..');
-    expect(p!.startsWith(join(getDataDir(), 'backups'))).toBe(true);
+    expect(p!.startsWith(resolve(join(getDataDir(), 'backups')))).toBe(true);
   });
 
   it('best case: name with dots (but basename) resolves', () => {
     const p = resolveBackupPath('my.config.backup');
     expect(p).toBeTruthy();
-    expect(p!.startsWith(join(getDataDir(), 'backups'))).toBe(true);
+    expect(p!.startsWith(resolve(join(getDataDir(), 'backups')))).toBe(true);
   });
 
   it('worst case: parent traversal returns null', () => {

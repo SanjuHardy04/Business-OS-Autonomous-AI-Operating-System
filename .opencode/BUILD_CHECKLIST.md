@@ -104,7 +104,9 @@ These were found and fixed in P0 fixes. Check for these patterns in new code:
 
 ### Testing
 - [ ] Tests write to REAL production files → use env override for paths
-- [ ] Timing assertions too tight for Windows → allow 2x-3x margin
+- [ ] Timing assertions too tight for Windows → allow 2x-3x margin for I/O-heavy operations
+- [ ] Benchmark test duration on Windows vs Linux can differ 2-10x for filesystem operations (JSONL writes, WAL flushes) — set test-level `{ timeout: N }` generously (60000+ for 10K iterations) and keep assertion threshold conservative
+- [ ] `view()` in lock callbacks crashes on null/empty content — use targeted `readFileSync` inside `withFileLockSync` when the content may not exist yet
 - [ ] Test mutation poisons other tests → use structuredClone for shared defaults
 - [ ] `renameSync` on Windows fails when dst exists → unlinkSync guard before rename
 - [ ] Module-level secret strings never zeroed on clear → overwrite with '' / Buffer.alloc(32,0) before delete ref

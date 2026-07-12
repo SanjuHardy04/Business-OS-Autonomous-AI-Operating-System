@@ -163,8 +163,21 @@ export function getAllBudgets(): Record<string, AgentBudget> {
   return result;
 }
 
-export function setBudget(agentId: string, limits: Partial<BudgetLimit>): AgentBudget | null {
-  if (!budgets[agentId]) return null;
+export function setBudget(agentId: string, limits: Partial<BudgetLimit>): AgentBudget {
+  if (!budgets[agentId]) {
+    budgets[agentId] = {
+      agentId,
+      daily: limits.daily ?? 0,
+      perAction: limits.perAction ?? 0,
+      monthly: limits.monthly ?? 0,
+      spentToday: 0,
+      spentThisMonth: 0,
+      locked: 0,
+      updatedAt: new Date().toISOString(),
+    };
+    persist();
+    return { ...budgets[agentId] };
+  }
   if (limits.daily !== undefined) budgets[agentId].daily = Math.max(0, limits.daily);
   if (limits.perAction !== undefined) budgets[agentId].perAction = Math.max(0, limits.perAction);
   if (limits.monthly !== undefined) budgets[agentId].monthly = Math.max(0, limits.monthly);

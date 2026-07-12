@@ -72,7 +72,10 @@ export async function verifyRequestSignature(c: Context): Promise<boolean> {
     .update(`${timestamp}.${bodyText}`)
     .digest('hex');
 
-  return timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSig));
+  const sigBuf = Buffer.from(signature);
+  const expectedBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expectedBuf.length) return false;
+  return timingSafeEqual(sigBuf, expectedBuf);
 }
 
 function checkAllowedIps(ip: string): boolean {

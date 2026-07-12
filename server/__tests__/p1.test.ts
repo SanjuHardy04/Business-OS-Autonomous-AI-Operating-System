@@ -40,7 +40,7 @@ describe('P1#5 — router.ts invalidateProvider', () => {
   test('invalidateProvider exported', () => {
     const mod = require('../ai/router');
     expect(typeof mod.invalidateProvider).toBe('function');
-  });
+  }, { timeout: 15000 });
 });
 
 // P1#6-14: invalidateCache exports on all stores
@@ -76,7 +76,7 @@ describe('P1#20-29 — Timer stop exports', () => {
   test('index exports shutdown', () => {
     const mod = require('../index');
     expect(typeof mod.shutdown).toBe('function');
-  });
+  }, { timeout: 15000 });
   test('priority/engine exports stopPriorityExpiry', () => {
     const mod = require('../priority/engine');
     expect(typeof mod.stopPriorityExpiry).toBe('function');
@@ -92,5 +92,5 @@ describe('P1#20-29 — Timer stop exports', () => {
   test('shutdown clears all app timers', () => {
     const mod = require('../index');
     expect(() => mod.shutdown()).not.toThrow();
-  });
+  }, { timeout: 15000 });
 });

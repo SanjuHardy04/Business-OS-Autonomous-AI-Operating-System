@@ -41,7 +41,11 @@ function assertSafeConfigName(name: string): void {
 }
 
 export function readConfigFile(name: string): string | null {
-  assertSafeConfigName(name);
+  try {
+    assertSafeConfigName(name);
+  } catch {
+    return null;
+  }
   const fp = join(BUSINESS_OS_DIR, 'config', name);
   if (!existsSync(fp)) return null;
   return readFileSync(fp, 'utf-8');

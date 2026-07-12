@@ -13,6 +13,7 @@ beforeAll(() => {
   setDataDirOverride(DATA_DIR);
   mkdirSync(getDataDir(), { recursive: true });
   mkdirSync(join(getDataDir(), 'keys'), { recursive: true });
+  mkdirSync(join(getDataDir(), 'config'), { recursive: true });
   initKeystore(join(getDataDir(), 'keys'));
 });
 

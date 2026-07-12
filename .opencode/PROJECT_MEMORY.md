@@ -800,7 +800,7 @@ Every system, every feature, every line of code must pass:
 **Dev scripts:** `scripts/dev-all.cjs` (health-check, cross-platform, HMR Code Live Log box), `dev:parallel` (concurrently), `start` (production)
 **Test runner:** `bun test` (Bun-native, all ~1130 tests pass)
 **Roadmap:** 154 total systems across 15 phases. 22 shipped (14.3%), all with tests.
-**Production bugs caught/fixed:** 56 total (14 prior [10 original + 4 Windows-specific: path separator, fallback mutation, EPERM fsync, renameSync guard] + 13 P0-C [10 audit crashes + 3 same-class ESM `require('fs')`] + 9 P0-D [security & secrets] + 10 P0-E [business logic: 8 fixed + 2 stale verified] + 10 P1 [high-priority: secrets/memory, cache invalidation, timer leaks, promise rejections, OAuth2 header] + 60 P2 [medium: dynamic imports, Windows paths, as any casts, empty catches, connection timeouts, performance] + 110 P3 [low: dead code, hardcoded paths, magic numbers, API URLs, emoji, console→logger, shallow clones]). **All P0-P3 complete.**
+**Production bugs caught/fixed:** 65 total (14 prior [10 original + 4 Windows-specific: path separator, fallback mutation, EPERM fsync, renameSync guard] + 13 P0-C [10 audit crashes + 3 same-class ESM `require('fs')`] + 9 P0-D [security & secrets] + 10 P0-E [business logic: 8 fixed + 2 stale verified] + 10 P1 [high-priority: secrets/memory, cache invalidation, timer leaks, promise rejections, OAuth2 header] + 60 P2 [medium: dynamic imports, Windows paths, as any casts, empty catches, connection timeouts, performance] + 110 P3 [low: dead code, hardcoded paths, magic numbers, API URLs, emoji, console→logger, shallow clones] + 9 [#016-017: JSONL locking, events poller, PromptStore, Fortress body, Governance setBudget, AI-cost nokey+rollback, benchmark/tracing timeouts]). **All P0-P3 complete.**
 **Recent additions:**
 - **MONTH1_BUILD_PLAN.md** — Complete Month 1 battle plan (1 app + 18 core systems + 6 optional) with checkboxes, 15-year-old explanations, and real 30-day trial examples. Identifies 12 missing systems from original roadmap.
 - **ROADMAP_4MONTH.md** — Full 4-month roadmap (22 built → 132 remaining) with trial tracking layers, hosting setup, and production deployment plan.
@@ -808,10 +808,11 @@ Every system, every feature, every line of code must pass:
 - WSL2 test fix — 5 health/auth test timeouts fixed (12 tests now 2.35s vs 43s)
 - AI Memory & Context System (System #19) — 3-tier memory, hybrid retrieval, 12 API endpoints, 4-view UI, 72 tests
 - 41 automated test files across 22 shipped systems
-- 56 production bugs caught and fixed by tests
+- 65 production bugs caught and fixed by tests
 - `server/memory/` (7 files, ~1.5K LOC) + routes + frontend
 - `server/observability/otel.ts`, `otel-bridge.ts`, `auto-instrumentation.ts` (3 files, ~300 LOC)
 - **2026-07-12 (Entry #016):** JSONL file locking (P2) — sync `withFileLockSync()` for logger.ts (3 JSONL) + wal.ts (WAL), 398 tests pass, typecheck clean. All P0-P3 complete.
+- **2026-07-12 (Entry #017):** Test suite cleanup — 6 failing patterns fixed: events poller, PromptStore null view, Fortress empty body, Governance setBudget, AI-cost nokey+rollback, benchmark Windows timeouts. **327/327 obs + 71/71 mem = 398/398 all pass. tsc --noEmit 0 errors.**
 
 ---
 
