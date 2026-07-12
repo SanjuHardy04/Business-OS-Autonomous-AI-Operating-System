@@ -1,6 +1,6 @@
 # BUILD STATUS
 
-> Auto-updated after every session. Reflects the current MISSING_FEATURES_TODO.md (154 systems).
+> Auto-updated after every session. Reflects the current MISSING_FEATURES_TODO.md (156 systems).
 
 ---
 
@@ -63,20 +63,20 @@
 | 128 | Exit Scenario Engine | ⬜ | — |
 | 129 | AI Vendor Upgrade Path | ⬜ | — |
 | 130 | End-to-End Mockup Validation | ⬜ | — |
-| **131** | **THE BUSINESS OS BIBLE** | **✅ COMPLETE** | `docs/architecture/THE_BUSINESS_OS_BIBLE.md` — 39 sections, all 154 systems documented |
+| **131** | **THE BUSINESS OS BIBLE** | **✅ COMPLETE** | `docs/architecture/THE_BUSINESS_OS_BIBLE.md` — 39 sections, all 156 systems documented |
 
 ---
 
 ## SYSTEM OVERVIEW
 
-- **Total systems:** 154 (22 built · 132 remaining)
+- **Total systems:** 156 (24 built · 132 remaining)
 - **Phase 1:** 10/10 complete — ✅ Test Engine (248 tests, 4 bugs caught)
 - **Phase 2:** 10/11 + #133 shipped — ✅ Test Engine (455 tests, 7 bugs caught)
 - **Phase 3:** 1/11 complete (#24 Financial Safety covered by #14.5)
 - **Phase 15:** 1/4 complete (#131 Business OS Bible)
 - **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis — #133 OTel now built
-- **Addendum 2:** 9 systems (#146-#154) from 22-repo analysis
-- **Overall progress:** 24/154 systems shipped (15.6%)
+- **Addendum 2:** 11 systems (#146-#156) from 22-repo analysis — #150 (GitHub MCP) + #151 (Vercel MCP) added
+- **Overall progress:** 24/156 systems shipped (15.4%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
 - **Test coverage:** ~1180+ tests across all suites, all passing on Windows (4 pre-existing bugs + 1 P1 test suite)
@@ -147,11 +147,11 @@ Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~374 fixed · ~95 re
 
 ## KEY DOCUMENTS
 
-- `MISSING_FEATURES_TODO.md` — Full roadmap with all descriptions (154 systems)
+- `MISSING_FEATURES_TODO.md` — Full roadmap with all descriptions (156 systems)
 - `.opencode/SYSTEM_EXPLANATION_TEMPLATE.md` — 24-section explainer framework
 - `scripts/extract-system.sh` — Auto-extractor for `/explain p#N` command
 - `PROJECT_MEMORY.md` — Full project context (agents, architecture, files map)
-- `docs/architecture/THE_BUSINESS_OS_BIBLE.md` — Complete system playbook (39 sections, all 154 systems)
+- `docs/architecture/THE_BUSINESS_OS_BIBLE.md` — Complete system playbook (39 sections, all 156 systems)
 - `docs/architecture/PHASE_3_GAP_ANALYSIS.md` — Complete 22-repo gap analysis report
 
 

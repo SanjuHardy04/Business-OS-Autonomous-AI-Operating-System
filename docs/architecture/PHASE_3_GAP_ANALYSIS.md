@@ -392,6 +392,6 @@ Nine new systems to add to MISSING_FEATURES_TODO.md:
 ## Next Steps
 
 1. **Boss approves** this analysis or requests changes
-2. Update `MISSING_FEATURES_TODO.md` with new systems #146-#154
+2. Update `MISSING_FEATURES_TODO.md` with new systems #146-#156
 3. Update `BUILD_STATUS.md` with new scope
 4. Sprint planning for Tier 1 systems

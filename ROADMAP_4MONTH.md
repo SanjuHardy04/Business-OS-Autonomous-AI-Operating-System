@@ -1,6 +1,6 @@
 # 🗺️ AETHOS — 4-Month Battle Plan to Full Production
 
-> **From 22 systems to 154. From zero users to real-world proven.**
+> **From 22 systems to 156. From zero users to real-world proven.**
 > Build → Trial → Learn → Complete → Ship.
 
 ---
@@ -572,7 +572,7 @@ Day Ends → Tomorrow: repeat with smarter agents
 |---|--------|------|----------------|
 | **128** | Exit Scenario Engine 🔄 | 4 | Keep / Sell / Franchise / License / Acquire. Designed for flexibility |
 | **129** | AI Vendor Upgrade Path 🔄 | 3 | Replace AI vendors easily, no technical debt |
-| **130** | End-to-End Mockup Validation ✅ | 7 | Run ALL 154 systems in one full mockup business. Catch every bug, edge case, broken integration. **Final greenlight before production.** |
+| **130** | End-to-End Mockup Validation ✅ | 7 | Run ALL 156 systems in one full mockup business. Catch every bug, edge case, broken integration. **Final greenlight before production.** |
 | | _Fix #4 SOP gaps_ | _(2)_ | _(1) alerts beyond UI (2) step rollback (3) dry-run (4) pause/resume (5) SOP variables_ |
 
 **Total Phase 15: 3 systems ~ 14 days**
@@ -713,7 +713,7 @@ MONTH 4 ────────────────────────
 
 | Asset | Description | Value |
 |-------|-------------|-------|
-| ✅ **154 production systems** | Every feature from the roadmap, fully tested | Priceless |
+| ✅ **156 production systems** | Every feature from the roadmap, fully tested | Priceless |
 | 🧪 **7,000+ automated tests** | 10x more than most 20-person startups | $200K+ value |
 | 📚 **100+ acquisition lessons** | Real customer psychology data from trial | $100K+ consulting value |
 | 🧠 **Trained AI agents** | Agents that learned from real mistakes | Time savings: 10 employees |
@@ -781,7 +781,7 @@ After this file is built, you now have a single source of truth:
 
 After 4 months, AethOS is ready when:
 
-- [ ] All 154 systems built and tested (7,000+ tests)
+- [ ] All 156 systems built and tested (7,000+ tests)
 - [ ] 30-day trial completed with documented learnings
 - [ ] Frontend deployed on Vercel with custom domain
 - [ ] Backend deployed on VPS/Railway with Fortress mode active
