@@ -139,9 +139,19 @@ docs/deployment/ (2): FINAL_PRODUCTION_SETUP, DEPLOY_VERCEL_FORTRESS
 5. **Updated todo total** — 154→156 systems (17 built · 139 remaining).
 6. **`tsc --noEmit` — 0 errors.**
 
+### Completed This Session (2026-07-12 — System #141 Web Browser Agent Build)
+1. **Built System #141 — Web Browser Agent** — Playwright-based browser engine giving AethOS agents the ability to see and interact with real web pages:
+   - **Backend** (7 core files): `server/browser/` — config.ts (14 Zod knobs, env overrides), security.ts (URL validation blocking javascript:/file:/data: protocols + private IPs, selector sanitization, rate limiting, content truncation), session.ts (Playwright session pool with idle timeout recycling, OS-aware launch args, graceful degradation when playwright missing), tools.ts (6 MCP handlers: navigate, click, type, screenshot, get_content, scroll), index.ts (barrel, registerBrowserTools, init/shutdown)
+   - **Routes**: `server/routes/browser.ts` — 6 Hono endpoints (status, init, shutdown, sessions list, destroy session, destroy all)
+   - **MCP integration**: `server/mcp/server.ts` — added `registerToolHandler()` + local handler dispatch in `executeToolCall`
+   - **Server wiring**: `server/index.ts` — mounts `/api/browser`, calls `initBrowserSystem()` on startup, `shutdownBrowserSystem()` on shutdown
+   - **Tests**: 78 browser tests across 5 files (config 13, security 33, session 13, tools 11, routes 9). 91/91 MCP/server tests also pass. `tsc --noEmit` clean.
+2. **Memory updates**: MISSING_FEATURES_TODO.md #141 [x], BUILD_STATUS.md #141 ✅ (25/156 shipped), BUILD_CHECKLIST.md (browser patterns), MONTH1_BUILD_PLAN.md [x] (3/25 done), loop-run-log.md.
+
 ### Updated Memory / Config Files (this session)
-- `MISSING_FEATURES_TODO.md` — Added #150, #151; removed #64/#136; 154→156 systems
-- `.opencode/BUILD_STATUS.md` — Updated totals (24→26 shipped, 154→156 total, 15.6%→16.7%)
+- `MISSING_FEATURES_TODO.md` — #141 [x]
+- `.opencode/BUILD_STATUS.md` — #141 entry, 25/156 shipped (+ Phase 8: 1/1, Phase 10: 2/22)
 - `.opencode/SESSION_CONTEXT.md` — This update
+- `MONTH1_BUILD_PLAN.md` — #141 [x], progress 3/25
 - `loop-run-log.md` — New entry
-- `MONTH1_BUILD_PLAN.md` — Not affected (MCP already done, GitHub/Vercel are Addendum)
+- `.opencode/BUILD_CHECKLIST.md` — Browser agent patterns added

@@ -423,7 +423,7 @@
 - [ ] **#140 — PLUGIN MARKETPLACE (Git-Subdir)**
   Enhances #68/#109/#110. Install plugins from separate GitHub repos directly — no copying, no forking. Point to a repo subdirectory → native plugin. Risk classification and manifest-driven updates. Source: antigravity + CowAgent.
 
-- [ ] **#141 — WEB BROWSER AGENT**
+- [x] **#141 — WEB BROWSER AGENT** ✅ (2026-07-12)
   CDP-first browser automation (browser-use, 103K★). Agents control real Chrome via DevTools Protocol — click, type, scroll, extract DOM for LLM, screenshot, fill forms. Vision model integration for visual understanding. Headless/headed, remote browser, proxy. Session recording (GIF replay). Self-extending scripts at runtime. Use: web testing, data extraction, form automation, competitor monitoring. Source: browser-use.
 
 - [ ] **#142 — SELF-EVOLUTION SYSTEM (Deep Dream)**

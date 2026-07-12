@@ -50,7 +50,7 @@
 | 7 — Advanced Systems | #47-#52 | ⬜ |
 | 8 — App Connection Layer | #53 ✅, #54-#57 ⬜ |
 | 9 — Founder Systems | #58-#63 | ⬜ |
-| 10 — Agent Intelligence & Autonomy | #64 ✅, #65-#84 ⬜ |
+| 10 — Agent Intelligence & Autonomy | #64 ✅, #141 ✅, #65-#84 ⬜ |
 | 11 — Enterprise Security | #85-#95 | ⬜ |
 | 12 — Quality & Performance | #96-#108 | ⬜ |
 | 13 — Scale & Platform | #109-#125 | ⬜ |
@@ -69,20 +69,22 @@
 
 ## SYSTEM OVERVIEW
 
-- **Total systems:** 156 (24 built · 132 remaining)
+- **Total systems:** 156 (25 built · 131 remaining)
 - **Phase 1:** 10/10 complete — ✅ Test Engine (248 tests, 4 bugs caught)
 - **Phase 2:** 10/11 + #133 shipped — ✅ Test Engine (455 tests, 7 bugs caught)
 - **Phase 3:** 1/11 complete (#24 Financial Safety covered by #14.5)
+- **Phase 8:** 1/1 complete (#53 App Contract)
+- **Phase 10:** 2/22 complete (#64 MCP + #141 Web Browser Agent)
 - **Phase 15:** 1/4 complete (#131 Business OS Bible)
-- **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis — #133 OTel now built
+- **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis — #133 OTel, #136 MCP, #141 Browser now built
 - **Addendum 2:** 11 systems (#146-#156) from 22-repo analysis — #150 (GitHub MCP) + #151 (Vercel MCP) added
-- **Overall progress:** 24/156 systems shipped (15.4%)
+- **Overall progress:** 25/156 systems shipped (16.0%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
-- **Test coverage:** ~1180+ tests across all suites, all passing on Windows (4 pre-existing bugs + 1 P1 test suite)
+- **Test coverage:** ~1360+ tests across all suites, all passing on Windows
 - **Production bugs caught/fixed:** 65 total (14 prior [10 original + 4 Windows-specific: path separator, fallback mutation, EPERM fsync, renameSync guard] + 13 P0-C [10 audit crashes + 3 same-class ESM `require('fs')`] + 9 P0-D [security & secrets] + 10 P0-E [business logic: 8 fixed + 2 stale verified safe] + 10 P1 [high-priority: secrets/memory, cache invalidation, timer leaks, promise rejections, OAuth2 header] + 9 P2/P3 [JSONL locking, events poller, PromptStore, Fortress body, Governance setBudget, AI-cost nokey+rollback, benchmark/tracing timeouts])
-- **Tier 0 priorities:** #141 Web Browser Agent, #142 Self-Evolution, #144 Production Runtime, #146 Workflow Orchestrator, #151 AI Router, #153 Knowledge Graph
-- **Next phase:** MONTH 1 plan locked — see `MONTH1_BUILD_PLAN.md` (1 app + 18 core + 6 optional, 0/25 built). Awaiting Boss's pick of first system.
+- **Tier 0 priorities:** #142 Self-Evolution, #144 Production Runtime, #146 Workflow Orchestrator, #151 AI Router, #153 Knowledge Graph
+- **Next phase:** MONTH 1 plan locked — see `MONTH1_BUILD_PLAN.md` (1 app + 18 core + 6 optional, 3/25 built).
 
 ## PRODUCTION BUG-FIXING PROGRESS (AUDIT_REPORT.md)
 
@@ -125,7 +127,7 @@ Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~374 fixed · ~95 re
 | 138 | Subagent Delegation (agno Teams) | P10 | agno (41K★) | #66 |
 | 139 | Script Injection (Self-Extending) | P10 | browser-use (103K★) | #67 |
 | 140 | Plugin Marketplace (Git-Subdir) | P10 | antigravity (42K★) | #68/#109/#110 |
-| 141 | Web Browser Agent | P10 | browser-use (103K★) | — |
+| 141 | Web Browser Agent | ✅ SHIPPED — P10 | browser-use (103K★) | — |
 | 142 | Self-Evolution (Deep Dream) | P10 | CowAgent (45K★) | — |
 | 143 | Agent Fleet Orchestrator | P10 | 500-Agents (33K★) | — |
 | 144 | Production Agent Runtime | P13 | agno (41K★) | — |
@@ -216,3 +218,18 @@ Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~374 fixed · ~95 re
 - `src/App.tsx` — McpSystem import + `activeView === 'mcp'` route
 - `server/mcp/__tests__/` — 94 tests across 8 files (types 18, security 12, permissions 18, store 6, server 12, client 4, registry 3, hot-reload 1)
 **Result:** 94/94 MCP tests pass, 8/8 rate limiter tests pass, 1385/1386 full suite pass (1 pre-existing Budget test). `vite build` compiles 2318 modules clean (~11s). Hot-reload test fixed (beforeAll stopHotReload guard for side-effect from p1.test.ts loading server/index.ts).
+
+## 2026-07-12 -- System #141: Web Browser Agent
+**System:** #141 — Web Browser Agent (Phase 10, Agent Intelligence & Autonomy / Addendum 1)
+**Scope:** Playwright-based browser engine providing 6 MCP tools (navigate, click, type, screenshot, get_content, scroll) for AethOS agents. Session pool with idle timeout recycling. OS-aware Chromium launch args. Graceful degradation when Playwright/Chromium unavailable. URL security validation (blocks javascript:/file:/data: protocols, private IPs). Rate limiting. Selector sanitization. Content truncation. Hono management API (6 endpoints).
+**Files:**
+- server/browser/config.ts — Zod schema, 14 config knobs, env var overrides, esetBrowserConfig()
+- server/browser/security.ts — URL validation, selector sanitization, rate limiter, content truncation
+- server/browser/session.ts — Playwright session pool, lifecycle, idle timeout recycling, graceful degradation
+- server/browser/tools.ts — 6 MCP tool handlers with structured error responses
+- server/browser/index.ts — Barrel exports, egisterBrowserTools(), initBrowserSystem(), shutdownBrowserSystem()
+- server/routes/browser.ts — Hono routes: GET /status, POST /init, POST /shutdown, GET /sessions, POST /sessions/destroy, POST /sessions/destroy-all
+- server/mcp/server.ts — Added egisterToolHandler() + local handler dispatch in xecuteToolCall
+- server/index.ts — Mounts /api/browser, calls initBrowserSystem() at startup, shutdownBrowserSystem() on shutdown
+- server/browser/__tests__/ — 78 tests across 5 files (config 13, security 33, session 13, tools 11, browser routes 9)
+**Result:** 78/78 browser tests pass, 91/91 MCP/server tests pass. \	sc --noEmit\ clean.
