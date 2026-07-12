@@ -38,6 +38,7 @@ import { HallucinationDashboard } from './components/HallucinationDashboard';
 import { ModelLab } from './components/ModelLab';
 import { PromptConsole } from './components/PromptConsole';
 import { McpSystem } from './components/McpSystem';
+import { OrchestratorPage } from './components/OrchestratorPage';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ShieldCheck, Bell, X } from 'lucide-react';
@@ -476,6 +477,11 @@ function AppContent() {
         {activeView === 'mcp' && (
           <ErrorBoundary>
             <McpSystem />
+          </ErrorBoundary>
+        )}
+        {activeView === 'orchestrator' && (
+          <ErrorBoundary>
+            <OrchestratorPage />
           </ErrorBoundary>
         )}
 

@@ -36,6 +36,7 @@
 | 19 | AI Memory & Context System | ✅ SHIPPED (81 tests) | `server/memory/` — 3-tier memory, hybrid BM25 retrieval, 12 Hono endpoints, 4-view React frontend, 9 benchmarks (3.59s) |
 | 20 | Observability & Logging System | ⬜ (OTel #133 built) | Real-time dashboard, alerts, RCA — OTel integration (#133) done: 3 files, 35 tests, OTLP HTTP exporter |
 | **133** | **OpenTelemetry Integration** | **✅ SHIPPED (35 tests)** | `server/observability/otel.ts`, `otel-bridge.ts`, `auto-instrumentation.ts` — OTLP HTTP export, custom span bridge, auto-instrumentation, sample rate |
+| **146** | **Agentic Workflow Orchestrator** | **✅ SHIPPED (92 tests)** | `server/orchestrator/` — YAML-parsed DAG execution, triggers, filesystem store, checkpoint save/restore, queue/retry/pause/cancel, 14 Hono endpoints, React 3-tab UI |
 
 ---
 
@@ -69,7 +70,7 @@
 
 ## SYSTEM OVERVIEW
 
-- **Total systems:** 156 (25 built · 131 remaining)
+- **Total systems:** 156 (26 built · 130 remaining)
 - **Phase 1:** 10/10 complete — ✅ Test Engine (248 tests, 4 bugs caught)
 - **Phase 2:** 10/11 + #133 shipped — ✅ Test Engine (455 tests, 7 bugs caught)
 - **Phase 3:** 1/11 complete (#24 Financial Safety covered by #14.5)
@@ -78,13 +79,13 @@
 - **Phase 15:** 1/4 complete (#131 Business OS Bible)
 - **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis — #133 OTel, #136 MCP, #141 Browser now built
 - **Addendum 2:** 11 systems (#146-#156) from 22-repo analysis — #150 (GitHub MCP) + #151 (Vercel MCP) added
-- **Overall progress:** 25/156 systems shipped (16.0%)
+- **Overall progress:** 26/156 systems shipped (16.7%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
-- **Test coverage:** ~1360+ tests across all suites, all passing on Windows
+- **Test coverage:** ~1450+ tests across all suites, all passing on Windows
 - **Production bugs caught/fixed:** 65 total (14 prior [10 original + 4 Windows-specific: path separator, fallback mutation, EPERM fsync, renameSync guard] + 13 P0-C [10 audit crashes + 3 same-class ESM `require('fs')`] + 9 P0-D [security & secrets] + 10 P0-E [business logic: 8 fixed + 2 stale verified safe] + 10 P1 [high-priority: secrets/memory, cache invalidation, timer leaks, promise rejections, OAuth2 header] + 9 P2/P3 [JSONL locking, events poller, PromptStore, Fortress body, Governance setBudget, AI-cost nokey+rollback, benchmark/tracing timeouts])
-- **Tier 0 priorities:** #142 Self-Evolution, #144 Production Runtime, #146 Workflow Orchestrator, #151 AI Router, #153 Knowledge Graph
-- **Next phase:** MONTH 1 plan locked — see `MONTH1_BUILD_PLAN.md` (1 app + 18 core + 6 optional, 3/25 built).
+- **Tier 0 priorities:** #142 Self-Evolution, #144 Production Runtime, #151 AI Router, #153 Knowledge Graph
+- **Next phase:** MONTH 1 plan locked — see `MONTH1_BUILD_PLAN.md` (1 app + 18 core + 6 optional, 4/25 built — Phase A 4/5 done).
 
 ## PRODUCTION BUG-FIXING PROGRESS (AUDIT_REPORT.md)
 
@@ -108,7 +109,7 @@ Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~374 fixed · ~95 re
 
 30-day trial requires 18 core systems (not just the 9 in ROADMAP_4MONTH.md). Boss caught the missing connection layer (#53). Full list, organized in 3 build phases:
 
-**Phase A — Foundation + Connection:** TweetGenius app, #53 App Contract, #64/#136 MCP ✅, #141 Browser, #146 Orchestrator, #21 Kill Switch
+**Phase A — Foundation + Connection:** TweetGenius app, #53 App Contract ✅, #64/#136 MCP ✅, #141 Browser ✅, #146 Orchestrator ✅, #21 Kill Switch
 **Phase B — Agent Foundation + Safety:** #44/#134 Dept AI Instructions, #45 Inter-Dept Comms, #49 QA, #37 Trust, #32 Psychology, #33 Acquisition, #26 Devil's Advocate
 **Phase C — Trial-Ready:** #34 Marketing Engine, #48 Experimentation, #43 Incident Response, #22 Comms Hub, #23 Tasks, #25 Unit Economics, #55 Product Intel, #135 Multi-Channel, #38 Zero Trust, #41 Red Team
 
@@ -137,7 +138,7 @@ Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~374 fixed · ~95 re
 
 | # | Feature | Phase | Source Repo | Enhances | Est. Savings |
 |---|---------|-------|-------------|----------|-------------|
-| 146 | Agentic Workflow Orchestrator | P2 | Kestra (27K★) | — | $8,900/mo |
+| 146 | Agentic Workflow Orchestrator | ✅ SHIPPED — P2 | Kestra (27K★) | — | $8,900/mo |
 | 147 | Workflow Visual Composer | P6 | Motia (3.5K★) | #146 | $6,500/mo |
 | 148 | Private Agent Messenger | P5 | Akari (200★) | — | — |
 | 149 | Visual Business App Builder | P7 | NocoBase (23K★) | — | $18,000/mo |

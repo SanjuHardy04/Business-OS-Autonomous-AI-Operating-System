@@ -148,10 +148,21 @@ docs/deployment/ (2): FINAL_PRODUCTION_SETUP, DEPLOY_VERCEL_FORTRESS
    - **Tests**: 78 browser tests across 5 files (config 13, security 33, session 13, tools 11, routes 9). 91/91 MCP/server tests also pass. `tsc --noEmit` clean.
 2. **Memory updates**: MISSING_FEATURES_TODO.md #141 [x], BUILD_STATUS.md #141 ✅ (25/156 shipped), BUILD_CHECKLIST.md (browser patterns), MONTH1_BUILD_PLAN.md [x] (3/25 done), loop-run-log.md.
 
+### Completed This Session (2026-07-12 — System #146 Agentic Workflow Orchestrator Build)
+1. **Built System #146 — Agentic Workflow Orchestrator** — DAG-based YAML-defined workflow engine giving AethOS agents the ability to define, execute, and monitor multi-step agent pipelines:
+   - **Backend** (6 core files): `server/orchestrator/` — types.ts (Zod schemas: Flow, Step, FlowExecution, StepExecution, FlowCheckpoint, TriggerDefinition + constants), parser.ts (YAML parsing via js-yaml + Zod validation, topological sort with Kahn's algorithm, cycle detection, DAG layers), engine.ts (DAG layer execution, retry w/ exponential backoff, cascade failure, on_failed pause/skip/fail, AbortSignal timeout, checkpoint save/restore, queue depth tracking), triggers.ts (cron/event/flow_completion/manual trigger registration, event handler dispatching, cron cleanup), store.ts (FlowFileStore/HistoryFileStore/CheckpointStore — BaseFileStore + JSONL + withFileLockSync), index.ts (barrel)
+   - **Routes**: `server/routes/orchestrator.ts` — 14 Hono endpoints (health, list, get, create, update, delete, import YAML, export YAML, validate, execute by ID, execution detail, execution history, cancel execution, flow list)
+   - **Bug fix**: Route ordering — moved `/health` and `/executions` before `/:id` to prevent trie router shadowing (4 404s fixed)
+   - **Frontend**: `src/components/OrchestratorPage.tsx` (3-tab UI: Flows list, Executions history, Health status + YAML import modal + run/cancel controls + status badges + step visualization), `src/components/Sidebar.tsx` (AGENT INTELLIGENCE & AUTONOMY → Workflow Orchestrator entry), `src/App.tsx` (activeView routing)
+   - **API Client**: `api.orchestrator` with 12 methods in `src/api/client.ts`
+   - **Server wiring**: `server/index.ts` — mounts `/api/orchestrator`, calls `initOrchestrator()` with data dir
+   - **Tests**: 92 tests across 7 describe blocks (parser 11, DAG 10, validateFlow 5, engine 18, FlowFileStore 6, HistoryFileStore 8, CheckpointStore 5, Triggers 8, Routes 18, Edge Cases 3) — **all 92 pass, 0 failures, 178 expect() calls**
+2. **Memory updates**: BUILD_STATUS.md #146 ✅ (26/156 shipped), BUILD_CHECKLIST.md (9 orch patterns), MONTH1_BUILD_PLAN.md #146 [x] (4/25 done), loop-run-log.md.
+
 ### Updated Memory / Config Files (this session)
 - `MISSING_FEATURES_TODO.md` — #141 [x]
-- `.opencode/BUILD_STATUS.md` — #141 entry, 25/156 shipped (+ Phase 8: 1/1, Phase 10: 2/22)
+- `.opencode/BUILD_STATUS.md` — #141 entry, 25/156 shipped (+ Phase 8: 1/1, Phase 10: 2/22); updated to #146 entry, 26/156 shipped
 - `.opencode/SESSION_CONTEXT.md` — This update
-- `MONTH1_BUILD_PLAN.md` — #141 [x], progress 3/25
+- `MONTH1_BUILD_PLAN.md` — #141 [x], #146 [x], progress 4/25
 - `loop-run-log.md` — New entry
-- `.opencode/BUILD_CHECKLIST.md` — Browser agent patterns added
+- `.opencode/BUILD_CHECKLIST.md` — Browser + Orchestrator patterns added

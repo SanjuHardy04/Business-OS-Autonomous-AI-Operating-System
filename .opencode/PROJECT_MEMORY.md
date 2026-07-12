@@ -362,7 +362,7 @@ Your SaaS App (ANY app — AI writing tool, CRM, task manager, analytics, etc.)
 
 ## 8. THE 131 SYSTEMS ROADMAP
 
-All 156 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: 10/11 shipped** (#19 AI Memory & Context System now built) + **Phase 15: 1/4 done** (#131 Business OS Bible). **Addendum: 14 new systems added** (#132-#145 from 8-repo analysis). **Plus: 5-Layer Cost Optimization System** with **Custom Provider System** — runtime-extensible AI providers + per-agent model overrides.
+All 156 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: 11/11 shipped** (#19 AI Memory & Context System + #146 Workflow Orchestrator now built) + **Phase 15: 1/4 done** (#131 Business OS Bible). **Addendum: 14 new systems added** (#132-#145 from 8-repo analysis). **Plus: 5-Layer Cost Optimization System** with **Custom Provider System** — runtime-extensible AI providers + per-agent model overrides.
 
 ### ✅ Phase 1 COMPLETE — Foundation (Systems 1-10)
 | # | System | Status | Key Files |
@@ -393,6 +393,7 @@ All 156 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | 19 | **AI Memory & Context System** | ✅ | 72 | 0 |
 | 20 | **Observability & Logging System** | ✅ (via #133 + v2) | 159 |
 | **133** | **OpenTelemetry Integration** | **✅ SHIPPED (159 tests)** | `otel.ts`, `otel-bridge.ts`, `auto-instrumentation.ts` — OTLP HTTP export, custom span bridge, auto-instrument, 320-strong observability suite. **v2 adds**: `openinference.ts` (OpenInference LLM spans), `log-correlation.ts` (trace_id in every log line), `agent-metrics.ts` (prom-client per-agent counters/histograms/gauges), `/metrics` dual-registry Prometheus endpoint |
+| **146** | **Agentic Workflow Orchestrator** | **✅ SHIPPED (92 tests)** | `server/orchestrator/` — YAML-parsed DAG execution, triggers, filesystem store, checkpoint save/restore, queue/retry/pause/cancel, 14 Hono endpoints, React 3-tab UI |
 
 ### ✅ Phase 1 — Foundation (Systems 1-10) — All with tests ✅ Test Engine
 | # | System | Status | Tests | Bugs Caught |
@@ -674,6 +675,11 @@ All 156 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | `server/knowledge/` | Knowledge System — 8 files: types, store, embedding, vector, sync (QA gate), retrieval, seeds |
 | `server/sandbox/` | Self-Learning Sandbox — 7 files: types, observations, hypothesis, runner, safety, cost, orchestrator |
 | `server/memory/` | AI Memory System — 7 files (types, working, episodic, semantic, consolidation, retrieval, index) — 72 tests |
+| `server/orchestrator/types.ts` | Zod schemas: Flow, Step, FlowExecution, StepExecution, FlowCheckpoint, TriggerDefinition + constants |
+| `server/orchestrator/parser.ts` | YAML parsing (js-yaml + Zod), topological sort (Kahn's algorithm), cycle detection, DAG layers, validateFlow warnings |
+| `server/orchestrator/engine.ts` | DAG layer execution, retry w/ exponential backoff, cascade failure, on_failed pause/skip/fail, AbortSignal timeout, checkpoint save/restore, queue depth tracking, event publishing |
+| `server/orchestrator/triggers.ts` | Cron/event/flow_completion/manual trigger registration, event handler dispatching, cron cleanup |
+| `server/orchestrator/store.ts` | FlowFileStore, HistoryFileStore, CheckpointStore — BaseFileStore + JSONL + withFileLockSync, retention enforcement |
 | `server/ai/generic-provider.ts` | Generic OpenAI-compatible provider — runtime custom provider support |
 | `server/ai/agent-models.ts` | Per-agent model override system |
 | `server/ai/router.ts` | Core AI router — provider registry, custom providers, cost optimization, hallucination checking |
@@ -695,6 +701,7 @@ All 156 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | `server/routes/knowledge.ts` | Knowledge — 12 endpoints: search, write, stats, config, seed, decay, health |
 | `server/routes/sandbox.ts` | Sandbox — experiment lifecycle, observation CRUD, hypothesis management, run/stop/status |
 | `server/routes/memory.ts` | Memory — 12 endpoints: health, summary, write/search/count working/episodic/semantic, state reset, consolidate, stats, config |
+| `server/routes/orchestrator.ts` | Orchestrator — 14 endpoints: health, list, get, create, update, delete, import YAML, export YAML, validate, execute, execution detail, execution history, cancel execution |
 
 ### Documentation
 | File | What it does |
@@ -706,7 +713,7 @@ All 156 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 |---|---|
 | `App.tsx` | Main app — view routing, data loading, notification panel, modals |
 | `main.tsx` | Entry point |
-| `api/client.ts` | API client with auth headers — all endpoints (accountability, knowledge, policy, etc.) |
+| `api/client.ts` | API client with auth headers — all endpoints (accountability, knowledge, policy, contract, mcp, browser, orchestrator, etc.) |
 | `components/Dashboard/` | Founder Dashboard — 18 files, 14 widgets, keyboard shortcuts |
 | `components/PolicyEngine.tsx` | Policy Engine UI — category browser, CRUD, toggle, violation log, test evaluator |
 | `components/Settings.tsx` | Command center — 6-tab settings: General, AI Providers (5 API keys + custom provider mgmt), Agent Models (per-agent model assignment), Backup, Growth (via GrowthSettings), Connections, System |
@@ -723,7 +730,8 @@ All 156 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | `components/KillSwitches.tsx` | Emergency shutdown — global pause/kill/revive |
 | `components/SecurityCenter.tsx` | Security monitoring |
 | `components/FinOpsOverview.tsx` | Cost & budget management |
-| `components/Sidebar.tsx` | Navigation sidebar with 5 sections (INTELLIGENCE includes Business Brain) |
+| `components/OrchestratorPage.tsx` | Workflow Orchestrator UI — 3 tabs (Flows, Executions, Health), YAML import modal, run/cancel controls, status badges, step visualization |
+| `components/Sidebar.tsx` | Navigation sidebar with 5 sections (INTELLIGENCE includes Business Brain, AGENT INTELLIGENCE & AUTONOMY includes Workflow Orchestrator + MCP) |
 
 ---
 
@@ -772,6 +780,7 @@ All 156 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | `~/.business-os/data/dashboard-snapshots.jsonl` | Dashboard history snapshots |
 | `~/.business-os/data/manual-dashboard-data.json` | Manually entered business numbers |
 | `~/.business-os/memory/` | Memory System data (working, episodic, semantic tiers) |
+| `~/.business-os/orchestrator/` | Orchestrator flows, execution history, checkpoints |
 | `~/.business-os/backups/` | Daily encrypted backups |
 
 ### Ports
@@ -814,7 +823,7 @@ Every system, every feature, every line of code must pass:
 **Server runtime:** Bun 1.3 on WSL, fallback tsx on Windows native
 **Dev scripts:** `scripts/dev-all.cjs` (health-check, cross-platform, HMR Code Live Log box), `dev:parallel` (concurrently), `start` (production)
 **Test runner:** `bun test` (Bun-native, all ~1130 tests pass)
-**Roadmap:** 156 total systems across 15 phases. 24 shipped (15.4%), all with tests.
+**Roadmap:** 156 total systems across 15 phases. 26 shipped (16.7%), all with tests.
 **Production bugs caught/fixed:** 65 total (14 prior [10 original + 4 Windows-specific: path separator, fallback mutation, EPERM fsync, renameSync guard] + 13 P0-C [10 audit crashes + 3 same-class ESM `require('fs')`] + 9 P0-D [security & secrets] + 10 P0-E [business logic: 8 fixed + 2 stale verified] + 10 P1 [high-priority: secrets/memory, cache invalidation, timer leaks, promise rejections, OAuth2 header] + 60 P2 [medium: dynamic imports, Windows paths, as any casts, empty catches, connection timeouts, performance] + 110 P3 [low: dead code, hardcoded paths, magic numbers, API URLs, emoji, console→logger, shallow clones] + 9 [#016-017: JSONL locking, events poller, PromptStore, Fortress body, Governance setBudget, AI-cost nokey+rollback, benchmark/tracing timeouts]). **All P0-P3 complete.**
 **Recent additions:**
 - **MONTH1_BUILD_PLAN.md** — Complete Month 1 battle plan (1 app + 18 core systems + 6 optional) with checkboxes, 15-year-old explanations, and real 30-day trial examples. Identifies 12 missing systems from original roadmap.
@@ -828,6 +837,7 @@ Every system, every feature, every line of code must pass:
 - `server/observability/otel.ts`, `otel-bridge.ts`, `auto-instrumentation.ts` (3 files, ~300 LOC)
 - **2026-07-12 (Entry #016):** JSONL file locking (P2) — sync `withFileLockSync()` for logger.ts (3 JSONL) + wal.ts (WAL), 398 tests pass, typecheck clean. All P0-P3 complete.
 - **2026-07-12 (Entry #017):** Test suite cleanup — 6 failing patterns fixed: events poller, PromptStore null view, Fortress empty body, Governance setBudget, AI-cost nokey+rollback, benchmark Windows timeouts. **327/327 obs + 71/71 mem = 398/398 all pass. tsc --noEmit 0 errors.**
+- **2026-07-12 (System #146):** Agentic Workflow Orchestrator — 9 backend files (types, parser, engine, triggers, store, routes) + 2 frontend files (OrchestratorPage, Sidebar, App.tsx) + 1 test file. YAML-defined DAG execution pipeline with topological sort, retry w/ exponential backoff, cascade failure, checkpoint save/restore, cron/event/manual triggers, 14 Hono endpoints, 92 tests all pass. Fixed Hono route ordering bug (/health + /executions before /:id). **0 failures. 26/156 shipped (16.7%).** Added `server/orchestrator/` dir, `server/routes/orchestrator.ts`, `src/components/OrchestratorPage.tsx`. Updated BUILD_STATUS.md, BUILD_CHECKLIST.md (9 orch patterns), MONTH1_BUILD_PLAN.md #146 [x] (4/25), loop-run-log.md.
 
 ---
 

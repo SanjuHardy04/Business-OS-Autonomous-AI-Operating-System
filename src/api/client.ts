@@ -841,4 +841,35 @@ export const api = {
     discover: () => request<{ success: boolean }>('/mcp/discover', { method: 'POST' }),
     health: () => request<{ config: import('../../server/mcp/types').McpConfig; permissions: Record<string, unknown>; registry: Record<string, unknown>; server: Record<string, unknown> }>('/mcp/health'),
   },
+  orchestrator: {
+    health: () => request<Record<string, unknown>>('/orchestrator/health'),
+    list: () => request<{ flows: import('../../server/orchestrator/types').Flow[]; total: number }>('/orchestrator'),
+    get: (id: string) => request<import('../../server/orchestrator/types').Flow>(`/orchestrator/${id}`),
+    create: (data: import('../../server/orchestrator/types').Flow) =>
+      request<{ flow: import('../../server/orchestrator/types').Flow; warnings: string[] }>('/orchestrator', { method: 'POST', body: JSON.stringify(data) }),
+    update: (id: string, data: Partial<import('../../server/orchestrator/types').Flow>) =>
+      request<{ flow: import('../../server/orchestrator/types').Flow; warnings: string[] }>(`/orchestrator/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    delete: (id: string) =>
+      request<{ success: boolean; flowId: string }>(`/orchestrator/${id}`, { method: 'DELETE' }),
+    importYaml: (yaml: string, id?: string) =>
+      request<{ flow: import('../../server/orchestrator/types').Flow }>('/orchestrator/import', { method: 'POST', body: JSON.stringify({ yaml, id }) }),
+    exportYaml: (id: string) =>
+      request<{ yaml: string }>(`/orchestrator/${id}/export`),
+    validate: (data: import('../../server/orchestrator/types').Flow) =>
+      request<{ valid: boolean; steps: number; layers: number; orderedSteps: string[]; warnings: string[] }>('/orchestrator/validate', { method: 'POST', body: JSON.stringify(data) }),
+    execute: (id: string) =>
+      request<import('../../server/orchestrator/types').FlowExecution>(`/orchestrator/${id}/execute`, { method: 'POST' }),
+    getExecution: (runId: string) =>
+      request<import('../../server/orchestrator/types').FlowExecution>(`/orchestrator/executions/${runId}`),
+    listExecutions: (flowId?: string, limit?: number) => {
+      const params = new URLSearchParams();
+      if (flowId) params.set('flowId', flowId);
+      if (limit) params.set('limit', String(limit));
+      const qs = params.toString();
+      return request<{ executions: import('../../server/orchestrator/types').FlowExecution[]; total: number; offset: number }>(
+        `/orchestrator/executions${qs ? `?${qs}` : ''}`);
+    },
+    cancelExecution: (runId: string) =>
+      request<{ success: boolean; runId: string }>(`/orchestrator/executions/${runId}/cancel`, { method: 'POST' }),
+  },
 };

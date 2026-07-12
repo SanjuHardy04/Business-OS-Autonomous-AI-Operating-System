@@ -72,6 +72,7 @@ const NAV_SECTIONS = [
     title: 'AGENT INTELLIGENCE & AUTONOMY',
     items: [
       { id: 'mcp', label: 'MCP Servers', icon: Plug },
+      { id: 'orchestrator', label: 'Workflow Orchestrator', icon: GitBranch },
     ]
   },
   {

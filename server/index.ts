@@ -56,7 +56,7 @@ import { seedKnowledgeBase } from './knowledge/seeds';
 import { setEmbeddingApiKey } from './knowledge/embedding';
 import { decayConfidence } from './knowledge/sync';
 import { serve } from '@hono/node-server';
-import { onConfigWrite } from './config';
+import { onConfigWrite, BUSINESS_OS_DIR } from './config';
 import { logDataWrite, truncateJournal } from './journal';
 import promptsRoutes from './routes/prompts';
 import observabilityRoutes from './routes/observability';
@@ -325,6 +325,8 @@ import { discoverServers, startHealthChecks } from './mcp/registry';
 import { startHotReload } from './mcp/hot-reload';
 import browserRoutes from './routes/browser';
 import { initBrowserSystem, shutdownBrowserSystem } from './browser';
+import orchestratorRoutes from './routes/orchestrator';
+import { initOrchestrator } from './routes/orchestrator';
 app.route('/api/mcp', mcpRoutes);
 app.route('/api/browser', browserRoutes);
 initMcpStores();
@@ -334,6 +336,10 @@ startHotReload();
 initBrowserSystem().then(ready => {
   if (ready) logger.info('BROWSER', 'System initialized at startup');
 }).catch(e => logger.error('[BROWSER] Startup init failed:', (e as Error)?.message));
+
+import { join } from 'path';
+initOrchestrator(join(BUSINESS_OS_DIR, 'orchestrator'));
+app.route('/api/orchestrator', orchestratorRoutes);
 
 const port = env.PORT;
 
