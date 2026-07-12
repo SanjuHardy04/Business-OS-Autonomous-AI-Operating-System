@@ -40,6 +40,21 @@
 
 ---
 
+## 2026-07-12 -- System #21: Kill Switch — All 78 Tests Passing
+
+**System:** #21 — Kill Switch (Phase 3, Operations)
+
+**Fixes applied:**
+1. **Engine rate counter leak** (`engine.test.ts`): `killRateCounters` accumulated across tests (per-agent, 10/min limit) → after 9 `executeKill` calls on `agent-1` across tests 1-8, test 9 hit the limit. Fix: added `resetEngine()` to `beforeEach`.
+2. **Rate limit test wrong agent**: Tested `agent-2` for the second call, but rate limiter is per-agent. Changed to `agent-1` so the same agent's counter triggers correctly.
+3. **`updateState` no try/catch** (`store.ts:70`): Threw on mutator error instead of returning `null`. Added try/catch wrapper.
+4. **`costAnomalyThreshold` min too high** (`types.ts:74`): `z.number().min(100)` prevented setting to 0 for disabled auto-triggers. Changed to `min(0)`.
+5. **Config test stale value** (`config.test.ts:42`): Used `50` for below-min test but new min is 0. Changed to `-1`.
+
+**Results:** 78/78 kill-switch tests pass. 0 fail.
+
+---
+
 ## PHASE 3-14 — PENDING
 
 | Phase | Systems | Status |

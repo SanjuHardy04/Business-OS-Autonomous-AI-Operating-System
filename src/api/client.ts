@@ -841,6 +841,48 @@ export const api = {
     discover: () => request<{ success: boolean }>('/mcp/discover', { method: 'POST' }),
     health: () => request<{ config: import('../../server/mcp/types').McpConfig; permissions: Record<string, unknown>; registry: Record<string, unknown>; server: Record<string, unknown> }>('/mcp/health'),
   },
+  killSwitch: {
+    health: () => request<{
+      ok: boolean; agentsTracked: number; activeCount: number;
+      pausedCount: number; killedCount: number; lockdownActive: boolean;
+      totalKills: number; totalCostSaved: number; lastKillAt: number | null;
+      autoTriggerConfig: { costAnomalyThreshold: number; trustDropThreshold: number; behaviorAnomalyThreshold: number; sustainedDurationMs: number };
+    }>('/kill-switch/health'),
+    state: () => request<import('../../server/kill-switch/types').KillState>('/kill-switch/state'),
+    getAgent: (agentId: string) => request<import('../../server/kill-switch/types').AgentKillState>(`/kill-switch/agent/${agentId}`),
+    kill: (agentId: string, reason?: string) =>
+      request<{ success: boolean; agentId: string; level: string; newStatus: string; cascadeTargets?: string[] }>(
+        '/kill-switch/kill', { method: 'POST', body: JSON.stringify({ agentId, level: 'kill', triggeredBy: 'manual', reason: reason || 'Manual kill' }) }),
+    pause: (agentId: string, reason?: string) =>
+      request<{ success: boolean; agentId: string; level: string; newStatus: string; cascadeTargets?: string[] }>(
+        '/kill-switch/pause', { method: 'POST', body: JSON.stringify({ agentId, level: 'pause', triggeredBy: 'manual', reason: reason || 'Manual pause' }) }),
+    lockdown: (agentId: string, reason?: string) =>
+      request<{ success: boolean; agentId: string; level: string; newStatus: string; cascadeTargets?: string[] }>(
+        '/kill-switch/lockdown', { method: 'POST', body: JSON.stringify({ agentId, level: 'lockdown', triggeredBy: 'manual', reason: reason || 'Manual lockdown' }) }),
+    revive: (agentId: string) =>
+      request<{ success: boolean; agentId: string; newStatus: string }>(
+        '/kill-switch/revive', { method: 'POST', body: JSON.stringify({ agentId }) }),
+    reviveAll: () => request<{ success: boolean; agentsRevived: number }>('/kill-switch/revive-all', { method: 'POST' }),
+    pauseAll: () => request<{ success: boolean; agentsPaused: number }>('/kill-switch/pause-all', { method: 'POST' }),
+    killAll: () => request<{ success: boolean; agentsKilled: number }>('/kill-switch/kill-all', { method: 'POST' }),
+    lockdownLift: () => request<{ success: boolean }>('/kill-switch/lockdown-lift', { method: 'POST' }),
+    audit: (limit?: number, offset?: number) => {
+      const p = new URLSearchParams();
+      if (limit) p.set('limit', String(limit));
+      if (offset) p.set('offset', String(offset));
+      return request<{ entries: import('../../server/kill-switch/types').AuditEntry[]; total: number }>(`/kill-switch/audit${p.toString() ? `?${p}` : ''}`);
+    },
+    config: () => request<import('../../server/kill-switch/types').KillSwitchConfig>('/kill-switch/config'),
+    updateConfig: (data: Partial<import('../../server/kill-switch/types').KillSwitchConfig>) =>
+      request<import('../../server/kill-switch/types').KillSwitchConfig>('/kill-switch/config', { method: 'PUT', body: JSON.stringify(data) }),
+    resetConfig: () => request<import('../../server/kill-switch/types').KillSwitchConfig>('/kill-switch/config/reset', { method: 'POST' }),
+    cascadeRules: () => request<{ rules: import('../../server/kill-switch/types').CascadeRule[] }>('/kill-switch/cascade-rules'),
+    addCascadeRule: (data: { triggerAgentId: string; targetAgentIds: string[]; level: string; maxHops?: number }) =>
+      request<import('../../server/kill-switch/types').CascadeRule>('/kill-switch/cascade-rules', { method: 'POST', body: JSON.stringify(data) }),
+    deleteCascadeRule: (id: string) =>
+      request<{ success: boolean; ruleId: string }>(`/kill-switch/cascade-rules/${id}`, { method: 'DELETE' }),
+    autoTriggerStatus: () => request<Record<string, unknown>>('/kill-switch/auto-trigger-status'),
+  },
   orchestrator: {
     health: () => request<Record<string, unknown>>('/orchestrator/health'),
     list: () => request<{ flows: import('../../server/orchestrator/types').Flow[]; total: number }>('/orchestrator'),

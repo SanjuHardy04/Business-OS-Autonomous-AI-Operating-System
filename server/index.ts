@@ -40,6 +40,8 @@ import growthRoutes from './routes/growth';
 import psycheRoutes from './routes/psyche';
 import influencerRoutes from './routes/influencer';
 import accountabilityRoutes from './routes/accountability';
+import killSwitchRoutes from './routes/kill-switch';
+import { initKillSwitch } from './kill-switch';
 import { seedProfiles as seedAccountability } from './accountability/store';
 import { seedAccountabilityProfiles as accountabilitySeedData } from './accountability/seeds';
 import { startScheduler as startAccountabilityScheduler } from './accountability/subscriber';
@@ -75,6 +77,7 @@ import { initOtel, shutdownOtel, configureOtel } from './observability/otel';
 initDataDir();
 initKeystore();
 initConnectionsStore();
+initKillSwitch();
 bootstrapFromDisk();
 
 // Wire up the operation journal for zero-loss recovery
@@ -319,6 +322,7 @@ app.route('/api/hallucination', hallucinationRoutes);
 app.route('/api/lab', labRoutes);
 app.route('/api/observability', observabilityRoutes);
 app.route('/api/prompts', promptsRoutes);
+app.route('/api/kill-switch', killSwitchRoutes);
 import mcpRoutes from './routes/mcp';
 import { initMcpStores } from './mcp/store';
 import { discoverServers, startHealthChecks } from './mcp/registry';

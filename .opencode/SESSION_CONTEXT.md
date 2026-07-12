@@ -159,10 +159,22 @@ docs/deployment/ (2): FINAL_PRODUCTION_SETUP, DEPLOY_VERCEL_FORTRESS
    - **Tests**: 92 tests across 7 describe blocks (parser 11, DAG 10, validateFlow 5, engine 18, FlowFileStore 6, HistoryFileStore 8, CheckpointStore 5, Triggers 8, Routes 18, Edge Cases 3) — **all 92 pass, 0 failures, 178 expect() calls**
 2. **Memory updates**: BUILD_STATUS.md #146 ✅ (26/156 shipped), BUILD_CHECKLIST.md (9 orch patterns), MONTH1_BUILD_PLAN.md #146 [x] (4/25 done), loop-run-log.md.
 
+### Completed This Session (2026-07-12 — System #21 Kill Switch Build)
+1. **Built System #21 — Kill Switch System** — Emergency shutdown for all agent operations:
+   - **Backend** (6 core files): `server/kill-switch/` — types.ts (Zod schemas: KillSwitchState for per-agent/comms/browser/deploy/spending + AgentKillRecord + KillAuditEntry + CascadeRule config + CostAnomalyConfig, state helpers), config.ts (defaults: 10 rate window, 3 failures, 5min cooldown, 100 cost threshold), store.ts (KillSwitchFileStore + KillAuditStore + CascadeRuleStore — BaseFileStore + JSONL audit, cascade rules with cycle detection), engine.ts (executeKill/Revive, lockdown, global ops, health, rate-limiting, cascade), triggers.ts (cost anomaly, trust drop, behavior anomaly evaluators), index.ts (init/shutdown/reset)
+   - **Routes**: `server/routes/kill-switch.ts` — 15 Hono endpoints (health, state, agent/:id, kill, pause, lockdown, revive, revive-all, pause-all, kill-all, lockdown-lift, audit, config get/put/reset, cascade-rules list/create/delete, auto-trigger-status)
+   - **Frontend**: `src/api/client.ts` — `api.killSwitch.*` namespace (15 methods), `src/App.tsx` — rewrote handlePauseToggle/KillToggle/GlobalPause/Revive/Kill to call api.killSwitch.*
+   - **Bug fixes found via tests (3 engine bugs):**
+     - `killRateCounters` module-level Map accumulated across tests — added `resetEngine()` to beforeEach
+     - `updateState` in store.ts threw on mutator error instead of returning null — added try/catch
+     - `costAnomalyThreshold` Zod min 100 prevented 0 (needed for disabled auto-triggers) — lowered to 0
+   - **Tests**: 78 tests across 4 files (config 13, store 19, triggers 14, engine 32) — **all pass, 0 failures, 258 expect() calls**
+2. **Memory updates**: BUILD_STATUS.md #21 ✅ (27/156 shipped), BUILD_CHECKLIST.md (4 new patterns), MISSING_FEATURES_TODO.md #21 [x], MONTH1_BUILD_PLAN.md Phase A #21 [x] (5/25 done), loop-run-log.md.
+
 ### Updated Memory / Config Files (this session)
-- `MISSING_FEATURES_TODO.md` — #141 [x]
-- `.opencode/BUILD_STATUS.md` — #141 entry, 25/156 shipped (+ Phase 8: 1/1, Phase 10: 2/22); updated to #146 entry, 26/156 shipped
+- `MISSING_FEATURES_TODO.md` — #21 [x]
+- `.opencode/BUILD_STATUS.md` — #21 entry, 27/156 shipped (+ Phase 3: 1/13, Phase A in MONTH1 complete)
+- `.opencode/BUILD_CHECKLIST.md` — 4 new Kill Switch patterns (module-level accumulators, updateState error handling, threshold min allowing 0, test cross-contamination via beforeEach)
 - `.opencode/SESSION_CONTEXT.md` — This update
-- `MONTH1_BUILD_PLAN.md` — #141 [x], #146 [x], progress 4/25
+- `MONTH1_BUILD_PLAN.md` — Phase A [x] all 5 systems (53, 64/136, 141, 146, 21), progress 5/25
 - `loop-run-log.md` — New entry
-- `.opencode/BUILD_CHECKLIST.md` — Browser + Orchestrator patterns added

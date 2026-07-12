@@ -675,6 +675,7 @@ All 156 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | `server/knowledge/` | Knowledge System — 8 files: types, store, embedding, vector, sync (QA gate), retrieval, seeds |
 | `server/sandbox/` | Self-Learning Sandbox — 7 files: types, observations, hypothesis, runner, safety, cost, orchestrator |
 | `server/memory/` | AI Memory System — 7 files (types, working, episodic, semantic, consolidation, retrieval, index) — 72 tests |
+| `server/kill-switch/` | Kill Switch System — 6 files (types, config, store, engine, triggers, index) — 78 tests, 15 routes |
 | `server/orchestrator/types.ts` | Zod schemas: Flow, Step, FlowExecution, StepExecution, FlowCheckpoint, TriggerDefinition + constants |
 | `server/orchestrator/parser.ts` | YAML parsing (js-yaml + Zod), topological sort (Kahn's algorithm), cycle detection, DAG layers, validateFlow warnings |
 | `server/orchestrator/engine.ts` | DAG layer execution, retry w/ exponential backoff, cascade failure, on_failed pause/skip/fail, AbortSignal timeout, checkpoint save/restore, queue depth tracking, event publishing |
@@ -702,6 +703,7 @@ All 156 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | `server/routes/sandbox.ts` | Sandbox — experiment lifecycle, observation CRUD, hypothesis management, run/stop/status |
 | `server/routes/memory.ts` | Memory — 12 endpoints: health, summary, write/search/count working/episodic/semantic, state reset, consolidate, stats, config |
 | `server/routes/orchestrator.ts` | Orchestrator — 14 endpoints: health, list, get, create, update, delete, import YAML, export YAML, validate, execute, execution detail, execution history, cancel execution |
+| `server/routes/kill-switch.ts` | Kill Switch — 15 endpoints: health, state, agent/:id, kill, pause, lockdown, revive, revive-all, pause-all, kill-all, lockdown-lift, audit, config, cascade-rules, auto-trigger-status |
 
 ### Documentation
 | File | What it does |
@@ -805,25 +807,27 @@ Every system, every feature, every line of code must pass:
 
 ---
 
-## CURRENT STATE — AI Memory & Context System (System #19, 72 tests)
+## CURRENT STATE — Kill Switch System Built (System #21, 78 tests)
 
 **Branch:** main (uncommitted: AI Memory & Context System, memory files, test suites)
 **Total Agents:** 38 (2 Orchestrators + 5 Department Heads + 31 Workers)
+**Systems Shipped:** 27/156 (17.3%)
 **Phase 1 (Systems 1-10):** ✅ 100% complete — all with test suites (248 tests, 4 bugs caught)
 **Phase 2 (Systems 11-20):** ✅ 10/11 shipped — all with test suites (combined 455+ tests, 7 bugs caught)
-**Phases 3-14:** ⬜ All pending
+**Phase 3 (Systems 21-31):** ✅ 1/11 shipped (#21 Kill Switch)
 **Phase 15 (Systems 128-131):** ✅ 1/4 complete (#131 Business OS Bible)
-**Test Coverage:** ~1130 tests across 41 files, 10 production bugs caught
+**Test Coverage:** ~1208 tests across 45 files, 10 production bugs caught
 **Memory System:** Three-tier memory (working LRU+JSON, episodic JSONL, semantic JSON facts), hybrid BM25 retrieval, permission isolation, 12 Hono endpoints, 4-view React frontend, 72 tests, 0 bugs
 **OpenTelemetry (#133):** OTel SDK v2, OTLP HTTP BatchSpanProcessor, custom span bridge + auto-instrumentation middleware. 3 files, 35 tests, 320 in observability suite. 6 packages: @opentelemetry/api, sdk-trace-base, exporter-trace-otlp-http, resources, semantic-conventions, prom-client.
 **WSL2 Test Fix:** 5 health/auth tests mocked fetch — 12 tests now 2.35s (was 43s).
-**Next up:** Ready for Boss to choose next system
+**Phase A (Foundation):** ✅ Complete — #53 Universal App Contract, #64/#136 MCP, #141 Web Browser, #146 Workflow Orchestrator, #21 Kill Switch. All 5 systems built and tested.
+**Next up:** Phase B — Agent Safety systems (#44/#134, #45, #49, #37, #32, #33, #26)
 **Architecture:** Cloudflare Pages (UI, $0) + Railway VPS (encrypted backend, $5-15/mo) + Claude/OpenAI APIs (~$340/mo with 5-layer optimization). Data encrypted via AES-256-GCM, only Boss holds decryption key.
 **Cost optimization:** 5-Layer system reduces AI API costs from $5,643/mo to ~$340/mo (94% savings). Hard cap at $500/mo prevents surprise bills. Custom provider pricing extends savings to any OpenAI-compatible API.
 **Server runtime:** Bun 1.3 on WSL, fallback tsx on Windows native
 **Dev scripts:** `scripts/dev-all.cjs` (health-check, cross-platform, HMR Code Live Log box), `dev:parallel` (concurrently), `start` (production)
-**Test runner:** `bun test` (Bun-native, all ~1130 tests pass)
-**Roadmap:** 156 total systems across 15 phases. 26 shipped (16.7%), all with tests.
+**Test runner:** `bun test` (Bun-native, all ~1208 tests pass)
+**Roadmap:** 156 total systems across 15 phases. 27 shipped (17.3%), all with tests.
 **Production bugs caught/fixed:** 65 total (14 prior [10 original + 4 Windows-specific: path separator, fallback mutation, EPERM fsync, renameSync guard] + 13 P0-C [10 audit crashes + 3 same-class ESM `require('fs')`] + 9 P0-D [security & secrets] + 10 P0-E [business logic: 8 fixed + 2 stale verified] + 10 P1 [high-priority: secrets/memory, cache invalidation, timer leaks, promise rejections, OAuth2 header] + 60 P2 [medium: dynamic imports, Windows paths, as any casts, empty catches, connection timeouts, performance] + 110 P3 [low: dead code, hardcoded paths, magic numbers, API URLs, emoji, console→logger, shallow clones] + 9 [#016-017: JSONL locking, events poller, PromptStore, Fortress body, Governance setBudget, AI-cost nokey+rollback, benchmark/tracing timeouts]). **All P0-P3 complete.**
 **Recent additions:**
 - **MONTH1_BUILD_PLAN.md** — Complete Month 1 battle plan (1 app + 18 core systems + 6 optional) with checkboxes, 15-year-old explanations, and real 30-day trial examples. Identifies 12 missing systems from original roadmap.
@@ -835,6 +839,7 @@ Every system, every feature, every line of code must pass:
 - 65 production bugs caught and fixed by tests
 - `server/memory/` (7 files, ~1.5K LOC) + routes + frontend
 - `server/observability/otel.ts`, `otel-bridge.ts`, `auto-instrumentation.ts` (3 files, ~300 LOC)
+- **2026-07-12 (System #21):** Kill Switch System — emergency shutdown (kill/pause/revive/lockdown, cascade rules, auto-triggers for cost/trust/behavior anomalies, rate-limiting, 15 Hono endpoints, API client, App.tsx handlers). 6 core files + routes. Fixed 3 engine bugs (module-level accumulator, updateState error handling, threshold min value). 78 tests, 0 failures. 27/156 shipped (17.3%). Phase A of MONTH1 complete (5/5 systems). `server/kill-switch/` dir, `server/routes/kill-switch.ts`, `src/App.tsx`, `src/api/client.ts`. Updated BUILD_STATUS.md, BUILD_CHECKLIST.md (4 patterns), MISSING_FEATURES_TODO.md #21 [x], MONTH1_BUILD_PLAN.md [x] (5/25), loop-run-log.md.
 - **2026-07-12 (Entry #016):** JSONL file locking (P2) — sync `withFileLockSync()` for logger.ts (3 JSONL) + wal.ts (WAL), 398 tests pass, typecheck clean. All P0-P3 complete.
 - **2026-07-12 (Entry #017):** Test suite cleanup — 6 failing patterns fixed: events poller, PromptStore null view, Fortress empty body, Governance setBudget, AI-cost nokey+rollback, benchmark Windows timeouts. **327/327 obs + 71/71 mem = 398/398 all pass. tsc --noEmit 0 errors.**
 - **2026-07-12 (System #146):** Agentic Workflow Orchestrator — 9 backend files (types, parser, engine, triggers, store, routes) + 2 frontend files (OrchestratorPage, Sidebar, App.tsx) + 1 test file. YAML-defined DAG execution pipeline with topological sort, retry w/ exponential backoff, cascade failure, checkpoint save/restore, cron/event/manual triggers, 14 Hono endpoints, 92 tests all pass. Fixed Hono route ordering bug (/health + /executions before /:id). **0 failures. 26/156 shipped (16.7%).** Added `server/orchestrator/` dir, `server/routes/orchestrator.ts`, `src/components/OrchestratorPage.tsx`. Updated BUILD_STATUS.md, BUILD_CHECKLIST.md (9 orch patterns), MONTH1_BUILD_PLAN.md #146 [x] (4/25), loop-run-log.md.

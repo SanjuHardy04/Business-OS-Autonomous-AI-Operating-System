@@ -152,8 +152,15 @@ function AppContent() {
 
   const handlePauseToggle = async (id: string) => {
     try {
-      const updated = await api.agents.pause(id) as unknown as Department;
-      setDepartments(prev => prev.map(d => d.id === id ? updated : d));
+      const dept = departments.find(d => d.id === id);
+      if (!dept) return;
+      if (dept.status === 'paused') {
+        await api.killSwitch.revive(id);
+      } else {
+        await api.killSwitch.pause(id);
+      }
+      const agents = await api.agents.list();
+      setDepartments(agents as unknown as Department[]);
     } catch (err) {
       console.error('Pause toggle failed:', err);
     }
@@ -161,8 +168,15 @@ function AppContent() {
 
   const handleKillToggle = async (id: string) => {
     try {
-      const updated = await api.agents.kill(id) as unknown as Department;
-      setDepartments(prev => prev.map(d => d.id === id ? updated : d));
+      const dept = departments.find(d => d.id === id);
+      if (!dept) return;
+      if (dept.status === 'killed') {
+        await api.killSwitch.revive(id);
+      } else {
+        await api.killSwitch.kill(id);
+      }
+      const agents = await api.agents.list();
+      setDepartments(agents as unknown as Department[]);
     } catch (err) {
       console.error('Kill toggle failed:', err);
     }
@@ -198,7 +212,7 @@ function AppContent() {
 
   const handleGlobalPause = async () => {
     try {
-      await Promise.all(departments.filter(d => d.status === 'active').map(d => api.agents.pause(d.id)));
+      const result = await api.killSwitch.pauseAll();
       const agents = await api.agents.list();
       setDepartments(agents as unknown as Department[]);
     } catch (err) {
@@ -208,9 +222,7 @@ function AppContent() {
 
   const handleGlobalRevive = async () => {
     try {
-      const paused = departments.filter(d => d.status === 'paused').map(d => api.agents.pause(d.id));
-      const killed = departments.filter(d => d.status === 'killed').map(d => api.agents.kill(d.id));
-      await Promise.all([...paused, ...killed]);
+      const result = await api.killSwitch.reviveAll();
       const agents = await api.agents.list();
       setDepartments(agents as unknown as Department[]);
     } catch (err) {
@@ -220,7 +232,7 @@ function AppContent() {
 
   const handleGlobalKill = async () => {
     try {
-      await Promise.all(departments.map(d => api.agents.kill(d.id)));
+      const result = await api.killSwitch.killAll();
       const agents = await api.agents.list();
       setDepartments(agents as unknown as Department[]);
     } catch (err) {
