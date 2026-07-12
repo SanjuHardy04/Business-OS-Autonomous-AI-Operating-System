@@ -19,7 +19,8 @@
 > **Task 1 (July 9):** 8 stores refactored to BaseFileStore — fixed ~40+ race condition, mutex, cache, fsync, and file locking bugs across trust/policy/approval/events/knowledge/accountability/priority/hallucination stores ✅
 > **Task 2 (July 9):** 26 route files refactored to `createHandler()` + `ApiError` — fixed ~40+ missing try/catch crash vectors and ~15+ missing input validation issues (all routes now use global error handler, `safeInt()`, `validateBody()`) ✅
 > **Task 3 (July 9):** Rate limiter + response cache middleware added to server stack ✅
-> **Remaining (approximate):** ~374 issues still open
+> **Task #004-#017 (July 10-12):** P0-C crashes (10), P0-D security (9), P0-E business logic (10), P1 high (10), P2 medium (60), P3 low (117) — **all fixed and verified** ✅
+> **Remaining (approximate):** ~95 info-level issues (P4 — cosmetic/style) still open
 
 ---
 
