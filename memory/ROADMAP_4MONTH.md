@@ -9,7 +9,7 @@
 
 | Metric | Count |
 |--------|-------|
-| **Systems built** | 23 / 154 (14.9%) |
+| **Systems built** | 30 / 156 (19.2%) |
 | **Systems remaining** | 132 |
 | **Tests passing** | ~1,130 across 41 files |
 | **Production bugs caught** | 10 |
