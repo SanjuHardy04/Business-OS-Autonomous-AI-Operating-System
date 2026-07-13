@@ -212,13 +212,14 @@ WEEK -2 ────── WEEK -1 ─────── WEEK 1 ─────�
 
 ---
 
-### [ ] #32 — Customer Psychology Engine 🧪
+### [x] #32 — Customer Psychology Engine ✅ (70 tests)
 
 | Aspect | Detail |
 |--------|--------|
 | **What** | Behavioral science triggers for acquisition, conversion, retention, referrals. Understand WHY customers buy, stay, leave, or refer. NO dark patterns. |
 | **Build time** | 3 days |
 | **Origin phase** | Phase 4 |
+| **Files** | `server/psyche-engine/` (7 modules + seeds) + `server/routes/psyche-engine.ts` + 11 Hono endpoints at `/api/psyche-engine` |
 
 **Why:** You can't optimize what you don't understand. #32 tracks every customer interaction, identifies patterns, and tells you: "Customers who see this pricing convert 40% better. Users who do X in their first week stay 3x longer."
 
@@ -228,7 +229,7 @@ WEEK -2 ────── WEEK -1 ─────── WEEK 1 ─────�
 
 ---
 
-### [ ] #33 — Customer Acquisition Engine 📢
+### [ ] #33 — Customer Acquisition Engine 📢 
 
 | Aspect | Detail |
 |--------|--------|
@@ -441,7 +442,7 @@ PHASE B — Agent Foundation + Safety (6 days)
   Day 13-15: #45 Inter-Dept Communication 🔄
   Day 14-16: #49 Universal QA ✅
   Day 16-17: #37 Customer Trust System 🤝
-  Day 16-18: #32 Customer Psychology 🧪
+  Day 16-18: #32 Customer Psychology 🧪 ✅
   Day 17-20: #33 Acquisition Engine 📢
   Day 18-19: #26 Devil's Advocate ⚔️
 
@@ -481,11 +482,11 @@ TOTAL: ~39 days build → Then 30-day trial starts
 
 ```
 Phase A (Foundation): [x] #53  [x] #64/#136  [x] #141  [x] #146  [x] #21
-Phase B (Agent Safety): [x] #44/#134  [x] #45  [x] #49  [x] #37  [ ] #32  [ ] #33  [ ] #26
+Phase B (Agent Safety): [x] #44/#134  [x] #45  [x] #49  [x] #37  [x] #32  [ ] #33  [ ] #26
 Phase C (Trial-Ready): [ ] #34  [ ] #48  [ ] #43  [ ] #22  [ ] #23  [ ] #25  [ ] #55  [ ] #135  [ ] #38  [ ] #41
 Phase D (App): [ ] TweetGenius App 🐦
 
-Total: 9/25 — Building (9 done: #53, #64/#136, #141, #146, #21, #44/#134, #45, #49, #37)
+Total: 10/25 — Building (10 done: #53, #64/#136, #141, #146, #21, #44/#134, #45, #49, #37, #32)
 ```
 
 > **How to update:** When a system is built, change `[ ]` to `[x]` and add the date:

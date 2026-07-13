@@ -78,6 +78,8 @@ import { startMetricsCollection as startObsMetrics, stopMetricsCollection as sto
 import { observabilityConfig } from './observability/config';
 import { rehydrateFromDisk, startRetentionScheduler, updateTraceConfig } from './observability/tracing';
 import { initOtel, shutdownOtel, configureOtel } from './observability/otel';
+import psycheEngineRoutes from './routes/psyche-engine';
+import acquisitionRoutes from './routes/acquisition';
 
 initDataDir();
 initKeystore();
@@ -336,6 +338,8 @@ app.route('/api/psyche', psycheRoutes);
 app.route('/api/influencer', influencerRoutes);
 app.route('/api/accountability', accountabilityRoutes);
 app.route('/api/trust-customer', trustCustomerRoutes);
+app.route('/api/psyche-engine', psycheEngineRoutes);
+app.route('/api/acquisition', acquisitionRoutes);
 app.route('/api/knowledge', knowledgeRoutes);
 app.route('/api/ai-cost', aiCostRoutes);
 app.route('/api/memory', memoryRoutes);
