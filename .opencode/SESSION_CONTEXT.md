@@ -4,12 +4,12 @@ Last updated: 2026-07-13
 ## Current Build Phase: MONTH 1 PLAN LOCKED (Month 0 — Planning Complete)
 
 ### Completed This Session
-1. **Full project analysis** — Read all memory files (PROJECT_MEMORY.md, BUILD_STATUS.md, SESSION_CONTEXT.md, MISSING_FEATURES_TODO.md, README.md, LOOP.md), project structure, package.json, metadata.
-2. **Created ROADMAP_4MONTH.md** — Complete 4-month battle plan (Month 1 trial + Months 2-4 build all 132 remaining systems). Verified against MISSING_FEATURES_TODO.md — all 132 pending systems accounted. Fixed #141-#143 (Phase 10), #145 (Phase 13).
+1. **Full project analysis** — Read all memory files (memory/PROJECT_MEMORY.md, BUILD_STATUS.md, SESSION_CONTEXT.md, memory/MISSING_FEATURES_TODO.md, README.md, LOOP.md), project structure, package.json, metadata.
+2. **Created memory/ROADMAP_4MONTH.md** — Complete 4-month battle plan (Month 1 trial + Months 2-4 build all 132 remaining systems). Verified against memory/MISSING_FEATURES_TODO.md — all 132 pending systems accounted. Fixed #141-#143 (Phase 10), #145 (Phase 13).
 3. **Gap analysis on Month 1** — Compared roadmap's Month 1 (9 must-haves) against what the 30-day trial ACTUALLY needs. Found 12 missing systems.
 4. **Created MONTH1_BUILD_PLAN.md** — Complete Month 1 pack: 1 app (TweetGenius) + 18 core systems + 6 optional, organized in 3 build phases (A: Foundation+Connection, B: Agent Foundation+Safety, C: Trial-Ready). Every system has a checkbox, "why needed," 15-year-old story, and real 30-day trial example.
 
-### 🔴 THE 12 MISSING SYSTEMS (found this session — now in MONTH1_BUILD_PLAN.md)
+### 🔴 THE 12 MISSING SYSTEMS (found this session — now in memory/MONTH1_BUILD_PLAN.md)
 Original roadmap Month 1 had only 9 must-haves. These 12 were missing but are essential for the trial:
 - **#53** Universal App Contract — ✅ **BUILT** (2026-07-12) — TweetGenius can now connect to AethOS
 - **#55** Product Intelligence Engine — learns what makes the app succeed
@@ -34,18 +34,18 @@ Original roadmap Month 1 had only 9 must-haves. These 12 were missing but are es
 - Connection layer (#53) is the #1 dependency — nothing works until TweetGenius can talk to AethOS.
 
 ### Memory / Config Files Updated (this session)
-- `MONTH1_BUILD_PLAN.md` — Created (the active build file with checkboxes)
-- `ROADMAP_4MONTH.md` — Created earlier, verified
-- `.opencode/PROJECT_MEMORY.md` — Added Month 1 plan to recent additions
+- `memory/MONTH1_BUILD_PLAN.md` — Created (the active build file with checkboxes)
+- `memory/ROADMAP_4MONTH.md` — Created earlier, verified
+- `memory/PROJECT_MEMORY.md` — Added Month 1 plan to recent additions
 - `.opencode/SESSION_CONTEXT.md` — This update
-- `loop-run-log.md` — New entries
+- `memory/loop-run-log.md` — New entries
 
 ### 🔴 Session-Start Rule Added (2026-07-10)
 - `.opencode/PROJECT_RULES.md` — Added top-priority 🔴 CRITICAL rule: every new session
   auto-reads ALL memory + project files and opens with a status briefing
   (where we are / what's completed / what's next). Read order defined. Report-only at load.
 - Confirmed by Boss: every memory file, every .md, and every log must stay current for this project.
-- `loop-run-log.md` — New entry logged for this rule addition.
+- `memory/loop-run-log.md` — New entry logged for this rule addition.
 
 ### File Structure (MD Docs)
 ```
@@ -129,13 +129,13 @@ docs/deployment/ (2): FINAL_PRODUCTION_SETUP, DEPLOY_VERCEL_FORTRESS
    - **Frontend**: `src/components/McpSystem.tsx` (full UI), `src/components/Sidebar.tsx` (AGENT INTELLIGENCE & AUTONOMY section + MCP entry), `src/App.tsx` (route)
    - **API Client**: `api.mcp.*` namespace (15 methods) in `src/api/client.ts`
    - **Tests**: 94 MCP tests across 8 files + 8 rate limiter tests = all pass. Full suite: 1385 pass, 1 pre-existing Budget failure. `vite build` compiles clean (2318 modules).
-2. **Memory updates**: MISSING_FEATURES_TODO.md #64+#136 [x], BUILD_STATUS.md #64+#136 ✅ (24/154 shipped), BUILD_CHECKLIST.md (7 MCP patterns), MONTH1_BUILD_PLAN.md [x] (2/25 done), loop-run-log.md.
+2. **Memory updates**: memory/MISSING_FEATURES_TODO.md #64+#136 [x], BUILD_STATUS.md #64+#136 ✅ (24/154 shipped), BUILD_CHECKLIST.md (7 MCP patterns), memory/MONTH1_BUILD_PLAN.md [x] (2/25 done), memory/loop-run-log.md.
 
 ### Completed This Session (2026-07-12 — MCP Cleanup + GitHub/Vercel Systems)
 1. **Removed GitHub + Vercel from Settings → connections** — Deleted `server/connections/github.ts` + `vercel.ts`, removed schemas from `types.ts` (GitHubConfigSchema, VercelConfigSchema, GitHubResultSchema, VercelResultSchema), cleaned up `scheduler.ts` readers, `ConnectionCard.tsx` default labels. Only Aura remains as a Service Connection.
 2. **Renamed Integrations tab → Connections** — Tab label changed from "Integrations" to "Connections". Aura card label changed from "Aura Dashboard" to "Dashboard".
 3. **Added GitHub + Vercel to MCP demo gallery** — Both added to `DEMO_SERVERS` in `McpSystem.tsx` with descriptions, URLs, install commands, and tool counts.
-4. **Research: GitHub MCP Server** — Read full docs for `github/github-mcp-server` (31K★, v1.5.0, 20 tool sets). Added **#150** GitHub MCP Full Integration + **#151** Vercel MCP Deployment Integration to `MISSING_FEATURES_TODO.md`.
+4. **Research: GitHub MCP Server** — Read full docs for `github/github-mcp-server` (31K★, v1.5.0, 20 tool sets). Added **#150** GitHub MCP Full Integration + **#151** Vercel MCP Deployment Integration to `memory/MISSING_FEATURES_TODO.md`.
 5. **Updated todo total** — 154→156 systems (17 built · 139 remaining).
 6. **`tsc --noEmit` — 0 errors.**
 
@@ -146,7 +146,7 @@ docs/deployment/ (2): FINAL_PRODUCTION_SETUP, DEPLOY_VERCEL_FORTRESS
    - **MCP integration**: `server/mcp/server.ts` — added `registerToolHandler()` + local handler dispatch in `executeToolCall`
    - **Server wiring**: `server/index.ts` — mounts `/api/browser`, calls `initBrowserSystem()` on startup, `shutdownBrowserSystem()` on shutdown
    - **Tests**: 78 browser tests across 5 files (config 13, security 33, session 13, tools 11, routes 9). 91/91 MCP/server tests also pass. `tsc --noEmit` clean.
-2. **Memory updates**: MISSING_FEATURES_TODO.md #141 [x], BUILD_STATUS.md #141 ✅ (25/156 shipped), BUILD_CHECKLIST.md (browser patterns), MONTH1_BUILD_PLAN.md [x] (3/25 done), loop-run-log.md.
+2. **Memory updates**: memory/MISSING_FEATURES_TODO.md #141 [x], BUILD_STATUS.md #141 ✅ (25/156 shipped), BUILD_CHECKLIST.md (browser patterns), memory/MONTH1_BUILD_PLAN.md [x] (3/25 done), memory/loop-run-log.md.
 
 ### Completed This Session (2026-07-12 — System #146 Agentic Workflow Orchestrator Build)
 1. **Built System #146 — Agentic Workflow Orchestrator** — DAG-based YAML-defined workflow engine giving AethOS agents the ability to define, execute, and monitor multi-step agent pipelines:
@@ -181,13 +181,13 @@ docs/deployment/ (2): FINAL_PRODUCTION_SETUP, DEPLOY_VERCEL_FORTRESS
    - **Routes**: `server/routes/comm.ts` — 4 Hono endpoints (send, health, stats, register-agent)
    - **Tests**: 61 tests across 6 suites (CommStore 30, MessageRouter 6, CommBus 12, ContextManager 8, Config 5) — **all pass, 122 expect() calls**
    - **Bug fixes (7 found via tests):** ttlSeconds max 259200→31536000, `comms`→`communications` dept, sentAt for archive, zombieAfterHours=0, thread UUIDs, creator dedup in participants, retryDLQ return type
-2. **Memory updates**: MISSING_FEATURES_TODO.md #45 [x], BUILD_STATUS.md #45 ✅ (28/156 shipped, Phase 6 2/2 ✅, Phase B MONTH1 3/7), MONTH1_BUILD_PLAN.md [x] (7/25), PROJECT_MEMORY.md (#45 entry + Phase 6 row + counts), SESSION_CONTEXT.md (this update), loop-run-log.md.
+2. **Memory updates**: memory/MISSING_FEATURES_TODO.md #45 [x], BUILD_STATUS.md #45 ✅ (28/156 shipped, Phase 6 2/2 ✅, Phase B MONTH1 3/7), memory/MONTH1_BUILD_PLAN.md [x] (7/25), memory/PROJECT_MEMORY.md (#45 entry + Phase 6 row + counts), SESSION_CONTEXT.md (this update), memory/loop-run-log.md.
 
 ### Updated Memory / Config Files (this session)
-- `MISSING_FEATURES_TODO.md` — #45 [x], #21 [x] (carried)
+- `memory/MISSING_FEATURES_TODO.md` — #45 [x], #21 [x] (carried)
 - `.opencode/BUILD_STATUS.md` — #45 entry (61 tests, 7 bugs), Phase 6 row 2/2, overview 28/156 (17.9%), MONTH1 Phase B 3/7
 - `.opencode/BUILD_CHECKLIST.md` — 6 comm patterns added (carried from prior build)
 - `.opencode/SESSION_CONTEXT.md` — This update
-- `.opencode/PROJECT_MEMORY.md` — Phase 6 row added, counts bumped (28/156, ~1510 tests), #45 entry in recent additions, Next up updated
-- `MONTH1_BUILD_PLAN.md` — Phase B #45 [x], progress 7/25
-- `loop-run-log.md` — New entry for #45 build
+- `memory/PROJECT_MEMORY.md` — Phase 6 row added, counts bumped (28/156, ~1510 tests), #45 entry in recent additions, Next up updated
+- `memory/MONTH1_BUILD_PLAN.md` — Phase B #45 [x], progress 7/25
+- `memory/loop-run-log.md` — New entry for #45 build

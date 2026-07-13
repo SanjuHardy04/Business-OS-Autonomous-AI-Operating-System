@@ -14,14 +14,14 @@
 | **Cadence** | On-demand via Boss command |
 | **Pattern** | Report only — no auto-fix |
 | **Skill** | `skills/loop-triage/SKILL.md` |
-| **State** | `MISSING_FEATURES_TODO.md`, `BUILD_STATUS.md`, `SESSION_CONTEXT.md` |
-| **Run log** | `loop-run-log.md` |
+| **State** | `memory/MISSING_FEATURES_TODO.md`, `BUILD_STATUS.md`, `SESSION_CONTEXT.md` |
+| **Run log** | `memory/loop-run-log.md` |
 | **Week 1 rule** | L1 — Read state, report findings, never edit code |
 
 ### Command
 ```
 Boss says: "Jarvis, run daily triage"
-Jarvis: Read all state files → Classify systems → Report → Log to loop-run-log.md
+Jarvis: Read all state files → Classify systems → Report → Log to memory/loop-run-log.md
 ```
 
 ---

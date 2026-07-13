@@ -102,7 +102,7 @@
 - **Test coverage:** ~1510+ tests across all suites, all passing on Windows
 - **Production bugs caught/fixed:** 65 total (14 prior [10 original + 4 Windows-specific: path separator, fallback mutation, EPERM fsync, renameSync guard] + 13 P0-C [10 audit crashes + 3 same-class ESM `require('fs')`] + 9 P0-D [security & secrets] + 10 P0-E [business logic: 8 fixed + 2 stale verified safe] + 10 P1 [high-priority: secrets/memory, cache invalidation, timer leaks, promise rejections, OAuth2 header] + 9 P2/P3 [JSONL locking, events poller, PromptStore, Fortress body, Governance setBudget, AI-cost nokey+rollback, benchmark/tracing timeouts])
 - **Tier 0 priorities:** #142 Self-Evolution, #144 Production Runtime, #151 AI Router, #153 Knowledge Graph
-- **Next phase:** MONTH 1 plan locked — see `MONTH1_BUILD_PLAN.md` (1 app + 18 core + 6 optional, 8/25 built — Phase A 5/5 ✅, Phase B 5/7).
+- **Next phase:** MONTH 1 plan locked — see `memory/MONTH1_BUILD_PLAN.md` (1 app + 18 core + 6 optional, 8/25 built — Phase A 5/5 ✅, Phase B 5/7).
 
 ## PRODUCTION BUG-FIXING PROGRESS (AUDIT_REPORT.md)
 
@@ -122,9 +122,9 @@ Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~374 fixed · ~95 re
 
 - **Next:** P3 complete. P4 (Info, 95 issues) — await Boss's direction.
 
-## MONTH 1 BUILD PLAN (see MONTH1_BUILD_PLAN.md)
+## MONTH 1 BUILD PLAN (see memory/MONTH1_BUILD_PLAN.md)
 
-30-day trial requires 18 core systems (not just the 9 in ROADMAP_4MONTH.md). Boss caught the missing connection layer (#53). Full list, organized in 3 build phases:
+30-day trial requires 18 core systems (not just the 9 in memory/ROADMAP_4MONTH.md). Boss caught the missing connection layer (#53). Full list, organized in 3 build phases:
 
 **Phase A — Foundation + Connection:** TweetGenius app, #53 App Contract ✅, #64/#136 MCP ✅, #141 Browser ✅, #146 Orchestrator ✅, #21 Kill Switch
 **Phase B — Agent Foundation + Safety:** #44/#134 Dept AI Instructions ✅, #45 Inter-Dept Comms ✅, #49 QA ✅, #37 Trust, #32 Psychology, #33 Acquisition, #26 Devil's Advocate
@@ -170,7 +170,7 @@ Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~374 fixed · ~95 re
 - `MISSING_FEATURES_TODO.md` — Full roadmap with all descriptions (156 systems)
 - `.opencode/SYSTEM_EXPLANATION_TEMPLATE.md` — 24-section explainer framework
 - `scripts/extract-system.sh` — Auto-extractor for `/explain p#N` command
-- `PROJECT_MEMORY.md` — Full project context (agents, architecture, files map)
+- `memory/PROJECT_MEMORY.md` — Full project context (agents, architecture, files map)
 - `docs/architecture/THE_BUSINESS_OS_BIBLE.md` — Complete system playbook (39 sections, all 156 systems)
 - `docs/architecture/PHASE_3_GAP_ANALYSIS.md` — Complete 22-repo gap analysis report
 

@@ -748,7 +748,7 @@ After this file is built, you now have a single source of truth:
 | **`ROADMAP_4MONTH.md`** (THIS) | The complete 4-month battle plan |
 | `MISSING_FEATURES_TODO.md` | Every system detailed |
 | `.opencode/BUILD_STATUS.md` | Current build progress |
-| `.opencode/PROJECT_MEMORY.md` | Complete project context |
+| `memory/PROJECT_MEMORY.md` | Complete project context |
 | `.opencode/SESSION_CONTEXT.md` | Last session state |
 | `loop-run-log.md` | Every session history |
 

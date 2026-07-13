@@ -10,15 +10,15 @@
    - **What's completed** — recent builds, fixes, and lessons from the last session(s).
    - **What's next** — the recommended next system/action and why.
 3. **Read order (every session):**
-   - `.opencode/PROJECT_MEMORY.md` (full project context — 38 agents, architecture, files map)
+   - `memory/PROJECT_MEMORY.md` (full project context — 38 agents, architecture, files map)
     - `.opencode/BUILD_STATUS.md` (current build progress, 156-system scope)
    - `.opencode/SESSION_CONTEXT.md` (last session state + key decisions)
    - `.opencode/BUILD_CHECKLIST.md` (build & bug fix checklists + known bug patterns)
    - `.opencode/PROJECT_RULES.md` (this file — rules + session-start rule)
-   - `MONTH1_BUILD_PLAN.md` (active build plan, 25 tracked items, current 0/25)
-   - `ROADMAP_4MONTH.md` (4-month battle plan)
-    - `MISSING_FEATURES_TODO.md` (all 156 systems, detailed)
-   - `README.md`, `LOOP.md`, `loop-run-log.md`
+   - `memory/MONTH1_BUILD_PLAN.md` (active build plan, 25 tracked items, current 0/25)
+   - `memory/ROADMAP_4MONTH.md` (4-month battle plan)
+    - `memory/MISSING_FEATURES_TODO.md` (all 156 systems, detailed)
+   - `README.md`, `LOOP.md`, `memory/loop-run-log.md`
    - `docs/architecture/THE_BUSINESS_OS_BIBLE.md`, `docs/architecture/PHASE_3_GAP_ANALYSIS.md`
    - `docs/ops/TESTING_MEMORY.md`, `docs/ops/AUDIT_REPORT.md`, `docs/ops/bug-fixing-todo.md`, `docs/ops/bug-fixing-log.md`
    - `docs/deployment/FINAL_PRODUCTION_SETUP.md`, `docs/deployment/DEPLOY_VERCEL_FORTRESS.md`

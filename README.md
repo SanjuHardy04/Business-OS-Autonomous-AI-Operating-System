@@ -226,7 +226,7 @@ All settings managed in **Settings page** (`/settings`) — no code edits needed
 ## 📖 Learn More
 
 - **Fortress Deployment Guide:** [`docs/deployment/DEPLOY_VERCEL_FORTRESS.md`](docs/deployment/DEPLOY_VERCEL_FORTRESS.md)
-- **Architecture Decisions:** [`PROJECT_MEMORY.md`](PROJECT_MEMORY.md)
+- **Architecture Decisions:** [`memory/PROJECT_MEMORY.md`](memory/PROJECT_MEMORY.md)
 - **Build Progress:** [`.opencode/BUILD_STATUS.md`](.opencode/BUILD_STATUS.md)
 
 ---
