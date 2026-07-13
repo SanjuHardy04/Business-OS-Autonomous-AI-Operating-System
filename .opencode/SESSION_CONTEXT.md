@@ -1,5 +1,5 @@
 # SESSION_CONTEXT.md
-Last updated: 2026-07-12
+Last updated: 2026-07-13
 
 ## Current Build Phase: MONTH 1 PLAN LOCKED (Month 0 — Planning Complete)
 
@@ -171,10 +171,23 @@ docs/deployment/ (2): FINAL_PRODUCTION_SETUP, DEPLOY_VERCEL_FORTRESS
    - **Tests**: 78 tests across 4 files (config 13, store 19, triggers 14, engine 32) — **all pass, 0 failures, 258 expect() calls**
 2. **Memory updates**: BUILD_STATUS.md #21 ✅ (27/156 shipped), BUILD_CHECKLIST.md (4 new patterns), MISSING_FEATURES_TODO.md #21 [x], MONTH1_BUILD_PLAN.md Phase A #21 [x] (5/25 done), loop-run-log.md.
 
+### Completed This Session (2026-07-13 — System #45 Inter-Dept Communication Build)
+1. **Built System #45 — Inter-Department Communication System** — Structured messaging bus for all 38 AI agents:
+   - **CommStore** — Agent registry (heartbeat/zombie detection, status management), inbox/outbox JSONL with backpressure, WAL append-only with replay, DLQ file-per-entry with drain, context CRUD with thread append + dedup, archiving, stats
+   - **MessageRouter** — 4 modes: direct (agent ID), broadcast (`*`), department (`dept:` prefix), role (`role:` prefix). Self-send prevention.
+   - **CommBus** — 3 delivery tiers (AT_MOST_ONCE/AT_LEAST_ONCE/EXACTLY_ONCE), rate limiting per-agent, WAL-before-send guarantee, DLQ on delivery failure, retryMessage with max_retries cap, backpressure detection, health status (ok/degraded/congested/critical), inline rate counter + stats
+   - **ContextManager** — Context lifecycle (create/add/remove participants, addMessage, resolve, list, archive), conflict detection across context threads (task assignment conflicts), auto-dedup creator in participants
+   - **Bridge to #44/#134** — `AgentRegistrationSchema` → `registerAgent()` bridge for department-instructions integration
+   - **Routes**: `server/routes/comm.ts` — 4 Hono endpoints (send, health, stats, register-agent)
+   - **Tests**: 61 tests across 6 suites (CommStore 30, MessageRouter 6, CommBus 12, ContextManager 8, Config 5) — **all pass, 122 expect() calls**
+   - **Bug fixes (7 found via tests):** ttlSeconds max 259200→31536000, `comms`→`communications` dept, sentAt for archive, zombieAfterHours=0, thread UUIDs, creator dedup in participants, retryDLQ return type
+2. **Memory updates**: MISSING_FEATURES_TODO.md #45 [x], BUILD_STATUS.md #45 ✅ (28/156 shipped, Phase 6 2/2 ✅, Phase B MONTH1 3/7), MONTH1_BUILD_PLAN.md [x] (7/25), PROJECT_MEMORY.md (#45 entry + Phase 6 row + counts), SESSION_CONTEXT.md (this update), loop-run-log.md.
+
 ### Updated Memory / Config Files (this session)
-- `MISSING_FEATURES_TODO.md` — #21 [x]
-- `.opencode/BUILD_STATUS.md` — #21 entry, 27/156 shipped (+ Phase 3: 1/13, Phase A in MONTH1 complete)
-- `.opencode/BUILD_CHECKLIST.md` — 4 new Kill Switch patterns (module-level accumulators, updateState error handling, threshold min allowing 0, test cross-contamination via beforeEach)
+- `MISSING_FEATURES_TODO.md` — #45 [x], #21 [x] (carried)
+- `.opencode/BUILD_STATUS.md` — #45 entry (61 tests, 7 bugs), Phase 6 row 2/2, overview 28/156 (17.9%), MONTH1 Phase B 3/7
+- `.opencode/BUILD_CHECKLIST.md` — 6 comm patterns added (carried from prior build)
 - `.opencode/SESSION_CONTEXT.md` — This update
-- `MONTH1_BUILD_PLAN.md` — Phase A [x] all 5 systems (53, 64/136, 141, 146, 21), progress 5/25
-- `loop-run-log.md` — New entry
+- `.opencode/PROJECT_MEMORY.md` — Phase 6 row added, counts bumped (28/156, ~1510 tests), #45 entry in recent additions, Next up updated
+- `MONTH1_BUILD_PLAN.md` — Phase B #45 [x], progress 7/25
+- `loop-run-log.md` — New entry for #45 build

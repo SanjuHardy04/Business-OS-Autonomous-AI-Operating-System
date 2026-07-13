@@ -134,7 +134,7 @@
 
   **Test results**: 159 tests pass, 0 fail, 0 TypeScript errors. All edge cases, worst-case, best-case scenarios covered.
 
-- [ ] **#134 — DEPARTMENT AI INSTRUCTIONS (Production System Prompts)**
+- [x] **#134 — DEPARTMENT AI INSTRUCTIONS (Production System Prompts)** ✅ (2026-07-13 — 43 tests)
   Enhances #44. Production-grade prompts using architecture from 130+ leaked prompts across 15 companies (system_prompts_leaks, 53K★). XML tag architecture for modular prompts. 3-layer safety (base → department → action). Deferred tool loading. Self-guarding prompts. Before/after examples embedded. Token budgets per section. Versioned prompts with migration path. Prompt testing harness. Source: system_prompts_leaks.
 
 - [x] **#146 — AGENTIC WORKFLOW ORCHESTRATOR (Kestra)** ✅ (2026-07-12 — 92 tests, 0 failures)
@@ -259,11 +259,11 @@
 
 ## PHASE 6 — DEPARTMENT AI SYSTEM
 
-- [ ] **#44 — DEPARTMENT AI INSTRUCTIONS (System Prompts)**
+- [x] **#44 — DEPARTMENT AI INSTRUCTIONS (System Prompts)** ✅ (2026-07-13 — 43 tests)
   Every department AI gets: Role, mission, goals, KPIs, rules, boundaries, decision authority, escalation logic, risk rules, security rules, spending authority, brand guidelines, evidence standards, approval requirements, failure behavior, learning loop.
 
-- [ ] **#45 — INTER-DEPARTMENT COMMUNICATION SYSTEM**
-  Structured AI-to-AI messaging. Shared memory. Permission boundaries. Audit trails. Prevent context corruption, conflicting actions, duplicate work, infinite loops.
+- [x] **#45 — INTER-DEPARTMENT COMMUNICATION SYSTEM** ✅ (2026-07-13 — 61 tests)
+  Structured AI-to-AI messaging. Shared memory. Permission boundaries. Audit trails. Prevent context corruption, conflicting actions, duplicate work, infinite loops. CommBus with 3 delivery tiers, WAL-before-send, DLQ/retry, rate limiting, backpressure, heartbeat/zombie detection, ContextManager with conflict detection, MessageRouter (direct/broadcast/dept:/role:). 8 files + routes + bridge.
 
 - [ ] **#46 — AI MISALIGNMENT PREVENTION**
   Safe objective functions. Never "maximize leads" — instead "maximize profitable quality growth while protecting trust, compliance, cost efficiency, reputation." Destructive optimization prevention.

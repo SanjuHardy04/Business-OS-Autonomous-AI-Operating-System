@@ -39,6 +39,7 @@ import { ModelLab } from './components/ModelLab';
 import { PromptConsole } from './components/PromptConsole';
 import { McpSystem } from './components/McpSystem';
 import { OrchestratorPage } from './components/OrchestratorPage';
+import { DepartmentInstructions } from './components/DepartmentInstructions';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ShieldCheck, Bell, X } from 'lucide-react';
@@ -494,6 +495,12 @@ function AppContent() {
         {activeView === 'orchestrator' && (
           <ErrorBoundary>
             <OrchestratorPage />
+          </ErrorBoundary>
+        )}
+
+        {activeView === 'dept-instructions' && (
+          <ErrorBoundary>
+            <DepartmentInstructions />
           </ErrorBoundary>
         )}
 

@@ -883,6 +883,43 @@ export const api = {
       request<{ success: boolean; ruleId: string }>(`/kill-switch/cascade-rules/${id}`, { method: 'DELETE' }),
     autoTriggerStatus: () => request<Record<string, unknown>>('/kill-switch/auto-trigger-status'),
   },
+  deptInstructions: {
+    health: () => request<any>('/department-instructions/health'),
+    config: () => request<any>('/department-instructions/config'),
+    updateConfig: (data: Record<string, unknown>) =>
+      request<any>('/department-instructions/config', { method: 'PATCH', body: JSON.stringify(data) }),
+    departments: () => request<{ ok: boolean; departments: string[] }>('/department-instructions/departments'),
+    sections: () => request<{ ok: boolean; sections: any[] }>('/department-instructions/sections'),
+    registry: () => request<{ ok: boolean; registry: any[] }>('/department-instructions/registry'),
+    deployed: () => request<{ ok: boolean; count: number; instructions: any[] }>('/department-instructions/deployed'),
+    undeplyed: () => request<{ ok: boolean; count: number; instructions: any[] }>('/department-instructions/undeplyed'),
+    deployable: () => request<{ ok: boolean; count: number }>('/department-instructions/deployable'),
+    stale: () => request<{ ok: boolean; instructions: any[] }>('/department-instructions/stale'),
+    get: (dept: string) => request<{ ok: boolean; instruction: any }>(`/department-instructions/${dept}`),
+    create: (data: any) =>
+      request<{ ok: boolean; instruction: any }>('/department-instructions', { method: 'POST', body: JSON.stringify(data) }),
+    update: (dept: string, data: any) =>
+      request<{ ok: boolean; instruction: any }>(`/department-instructions/${dept}`, { method: 'PATCH', body: JSON.stringify(data) }),
+    deploy: (dept: string) =>
+      request<{ ok: boolean; instruction: any }>(`/department-instructions/${dept}/deploy`, { method: 'POST' }),
+    rollback: (dept: string) =>
+      request<{ ok: boolean; instruction: any }>(`/department-instructions/${dept}/rollback`, { method: 'POST' }),
+    test: (dept: string, count?: number) =>
+      request<{ ok: boolean; run: any; summary: string }>(`/department-instructions/${dept}/test`, { method: 'POST', body: JSON.stringify({ count: count ?? 5 }) }),
+    readiness: (dept: string) =>
+      request<{ ok: boolean; readiness: any }>(`/department-instructions/${dept}/readiness`),
+    compiled: (dept: string) =>
+      request<{ ok: boolean; compiled: any }>(`/department-instructions/compiled/${dept}`),
+    compiledAll: () => request<{ ok: boolean; xml: string }>('/department-instructions/compiled/all'),
+    crossContext: (dept: string, related?: string) => {
+      const p = related ? `?related=${related}` : '';
+      return request<{ ok: boolean; context: any }>(`/department-instructions/cross-context/${dept}${p}`);
+    },
+    seedDept: (dept: string) =>
+      request<{ ok: boolean; instruction: any }>(`/department-instructions/seed/${dept}`, { method: 'POST' }),
+    seedAll: () => request<{ ok: boolean; results: { success: number; failed: number } }>('/department-instructions/seed/all', { method: 'POST' }),
+    stats: () => request<{ ok: boolean; stats: any }>('/department-instructions/summary/stats'),
+  },
   orchestrator: {
     health: () => request<Record<string, unknown>>('/orchestrator/health'),
     list: () => request<{ flows: import('../../server/orchestrator/types').Flow[]; total: number }>('/orchestrator'),

@@ -42,6 +42,9 @@ import influencerRoutes from './routes/influencer';
 import accountabilityRoutes from './routes/accountability';
 import killSwitchRoutes from './routes/kill-switch';
 import { initKillSwitch } from './kill-switch';
+import departmentInstructionsRoutes from './routes/department-instructions';
+import { init as initDeptInstructions, seedAll as seedDeptInstructions } from './department-instructions';
+import { initComm, seedDefaultAgents as seedCommAgents, seedDefaultContexts as seedCommContexts, shutdownComm } from './comm';
 import { seedProfiles as seedAccountability } from './accountability/store';
 import { seedAccountabilityProfiles as accountabilitySeedData } from './accountability/seeds';
 import { startScheduler as startAccountabilityScheduler } from './accountability/subscriber';
@@ -78,6 +81,8 @@ initDataDir();
 initKeystore();
 initConnectionsStore();
 initKillSwitch();
+initDeptInstructions(join(BUSINESS_OS_DIR, 'department-instructions'));
+const commServices = initComm(BUSINESS_OS_DIR);
 bootstrapFromDisk();
 
 // Wire up the operation journal for zero-loss recovery
@@ -163,6 +168,18 @@ seedKnowledgeBase().then(count => {
 }).catch(e => {
   logger.error('[KNOWLEDGE] Auto-seed failed:', e?.message || e);
 });
+
+seedDeptInstructions().then(({ success, failed }) => {
+  if (success > 0) logger.info('DEPT-INSTRUCTIONS', `Auto-seeded ${success} departments (${failed} failed)`);
+  else logger.info('DEPT-INSTRUCTIONS', 'Already seeded');
+}).catch(e => {
+  logger.error('[DEPT-INSTRUCTIONS] Auto-seed failed:', e?.message || e);
+});
+
+const commAgentCount = seedCommAgents();
+if (commAgentCount > 0) logger.info('COMM', `Auto-seeded ${commAgentCount} comm agents`);
+const commContextCount = seedCommContexts();
+if (commContextCount > 0) logger.info('COMM', `Auto-seeded ${commContextCount} seed contexts`);
 
 _appTimers.add(setInterval(() => {
   decayConfidence().then(c => {
@@ -250,6 +267,7 @@ export function shutdown(): void {
   stopObsMetrics();
   shutdownOtel().catch(e => logger.warn('[INDEX] shutdownOtel failed', (e as Error)?.message));
   shutdownBrowserSystem();
+  shutdownComm();
   releaseLock();
 }
 
@@ -323,6 +341,9 @@ app.route('/api/lab', labRoutes);
 app.route('/api/observability', observabilityRoutes);
 app.route('/api/prompts', promptsRoutes);
 app.route('/api/kill-switch', killSwitchRoutes);
+app.route('/api/department-instructions', departmentInstructionsRoutes);
+import { createCommRouter } from './routes/comm';
+app.route('/api/comm', createCommRouter(commServices));
 import mcpRoutes from './routes/mcp';
 import { initMcpStores } from './mcp/store';
 import { discoverServers, startHealthChecks } from './mcp/registry';

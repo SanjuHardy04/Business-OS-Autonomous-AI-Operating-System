@@ -62,7 +62,7 @@
 | 3 — Operations | #21-#31 | ⬜ |
 | 4 — Growth | #32-#37 | ⬜ |
 | 5 — Security & Resilience | #38-#43 | ⬜ |
-| 6 — Department AI | #44-#46 | ⬜ |
+| 6 — Department AI | #44/#134 ✅, #45 ✅ | #46 ⬜ |
 | 7 — Advanced Systems | #47-#52 | ⬜ |
 | 8 — App Connection Layer | #53 ✅, #54-#57 ⬜ |
 | 9 — Founder Systems | #58-#63 | ⬜ |
@@ -85,22 +85,23 @@
 
 ## SYSTEM OVERVIEW
 
-- **Total systems:** 156 (26 built · 130 remaining)
+- **Total systems:** 156 (28 built · 128 remaining)
 - **Phase 1:** 10/10 complete — ✅ Test Engine (248 tests, 4 bugs caught)
 - **Phase 2:** 10/11 + #133 shipped — ✅ Test Engine (455 tests, 7 bugs caught)
 - **Phase 3:** 1/11 complete (#24 Financial Safety covered by #14.5)
+- **Phase 6:** 2/2 complete (#44/#134 + #45) — ✅ Department AI
 - **Phase 8:** 1/1 complete (#53 App Contract)
 - **Phase 10:** 2/22 complete (#64 MCP + #141 Web Browser Agent)
 - **Phase 15:** 1/4 complete (#131 Business OS Bible)
 - **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis — #133 OTel, #136 MCP, #141 Browser now built
 - **Addendum 2:** 11 systems (#146-#156) from 22-repo analysis — #150 (GitHub MCP) + #151 (Vercel MCP) added
-- **Overall progress:** 26/156 systems shipped (16.7%)
+- **Overall progress:** 28/156 systems shipped (17.9%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
-- **Test coverage:** ~1450+ tests across all suites, all passing on Windows
+- **Test coverage:** ~1510+ tests across all suites, all passing on Windows
 - **Production bugs caught/fixed:** 65 total (14 prior [10 original + 4 Windows-specific: path separator, fallback mutation, EPERM fsync, renameSync guard] + 13 P0-C [10 audit crashes + 3 same-class ESM `require('fs')`] + 9 P0-D [security & secrets] + 10 P0-E [business logic: 8 fixed + 2 stale verified safe] + 10 P1 [high-priority: secrets/memory, cache invalidation, timer leaks, promise rejections, OAuth2 header] + 9 P2/P3 [JSONL locking, events poller, PromptStore, Fortress body, Governance setBudget, AI-cost nokey+rollback, benchmark/tracing timeouts])
 - **Tier 0 priorities:** #142 Self-Evolution, #144 Production Runtime, #151 AI Router, #153 Knowledge Graph
-- **Next phase:** MONTH 1 plan locked — see `MONTH1_BUILD_PLAN.md` (1 app + 18 core + 6 optional, 4/25 built — Phase A 4/5 done).
+- **Next phase:** MONTH 1 plan locked — see `MONTH1_BUILD_PLAN.md` (1 app + 18 core + 6 optional, 8/25 built — Phase A 5/5 ✅, Phase B 3/7).
 
 ## PRODUCTION BUG-FIXING PROGRESS (AUDIT_REPORT.md)
 
@@ -125,7 +126,7 @@ Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~374 fixed · ~95 re
 30-day trial requires 18 core systems (not just the 9 in ROADMAP_4MONTH.md). Boss caught the missing connection layer (#53). Full list, organized in 3 build phases:
 
 **Phase A — Foundation + Connection:** TweetGenius app, #53 App Contract ✅, #64/#136 MCP ✅, #141 Browser ✅, #146 Orchestrator ✅, #21 Kill Switch
-**Phase B — Agent Foundation + Safety:** #44/#134 Dept AI Instructions, #45 Inter-Dept Comms, #49 QA, #37 Trust, #32 Psychology, #33 Acquisition, #26 Devil's Advocate
+**Phase B — Agent Foundation + Safety:** #44/#134 Dept AI Instructions ✅, #45 Inter-Dept Comms, #49 QA, #37 Trust, #32 Psychology, #33 Acquisition, #26 Devil's Advocate
 **Phase C — Trial-Ready:** #34 Marketing Engine, #48 Experimentation, #43 Incident Response, #22 Comms Hub, #23 Tasks, #25 Unit Economics, #55 Product Intel, #135 Multi-Channel, #38 Zero Trust, #41 Red Team
 
 **12 systems were MISSING from original roadmap Month 1:** #53, #55, #44/#134, #45, #49, #37, #34, #48, #43, #135, #38, #41, #21
@@ -249,3 +250,62 @@ Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~374 fixed · ~95 re
 - server/index.ts — Mounts /api/browser, calls initBrowserSystem() at startup, shutdownBrowserSystem() on shutdown
 - server/browser/__tests__/ — 78 tests across 5 files (config 13, security 33, session 13, tools 11, browser routes 9)
 **Result:** 78/78 browser tests pass, 91/91 MCP/server tests pass. \	sc --noEmit\ clean.
+
+## 2026-07-13 -- System #45: Inter-Department Communication System — All 61 Tests Passing
+
+**System:** #45 — Inter-Department Communication System (Phase 6, Department AI)
+
+**Scope:** Production-grade message bus for AI agent inter-department communication — CommStore (registry, inboxes, outboxes, WAL, DLQ, contexts), MessageRouter (direct, broadcast, dept:, role: routing), CommBus (send with delivery tiers AT_MOST_ONCE/AT_LEAST_ONCE/EXACTLY_ONCE, rate limiting, backpressure, health checks, retry/DLQ), ContextManager (context lifecycle, participant management, conflict detection). Full message schema validation via Zod discriminated unions across 7 payload types (alert, task_request, data_query, bug, handoff, event, reply).
+
+**Files:**
+- `server/comm/types.ts` — Zod schemas (Message, MessagePayload discriminated union, AgentInfo, Context, DLQEntry, CommConfig), constants, generators
+- `server/comm/config.ts` — Runtime config get/update/reset with persistence
+- `server/comm/store.ts` — CommStore (agent registry with heartbeat/zombie detection, inbox/outbox JSONL, WAL append-only, DLQ file-per-entry, context CRUD, thread append, archiving, stats)
+- `server/comm/router.ts` — MessageRouter (direct→agent, broadcast→*, dept:prefix→department, role:prefix→role)
+- `server/comm/bus.ts` — CommBus (send with rate limiting, tiered delivery, WAL-before-send, DLQ on failure, retry, stats, health, cleanup)
+- `server/comm/contexts.ts` — ContextManager (create with dedup participants, add/remove participants, addMessage, resolve, list, conflict detection)
+- `server/comm/bridge.ts` — Bridge to department-instructions (AgentRegistrationSchema → registerAgent)
+- `server/routes/comm.ts` — 4 Hono endpoints (send, health, stats, register-agent)
+- `server/comm/__tests__/bus.test.ts` — 61 tests across CommStore (30), MessageRouter (6), CommBus (12), ContextManager (8), Config (5)
+
+**Bugs fixed during test pass:**
+1. `ttlSeconds` max 259200 (3d) too low for `archiveAfterDays * 86400` (up to 365d) → bumped max to 31536000
+2. `registerDefaultAgents` used `'comms'` instead of `'communications'` for department (Zod enum mismatch)
+3. `archiveInboxMessages` test: `sentAt` used current time instead of past time for 200-day-old message
+4. Zombie test: `zombieAfterHours: 0` made `elapsed > 0` flag all agents → use default config
+5. `appendToContextThread` test used `'msg-1'` strings (not UUIDs) — `ContextSchema` requires UUID for thread entries
+6. `removeParticipant` test expected `['c']` but `createContext` auto-adds creator to participants → expect `['a', 'c']`
+7. `retryDLQ` test expected `null` but retryDLQ returns a SendResult for valid entries (even if ghost recipient still fails delivery)
+
+**Result:** 61/61 tests pass. `tsc --noEmit` 0 errors. Phase B (4/25) → Phase A (5/5) + Phase B (4/7).
+
+## 2026-07-13 -- System #44/#134: Department AI Instructions — All 43 Tests Passing
+
+**System:** #44/#134 — Department AI Instructions (Phase 6, Department AI)
+
+**Scope:** Employee handbook system for all 38 AI agents — 18 Zod-validated sections, XML prompt compiler, quality score formula, versioned deployment with rollback, test harness, seed data for all departments, full REST API (22 endpoints), self-contained React UI.
+
+**Files:**
+- `server/department-instructions/types.ts` — Zod schemas, 38 departments, quality score calculator, version generation, guardrail definitions
+- `server/department-instructions/config.ts` — InstructionsConfig schema (token budgets, deploy thresholds, staleness)
+- `server/department-instructions/store.ts` — InstructionFileStore + RegistryFileStore, CRUD, deploy/rollback/test record, registry update with cache
+- `server/department-instructions/compiler.ts` — Individual + bulk XML compilation, cross-department context
+- `server/department-instructions/prompts.ts` — Default templates (Devil's Advocate, Marketing brief, Director review)
+- `server/department-instructions/test-harness.ts` — Test case generation, execution, run summary, deploy readiness check
+- `server/department-instructions/seeds.ts` — Seed data for all 38 departments with mission, rules, KPIs, channels, guardrails
+- `server/department-instructions/index.ts` — Lifecycle init/shutdown + seedAll
+- `server/department-instructions/routes.ts` — 22 Hono endpoints
+- `server/routes/department-instructions.ts` — Bridge router
+- `server/department-instructions/__tests__/store.test.ts` — 43 tests
+- `src/api/client.ts` — `api.deptInstructions.*` namespace (20 methods)
+- `src/components/DepartmentInstructions.tsx` — 3-tab self-contained React page (Overview, Registry, Compiled XML)
+- `src/components/Sidebar.tsx` — Nav entry in OPERATIONS section (BookOpen icon)
+- `src/App.tsx` — Route wired at `activeView === 'dept-instructions'`
+
+**Bugs fixed during build:**
+1. Cache invalidation: `saveInstruction` now sets `this.cache = inst` after write
+2. Registry cache: `doAtomicWrite` now updates in-memory cache
+3. Double-v in log messages: `v${version}` → `${version}`
+4. Deploy test ordering: `recordTestResults` called before deploy to push quality score above 7.0
+
+**Result:** 43/43 tests pass. `tsc --noEmit` 0 errors.

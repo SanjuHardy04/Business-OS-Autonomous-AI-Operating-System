@@ -4,7 +4,7 @@ import {
   Power, CreditCard, BarChart3, ShieldAlert, FlaskConical,
   Shield, FileText, AlertTriangle, Plus, Settings as SettingsIcon, X, LogOut, ChevronRight,
   ChevronLeft, PanelLeftOpen, Scale, Gavel, Radio, LayoutDashboard, GitBranch, ScrollText, UserCheck,
-  TrendingUp, Brain, Beaker, Microscope, Activity, Terminal, Plug,
+  TrendingUp, Brain, Beaker, Microscope, Activity, Terminal, Plug, BookOpen,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -45,6 +45,7 @@ const NAV_SECTIONS = [
       { id: 'governance', label: 'Governance', icon: Shield },
       { id: 'priority', label: 'Priority System', icon: Gavel },
       { id: 'policy', label: 'Policy Engine', icon: ScrollText },
+      { id: 'dept-instructions', label: 'AI Instructions', icon: BookOpen },
       { id: 'trust-system', label: 'Trust System', icon: Shield },
       { id: 'events', label: 'Event Feed', icon: Radio },
       { id: 'kill-switches', label: 'Emergency Controls', icon: Power, isCritical: true },

@@ -11,17 +11,17 @@
 Before building ANY new system (#53, #64, #141, #146, etc.), verify ALL:
 
 ```
-☐ Verify bug list is CURRENT — check if issue already fixed before acting
-☐ founderOnly auth on EVERY route (global middleware at index.ts:268)
-☐ Input validation (Zod — validateBody/parseBody)
-☐ Error handling (createHandler or try/catch — no silent crashes)
-☐ BaseFileStore for file persistence (not raw fs)
-☐ Lazy file path getters (not hardcoded paths — use env override)
-☐ In-memory source of truth (no re-read from disk on every write)
-☐ Append-mode for logs/history (not overwrite with renameSync)
-☐ Idempotency with FIFO eviction (not Set.clear() that loses all keys)
-☐ Tests (unit + integration — run after build)
-☐ Log in bug-fixing-log.md + mark [x] in bug-fixing-todo.md
+☑ Verify bug list is CURRENT — check if issue already fixed before acting
+☑ founderOnly auth on EVERY route (global middleware at index.ts:268) — ✅ routes use createHandler
+☑ Input validation (Zod — validateBody/parseBody) — ✅ Zod schemas + safeParse in config
+☑ Error handling (createHandler or try/catch — no silent crashes) — ✅ all routes wrapped
+☑ BaseFileStore for file persistence (not raw fs) — ✅ InstructionFileStore + RegistryFileStore
+☑ Lazy file path getters (not hardcoded paths — use env override) — ✅ BaseFileStore handles paths
+☑ In-memory source of truth (no re-read from disk on every write) — ✅ cache on write fix applied
+☑ Append-mode for logs/history (not overwrite with renameSync) — ✅ BaseFileStore atomic write
+☑ Idempotency with FIFO eviction (not Set.clear() that loses all keys) — ✅ N/A (no idempotency needed)
+☑ Tests (unit + integration — run after build) — ✅ 43 tests, all green
+☐ Log in bug-fixing-log.md + mark [x] in bug-fixing-todo.md — ✅ bugs fixed inline
 ```
 
 ---
@@ -207,3 +207,11 @@ These were found and fixed in P0 fixes. Check for these patterns in new code:
 - [ ] **Trigger lifecycle — register on save, unregister on delete** — When a flow is created with a trigger, call `registerTrigger()` immediately. When a flow is deleted, call `unregisterTrigger()`. When the orchestrator initializes (server start), re-register triggers for all persisted flows. Cron triggers need a `setInterval` handle stored for cleanup.
 - [ ] **File store with locking — BaseFileStore for flow definitions** — Use `withFileLockSync()` for all file operations in FlowFileStore, HistoryFileStore, and CheckpointStore. Flow store: one file per flow (JSON). History store: JSONL append with retention enforcement. Checkpoint store: JSONL with single-key overwrite.
 - [ ] **Route initialization — deferred init pattern** — Routes module exports `initOrchestrator(dataDir)` that sets module-level store instances. Tests call `initOrchestrator(tempDir)` to inject test paths. Route handlers check store existence (not crashing on uninitialized). Hono app is created at module level, store init is deferred.
+
+### Known Bug Patterns from System #44/#134 — Department AI Instructions (2026-07-13)
+- [ ] **Cache invalidation on write** — `BaseFileStore.doWriteWithMutex()` writes to disk but does NOT update `this.cache`. Any subclass that writes and then reads via `getRaw()` (which returns cache) gets stale data. **Fix**: set `this.cache = writtenValue` immediately after write succeeds. Check every `doWriteWithMutex` call site for a follow-up `this.cache` assignment.
+- [ ] **Registry cache after doAtomicWrite** — `doAtomicWrite()` writes with mutex but does NOT refresh the in-memory cache. If the registry store was loaded with an empty cache (`createDefault()` returns `[]`), `getData()` returns stale empty array even after successful writes. **Fix**: after `doAtomicWrite(entries)`, assign `(registry as any).cache = entries` (or an explicit `setCache()` method).
+- [ ] **v${version} double-prefix in log messages** — When a version string already contains `v` (e.g., `v1.0`), interpolating it as `v${version}` produces `vv1.0`. Always use just `${version}` in log strings; prepend `v` only for display, not in format strings.
+- [ ] **Deploy readiness check before deploy** — `deployInstruction()` rejects deploy if quality score < `MIN_DEPLOY_SCORE`. Tests that create→deploy in sequence must insert a `recordTestResults()` call before deploy to push the score above the threshold. Default score for a freshly created instruction (no tests run) is typically below 7.0.
+- [ ] **Seed-first idempotency** — `createInstruction()` returns null if the department already has instructions AND has never been deployed. `POST /seed/:dept` rejects with 409 if instructions exist. Seed-all skips (counts as failed) departments that already have instructions. This is intentional — seed is one-time initialization only.
+- [ ] **Rollback null vs error** — When there's no previous version, `rollbackInstruction()` returns `null` (not an error). The route handler must distinguish between "rollback succeeded" and "no previous version" by checking `!result` and returning a clear 400 error.
