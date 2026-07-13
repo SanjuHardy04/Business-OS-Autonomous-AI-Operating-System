@@ -51,6 +51,13 @@
 ## 🔴 CRITICAL: DETECT PLATFORM FIRST
 - Before any command: is this Windows or Linux? Never assume Linux syntax works on Windows.
 
+## 🔴 POST-BUILD: "now update" — Auto-update all tracking files
+When Boss says **"now update"**, immediately read `skills/update-build-state/SKILL.md` and
+execute every instruction. This updates all 18 tracking files across `memory/`, `.opencode/`,
+`docs/ops/`, and root — never miss a file.
+
+**No asking. No skipping. Every file checked, every file updated.**
+
 ## 🔴 BUILD & BUG FIX CHECKLIST — See `.opencode/BUILD_CHECKLIST.md`
 **Every new system (#53, #64, #141, #146, #21, #34, etc.) MUST pass ALL checks.
 Read `.opencode/BUILD_CHECKLIST.md` before every build or bug fix — auto-triggered by session read order.**
