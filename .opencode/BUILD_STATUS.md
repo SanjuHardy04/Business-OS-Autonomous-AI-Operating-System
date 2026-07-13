@@ -126,7 +126,7 @@ Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~374 fixed · ~95 re
 30-day trial requires 18 core systems (not just the 9 in ROADMAP_4MONTH.md). Boss caught the missing connection layer (#53). Full list, organized in 3 build phases:
 
 **Phase A — Foundation + Connection:** TweetGenius app, #53 App Contract ✅, #64/#136 MCP ✅, #141 Browser ✅, #146 Orchestrator ✅, #21 Kill Switch
-**Phase B — Agent Foundation + Safety:** #44/#134 Dept AI Instructions ✅, #45 Inter-Dept Comms, #49 QA, #37 Trust, #32 Psychology, #33 Acquisition, #26 Devil's Advocate
+**Phase B — Agent Foundation + Safety:** #44/#134 Dept AI Instructions ✅, #45 Inter-Dept Comms ✅, #49 QA, #37 Trust, #32 Psychology, #33 Acquisition, #26 Devil's Advocate
 **Phase C — Trial-Ready:** #34 Marketing Engine, #48 Experimentation, #43 Incident Response, #22 Comms Hub, #23 Tasks, #25 Unit Economics, #55 Product Intel, #135 Multi-Channel, #38 Zero Trust, #41 Red Team
 
 **12 systems were MISSING from original roadmap Month 1:** #53, #55, #44/#134, #45, #49, #37, #34, #48, #43, #135, #38, #41, #21
