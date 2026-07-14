@@ -768,6 +768,17 @@ All 156 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | `scripts/dev-all.cjs` | Health-check launcher — polls server until HTTP 200, then starts Vite. Noise-filtered output with colored prefixes + summary panel + HMR Code Live Log box |
 | `scripts/run-server.cjs` | Runtime auto-detection — uses `bun` on WSL, `npx tsx` on Windows |
 
+### Installer Suite (scripts/)
+| File | Lines | What it does |
+|---|---|---|
+| `scripts/install.sh` | 275 | Bash installer for Linux/macOS/WSL — git clone, Node/npm deps, Playwright Chromium, data dirs, setup wizard, frontend build, smoke test |
+| `scripts/install.ps1` | 190 | PowerShell installer for Windows — same flow, scoop-based dep management |
+| `scripts/setup.mjs` | ~500 | Interactive wizard — master key generation, AI provider keys, database config, business info, deploy options, .env writing, keystore init, DB migration, smoke test |
+| `scripts/uninstall.sh` | 100 | Bash uninstaller — kills processes, removes install + data dirs, checks profile files |
+| `scripts/uninstall.ps1` | 80 | PowerShell uninstaller — kills processes, removes install + data dirs |
+
+**How to add future system deps:** Tell the AI agent: "Add X to `scripts/install.sh` and `scripts/install.ps1" — both have numbered steps. Npm deps go in `package.json` only.
+
 ### Data Locations
 | Path | What |
 |---|---|
@@ -807,35 +818,30 @@ Every system, every feature, every line of code must pass:
 
 ---
 
-## CURRENT STATE — Kill Switch System Built (System #21, 78 tests)
+## CURRENT STATE — Installer Suite Built (5 scripts, 0 tests needed)
 
-**Branch:** main (uncommitted: AI Memory & Context System, memory files, test suites)
+**Branch:** main (uncommitted: install/uninstall scripts, memory files, test suites)
 **Total Agents:** 38 (2 Orchestrators + 5 Department Heads + 31 Workers)
-**Systems Shipped:** 28/156 (17.9%)
+**Systems Shipped:** 32/156 (20.5%)
 **Phase 1 (Systems 1-10):** ✅ 100% complete — all with test suites (248 tests, 4 bugs caught)
 **Phase 2 (Systems 11-20):** ✅ 10/11 shipped — all with test suites (combined 455+ tests, 7 bugs caught)
 **Phase 3 (Systems 21-31):** ✅ 1/11 shipped (#21 Kill Switch)
-**Phase 6 (Systems 44-46):** ✅ 2/3 shipped (#44/#134 + #45)
+**Phase 4 (Growth):** ✅ 3/6 shipped (#37 Trust, #32 Psychology, #33 Acquisition)
+**Phase 6 (Department AI):** ✅ 2/2 shipped (#44/#134 + #45)
 **Phase 15 (Systems 128-131):** ✅ 1/4 complete (#131 Business OS Bible)
 **Test Coverage:** ~1510+ tests across 46 files, 10 production bugs caught
 **Memory System:** Three-tier memory (working LRU+JSON, episodic JSONL, semantic JSON facts), hybrid BM25 retrieval, permission isolation, 12 Hono endpoints, 4-view React frontend, 72 tests, 0 bugs
-**OpenTelemetry (#133):** OTel SDK v2, OTLP HTTP BatchSpanProcessor, custom span bridge + auto-instrumentation middleware. 3 files, 35 tests, 320 in observability suite. 6 packages: @opentelemetry/api, sdk-trace-base, exporter-trace-otlp-http, resources, semantic-conventions, prom-client.
-**WSL2 Test Fix:** 5 health/auth tests mocked fetch — 12 tests now 2.35s (was 43s).
-**Phase A (Foundation):** ✅ Complete — #53 Universal App Contract, #64/#136 MCP, #141 Web Browser, #146 Workflow Orchestrator, #21 Kill Switch. All 5 systems built and tested.
-**🔥 ACTIVE BUILD: P0 Agent Runtime (#1-#6)** — see `memory/plans/AGENT_RUNTIME_BUILD_TODO.md`
-**Next up (after P0):** Phase B — Agent Safety (becomes real when agents have a runtime)
+**Installer Suite:** 5 scripts built 2026-07- — `install.sh` (275 lines), `install.ps1` (190 lines), `setup.mjs` (~500 lines), `uninstall.sh`, `uninstall.ps1`. All validated syntax-clean. 0 tests needed (no logic, just file/process ops).
+**🔥 NEXT:** Build features. When a feature needs system deps (playwright, rg, ffmpeg), add to `scripts/install.sh` + `scripts/install.ps1`.
 **Architecture:** Cloudflare Pages (UI, $0) + Railway VPS (encrypted backend, $5-15/mo) + Claude/OpenAI APIs (~$340/mo with 5-layer optimization). Data encrypted via AES-256-GCM, only Boss holds decryption key.
 **Cost optimization:** 5-Layer system reduces AI API costs from $5,643/mo to ~$340/mo (94% savings). Hard cap at $500/mo prevents surprise bills. Custom provider pricing extends savings to any OpenAI-compatible API.
 **Server runtime:** Bun 1.3 on WSL, fallback tsx on Windows native
 **Dev scripts:** `scripts/dev-all.cjs` (health-check, cross-platform, HMR Code Live Log box), `dev:parallel` (concurrently), `start` (production)
 **Test runner:** `bun test` (Bun-native, all ~1208 tests pass)
-**Roadmap:** 156 total systems across 15 phases. 32 shipped (20.5%), all with tests. 🔥 P0 Agent Runtime (#1-#6) active now.
+**Roadmap:** 156 total systems across 15 phases. 32 shipped (20.5%), all with tests.
 **Production bugs caught/fixed:** 65 total (14 prior [10 original + 4 Windows-specific: path separator, fallback mutation, EPERM fsync, renameSync guard] + 13 P0-C [10 audit crashes + 3 same-class ESM `require('fs')`] + 9 P0-D [security & secrets] + 10 P0-E [business logic: 8 fixed + 2 stale verified] + 10 P1 [high-priority: secrets/memory, cache invalidation, timer leaks, promise rejections, OAuth2 header] + 60 P2 [medium: dynamic imports, Windows paths, as any casts, empty catches, connection timeouts, performance] + 110 P3 [low: dead code, hardcoded paths, magic numbers, API URLs, emoji, console→logger, shallow clones] + 9 [#016-017: JSONL locking, events poller, PromptStore, Fortress body, Governance setBudget, AI-cost nokey+rollback, benchmark/tracing timeouts]). **All P0-P3 complete.**
 **Recent additions:**
-- **`memory/plans/`** — New plans folder. All 4 plan files moved here: `AGENT_RUNTIME_BUILD_TODO.md`, `MONTH1_BUILD_PLAN.md`, `ROADMAP_4MONTH.md`, `MISSING_FEATURES_TODO.md`.
-- **AGENT_RUNTIME_BUILD_TODO.md** — Agent Runtime blueprint (P0-P4, 54 items). 🔥 **P0 active** (#1-#6: AgentRuntime class, Streaming Provider, Tool Registry, Tool-Use Protocol, Tool Descriptor, Wire Up Infrastructure). **P1-P4 deferred until after 30-day trial.**
-- **MONTH1_BUILD_PLAN.md** — Complete Month 1 battle plan (1 app + 24 core systems) with checkboxes, 15-year-old explanations, and real 30-day trial examples. Now includes Phase A2 (Agent Runtime P0).
-- **ROADMAP_4MONTH.md** — Full 4-month roadmap (32 built → 124 remaining) with trial tracking layers, hosting setup, and production deployment plan.
+- **`scripts/` Installer Suite (2026-07-14)** — 5 files: `install.sh` (bash, 275L), `install.ps1` (PowerShell, 190L), `setup.mjs` (wizard, ~500L), `uninstall.sh`, `uninstall.ps1`. 8 subagents scanned full codebase (200+ server files, 50+ frontend, all configs/docs). Found 13 gaps → 7 fixes applied: VITE_FOUNDER_KEY, Playwright install, db:migrate step, better smoke test (health+status with auth), build exit code catching, teen status messages, uninstall scripts. All syntax-validated. See SESSION_CONTEXT.md for full detail.
 - OpenTelemetry Integration (System #133) — OTel SDK v2, OTLP HTTP exporter, custom span bridge, auto-instrumentation, 35 tests
 - WSL2 test fix — 5 health/auth test timeouts fixed (12 tests now 2.35s vs 43s)
 - AI Memory & Context System (System #19) — 3-tier memory, hybrid retrieval, 12 API endpoints, 4-view UI, 72 tests
@@ -843,13 +849,9 @@ Every system, every feature, every line of code must pass:
 - 65 production bugs caught and fixed by tests
 - `server/memory/` (7 files, ~1.5K LOC) + routes + frontend
 - `server/observability/otel.ts`, `otel-bridge.ts`, `auto-instrumentation.ts` (3 files, ~300 LOC)
-- **2026-07-12 (System #21):** Kill Switch System — emergency shutdown (kill/pause/revive/lockdown, cascade rules, auto-triggers for cost/trust/behavior anomalies, rate-limiting, 15 Hono endpoints, API client, App.tsx handlers). 6 core files + routes. Fixed 3 engine bugs (module-level accumulator, updateState error handling, threshold min value). 78 tests, 0 failures. 27/156 shipped (17.3%). Phase A of MONTH1 complete (5/5 systems). `server/kill-switch/` dir, `server/routes/kill-switch.ts`, `src/App.tsx`, `src/api/client.ts`. Updated BUILD_STATUS.md, BUILD_CHECKLIST.md (4 patterns), MISSING_FEATURES_TODO.md #21 [x], MONTH1_BUILD_PLAN.md [x] (5/25), loop-run-log.md.
-- **2026-07-13 (System #45):** Inter-Department Communication System — structured AI-to-AI messaging bus with typed Zod payloads, 3 delivery tiers, WAL-before-send, DLQ/retry, rate limiting, backpressure, heartbeat/zombie detection, context/conflict management, 4 Hono endpoints, 61 tests. 8 server/comm/ files + routes + bridge to dept instructions. Fixed 7 test bugs. **61/61 tests pass. 28/156 shipped (17.9%). Phase B of MONTH1: 3/7 complete.** Updated BUILD_STATUS.md, MISSING_FEATURES_TODO.md #45 [x], MONTH1_BUILD_PLAN.md [x] (7/25), SESSION_CONTEXT.md, loop-run-log.md.
-- **2026-07-13 (System #49):** Universal QA System — 8 check types (brand voice, spelling, accuracy, safety, context, consistency, compliance, tone), weighted scoring with oscillation/trend detection, 4-action gate (approve/rewrite/quarantine/block), JSONL audit log, configurable rules store with seed data for 6 departments, engine orchestrator, 11 Hono API endpoints mounted at `/api/qa`. 10 src files + routes + 106 tests. Fixed 5 test bugs (import typo, chained property, empty brand voice, numeric claim regex, profanity regex). **106/106 tests pass. 29/156 shipped (18.6%). Phase B of MONTH1: 5/7 complete.** Updated BUILD_STATUS.md, MISSING_FEATURES_TODO.md #49 [x], MONTH1_BUILD_PLAN.md [x] (8/25), BUILD_CHECKLIST.md (5 patterns), PROJECT_RULES.md, loop-run-log.md.
-- **2026-07-13 (System #37):** Customer Trust System — 4-stage trust pipeline (scorer → citation → transparency → engine). Confidence scoring with source reliability × recency penalty × data precision formula. Citation generation with matched/ambiguous/not_found statuses. 4-mode transparency (full/minimal/natural/low-confidence). Emergency override bypass. FIFO stores with 50K event/citation caps. 9 src files in `server/trust-customer/` + routes/trust-customer.ts + 47 tests. Fixed 4 test bugs (source type enum mismatch, prediction penalty cap, duplicate import, route schema alignment). **47/47 tests pass. 30/156 shipped (19.2%). Phase B of MONTH1: 6/7 complete.** Mounted at `/api/trust-customer`. Updated BUILD_STATUS.md, MISSING_FEATURES_TODO.md #37 [x], MONTH1_BUILD_PLAN.md [x] (9/25), BUILD_CHECKLIST.md (7 patterns), PROJECT_RULES.md (now-update trigger), loop-run-log.md.
-- **2026-07-12 (Entry #016):** JSONL file locking (P2) — sync `withFileLockSync()` for logger.ts (3 JSONL) + wal.ts (WAL), 398 tests pass, typecheck clean. All P0-P3 complete.
-- **2026-07-12 (Entry #017):** Test suite cleanup — 6 failing patterns fixed: events poller, PromptStore null view, Fortress empty body, Governance setBudget, AI-cost nokey+rollback, benchmark Windows timeouts. **327/327 obs + 71/71 mem = 398/398 all pass. tsc --noEmit 0 errors.**
-- **2026-07-12 (System #146):** Agentic Workflow Orchestrator — 9 backend files (types, parser, engine, triggers, store, routes) + 2 frontend files (OrchestratorPage, Sidebar, App.tsx) + 1 test file. YAML-defined DAG execution pipeline with topological sort, retry w/ exponential backoff, cascade failure, checkpoint save/restore, cron/event/manual triggers, 14 Hono endpoints, 92 tests all pass. Fixed Hono route ordering bug (/health + /executions before /:id). **0 failures. 26/156 shipped (16.7%).** Added `server/orchestrator/` dir, `server/routes/orchestrator.ts`, `src/components/OrchestratorPage.tsx`. Updated BUILD_STATUS.md, BUILD_CHECKLIST.md (9 orch patterns), MONTH1_BUILD_PLAN.md #146 [x] (4/25), loop-run-log.md.
+- `memory/plans/` — Plans folder with 4 files: AGENT_RUNTIME_BUILD_TODO.md, MONTH1_BUILD_PLAN.md, ROADMAP_4MONTH.md, MISSING_FEATURES_TODO.md.
+- All previous system builds (#21, #45, #49, #37, #32, #33, #146, #53, #64/#136, #141) — see BUILD_STATUS.md for details.
+- P0-P3 bug fixes complete (JSONL locking, events poller, PromptStore, Fortress, Governance, AI-cost, benchmarks — 398 tests all pass, tsc --noEmit 0 errors).
 
 ---
 

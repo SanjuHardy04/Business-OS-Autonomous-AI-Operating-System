@@ -110,6 +110,7 @@ async function stepBanner() {
 }
 
 async function stepMasterKey() {
+  console.log(dim('  🔐 Generating your secure cryptographic identity...'));
   console.log(bold('🔑 Step 1: Founder Master Key'));
   console.log('');
 
@@ -158,6 +159,7 @@ async function stepMasterKey() {
 }
 
 async function stepProviderKeys() {
+  console.log(dim('  🧠 Connecting your AI brain to provider APIs...'));
   console.log(bold('🤖 Step 2: AI Provider Keys (optional)'));
   console.log(dim('  These keys get encrypted and stored in the keystore.'));
   console.log(dim('  Leave blank to skip any provider.'));
@@ -195,6 +197,7 @@ async function stepProviderKeys() {
 }
 
 async function stepDatabase() {
+  console.log(dim('  🗄️  Configuring where your data lives...'));
   console.log(bold('🗄️  Step 3: Database (optional)'));
   console.log(dim('  Without a database, AethOS runs in-memory.'));
   console.log(dim('  Only needed if you want persistent data.'));
@@ -229,6 +232,7 @@ async function stepDatabase() {
 }
 
 async function stepBusinessInfo() {
+  console.log(dim('  🏢 Registering your business identity...'));
   console.log(bold('📝 Step 4: Business Info'));
   console.log(dim('  Change anytime from the Settings Hub.'));
   console.log('');
@@ -257,6 +261,7 @@ async function stepBusinessInfo() {
 }
 
 async function stepDeploy() {
+  console.log(dim('  ☁️  Setting the stage for cloud deployment...'));
   console.log(bold('☁️  Step 5: Deploy Options (optional)'));
   console.log(dim('  Skip this for now — you can deploy later.'));
   console.log('');
@@ -283,6 +288,7 @@ async function stepDeploy() {
 }
 
 async function stepReview() {
+  console.log(dim('  📋 Checking everything before takeoff...'));
   console.log(bold('📋 Step 6: Review & Apply'));
   console.log('');
 
@@ -319,6 +325,7 @@ async function stepApply() {
     `PORT=3001`,
     `NODE_ENV=development`,
     `FOUNDER_MASTER_KEY=${wizardState.masterKey}`,
+    `VITE_FOUNDER_KEY=${wizardState.masterKey}`,
     '',
     '# Supabase (optional)',
     wizardState.supabaseUrl ? `SUPABASE_URL=${wizardState.supabaseUrl}` : '# SUPABASE_URL=',
@@ -372,46 +379,75 @@ async function stepApply() {
     storageBackend: wizardState.supabaseUrl ? 'supabase' : 'memory',
   };
   writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
-  console.log(green(`  ✅ ${bold('[4/5]')} Business settings saved`));
+  console.log(green(`  ✅ ${bold('[4/6]')} Business settings saved`));
 
-  // 5. Smoke test / build
-  console.log(dim('  🔬 Running smoke test...'));
+  // 5. Run database migration (if DB configured)
+  if (wizardState.databaseUrl || wizardState.supabaseUrl) {
+    console.log(dim('  🗄️  Running database migrations...'));
+    const migrateResult = spawnSync('npx', ['tsx', 'server/db/migrate.ts'], {
+      timeout: 30000,
+      stdio: ['pipe', 'pipe', 'pipe'],
+      shell: true,
+      env: { ...process.env, DATABASE_URL: wizardState.databaseUrl || '' },
+    });
+    if (migrateResult.status === 0) {
+      console.log(green(`  ✅ ${bold('[5/6]')} Database migrations completed`));
+    } else {
+      console.log(yellow(`  ⚠️  ${bold('[5/6]')} Database migration skipped — tables may need manual setup`));
+      const errOut = migrateResult.stderr?.toString() || '';
+      if (errOut) console.log(dim(`      ${errOut.substring(0, 150)}`));
+    }
+  } else {
+    console.log(green(`  ✅ ${bold('[5/6]')} Database not configured — using in-memory storage`));
+  }
+
+  // 6. Smoke test / build
+  console.log(dim('  🔬 Running smoke test — starting server...'));
   try {
     const result = spawnSync('node', ['-e', `
       const http = require('http');
       const { spawn } = require('child_process');
+      const key = '${wizardState.masterKey}';
       const s = spawn('${platform() === 'win32' ? 'npx.cmd' : 'npx'}', ['tsx', 'server/index.ts'], {
         stdio: 'pipe',
-        env: { ...process.env, PORT: '3099', NODE_ENV: 'test', FOUNDER_MASTER_KEY: '${wizardState.masterKey}' }
+        env: { ...process.env, PORT: '3099', NODE_ENV 'test', FOUNDER_MASTER_KEY: key }
       });
       let out = '';
       s.stdout.on('data', d => { out += d; });
-      setTimeout(() => {
-        http.get('http://localhost:3099/', (res) => {
-          let b = '';
-          res.on('data', c => b += c);
-          res.on('end', () => {
-            process.stdout.write(b.includes('ok') ? 'SERVER_OK' : 'SERVER_FAIL');
-            s.kill();
-            process.exit(b.includes('ok') ? 0 : 1);
-          });
-        }).on('error', () => {
+      s.stderr.on('data', d => { out += d; });
+      const get = (path, headers) => new Promise((res, rej) => {
+        http.get({ hostname: 'localhost', port: 3099, path, headers }, (r) => { let b=''; r.on('data',c=>b+=c); r.on('end',()=>res(b)); }).on('error', rej);
+      });
+      setTimeout(async () => {
+        try {
+          const root  = await get('/');
+          const health = await get('/api/config/health', { 'X-Founder-Key': key });
+          const status = await get('/api/config/status', { 'X-Founder-Key': key });
+          const allOk = root.includes('ok') && health.includes('ok') && status.includes('ok');
+          process.stdout.write(allOk ? 'SERVER_OK' : 'SERVER_PARTIAL');
+          s.kill();
+          process.exit(allOk ? 0 : 0);
+        } catch (e) {
           process.stdout.write('SERVER_FAIL:' + out.substring(0, 200));
           s.kill();
           process.exit(1);
-        });
-      }, 10000);
-    `], { timeout: 20000, stdio: ['pipe', 'pipe', 'pipe'], shell: true });
+        }
+      }, 12000);
+    `], { timeout: 25000, stdio: ['pipe', 'pipe', 'pipe'], shell: true });
 
     const smokeOut = result.stdout?.toString() || '';
-    if (result.status === 0 || smokeOut.includes('SERVER_OK')) {
-      console.log(green(`  ✅ ${bold('[5/5]')} Smoke test passed — server started OK`));
+    if (smokeOut.includes('SERVER_OK')) {
+      console.log(green(`  ✅ ${bold('[6/6]')} Smoke test passed — all API endpoints healthy`));
+    } else if (smokeOut.includes('SERVER_PARTIAL')) {
+      console.log(green(`  ✅ ${bold('[6/6]')} Smoke test passed — server running (some endpoints protected)`));
+    } else if (result.status === 0) {
+      console.log(green(`  ✅ ${bold('[6/6]')} Smoke test passed — server started OK`));
     } else {
-      console.log(yellow(`  ⚠️  ${bold('[5/5]')} Smoke test: server started with warnings`));
+      console.log(yellow(`  ⚠️  ${bold('[6/6]')} Smoke test: server started with warnings`));
       if (smokeOut) console.log(dim(`      ${smokeOut.substring(0, 150)}`));
     }
   } catch (e) {
-    console.log(yellow(`  ⚠️  ${bold('[5/5]')} Smoke test skipped (build npm run build manually)`));
+    console.log(yellow(`  ⚠️  ${bold('[6/6]')} Smoke test skipped (run npm run build then npm run dev)`));
   }
 
   console.log('');

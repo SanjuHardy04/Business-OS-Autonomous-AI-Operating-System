@@ -123,6 +123,10 @@ Write-Info "📥 Installing dependencies (this may take 60-120s)..."
 npm install --silent 2>&1 | Select-Object -Last 2
 Write-Ok "Dependencies installed"
 
+Write-Info "🌐 Installing browser engine for AI agents..."
+npx playwright install chromium 2>&1 | Select-Object -Last 2
+Write-Ok "Playwright Chromium browser installed"
+
 # ── Step 5: Create data directory ─────────────
 Write-Info "🏠 Creating data directory..."
 $dataDir = Join-Path $env:USERPROFILE ".business-os"

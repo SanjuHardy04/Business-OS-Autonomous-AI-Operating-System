@@ -174,6 +174,10 @@ info "📥 Installing dependencies (this may take 60-120s)..."
 npm install 2>&1 | tail -2
 ok "Dependencies installed"
 
+info "🌐 Installing browser engine for AI agents..."
+npx playwright install chromium 2>&1 | tail -2
+ok "Playwright Chromium browser installed"
+
 # ── Step 5: Create data directory ─────────────
 info "🏠 Creating data directory..."
 mkdir -p "$HOME/.business-os"/{config,data,vectors,keys,logs,backups}
@@ -202,7 +206,10 @@ fi
 # ── Step 7: Build frontend ────────────────────
 if [ "$NO_BUILD" = false ]; then
   info "🏗️  Building frontend..."
-  npm run build 2>&1 | tail -3
+  if ! npm run build 2>&1 | tail -5; then
+    err "Frontend build failed — check output above for details"
+    exit 1
+  fi
   ok "Frontend built"
 else
   info "⏭️  Skipping frontend build (--no-build)"
