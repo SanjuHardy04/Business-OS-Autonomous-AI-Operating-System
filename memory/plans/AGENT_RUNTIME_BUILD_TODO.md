@@ -1,10 +1,10 @@
 # 🏆 AGENT RUNTIME — Complete Build Todo List
 
-> **Sources:** `docs/architecture/MEGA_ADVANCED_AI_AGENTS_BLUEPRINT.md` (1246 lines, 7 repos) + `AWESOME-LLM-APPS_GAP_BLUEPRINT.md` (8 systems A-H) + `PHASE_3_GAP_ANALYSIS.md` (#148-#149) + `THREE_REPOS_IMPRESSED_ME.md` (openclaw/hermes/NemoClaw)
-> **Problem:** 38 agents are fake (static JSON, hardcoded logs, setTimeout simulations). Infrastructure exists (MCP, memory, CommBus, observability, policy, cost control) — but **zero agent runtime**. Gap analysis of 6 architecture docs revealed 10 missing features (G1-G10) now folded in.
+> **Sources:** `docs/architecture/MEGA_ADVANCED_AI_AGENTS_BLUEPRINT.md` (1246 lines, 7 repos) + `AWESOME-LLM-APPS_GAP_BLUEPRINT.md` (8 systems A-H) + `PHASE_3_GAP_ANALYSIS.md` (#146-#154) + `THREE_REPOS_IMPRESSED_ME.md` (openclaw/hermes/NemoClaw) + all 6 architecture docs cross-referenced 3 times
+> **Problem:** 38 agents are fake (static JSON, hardcoded logs, setTimeout simulations). Infrastructure exists (MCP, memory, CommBus, observability, policy, cost control) — but **zero agent runtime**. Three-pass gap analysis of all 6 architecture docs revealed 25 missing features (G1-G10 + M1-M8 + K1-K7) now folded in.
 > **Formula:** `AI Agent = LLM + System Prompt + Tools + Memory + Reasoning Pattern`
 > **Core loop (~20 lines):** `LLM → tool call → execute → feed back → repeat`
-> **Total scope: 111 build items (P0-P5 + G1-G10) + 10 bonus gems (S1-S10) = 121 features`
+> **Total scope: 126 build items (P0-P5 + G1-G10 + M1-M8 + K1-K7) + 10 bonus gems (S1-S10) = 136 features`
 
 ## 🔥 BUILD STATUS — Current Phase: P0 (Items #1-#11)
 
@@ -503,6 +503,95 @@
 
 ---
 
+## 🎯 SECOND PASS: Items Missed in First Gap Analysis (M1-M8)
+
+> **Source:** Additional cross-reference of all 6 architecture docs revealed 8 more items missed even in the first gap analysis pass.
+> **These are genuinely distinct features** — not duplicates of existing #1-#101, G1-G10, or S1-S10 items.
+
+- [ ] **M1. Multi-Channel Gateway Plugin** — Channel plugins for agents to communicate via external platforms (Telegram, Discord, Slack). Currently agents have no channel abstraction — every integration is custom. Channel plugin = standard send/receive interface + platform adapter.
+  - `server/agents/gateway/` — channel abstraction + per-platform adapters
+  - **Priority:** P3 (needs plugin system #51 first — itself a plugin type)
+  - **Source:** MEGA blueprint channel system
+
+- [ ] **M2. RTK Token Compression** — Lossy token compression that reduces prompt size ~40% before sending to API. Analyzes prompt, removes redundant tokens, compresses verbose sections. Pure cost-savings — no cache needed. From 9Router #151.
+  - `server/agents/routing/token-compression.ts`
+  - **Priority:** P2 (alongside #48 Model Cost Tracker)
+  - **Source:** PHASE_3_GAP_ANALYSIS.md #151
+
+- [ ] **M3. Multi-Provider Fusion Strategy** — For critical/high-stakes decisions, send the same prompt to multiple providers simultaneously, then fuse the outputs into a single synthesized answer. Different from Debate Engine (#61) which uses a judge — fusion merges by confidence-weighted voting. From OmniRoute #152.
+  - `server/agents/advanced/fusion-strategy.ts`
+  - **Priority:** P4 (alongside #61 Agent Debate Engine)
+  - **Source:** PHASE_3_GAP_ANALYSIS.md #152
+
+- [ ] **M4. Codebase Knowledge Graph** (Graphify) — Auto-build a queryable knowledge graph from codebase. `git commit` hook re-indexes changed files. Agents can query code structure (classes, functions, dependencies) as a graph instead of reading files. Different from vector RAG — structured relationships.
+  - `server/knowledge/graphify/` — codebase indexer + graph query API
+  - **Priority:** P4 (builds on existing Knowledge System)
+  - **Source:** PHASE_3_GAP_ANALYSIS.md #153
+
+- [ ] **M5. Autonomous Research Agent** (autoresearch) — Agent that designs experiments, writes configs, runs A/B tests, analyzes results, and converges on optimal parameters — all without human intervention. Beyond #82 A/B Testing (which compares two configs) — this is full self-experimentation loop.
+  - `server/agents/advanced/research-agent.ts`
+  - **Priority:** P4 (needs #82 A/B Testing as foundation)
+  - **Source:** PHASE_3_GAP_ANALYSIS.md #154
+
+- [ ] **M6. LLM Council Pattern** — 3-stage multi-model ensemble: Stage 1 (all models generate independently) → Stage 2 (agents cross-review each other's answers) → Stage 3 (chairman model synthesizes final verdict). Different from #61 Debate (judge picks winner) — council produces consensus through cross-review.
+  - `server/agents/advanced/llm-council.ts`
+  - **Priority:** P4 (alongside #61 Agent Debate Engine)
+  - **Source:** PHASE_3_GAP_ANALYSIS.md (#151/#152 references)
+
+- [ ] **M7. RAG Failure Diagnostics** — Monitoring layer over G3 Advanced RAG that detects when retrieval is failing and diagnoses why: bad chunks, low similarity, wrong database selected, query drift. Auto-switches retrieval strategy when failure detected.
+  - `server/agents/advanced/rag-diagnostics.ts`
+  - **Priority:** P4 (alongside G3 Advanced RAG Patterns)
+  - **Source:** AWESOME doc System C sub-pattern
+
+- [ ] **M8. Subagent Registry** (Discoverable Catalog) — Domain-specific child agent catalog where agents can discover available subagents by capability. Unlike #15 (which spawns from config), this allows runtime discovery: "find me a subagent that can analyze financial data."
+  - `server/agents/subagent/registry.ts`
+  - **Priority:** P1 (alongside #15 Subagent Spawning)
+  - **Source:** PHASE_3_GAP_ANALYSIS.md #150
+
+---
+
+## 🔍 THIRD PASS: Items Missed in Second Gap Analysis (K1-K7)
+
+> **Source:** Line-by-line re-read of `docs/architecture/PHASE_3_GAP_ANALYSIS.md` (all 397 lines) identified 7 more features not captured by #1-#101, G1-G10, or M1-M8.
+> **These are genuinely distinct** — deeper sub-features and enhancers referenced within the same PHASE_3 documents.
+
+- [ ] **K1. Kestra-Style Workflow DAG Engine** — Central pipeline orchestrator for multi-agent DAGs with retries, subflows, event triggers, backfill, and parallel tasks. Items #12-#14 cover specific orchestration patterns (sequential, manager-worker, swarm) but there's no central DAG engine that can compose them into complex workflows with conditional branching and error recovery.
+  - `server/agents/pipelines/dag-engine.ts`
+  - **Priority:** P1 (alongside #12-#14 pipeline patterns)
+  - **Source:** PHASE_3_GAP_ANALYSIS.md #146
+
+- [ ] **K2. Letta Virtual Context Management** — Intelligent virtual context window that extends effective context beyond model limits by smart swapping of previous turns. Beyond #9 session persistence (store conversations) and #21 compression (summarize old messages) — this is active context orchestration that maintains a sliding window of the most relevant history while archiving the rest.
+  - `server/agents/context/virtual-context.ts`
+  - **Priority:** P1 (alongside #21 Context Compression)
+  - **Source:** PHASE_3_GAP_ANALYSIS.md #12 enhancement
+
+- [ ] **K3. Stagehand JS-Level Browser Control** — Agents control browsers at the JavaScript DOM level (not vision-based screenshot + click). 10x faster, more precise element selection, ability to read rendered content directly. Enhances browser-based agent capabilities with programmatic DOM access.
+  - `server/agents/tools/stagehand-browser.ts`
+  - **Priority:** P2 (security-sensitive — needs #32 SSRF Prevention first)
+  - **Source:** PHASE_3_GAP_ANALYSIS.md #21 enhancement
+
+- [ ] **K4. Vibe Kanban Visual Review Board** — Visual kanban board for human review of agent diffs (code, content, decisions) before deployment. Approve/reject with inline comments. Each agent output generates a "card" that moves through To Review → Approved → Rejected lanes. Bridges the gap between autonomous agent output and human oversight.
+  - `src/components/agents/ReviewBoard.tsx` + `server/agents/review/kanban.ts`
+  - **Priority:** P3 (alongside CLI + template system)
+  - **Source:** PHASE_3_GAP_ANALYSIS.md #3 enhancement
+
+- [ ] **K5. Activepieces MCP SaaS Bridge** — MCP-native bridge to 280+ SaaS connectors. S9 (MCP Bridge Architecture) covers the concept but not the concrete connector ecosystem. This is a plugin system for discovering, authenticating, and calling external SaaS APIs through a standardized MCP interface — one tool call to any of 280+ services.
+  - `server/agents/gateway/saas-bridge.ts` — connector registry + auth manager + rate limiter per SaaS
+  - **Priority:** P2 (alongside S9 MCP Bridge Architecture)
+  - **Source:** PHASE_3_GAP_ANALYSIS.md #9/#10 enhancement
+
+- [ ] **K6. Production Agent Deployment Templates** — Standardized production agent templates: Docker + LangSmith traces + FastAPI/Express endpoints + guardrails. Beyond P5 containerization (#86-#90) which covers the container/infra layer — these are pre-built, ready-to-deploy agent configurations with observability, safety checks, and API endpoints baked in.
+  - `deploy/templates/` — per-agent-type deploy configs (analyst, writer, coder, support)
+  - **Priority:** P5 (alongside #86-#90 containerization)
+  - **Source:** PHASE_3_GAP_ANALYSIS.md #14 enhancement
+
+- [ ] **K7. Agent-Facing UI Layer** — Agents emit their own admin UI (dashboards, KPI panels, live monitoring) without a React frontend. Different from G2 (Generative UI for user-facing interaction) — this is for internal agent-built dashboards. Agents generate HTML/SVG directly for their own monitoring interfaces.
+  - `server/agents/advanced/agent-ui.ts` — agents generate self-serve admin panels
+  - **Priority:** P4 (alongside G2 Generative UI)
+  - **Source:** PHASE_3_GAP_ANALYSIS.md #3 layer insight
+
+---
+
 ## 🎁 BONUS: Top 10 Reference Gems (From openclaw / hermes / NemoClaw)
 
 > These weren't in the original 101-item blueprint but came from reading the actual reference repos.
@@ -543,28 +632,28 @@
 ## 📊 SUMMARY — Complete Feature Inventory
 
 | # | Priority | Tier | Items | Status | When |
-|---|----------|------|-------|--------|------|
+|-------|--------|-------|-------|--------|------|
 | 🏆 | **🔴 P0** | **Agent Runtime** | **#1-#11 (11 items)** | **🔥 ACTIVE BUILD** | **Now** |
-| 🥇 | 🟡 P1 | Orchestration + Context | #12-#30 (19 items) | ⏸ Deferred | After Trial |
-| 🥈 | 🟠 P2 | Security + Manifests + Routing | #31-#50 + G9 (21 items) | ⏸ Deferred | After Trial |
-| 🥉 | 🟢 P3 | Plugins + Blueprint + CLI | #51-#59 (9 items) | ⏸ Deferred | After Trial |
-| 🏅 | 🔵 P4 | Advanced Features | #60-#85 + G1-G7 (33 items) | ⏸ Deferred | After Trial |
-| 🎯 | 🟣 P5 | Platform Infrastructure | #86-#101 + G8, G10 (18 items) | ⏸ Deferred | After Trial |
-| | | **Build List Total** | **111 items** | **P0 active** | |
+| 🥇 | 🟡 P1 | Orchestration + Context | #12-#30 + M8 + K1, K2 (22 items) | ⏸ Deferred | After Trial |
+| 🥈 | 🟠 P2 | Security + Manifests + Routing | #31-#50 + G9 + M2 + K3, K5 (24 items) | ⏸ Deferred | After Trial |
+| 🥉 | 🟢 P3 | Plugins + Blueprint + CLI | #51-#59 + M1 + K4 (11 items) | ⏸ Deferred | After Trial |
+| 🏅 | 🔵 P4 | Advanced Features | #60-#85 + G1-G7 + M3-M7 + K7 (39 items) | ⏸ Deferred | After Trial |
+| 🎯 | 🟣 P5 | Platform Infrastructure | #86-#101 + G8, G10 + K6 (19 items) | ⏸ Deferred | After Trial |
+| | | **Build List Total** | **126 items** | **P0 active** | |
 | | 🎁 BONUS | Reference Gems | S1-S10 (10 items) | Reference only | |
-| | | **Grand Total** | **121 features** | | |
+| | | **Grand Total** | **136 features** | | |
 
 ### Phase Distribution
 
-| Phase | #1-#101 Base | G1-G10 Added | Total |
-|-------|-------------|--------------|-------|
-| P0 | 11 | 0 | **11** |
-| P1 | 19 | 0 | **19** |
-| P2 | 20 | 1 (G9) | **21** |
-| P3 | 9 | 0 | **9** |
-| P4 | 26 | 7 (G1-G7) | **33** |
-| P5 | 16 | 2 (G8, G10) | **18** |
-| **Total** | **101** | **10** | **111** |
+| Phase | #1-#101 Base | G1-G10 Added | M1-M8 Added | K1-K7 Added | Total |
+|-------|-------------|--------------|-------------|-------------|-------|
+| P0 | 11 | 0 | 0 | 0 | **11** |
+| P1 | 19 | 0 | 1 (M8) | 2 (K1, K2) | **22** |
+| P2 | 20 | 1 (G9) | 1 (M2) | 2 (K3, K5) | **24** |
+| P3 | 9 | 0 | 1 (M1) | 1 (K4) | **11** |
+| P4 | 26 | 7 (G1-G7) | 5 (M3-M7) | 1 (K7) | **39** |
+| P5 | 16 | 2 (G8, G10) | 0 | 1 (K6) | **19** |
+| **Total** | **101** | **10** | **8** | **7** | **126** |
 
 ---
 
@@ -578,4 +667,4 @@
 
 ---
 
-> **"Our project is a car with a perfect body, wheels, and dashboard — but no engine under the hood. These 111 items are the engine, transmission, and fuel system. Build P0 first, then trial, then the rest."**
+> **"Our project is a car with a perfect body, wheels, and dashboard — but no engine under the hood. These 126 items are the engine, transmission, and fuel system. Build P0 first, then trial, then the rest."**
