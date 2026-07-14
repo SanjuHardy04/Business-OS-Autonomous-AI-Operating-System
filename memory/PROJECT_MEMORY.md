@@ -822,17 +822,20 @@ Every system, every feature, every line of code must pass:
 **OpenTelemetry (#133):** OTel SDK v2, OTLP HTTP BatchSpanProcessor, custom span bridge + auto-instrumentation middleware. 3 files, 35 tests, 320 in observability suite. 6 packages: @opentelemetry/api, sdk-trace-base, exporter-trace-otlp-http, resources, semantic-conventions, prom-client.
 **WSL2 Test Fix:** 5 health/auth tests mocked fetch — 12 tests now 2.35s (was 43s).
 **Phase A (Foundation):** ✅ Complete — #53 Universal App Contract, #64/#136 MCP, #141 Web Browser, #146 Workflow Orchestrator, #21 Kill Switch. All 5 systems built and tested.
-**Next up:** Phase B — Agent Safety systems (#44/#134 ✅, #45 ✅, #49 ✅, #37 ✅, #32 ✅, #33, #26)
+**🔥 ACTIVE BUILD: P0 Agent Runtime (#1-#6)** — see `memory/plans/AGENT_RUNTIME_BUILD_TODO.md`
+**Next up (after P0):** Phase B — Agent Safety (becomes real when agents have a runtime)
 **Architecture:** Cloudflare Pages (UI, $0) + Railway VPS (encrypted backend, $5-15/mo) + Claude/OpenAI APIs (~$340/mo with 5-layer optimization). Data encrypted via AES-256-GCM, only Boss holds decryption key.
 **Cost optimization:** 5-Layer system reduces AI API costs from $5,643/mo to ~$340/mo (94% savings). Hard cap at $500/mo prevents surprise bills. Custom provider pricing extends savings to any OpenAI-compatible API.
 **Server runtime:** Bun 1.3 on WSL, fallback tsx on Windows native
 **Dev scripts:** `scripts/dev-all.cjs` (health-check, cross-platform, HMR Code Live Log box), `dev:parallel` (concurrently), `start` (production)
 **Test runner:** `bun test` (Bun-native, all ~1208 tests pass)
-**Roadmap:** 156 total systems across 15 phases. 28 shipped (17.9%), all with tests.
+**Roadmap:** 156 total systems across 15 phases. 32 shipped (20.5%), all with tests. 🔥 P0 Agent Runtime (#1-#6) active now.
 **Production bugs caught/fixed:** 65 total (14 prior [10 original + 4 Windows-specific: path separator, fallback mutation, EPERM fsync, renameSync guard] + 13 P0-C [10 audit crashes + 3 same-class ESM `require('fs')`] + 9 P0-D [security & secrets] + 10 P0-E [business logic: 8 fixed + 2 stale verified] + 10 P1 [high-priority: secrets/memory, cache invalidation, timer leaks, promise rejections, OAuth2 header] + 60 P2 [medium: dynamic imports, Windows paths, as any casts, empty catches, connection timeouts, performance] + 110 P3 [low: dead code, hardcoded paths, magic numbers, API URLs, emoji, console→logger, shallow clones] + 9 [#016-017: JSONL locking, events poller, PromptStore, Fortress body, Governance setBudget, AI-cost nokey+rollback, benchmark/tracing timeouts]). **All P0-P3 complete.**
 **Recent additions:**
-- **MONTH1_BUILD_PLAN.md** — Complete Month 1 battle plan (1 app + 18 core systems + 6 optional) with checkboxes, 15-year-old explanations, and real 30-day trial examples. Identifies 12 missing systems from original roadmap.
-- **ROADMAP_4MONTH.md** — Full 4-month roadmap (22 built → 132 remaining) with trial tracking layers, hosting setup, and production deployment plan.
+- **`memory/plans/`** — New plans folder. All 4 plan files moved here: `AGENT_RUNTIME_BUILD_TODO.md`, `MONTH1_BUILD_PLAN.md`, `ROADMAP_4MONTH.md`, `MISSING_FEATURES_TODO.md`.
+- **AGENT_RUNTIME_BUILD_TODO.md** — Agent Runtime blueprint (P0-P4, 54 items). 🔥 **P0 active** (#1-#6: AgentRuntime class, Streaming Provider, Tool Registry, Tool-Use Protocol, Tool Descriptor, Wire Up Infrastructure). **P1-P4 deferred until after 30-day trial.**
+- **MONTH1_BUILD_PLAN.md** — Complete Month 1 battle plan (1 app + 24 core systems) with checkboxes, 15-year-old explanations, and real 30-day trial examples. Now includes Phase A2 (Agent Runtime P0).
+- **ROADMAP_4MONTH.md** — Full 4-month roadmap (32 built → 124 remaining) with trial tracking layers, hosting setup, and production deployment plan.
 - OpenTelemetry Integration (System #133) — OTel SDK v2, OTLP HTTP exporter, custom span bridge, auto-instrumentation, 35 tests
 - WSL2 test fix — 5 health/auth test timeouts fixed (12 tests now 2.35s vs 43s)
 - AI Memory & Context System (System #19) — 3-tier memory, hybrid retrieval, 12 API endpoints, 4-view UI, 72 tests

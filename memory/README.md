@@ -8,6 +8,10 @@
 |------|------------------|
 | `PROJECT_MEMORY.md` | Full project context: tech stack, architecture, 38 agents, 156 systems, file map |
 | `README.md` | **This file** — Post-build update rules |
+| `plans/AGENT_RUNTIME_BUILD_TODO.md` | 🔥 Agent Runtime P0 active (#1-#6). Build this FIRST. |
+| `plans/MONTH1_BUILD_PLAN.md` | Month 1 trial build plan — 25 systems + 1 app |
+| `plans/ROADMAP_4MONTH.md` | 4-month battle plan with trial tracking |
+| `plans/MISSING_FEATURES_TODO.md` | Master system tracker — 156 total, 32 built |
 
 ## After Every System Build — Update These 4 Files
 
@@ -37,9 +41,11 @@
 
 ```
 memory/                      ← same folder
-├── MISSING_FEATURES_TODO.md  ← 🔴 every build
-├── MONTH1_BUILD_PLAN.md      ← 🔴 every build
-├── ROADMAP_4MONTH.md         ← on phase shift
+├── plans/
+│   ├── AGENT_RUNTIME_BUILD_TODO.md  ← 🔥 ACTIVE BUILD
+│   ├── MISSING_FEATURES_TODO.md     ← 🔴 every build
+│   ├── MONTH1_BUILD_PLAN.md         ← 🔴 every build
+│   └── ROADMAP_4MONTH.md            ← on phase shift
 ├── loop-run-log.md           ← 🔴 every build (end of session)
 ├── PROJECT_MEMORY.md         ← on architecture change
 ├── README.md                 ← this file

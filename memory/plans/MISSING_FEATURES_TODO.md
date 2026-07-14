@@ -2,6 +2,10 @@
 
 > One at a time. No skipping. Each approved before next.
 
+> 🔥 **ACTIVE BUILD: P0 Agent Runtime (#1-#6)** — see `memory/plans/AGENT_RUNTIME_BUILD_TODO.md`
+> All 38 agents are currently fake (JSON/timeout stubs). P0 makes them real.
+> **P1-P4 deferred until after 30-day trial.**
+
 ---
 
 ## PHASE 1 — FOUNDATION (Core Infrastructure)

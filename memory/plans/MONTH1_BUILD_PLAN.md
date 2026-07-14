@@ -8,21 +8,21 @@
 ## 📊 PHASING — 4 Phases, ~39 Days Build, 30-Day Trial
 
 ```
-WEEK -2 ────── WEEK -1 ─────── WEEK 1 ──────── DAY 1 ───────────────── DAY 30 ────►
-│ PHASE A (10d) │ PHASE B (6d) │ PHASE C (5d)│ PHASE D (app, last) │ TRIAL RUNS     │
-│ Foundation +  │ Agent Safety │ Trial-Ready │ ▶ TweetGenius App   │ Real users     │
-│ Connection    │              │             │   (after all infra) │ Real revenue   │
-│ ▸ #53 App Con │ ▸ #44/#134   │ ▸ #34 Mktg  │                     │ Real mistakes  │
-│ ▸ #64 MCP     │ ▸ #45 Inter  │ ▸ #48 Exp   │                     │ All agents     │
-│ ▸ #141 Browse │ ▸ #49 QA     │ ▸ #43 Incid │                     │ active         │
-│ ▸ #146 Orch ✅│ ▸ #37 Trust  │ ▸ #22 Comms │                     │ 5-layer        │
-│ ▸ #21 Kill Sw │ ▸ #32 Psych  │ ▸ #23 Tasks │                     │ tracking       │
-│                │ ▸ #33 Acq    │ ▸ #25 Econ  │                     │                │
-│                │ ▸ #26 DA     │ ▸ #55 Prod  │                     │                │
-│                │              │ ▸ #135 Multi│                     │                │
-│                │              │ ▸ #38 Zero  │                     │                │
-│                │              │ ▸ #41 Red   │                     │                │
-└────────────────┴─────────────┴─────────────┴─────────────────────┴────────────────┘
+WEEK -2 ────── WEEK -1 ── WEEK 0 ──── WEEK 1 ────────── DAY 1 ─────────── DAY 30 ──►
+│ PHASE A (10d) │A2 (5d)│ PHASE B (6d)│ PHASE C (5d) │ PHASE D (app)   │ TRIAL RUNS  │
+│ Foundation +  │ Agent │ Agent Safety│ Trial-Ready   │ ▶ TweetGenius   │ Real users  │
+│ Connection    │Runtime│             │               │   (after infra) │ Real revenue│
+│ ▸ #53 App Con │ ▸ #1- │ ▸ #44/#134  │ ▸ #34 Mktg    │                 │ Real        │
+│ ▸ #64 MCP     │ #6    │ ▸ #45 Inter │ ▸ #48 Exp     │                 │ mistakes    │
+│ ▸ #141 Browse │ P0    │ ▸ #49 QA    │ ▸ #43 Incid   │                 │ All agents  │
+│ ▸ #146 Orch ✅│ (core)│ ▸ #37 Trust │ ▸ #22 Comms   │                 │ active      │
+│ ▸ #21 Kill Sw │       │ ▸ #32 Psych │ ▸ #23 Tasks   │                 │ 5-layer     │
+│                │       │ ▸ #33 Acq   │ ▸ #25 Econ    │                 │ tracking    │
+│                │       │ ▸ #26 DA    │ ▸ #55 Prod    │                 │             │
+│                │       │             │ ▸ #135 Multi  │                 │             │
+│                │       │             │ ▸ #38 Zero    │                 │             │
+│                │       │             │ ▸ #41 Red     │                 │             │
+└────────────────┴───────┴────────────┴──────────────┴──────────────────┴────────────┘
 ```
 
 ---
@@ -30,6 +30,11 @@ WEEK -2 ────── WEEK -1 ─────── WEEK 1 ─────�
 # 🔴 PHASE A — FOUNDATION + CONNECTION (10 Days) — 5/5 COMPLETE ✅
 
 **Goal:** Build the trial app + make sure AethOS can talk to the outside world.
+
+---
+
+> **⚠️ NEW ORDER: Phase A2 (Agent Runtime P0) comes BEFORE Phase D (App).**
+> Without real agents, the trial app has no AI engine. Build P0 after Phase A, before Phase D.
 
 ---
 
@@ -135,6 +140,56 @@ WEEK -2 ────── WEEK -1 ─────── WEEK 1 ─────�
 **🎮 15-year-old story:** It's a big red EMERGENCY STOP button. Like in a factory — if a machine starts throwing parts everywhere, you hit the button and EVERYTHING stops. Nobody gets hurt. Then you fix the machine and restart.
 
 **30-day example:** Day 9, Marketing AI accidentally sets Twitter ad budget to $5,000 instead of $50. Without #21: you scramble to cancel the ad, call Twitter support, hope they refund you. With #21: Support AI detects the anomaly, hits Kill Switch → ALL ad spending stops in <1 second. You lose $47 instead of $5,000.
+
+---
+
+# 🔴 PHASE A2 — AGENT RUNTIME ENGINE (P0) — 0/6 PENDING
+
+**Goal:** Make agents REAL. Replace fake JSON/setTimeout agents with a real LLM-driven runtime loop.
+
+**Why first:** ALL Phase B, C, and D systems depend on real agents. Devil's Advocate, Incident Response, Marketing Engine, Comms Hub — none work with fake agents. Build the engine first.
+
+---
+
+### [ ] P0-A: Agent Runtime Core (Items #1-#3)
+
+| # | System | Detail | Build Time |
+|---|--------|--------|------------|
+| **1** | AgentRuntime class | The `while(true)` loop: check steering → stream LLM → execute tools → check stop → drain queue → repeat. From openclaw `agent-loop.ts` + hermes `run_agent.py` | 2 days |
+| **2** | Streaming AI Provider | Change from `Promise<AIResponse>` to `AsyncIterable<StreamEvent>`. Adopt openclaw streaming protocol: `text_delta`, `thinking_delta`, `tool_call`, `tool_result`, `error`, `done` | 1 day |
+| **3** | Tool Registry | Central registry with `@register_tool(name, category)`. Every agent sees only tools they're allowed to use. From hermes `tools/registry.py` | 1 day |
+
+**🎮 15-year-old story:** Your 38 employees were mannequins behind desks. Now they get a brain, eyes, and hands. They can actually THINK, SEE, and DO things.
+
+**Why:** Without these 3 items, agents are `setTimeout(() => console.log("I'm working!"), 1000)` — fake. With them, agents loop through real LLM calls, execute real tools, and produce real results.
+
+---
+
+### [ ] P0-B: Tool-Use Protocol (Items #4-#6)
+
+| # | System | Detail | Build Time |
+|---|--------|--------|------------|
+| **4** | Tool-Use Protocol (ReAct) | LLM generates tool calls → system executes → feeds result back to LLM. Reason → Act → Observe → Repeat | 1 day |
+| **5** | Tool Descriptor System | Tools declared with metadata (name, description, parameters, availability). System plans which tools to show LLM based on sandbox/user role | 1 day |
+| **6** | Wire Up Existing Infra | CommBus, Memory System, MCP tools, Policy Engine, Event System, Approval System — all built, agents just need to call them | 1 day |
+
+**🎮 15-year-old story:** Now your employees have hands (tools) and a manager (protocol) who tells them which tool to use and in what order. They don't just sit there — they DO things.
+
+**Why:** Without ReAct protocol, agents can't call tools. Without descriptors, they don't know which tool does what. Without wiring, existing infrastructure is dead code. All 3 connect the agent brain to the real world.
+
+---
+
+### [ ] P0-C: Agent Intelligence & Planning (Items #7-#11)
+
+| # | System | Detail | Build Time |
+|---|--------|--------|------------|
+| **7** | Planning Module | Agents decompose complex tasks BEFORE execution. CEO-AI plans steps instead of guessing | 1 day |
+| **8** | Metacognition System | Agent reflects on its own reasoning before responding. Self-evaluates completeness, confidence | 1 day |
+| **9** | Chain of Thought | Step-by-step reasoning for complex problems. Transparent, debuggable, auditable | 1 day |
+| **10** | Session Management | SQLite-backed session lifecycle: create, persist, resume, search | 1 day |
+| **11** | Session Full-Text Search | FTS5 full-text search across ALL agent transcripts | 1 day |
+
+**Estimated total P0 build time:** ~5 days (can overlap with Phase A items)
 
 ---
 
@@ -437,6 +492,14 @@ PHASE A — Foundation + Connection (10 days)
   Day 6-10: #146 Workflow Orchestrator ⚙️
   Day 9-10: #21 Kill Switch 🛑
 
+PHASE A2 — Agent Runtime P0 (5 days) — 🔥 NEW — BUILD FIRST
+  Day 10-12: #1 AgentRuntime class ⚙️
+  Day 11-12: #2 Streaming AI Provider 📡
+  Day 12-13: #3 Tool Registry 🧰
+  Day 13-14: #4 Tool-Use Protocol 🔄
+  Day 13-14: #5 Tool Descriptor System 📋
+  Day 14-15: #6 Wire Up Existing Infrastructure 🔌
+
 PHASE B — Agent Foundation + Safety (6 days)
   Day 11-15: #44/#134 Dept AI Instructions 📝
   Day 13-15: #45 Inter-Dept Communication 🔄
@@ -471,10 +534,11 @@ TOTAL: ~39 days build → Then 30-day trial starts
 | Category | Count | Build Days |
 |----------|-------|------------|
 | Phase A — Foundation + Connection | 5 | 10 |
+| **Phase A2 — Agent Runtime P0** | **6** | **5** |
 | Phase B — Agent Foundation + Safety | 7 | 8 |
 | Phase C — Trial-Ready | 11 | 11 |
 | Phase D — The App (last) | 1 | 8 |
-| **Total** | **24 systems + 1 app** | **~39 days** |
+| **Total** | **30 systems + 1 app** | **~44 days** |
 
 ---
 
@@ -482,11 +546,12 @@ TOTAL: ~39 days build → Then 30-day trial starts
 
 ```
 Phase A (Foundation): [x] #53  [x] #64/#136  [x] #141  [x] #146  [x] #21
+Phase A2 (Agent Runtime P0): [ ] #1  [ ] #2  [ ] #3  [ ] #4  [ ] #5  [ ] #6  — 🔥 BUILD THIS FIRST
 Phase B (Agent Safety): [x] #44/#134  [x] #45  [x] #49  [x] #37  [x] #32  [x] #33  [ ] #26
 Phase C (Trial-Ready): [ ] #34  [ ] #48  [ ] #43  [ ] #22  [ ] #23  [ ] #25  [ ] #55  [ ] #135  [ ] #38  [ ] #41
 Phase D (App): [ ] TweetGenius App 🐦
 
-Total: 11/25 — Building (11 done: #53, #64/#136, #141, #146, #21, #44/#134, #45, #49, #37, #32, #33)
+Total: 11/31 — Building (11 done, 6 P0 pending — P0 must finish before trial)
 ```
 
 > **How to update:** When a system is built, change `[ ]` to `[x]` and add the date:

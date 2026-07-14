@@ -10,10 +10,11 @@
 | Metric | Count |
 |--------|-------|
 | **Systems built** | 32 / 156 (20.5%) |
+| **🔥 Active build** | **P0 Agent Runtime (#1-#6)** — making agents real |
 | **Systems remaining** | 124 |
 | **Tests passing** | ~1,510 across 50+ files |
 | **Production bugs caught** | 65 |
-| **AI agents defined** | 38 |
+| **AI agents defined** | 38 (currently all fake — need P0 runtime) |
 | **API endpoints** | ~200+ across all route modules |
 | **Frontend components** | 20+ React components + Dashboard with 14 widgets |
 
@@ -266,19 +267,33 @@ These are the **minimum systems** that must be built before Day 1 of the trial. 
 
 ### Must-Have Before Day 1 (Build in Week 0)
 
+#### 🔥 PRIORITY ZERO: Agent Runtime P0 (#1-#6) — Build First
+| # | System | Why It's Critical | Build Time |
+|---|--------|-------------------|------------|
+| **P0-1** | **AgentRuntime class** ⚙️ | Real `while(true)` LLM loop. Fake agents today — real agents after. THE engine. | 2 days |
+| **P0-2** | **Streaming AI Provider** 📡 | Change from Promise to AsyncIterable. Real-time streaming. | 1 day |
+| **P0-3** | **Tool Registry** 🧰 | Central tool registration. Every agent gets allowed tools. | 1 day |
+| **P0-4** | **Tool-Use Protocol** 🔄 | ReAct loop: Reason → Act → Observe → Repeat. Agents CALL tools. | 1 day |
+| **P0-5** | **Tool Descriptor System** 📋 | Metadata for every tool. LLM knows what each tool does. | 1 day |
+| **P0-6** | **Wire Up Infrastructure** 🔌 | Connect runtime to CommBus, Memory, MCP, Policy, Events, Approvals | 1 day |
+
+> **Why P0 is #1 priority:** ALL 38 agents are fake (JSON, setTimeout, hardcoded logs). Without P0, downstream systems (Devil's Advocate, Incident Response, Marketing Engine) run on nothing. Build the engine first.
+
+#### Existing Must-Have Systems (Already Built ✅)
 | # | System | Why It's Critical | Build Time | Trial 30-day Tracking Role |
 |---|--------|-------------------|------------|---------------------------|
-| **#141** | **Web Browser Agent** 🕸️ | Agents need to visit TweetGenius, see what users see, test flows | 4 days | Layer 2: Agents watch user behavior in browser |
-| **#64/#136** | **MCP Server + Client** 🔌 | Agents connect to Stripe, Twitter API, email, analytics. Universal plug. | 5 days | Layer 1: Stripe revenue, Layer 2: Twitter analytics |
-| **#146** | **Workflow Orchestrator** ⚙️ | Reliable pipelines that retry on failure. No silent crashes. | 5 days | Layer 4: Agent pipeline reliability |
+| **#141** | **Web Browser Agent** 🕸️ | Agents need to visit TweetGenius, see what users see, test flows | ✅ Done | Layer 2: Agents watch user behavior in browser |
+| **#64/#136** | **MCP Server + Client** 🔌 | Agents connect to Stripe, Twitter API, email, analytics. Universal plug. | ✅ Done | Layer 1: Stripe revenue, Layer 2: Twitter analytics |
+| **#146** | **Workflow Orchestrator** ⚙️ | Reliable pipelines that retry on failure. No silent crashes. | ✅ Done | Layer 4: Agent pipeline reliability |
+| **#21** | **Kill Switch** 🛑 | Emergency stop if agents go rogue | ✅ Done | Layer 4: Emergency safety |
 | **#22** | **Communications Hub** 📬 | One inbox for ALL customer messages. AI reads, triages, drafts replies. | 4 days | Layer 3: Every customer interaction tracked |
 | **#23** | **Task Management** 📋 | AI generates tasks from bugs, feedback, roadmap. Tracks everything. | 3 days | Layer 4: Every task tracked from creation to completion |
 | **#25** | **Unit Economics Engine** 💰 | CAC, LTV, ARPU, gross margin — all calculated automatically | 3 days | Layer 1: Unit economics in real-time |
-| **#32** | **Customer Psychology Engine** 🧪 | Behavioral patterns, objection tracking, trust signals | 3 days | Layer 3: Customer psychology profile |
-| **#33** | **Customer Acquisition Engine** 📢 | Multi-channel acquisition: organic + paid + outreach | 4 days | Layer 2: Full acquisition funnel |
+| **#32** | **Customer Psychology Engine** 🧪 | Behavioral patterns, objection tracking, trust signals | ✅ Done | Layer 3: Customer psychology profile |
+| **#33** | **Customer Acquisition Engine** 📢 | Multi-channel acquisition: organic + paid + outreach | ✅ Done | Layer 2: Full acquisition funnel |
 | **#26** | **Devil's Advocate** ⚔️ | AI must argue AGAINST its own recommendations. Prevents costly AI mistakes. | 2 days | Layer 4: Agent decision quality |
 
-**Total build time:** ~33 days ≈ Week 0 (can overlap with Month 2 builds)
+**Total build time:** ~36 days ≈ Week 0-2 (can overlap with Month 2 builds)
 
 ### Nice-to-Have Before Day 1 (Build If Time Allows)
 

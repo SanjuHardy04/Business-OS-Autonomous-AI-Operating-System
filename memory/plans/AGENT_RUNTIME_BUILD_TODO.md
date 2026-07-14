@@ -1,9 +1,22 @@
 # 🏆 AGENT RUNTIME — Complete Build Todo List
 
-> **Source:** `docs/architecture/MEGA_ADVANCED_AI_AGENTS_BLUEPRINT.md` (1246 lines from 7 repos: hermes-agent, openclaw, NemoClaw, Advanced-AI-Agents, ai-agents-for-beginners, how-to-build-ai-agent, ai-agents-from-scratch)
+> **Source:** `docs/architecture/MEGA_ADVANCED_AI_AGENTS_BLUEPRINT.md` (1246 lines from 7 repos)
 > **Problem:** Our 38 agents are fake (static JSON, hardcoded logs, setTimeout simulations). All infrastructure exists (MCP, memory, CommBus, observability, policy, cost control) — but **zero agent runtime**.
 > **Formula:** `AI Agent = LLM + System Prompt + Tools + Memory + Reasoning Pattern`
 > **Core loop (~20 lines):** `LLM → tool call → execute → feed back → repeat`
+
+## 🔥 BUILD STATUS — Current Phase: P0 (Items #1-#11)
+
+| Phase | Status | Items | When |
+|-------|--------|-------|------|
+| **🔴 P0** — Agent Runtime + Intelligence | **BUILDING NOW** | #1-#11 | **Week 1-2** |
+| 🟡 P1 — Orchestration + Context + RAG | ⏸ Deferred | #12-#30 | After Trial |
+| 🟠 P2 — Security + Manifests + Routing | ⏸ Deferred | #31-#50 | After Trial |
+| 🟢 P3 — Plugins + Blueprint + CLI + Scheduling | ⏸ Deferred | #51-#59 | After Trial |
+| 🔵 P4 — Advanced Features | ⏸ Deferred | #60-#85 | After Trial |
+| 🟣 P5 — Platform Infrastructure | ⏸ Deferred | #86-#101 | After Trial |
+
+> **Why P0 first:** Our 38 agents are fake. ALL downstream systems (Devil's Advocate, Incident Response, Marketing Engine, etc.) require real agents. Build the engine, then everything else runs on it.
 
 ---
 
@@ -29,6 +42,10 @@
   - `server/tools/descriptor.ts`
 
 - [ ] **6. Wire Up Existing Infrastructure** — Make agents actually call: CommBus (typed agent-to-agent messages), Memory System (working/episodic/semantic), MCP tools, Policy Engine, Event System, Approval System. Infrastructure is built — agents just need to call it.
+
+---
+
+> **⏸ P1-P5 are DEFERRED — Build P0 (#1-#11) first, then resume these after the 30-day trial.**
 
 ---
 
@@ -224,14 +241,14 @@
 
 ## 📊 SUMMARY
 
-| Priority | Tier | Items | Est. Timeline |
-|----------|------|-------|---------------|
-| 🔴 P0 | Immediate (Agent Runtime) | 6 | Week 1-2 |
-| 🟡 P1 | Next (Orchestration + Context) | 16 | Week 3-4 |
-| 🟠 P2 | Soon (Security + Manifests) | 10 | Week 5-6 |
-| 🟢 P3 | Production Ready (Plugins + Blueprint + CLI) | 6 | Week 7-8 |
-| 🔵 P4 | Advanced Features | 16 | Post-Production |
-| **Total** | | **54** | **~8 weeks** |
+| Priority | Tier | Items | Status | When |
+|----------|------|-------|--------|------|
+| 🔴 **P0** | **Agent Runtime** | **6** | **🔥 ACTIVE BUILD** | **Now** |
+| 🟡 P1 | Orchestration + Context | 16 | ⏸ Deferred | After Trial |
+| 🟠 P2 | Security + Manifests | 10 | ⏸ Deferred | After Trial |
+| 🟢 P3 | Plugins + Blueprint + CLI | 6 | ⏸ Deferred | After Trial |
+| 🔵 P4 | Advanced Features | 16 | ⏸ Deferred | After Trial |
+| **Total** | | **54** | **P0 active, rest deferred** | **Now → Trial → Resume** |
 
 ---
 
@@ -245,4 +262,4 @@
 
 ---
 
-> **"Our project is a car with a perfect body, wheels, and dashboard — but no engine under the hood. These 54 items are the engine, transmission, and fuel system. Build them in order, one at a time."**
+> **"Our project is a car with a perfect body, wheels, and dashboard — but no engine under the hood. These 54 items are the engine, transmission, and fuel system. Build P0 first, then trial, then the rest."**
