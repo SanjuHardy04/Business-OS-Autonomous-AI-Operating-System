@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import { getAgents, getAgent, addAgent, updateAgent, deleteAgent, addLog } from '../store';
 import type { Agent } from '../types';
+import { agentRuntime, steeringController } from '../agents';
+import type { Tool } from '../agents/types';
 
 const app = new Hono();
 
@@ -103,6 +105,98 @@ app.post('/:id/kill', async (c) => {
     color: nextStatus === 'killed' ? 'rose' : 'teal',
   });
   return c.json(updated);
+});
+
+app.post('/:id/execute', async (c) => {
+  const agent = await getAgent(c.req.param('id'));
+  if (!agent) return c.json({ error: 'Agent not found' }, 404);
+
+  if (agent.status === 'killed') {
+    return c.json({ error: 'Agent is killed — cannot execute' }, 409);
+  }
+
+  const body = await c.req.json<{ task: string; model?: string; maxIterations?: number; maxToolErrors?: number }>().catch(() => null);
+  if (!body || !body.task) return c.json({ error: 'task is required' }, 400);
+
+  const signal = steeringController.getSignal(agent.id);
+  if (signal === 'STOP') {
+    steeringController.setSignal(agent.id, 'RUN', 'execute cleared STOP');
+  }
+
+  await updateAgent(agent.id, {
+    status: 'active',
+    currentTask: body.task,
+    progress: 0,
+    lastAction: 'Executing task...',
+    lastActionTime: new Date().toISOString(),
+  });
+
+  const runtimePromise = agentRuntime.run({
+    agentId: agent.id,
+    task: body.task,
+    model: body.model ?? agent.model,
+    maxIterations: body.maxIterations,
+    maxToolErrors: body.maxToolErrors,
+  }).then(async (result) => {
+    await updateAgent(agent.id, {
+      progress: 100,
+      lastAction: `Completed — ${result.stoppedReason}`,
+      lastActionTime: new Date().toISOString(),
+    });
+    if (result.stoppedReason === 'error') {
+      await updateAgent(agent.id, { status: 'error' });
+    }
+    return result;
+  }).catch(async (err) => {
+    const msg = err instanceof Error ? err.message : String(err);
+    await updateAgent(agent.id, {
+      status: 'error',
+      currentTask: '',
+      lastAction: `Failed: ${msg}`,
+      lastActionTime: new Date().toISOString(),
+    });
+    throw err;
+  });
+
+  const result = await runtimePromise;
+  return c.json(result);
+});
+
+app.post('/:id/steer', async (c) => {
+  const agent = await getAgent(c.req.param('id'));
+  if (!agent) return c.json({ error: 'Agent not found' }, 404);
+
+  const body = await c.req.json<{ signal: string; reason?: string }>().catch(() => null);
+  if (!body || !body.signal) return c.json({ error: 'signal is required (RUN, PAUSE, STOP, RESTART)' }, 400);
+
+  const signal = body.signal.toUpperCase();
+  if (!['RUN', 'PAUSE', 'STOP', 'RESTART'].includes(signal)) {
+    return c.json({ error: 'signal must be one of: RUN, PAUSE, STOP, RESTART' }, 400);
+  }
+
+  const state = steeringController.setSignal(agent.id, signal as any, body.reason);
+
+  let agentStatus = agent.status;
+  if (signal === 'PAUSE') agentStatus = 'paused';
+  else if (signal === 'STOP') {
+    agentStatus = 'killed';
+    await updateAgent(agent.id, { currentTask: '', progress: 0 });
+  } else if (signal === 'RUN' && agentStatus === 'paused') agentStatus = 'active';
+  await updateAgent(agent.id, {
+    status: agentStatus,
+    lastAction: `Steering signal: ${signal}${body.reason ? ` — ${body.reason}` : ''}`,
+    lastActionTime: new Date().toISOString(),
+  });
+
+  await addLog({
+    timestamp: new Date().toTimeString().slice(0, 8),
+    department: agent.name,
+    message: `Steering ${signal} sent to ${agent.name}${body.reason ? `: ${body.reason}` : ''}`,
+    type: signal === 'STOP' ? 'security' : signal === 'PAUSE' ? 'warning' : 'info',
+    color: signal === 'STOP' ? 'rose' : signal === 'PAUSE' ? 'amber' : 'teal',
+  });
+
+  return c.json({ signal: state.signal, reason: state.reason, timestamp: state.timestamp });
 });
 
 export default app;

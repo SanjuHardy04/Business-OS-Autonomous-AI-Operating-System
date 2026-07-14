@@ -1,55 +1,45 @@
 # SESSION CONTEXT — 2026-07-14
 
-> 🔥 ACTIVE BUILD: P0 Agent Runtime (#1-#11) — see `memory/plans/AGENT_RUNTIME_BUILD_TODO.md`
-> **Plan:** Three-pass gap analysis of all 6 architecture docs COMPLETE. 126 build items + 10 bonus = 136 features. Zero remaining gaps.
-> **Target:** P0 #1 AgentRuntime class — build after codebase exploration.
+> 🔥 BUILT: P0 #1 AgentRuntime — 26/26 tests pass, wired into `POST /:id/execute` + `POST /:id/steer`
+> **State:** All 38 agents can now execute real tasks via the runtime loop.
+> **Next:** P0 #3 Tool Registry — so real tool calls resolve to actual tools instead of manual `Tool[]` arrays.
 
 ## Objective
-- Complete line-by-line comparison of all 6 architecture docs vs AGENT_RUNTIME_BUILD_TODO.md to find any remaining missing items. Third pass found 7 more (K1-K7), approved and added.
-- Build P0 Agent Runtime (#1-#11) — starting with #1 AgentRuntime class.
+- Build P0 #1 AgentRuntime class with while-true loop, tool call parsing/execution, steering signals (RUN/PAUSE/STOP/RESTART), 6-event streaming protocol, and full infrastructure wiring.
+- Update all tracking files.
 
 ## Important Details
-- **Windows 11 native (no WSL).** Use `npx tsx`; bun NOT available.
-- NEVER run npm install or package install without explicit Boss approval.
+- **Windows 11 native (no WSL).** Bun 1.3.14 available.
 - 3-attempt cap per task; on 3rd failure → STOP, append to loop-run-log.md, escalate.
-- Scope finalized: 126 build items (101 base + 10 G + 8 M + 7 K) + 10 bonus S-items = 136 features. All 6 docs read fully 3 times with zero remaining gaps.
-- Build progress: 32/156 systems built (20.5%), ~1,510 tests, 38 agents all fake.
-- Branch: clean on 8e32c7d.
-- P0 Agent Runtime (#1-#11) is live build target; P1-P5 deferred until after trial.
-
-## Previous Session Summary (2026-07-14 session 1)
-- Built 3-installer suite (install.sh, install.ps1, setup.mjs, uninstall.sh, uninstall.ps1)
-- 7 fixes applied: VITE_FOUNDER_KEY, Playwright install, DB migration, better smoke test, build exit code, status messages, uninstall scripts
-- Syntax verified on all 5 files
+- Build progress: 33/156 systems shipped (21.2%), ~1,536+ tests, AgentRuntime makes all 38 agents executable.
+- Branch: clean (new files only — no existing code modified beyond routes/agents.ts).
 
 ## Work State
 ### Completed
-- Three-pass gap analysis of all 6 architecture docs complete:
-  - Pass 1: G1-G10 from AWESOME-LLM-APPS_GAP_BLUEPRINT.md + PHASE_3_GAP_ANALYSIS.md
-  - Pass 2: M1-M8 from deeper PHASE_3_GAP_ANALYSIS.md + cross-reference all 6 docs
-  - Pass 3: K1-K7 from sub-feature enhancers in PHASE_3_GAP_ANALYSIS.md
-- AGENT_RUNTIME_BUILD_TODO.md updated: header, totals, K1-K7 section, summary table, phase distribution (K1-K7 column), footer.
-- All phase counts verified: P0=11, P1=22, P2=24, P3=11, P4=39, P5=19 = 126 total.
-- Loaded ALL memory/tracking files — verified consistent state.
+- `server/agents/types.ts` — Tool, ToolCall, ToolResult, RunConfig, RunResult types
+- `server/agents/stream-types.ts` — 6-event streaming protocol
+- `server/agents/steering.ts` — SteeringController (RUN/PAUSE/STOP/RESTART)
+- `server/agents/agent-runtime.ts` — Core while-true loop with all edge cases handled
+- `server/agents/__tests__/runtime.test.ts` — 26 tests (4 best, 10 worst, 3 steering, 9 edge) — all passing
+- `server/agents/index.ts` — Barrel export
+- `routes/agents.ts` — POST `/:id/execute` + `/:id/steer` endpoints
+- Tracking files updated: BUILD_STATUS.md (33/156), MISSING_FEATURES_TODO.md (#144 marked done), SESSION_CONTEXT.md
 
 ### Active
-- P0 #1 AgentRuntime class — ready to build. Next step: explore server/agents/, server/ai/providers/, server/tools/ to map existing interfaces.
+- (none — awaiting Boss direction)
 
 ### Blocked
 - (none)
 
-## Next Move
-1. Explore server/agents/, server/ai/providers/, server/tools/, and all infrastructure files to map exact import paths and interfaces.
-2. Build P0 #1: AgentRuntime class (server/agents/agent-runtime.ts) with while(true) loop, streaming, tool execution, and full infrastructure wiring.
-3. After each build: update BUILD_STATUS.md, MISSING_FEATURES_TODO.md, BUILD_CHECKLIST.md, PROJECT_MEMORY.md
+## Next Recommended Steps
+1. **P0 #3 Tool Registry** — register/discover/lookup tools by name so AgentRuntime can resolve tools dynamically instead of requiring manual `Tool[]` arrays
+2. **P0 #6 Task Queue** — background job scheduler for agent tasks (persistent queue, retry, cron)
+3. **P0 #8 Agent Swarm** — multi-agent coordination with task delegation between agents
 
 ## Relevant Files
-- `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` — 126 build items + 10 bonus = 136 features. P0 active.
-- `memory/plans/MISSING_FEATURES_TODO.md` — 156 systems, 32 built, 124 remaining
-- `memory/plans/MONTH1_BUILD_PLAN.md` — Month 1 plan (11/25 built)
-- `memory/plans/ROADMAP_4MONTH.md` — 4-month roadmap
-- `.opencode/BUILD_STATUS.md` — 32/156 shipped (20.5%)
+- `server/agents/` — AgentRuntime, SteeringController, stream types, types, tests
+- `server/routes/agents.ts` — Execute + steer endpoints added
+- `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` — 126 build items + 10 bonus = 136 features
+- `memory/plans/MISSING_FEATURES_TODO.md` — 156 systems, 33 built, 123 remaining
+- `.opencode/BUILD_STATUS.md` — 33/156 shipped (21.2%)
 - `.opencode/BUILD_CHECKLIST.md` — Known bug patterns, build/bug-fix checklists
-- `docs/architecture/MEGA_ADVANCED_AI_AGENTS_BLUEPRINT.md` — total source for #1-#101 + M1
-- `docs/architecture/AWESOME-LLM-APPS_GAP_BLUEPRINT.md` — Systems A-H → G1-G8
-- `docs/architecture/PHASE_3_GAP_ANALYSIS.md` — #148-#149 → G9-G10; #150-#154 → M2-M6, M8; #146-#147 → K1-K7

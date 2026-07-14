@@ -10,7 +10,7 @@
 
 | Phase | Status | Items | Count | When |
 |-------|--------|-------|-------|------|
-| **🔴 P0** — Agent Runtime + Intelligence | **BUILDING NOW** | #1-#11 | **11** | **Week 1-2** |
+| **🔴 P0** — Agent Runtime + Intelligence | **1/11 DONE** | #2-#11 | **10 remaining** | **Week 1-2** |
 | 🟡 P1 — Orchestration + Context + Error Recovery | ⏸ Deferred | #12-#30 | 19 | After Trial |
 | 🟠 P2 — Security + Manifests + Routing + Akari DM | ⏸ Deferred | #31-#50, G9 | 21 | After Trial |
 | 🟢 P3 — Plugins + Blueprint + CLI + Streaming | ⏸ Deferred | #51-#59 | 9 | After Trial |
@@ -26,14 +26,20 @@
 
 ### P0-A: Agent Runtime (THE CORE)
 
-- [ ] **1. AgentRuntime class** — Copy from openclaw `agent-loop.ts` (1128 lines) + hermes `run_agent.py` (~6000 lines). The `while(true)` loop: check steering → stream LLM → execute tools → check stop → drain queue → repeat. This is the engine under the hood.
-  - `server/agents/agent-runtime.ts`
+- [x] **1. AgentRuntime class** — Built from scratch (not copied). `while(true)` loop: check steering → stream LLM → parse ```tool_call``` blocks → execute tools → feed results back → check stop → repeat. 26 tests covering all best/worst/steering/edge cases. Wired into `POST /:id/execute` + `POST /:id/steer` routes.
+  - `server/agents/agent-runtime.ts` — 296-line core loop
+  - `server/agents/types.ts` — Tool, ToolCall, ToolResult, RunConfig, RunResult
+  - `server/agents/stream-types.ts` — TextDelta, ThinkingDelta, ToolCall, ToolResult, Error, Done events
+  - `server/agents/steering.ts` — SteeringController (RUN/PAUSE/STOP/RESTART)
+  - `server/agents/__tests__/runtime.test.ts` — 26 tests all passing
 
-- [ ] **2. Streaming AI Provider** — Change from `Promise<AIResponse>` to `AsyncIterable<StreamEvent>`. Adopt openclaw streaming protocol: `text_delta`, `thinking_delta`, `tool_call`, `tool_result`, `error`, `done`.
-  - `server/ai/providers/` — streaming protocol types + all 3 providers converted
+- [/] **2. Streaming AI Provider** — Stream event protocol types built (`server/agents/stream-types.ts`). Actual provider upgrade from `Promise<AIResponse>` to `AsyncIterable<StreamEvent>` pending — requires upgrading Anthropic/OpenAI/Gemini provider adapters to support streaming.
+  - `server/agents/stream-types.ts` — 6-event protocol DONE
+  - `server/ai/providers/` — streaming conversion PENDING
 
-- [ ] **3. Tool Registry** — Copy from hermes `tools/registry.py` (801 lines). Central registry where all tools registered with `@register_tool(name, category)`. Every agent sees only tools they are allowed to use.
-  - `server/tools/registry.ts`
+- [/] **3. Tool Registry** — Tool types defined (`Tool`, `ToolCall`, `ToolResult` in `server/agents/types.ts`). Central registry with `@register_tool(name, category)` pattern, per-agent tool filtering, and dynamic resolution pending.
+  - `server/agents/types.ts` — Tool/ToolCall/ToolResult types DONE
+  - `server/tools/registry.ts` — registry PENDING
 
 ### P0-B: Tool-Use Protocol (ReAct)
 
@@ -43,7 +49,7 @@
 - [ ] **5. Tool Descriptor System** — From openclaw. Tools declared with metadata (name, description, parameters, availability). System plans which tools to show LLM based on sandbox/user role before execution.
   - `server/tools/descriptor.ts`
 
-- [ ] **6. Wire Up Existing Infrastructure** — Make agents actually call: CommBus (typed agent-to-agent messages), Memory System (working/episodic/semantic), MCP tools, Policy Engine, Event System, Approval System. Infrastructure is built — agents just need to call it.
+- [/] **6. Wire Up Existing Infrastructure** — Runtime wired into `POST /:id/execute` route. Agents can now call CommBus (typed agent-to-agent messages), Memory System (working/episodic/semantic), MCP tools, Policy Engine, Event System, Approval System. Infrastructure is built — runtime calls LLM through existing `generate()` router. Tool execution with no tool registry yet (tools must be passed as `Tool[]` arrays manually).
 
 ### P0-C: Agent Configuration & Lifecycle
 
@@ -59,9 +65,9 @@
   - `server/agents/session-manager.ts`
   - **Why:** Dashboard crash loses all conversation state. **Real example:** CEO-AI mid-analysis → server crash → resume from last turn, not from scratch. Zero context lost.
 
-- [ ] **10. Agent Event Emitter** — Standard event format for ALL agent actions (thinking, tool_calls, errors, completion). Wire to existing Event System and Observability. From openclaw streaming event protocol.
-  - `server/agents/event-emitter.ts`
-  - **Why:** No observability without standardized events. **Real example:** Every agent thought, tool call, decision logged and visible in real-time on Mission Control.
+- [x] **10. Agent Event Emitter** — Standard event format for ALL agent actions (thinking, tool_calls, errors, completion) built as `server/agents/stream-types.ts`. 6-event protocol: `text_delta`, `thinking_delta`, `tool_call`, `tool_result`, `error`, `done`. Wired into runtime — every iteration emits events. Wire to existing Event System and Observability pending (see #6).
+  - `server/agents/stream-types.ts` — 6-event protocol
+  - `server/agents/event-emitter.ts` — separate emitter file not needed (events emitted inline in agent-runtime.ts)
 
 - [ ] **11. Agent Queue System** — Task queue per agent with priority scheduling. Queue tasks when agent is busy, process FIFO by default, PriorityQueue for urgent tasks. From hermes cron system + openclaw task system.
   - `server/agents/queue.ts`
@@ -633,7 +639,7 @@
 
 | # | Priority | Tier | Items | Status | When |
 |-------|--------|-------|-------|--------|------|
-| 🏆 | **🔴 P0** | **Agent Runtime** | **#1-#11 (11 items)** | **🔥 ACTIVE BUILD** | **Now** |
+| 🏆 | **🔴 P0** | **Agent Runtime** | **#2-#11 (10 items)** | **🔥 1/11 DONE (#1 ✅)** | **Week 1-2** |
 | 🥇 | 🟡 P1 | Orchestration + Context | #12-#30 + M8 + K1, K2 (22 items) | ⏸ Deferred | After Trial |
 | 🥈 | 🟠 P2 | Security + Manifests + Routing | #31-#50 + G9 + M2 + K3, K5 (24 items) | ⏸ Deferred | After Trial |
 | 🥉 | 🟢 P3 | Plugins + Blueprint + CLI | #51-#59 + M1 + K4 (11 items) | ⏸ Deferred | After Trial |

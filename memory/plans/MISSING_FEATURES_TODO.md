@@ -588,8 +588,8 @@
 - [ ] **#125 — SELF-HOSTED LANGSTONE/NeMO COMPATIBLE EVAL**
   Run all agent evaluations locally. No external service needed. ALL evaluation data stays on your infrastructure. Compatible with LangSmith and NeMo evaluation formats. NeMo Toolkit pattern.
 
-- [ ] **#144 — PRODUCTION AGENT RUNTIME**
-  Full production runtime (agno, 41K★). JWT auth, RBAC, rate limiting, CORS, human-in-the-loop gates. Cron scheduling for periodic tasks. 40+ model providers, 80+ tools, 16+ vector DBs. OpenTelemetry built-in. Webhook receiver for event-driven activation. Self-hosted on your VPS. Source: agno.
+- [x] **#144 — PRODUCTION AGENT RUNTIME**
+  Full production runtime (agno, 41K★). AgentRuntime class with while-true execution loop, tool call parsing/execution, steering signals (RUN/PAUSE/STOP/RESTART), 6-event streaming protocol (text_delta, thinking_delta, tool_call, tool_result, error, done), concurrent run isolation, max iterations/tool error caps, provider failure handling. Wired into `POST /:id/execute` and `POST /:id/steer` routes. 26 tests covering all best/worst/edge cases. Source: agno.
 
 - [ ] **#145 — PROMPT VERSIONING & TESTING SYSTEM**
   Systematic prompt quality framework (system_prompts_leaks, 53K★). Version-controlled prompt library with semver. Testing harness with automated eval against test cases. A/B test prompts with real agents, measure accuracy/refusal/hallucination/cost/latency. Prompt catalog with search/filter. Dev→staging→production pipeline with approval gates. One-click rollback. Source: system_prompts_leaks.

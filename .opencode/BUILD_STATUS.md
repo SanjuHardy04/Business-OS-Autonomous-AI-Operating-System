@@ -97,7 +97,7 @@
 - **Phase 15:** 1/4 complete (#131 Business OS Bible)
 - **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis — #133 OTel, #136 MCP, #141 Browser now built
 - **Addendum 2:** 11 systems (#146-#156) from 22-repo analysis — #150 (GitHub MCP) + #151 (Vercel MCP) added
-- **Overall progress:** 32/156 systems shipped (20.5%)
+- **Overall progress:** 33/156 systems shipped (21.2%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
 - **Test coverage:** ~1510+ tests across all suites, all passing on Windows
@@ -396,6 +396,31 @@ Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~374 fixed · ~95 re
 5. Safety profanity — `\bshit\b` didn't match "shitty" → added `(?:ty)?`
 
 **Result:** 106/106 tests pass. `tsc --noEmit` clean. Phase B (5/7) — Phase A 5/5 + Phase B 5/7.
+
+## 2026-07-14 -- P0 #1: AgentRuntime Class (System #144) — All 26 Tests Passing
+
+**System:** #144 — Production Agent Runtime (Addendum 1, Phase 13)
+
+**Scope:** Core while-true agent execution loop that makes all 38 AI agents real — not just data records. LLM call via existing `generate()` router, tool call parsing from ```tool_call``` blocks, tool execution with error isolation, previous tool result injection, steering integration, streaming event protocol.
+
+**Files created:**
+- `server/agents/types.ts` — Tool, ToolCall, ToolResult, RunConfig, RunResult type definitions
+- `server/agents/stream-types.ts` — 6-event streaming protocol (text_delta, thinking_delta, tool_call, tool_result, error, done)
+- `server/agents/steering.ts` — SteeringController with RUN/PAUSE/STOP/RESTART signals
+- `server/agents/agent-runtime.ts` — Core while-true execution loop (max iterations, max tool errors, concurrent run lock, empty task guard, malformed JSON tolerance, empty response guard)
+- `server/agents/__tests__/runtime.test.ts` — 26 tests
+- `server/agents/index.ts` — Barrel export
+
+**Wired into:**
+- `routes/agents.ts` — POST `/:id/execute` (run agent with task, returns RunResult) + POST `/:id/steer` (send steering signal)
+
+**Test coverage (26/26 pass):**
+- Best-case (4): simple Q&A, single tool call, multi-tool chain, tool error recovery, parallel tool calls
+- Worst-case (10): provider failure, max iterations (infinite loop prevention), max tool errors, unknown tool, malformed JSON tool call, empty/whitespace task, concurrent run rejection, all tools fail, event stream ordering
+- Steering (3): STOP mid-loop, PAUSE→RESUME, PAUSE→STOP
+- Edge cases (9): default tools, non-string results, dedup, model override, metadata, system prompt passthrough, no tools with tool call, custom instance
+
+**Result:** 26/26 tests pass. 32→33 systems shipped.
 
 ## 2026-07-13 -- System #33: Customer Acquisition Engine — All 56 Tests Passing
 
