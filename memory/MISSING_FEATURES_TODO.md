@@ -653,7 +653,7 @@
 
 ---
 
-**Total: 156 systems (17 built · 139 remaining)**
+**Total: 156 systems (32 built · 124 remaining)**
 
 > Process: Build one → Update this file (mark [x]) → Ask approval for next → Move on.
 > Founder approval required before each build.

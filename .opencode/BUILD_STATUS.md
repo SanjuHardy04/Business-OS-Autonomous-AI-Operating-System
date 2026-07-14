@@ -103,7 +103,7 @@
 - **Test coverage:** ~1510+ tests across all suites, all passing on Windows
 - **Production bugs caught/fixed:** 65 total (14 prior [10 original + 4 Windows-specific: path separator, fallback mutation, EPERM fsync, renameSync guard] + 13 P0-C [10 audit crashes + 3 same-class ESM `require('fs')`] + 9 P0-D [security & secrets] + 10 P0-E [business logic: 8 fixed + 2 stale verified safe] + 10 P1 [high-priority: secrets/memory, cache invalidation, timer leaks, promise rejections, OAuth2 header] + 9 P2/P3 [JSONL locking, events poller, PromptStore, Fortress body, Governance setBudget, AI-cost nokey+rollback, benchmark/tracing timeouts])
 - **Tier 0 priorities:** #142 Self-Evolution, #144 Production Runtime, #151 AI Router, #153 Knowledge Graph
-- **Next phase:** MONTH 1 plan locked — see `memory/MONTH1_BUILD_PLAN.md` (1 app + 18 core + 6 optional, 10/25 built — Phase A 5/5 ✅, Phase B 7/7 ✅).
+- **Next phase:** MONTH 1 plan locked — see `memory/MONTH1_BUILD_PLAN.md` (1 app + 18 core + 6 optional, 11/25 built — Phase A 5/5 ✅, Phase B 6/7 ✅ (#33 built, #26 remaining)).
 
 ## PRODUCTION BUG-FIXING PROGRESS (AUDIT_REPORT.md)
 
