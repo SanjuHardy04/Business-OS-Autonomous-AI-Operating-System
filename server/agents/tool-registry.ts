@@ -1,4 +1,6 @@
 import type { Tool, ToolDefinition, ToolCall, ToolResult } from './types';
+import type { ToolPlanContext, ToolDescriptor } from '../tools/descriptor-types';
+import { registerDescriptor, getDescriptor, getAllDescriptors, buildToolPlan, formatToolPlan, planAndFormat, getPlanHealth } from '../tools/descriptor';
 
 export interface ToolRegistration {
   tool: Tool;
@@ -10,7 +12,19 @@ export interface ToolRegistration {
 export class ToolRegistry {
   private tools = new Map<string, ToolRegistration>();
 
-  register(tool: Tool, options?: { category?: string; tags?: string[] }): this {
+  register(tool: Tool, options?: {
+    category?: string;
+    tags?: string[];
+    descriptor?: {
+      riskLevel?: 'low' | 'medium' | 'high' | 'critical';
+      allowedRoles?: string[];
+      requiresApproval?: boolean;
+      estimatedCostPerCall?: number;
+      averageDurationMs?: number;
+      timeoutMs?: number;
+      availability?: { requires?: string[]; blockedEnvs?: ('development' | 'staging' | 'production')[]; category?: string };
+    };
+  }): this {
     if (!tool.name || typeof tool.name !== 'string') {
       throw new Error('Tool must have a valid string name');
     }
@@ -23,10 +37,25 @@ export class ToolRegistry {
       tags: options?.tags,
       registeredAt: new Date().toISOString(),
     });
+    if (options?.descriptor) {
+      registerDescriptor(tool, options.descriptor);
+    }
     return this;
   }
 
-  registerMany(tools: Tool[], options?: { category?: string; tags?: string[] }): this {
+  registerMany(tools: Tool[], options?: {
+    category?: string;
+    tags?: string[];
+    descriptor?: {
+      riskLevel?: 'low' | 'medium' | 'high' | 'critical';
+      allowedRoles?: string[];
+      requiresApproval?: boolean;
+      estimatedCostPerCall?: number;
+      averageDurationMs?: number;
+      timeoutMs?: number;
+      availability?: { requires?: string[]; blockedEnvs?: ('development' | 'staging' | 'production')[]; category?: string };
+    };
+  }): this {
     for (const tool of tools) {
       this.register(tool, options);
     }
@@ -236,5 +265,37 @@ export class ToolRegistry {
       }
     }
     return this;
+  }
+
+  getPlan(context: ToolPlanContext, maxTools?: number): ToolDescriptor[] {
+    const descs = this.list().map(t => {
+      return getDescriptor(t.name) ?? {
+        name: t.name,
+        description: t.description,
+        parameters: t.parameters,
+        execute: t.execute,
+      };
+    });
+    return buildToolPlan(descs, context, maxTools);
+  }
+
+  formatPlan(plan: ToolDescriptor[]): string {
+    return formatToolPlan(plan);
+  }
+
+  planAndFormat(context: ToolPlanContext, maxTools?: number): string {
+    const descs = this.list().map(t => {
+      return getDescriptor(t.name) ?? {
+        name: t.name,
+        description: t.description,
+        parameters: t.parameters,
+        execute: t.execute,
+      };
+    });
+    return planAndFormat(descs, context, maxTools);
+  }
+
+  getPlanHealth(): { total: number; names: string[]; withRisk: number; withCost: number; withRoles: number } {
+    return getPlanHealth();
   }
 }

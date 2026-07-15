@@ -829,7 +829,7 @@ Every system, every feature, every line of code must pass:
 **Phase 4 (Growth):** ✅ 3/6 shipped (#37 Trust, #32 Psychology, #33 Acquisition)
 **Phase 6 (Department AI):** ✅ 2/2 shipped (#44/#134 + #45)
 **Phase 15 (Systems 128-131):** ✅ 1/4 complete (#131 Business OS Bible)
-**Test Coverage:** ~1510+ tests across 46 files, 10 production bugs caught
+**Test Coverage:** ~1550+ tests across 51 files, 10 production bugs caught
 **Memory System:** Three-tier memory (working LRU+JSON, episodic JSONL, semantic JSON facts), hybrid BM25 retrieval, permission isolation, 12 Hono endpoints, 4-view React frontend, 72 tests, 0 bugs
 **Installer Suite:** 5 scripts built 2026-07- — `install.sh` (275 lines), `install.ps1` (190 lines), `setup.mjs` (~500 lines), `uninstall.sh`, `uninstall.ps1`. All validated syntax-clean. 0 tests needed (no logic, just file/process ops).
 **🔥 NEXT:** Build features. When a feature needs system deps (playwright, rg, ffmpeg), add to `scripts/install.sh` + `scripts/install.ps1`.
@@ -841,11 +841,13 @@ Every system, every feature, every line of code must pass:
 **Roadmap:** 156 total systems across 15 phases. 32 shipped (20.5%), all with tests.
 **Production bugs caught/fixed:** 65 total (14 prior [10 original + 4 Windows-specific: path separator, fallback mutation, EPERM fsync, renameSync guard] + 13 P0-C [10 audit crashes + 3 same-class ESM `require('fs')`] + 9 P0-D [security & secrets] + 10 P0-E [business logic: 8 fixed + 2 stale verified] + 10 P1 [high-priority: secrets/memory, cache invalidation, timer leaks, promise rejections, OAuth2 header] + 60 P2 [medium: dynamic imports, Windows paths, as any casts, empty catches, connection timeouts, performance] + 110 P3 [low: dead code, hardcoded paths, magic numbers, API URLs, emoji, console→logger, shallow clones] + 9 [#016-017: JSONL locking, events poller, PromptStore, Fortress body, Governance setBudget, AI-cost nokey+rollback, benchmark/tracing timeouts]). **All P0-P3 complete.**
 **Recent additions:**
+- **P0 #6: Tool Registry → Descriptor System wiring (2026-07-15)** — ToolRegistry enhanced with descriptor auto-registration, plan methods (`getPlan`, `formatPlan`, `planAndFormat`, `getPlanHealth`), and getDescriptor fallback mapping. New `DescriptorRegistry` wrapper for plan-filtered tool access. `isToolAllowedInContext()` + `filterToolsByContext()` for execution-time filtering. `AgentRuntime.run()`/`runStream()` support `effectiveTools` and descriptor-aware filtering via `planContext` in `RunConfig`. `/api/tools` routes (CRUD + plan + check). Bug fix: `ToolRegistry.getPlan()` now calls `getDescriptor()` instead of bare cast, enabling proper descriptor metadata filtering. 18 new tests all passing (54 combined across descriptor + tool-registry + descriptor-registry suites).
+- **P0 #7 / G4: Fine-Tuning Pipeline (2026-07-15)** — Full LoRA/QLoRA fine-tuning subsystem: `FtMemoryStore` (CRUD), `FtProviderAdapter` interface, `OpenAiFineTuneAdapter` (real API via OpenAI), `LocalFineTuneAdapter` (simulated), `FineTunePipeline` orchestrator with full job lifecycle (create → start → run → cancel), singleton `ftPipeline`, `/api/fine-tune` REST routes. 22 pipeline tests all passing.
 - **`scripts/` Installer Suite (2026-07-14)** — 5 files: `install.sh` (bash, 275L), `install.ps1` (PowerShell, 190L), `setup.mjs` (wizard, ~500L), `uninstall.sh`, `uninstall.ps1`. 8 subagents scanned full codebase (200+ server files, 50+ frontend, all configs/docs). Found 13 gaps → 7 fixes applied: VITE_FOUNDER_KEY, Playwright install, db:migrate step, better smoke test (health+status with auth), build exit code catching, teen status messages, uninstall scripts. All syntax-validated. See SESSION_CONTEXT.md for full detail.
 - OpenTelemetry Integration (System #133) — OTel SDK v2, OTLP HTTP exporter, custom span bridge, auto-instrumentation, 35 tests
 - WSL2 test fix — 5 health/auth test timeouts fixed (12 tests now 2.35s vs 43s)
 - AI Memory & Context System (System #19) — 3-tier memory, hybrid retrieval, 12 API endpoints, 4-view UI, 72 tests
-- 41 automated test files across 22 shipped systems
+- 43 automated test files across 24 shipped systems
 - 65 production bugs caught and fixed by tests
 - `server/memory/` (7 files, ~1.5K LOC) + routes + frontend
 - `server/observability/otel.ts`, `otel-bridge.ts`, `auto-instrumentation.ts` (3 files, ~300 LOC)

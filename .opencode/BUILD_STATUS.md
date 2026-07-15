@@ -486,3 +486,46 @@ Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~374 fixed · ~95 re
 - `server/tools/__tests__/protocol.test.ts` — 21 tests (simple Q&A, single/multi tool call, multi-turn ReAct, unknown tool, tool failure, max errors, max iterations, empty/null responses, provider errors, event emission, metadata, custom system prompt, multi-iteration steps)
 
 **Result:** 57/57 new tests pass. Zero regressions: 36 runtime + 94 MCP + 57 new = 187 tests all green.
+
+---
+
+## 2026-07-15 -- P0 #5/#6: Descriptor System + Registry Wiring + P0 #7: Fine-Tune Pipeline — All 40 New Tests Passing
+
+**System:** #144 — Production Agent Runtime (Phase 13) — Tool Descriptors + Fine-Tuning
+
+### P0 #5 — Tool Descriptor System (`server/tools/descriptor.ts` + `server/tools/descriptor-registry.ts`)
+Enhanced descriptor system with execution-time filtering. `isToolAllowedInContext()` checks role, sandbox, env, capability requirements at runtime. `filterToolsByContext()` filters tool arrays by plan context. New `DescriptorRegistry` wrapper provides plan-filtered tool access via `getToolsWithPlan()`. ToolRegistry auto-registers descriptors via optional `descriptor` metadata in `register()`/`registerMany()`.
+
+**Bug fix:** `ToolRegistry.getPlan()` was doing bare `Tool[]` cast — descriptor metadata fields were silently `undefined`, so plan filtering did nothing for registry-registered tools. Fixed by mapping through `getDescriptor()` with fallback to bare descriptor for tools without metadata. `planAndFormat()` similarly fixed.
+
+**New/updated files:**
+- `server/tools/descriptor.ts` — added `isToolAllowedInContext()`, `filterByContext()`, `filterToolsByContext()`
+- `server/tools/descriptor-registry.ts` — new DescriptorRegistry with plan-filtered tool access
+- `server/agents/tool-registry.ts` — added `registerDescriptor()`, auto-descriptor-registration on `register()`/`registerMany()`, `getPlan()`, `formatPlan()`, `planAndFormat()`, `getPlanHealth()`
+- `server/agents/agent-runtime.ts` — `run()`/`runStream()` support `effectiveTools` + descriptor-aware execution-time filtering via `planContext`
+- `server/agents/types.ts` — added `toolRegistry` to `RunConfig`
+- `server/routes/tools.ts` — new CRUD + plan + check endpoints, `initDescriptorRegistry()`, `getDescriptorRegistry()` singletons
+- `server/routes/agents.ts` — execute endpoint accepts and passes `planContext`
+- `server/index.ts` — mounted `/api/tools` routes
+
+### P0 #7 / G4 — Fine-Tuning Pipeline (`server/fine-tune/`)
+Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD operations for `FtJob` objects. `FtProviderAdapter` interface with `OpenAiFineTuneAdapter` (real API via OpenAI fine-tuning endpoint) and `LocalFineTuneAdapter` (simulated local pipeline). `FineTunePipeline` orchestrator with full job lifecycle (`createJob` → `startJob` → `runFullPipeline` → `cancelJob`), shutdown guards, singleton export. REST endpoints at `/api/fine-tune/*` (list, get, create, start, cancel, delete).
+
+**New files:**
+- `server/fine-tune/types.ts` — FtJob, FtJobConfig, FtJobMetrics, FtTrainingExample, provider/method/status types
+- `server/fine-tune/store.ts` — FtMemoryStore with CRUD
+- `server/fine-tune/provider.ts` — FtProviderAdapter interface + OpenAI + Local adapters
+- `server/fine-tune/pipeline.ts` — FineTunePipeline orchestrator
+- `server/fine-tune/index.ts` — barrel exports
+- `server/routes/fine-tune.ts` — REST endpoints
+- `server/fine-tune/__tests__/pipeline.test.ts` — 22 tests
+
+**Files created/modified:**
+- 7 new files + 7 modified files
+
+**Tests:**
+- `server/tools/__tests__/descriptor-registry.test.ts` — 18 tests (descriptor auto-registration, DescriptorRegistry, isToolAllowedInContext role/sandbox/env/capability filtering, AgentRuntime planContext filtering)
+- `server/fine-tune/__tests__/pipeline.test.ts` — 22 tests (full job lifecycle, list/retrieval, edge cases: empty data, missing job, shutdown; worst-case: provider failure no API key, concurrency, large data; metrics/timestamps)
+- Pre-existing: `server/tools/__tests__/descriptor.test.ts` (32) + `server/agents/__tests__/tool-registry.test.ts` (36) + `server/agents/__tests__/runtime.test.ts` (26) + `server/tools/__tests__/protocol.test.ts` (21) = 115 all passing
+
+**Result:** 40/40 new tests pass. Combined descriptor + tool-registry + protocol + runtime suites = 129 tests all green. P0 progress: 7/11 DONE.

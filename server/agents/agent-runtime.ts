@@ -3,6 +3,9 @@ import { generate, generateStream } from '../ai/router';
 import type { ToolResult, ToolDefinition, RunConfig, RunResult, Tool, ToolCall } from './types';
 import type { StreamEvent, RunStopReason, StreamCallback, TextDeltaEvent, ToolCallEvent, ToolResultEvent, ErrorEvent, DoneEvent } from './stream-types';
 import { steeringController } from './steering';
+import { buildPromptFromRegistry, isToolAllowedInContext } from '../tools/descriptor';
+import type { ToolPlanContext } from '../tools/descriptor-types';
+import { ToolRegistry } from './tool-registry';
 
 const DEFAULT_MAX_ITERATIONS = 25;
 const DEFAULT_MAX_TOOL_ERRORS = 5;
@@ -114,6 +117,8 @@ export class AgentRuntime {
       maxIterations = DEFAULT_MAX_ITERATIONS,
       maxToolErrors = DEFAULT_MAX_TOOL_ERRORS,
       tools = [],
+      toolRegistry,
+      planContext,
       onEvent,
     } = config;
 
@@ -122,10 +127,11 @@ export class AgentRuntime {
     }
     concurrentRuns.add(agentId);
 
+    const effectiveTools: Tool[] = toolRegistry ? toolRegistry.list() : tools;
     const events: StreamEvent[] = [];
     const emit = onEvent ?? ((_: StreamEvent) => {});
     const startTime = Date.now();
-    const toolDefs: ToolDefinition[] = tools.map(t => ({
+    const toolDefs: ToolDefinition[] = effectiveTools.map(t => ({
       name: t.name,
       description: t.description,
       parameters: t.parameters,
@@ -184,9 +190,12 @@ export class AgentRuntime {
         iterations++;
 
         const prompt = this.buildPrompt(task, previousResults);
+        const toolPrompt = planContext
+          ? buildPromptFromRegistry(tools, planContext)
+          : buildToolSystemPrompt(tools);
         const effectiveSystemPrompt = [
           systemPrompt,
-          buildToolSystemPrompt(tools),
+          toolPrompt,
         ].filter(Boolean).join('\n');
 
         let aiResponse;
@@ -233,7 +242,7 @@ export class AgentRuntime {
 
         const parsedCalls = parseToolCalls(content);
 
-        if (parsedCalls.length === 0 || tools.length === 0) {
+        if (parsedCalls.length === 0 || effectiveTools.length === 0) {
           stoppedReason = 'completed';
           finalContent = collectedTextParts.join('\n');
           break;
@@ -242,7 +251,26 @@ export class AgentRuntime {
         const results: ToolResult[] = [];
 
         for (const call of parsedCalls) {
-          const tool = tools.find(t => t.name === call.name);
+          if (planContext && !isToolAllowedInContext(call.name, planContext)) {
+            toolErrors++;
+            const toolCallId = makeToolCallId();
+            const tr: ToolResult = {
+              toolCallId, name: call.name,
+              result: null, error: `Tool "${call.name}" is not allowed in current context`,
+              duration: 0,
+            };
+            const tre: ToolResultEvent = {
+              type: 'tool_result', agentId, runId, timestamp: now(), iteration: iterations,
+              name: call.name, toolCallId, result: null,
+              error: tr.error, durationMs: 0,
+            };
+            events.push(tre);
+            await emit(tre);
+            if (toolErrors >= maxToolErrors) break;
+            continue;
+          }
+
+          const tool = effectiveTools.find(t => t.name === call.name);
           const toolCallId = makeToolCallId();
           toolCalls++;
 
@@ -373,6 +401,8 @@ export class AgentRuntime {
       maxIterations = DEFAULT_MAX_ITERATIONS,
       maxToolErrors = DEFAULT_MAX_TOOL_ERRORS,
       tools = [],
+      toolRegistry,
+      planContext,
       onEvent,
     } = config;
 
@@ -382,6 +412,7 @@ export class AgentRuntime {
     concurrentRuns.add(agentId);
 
     const events: StreamEvent[] = [];
+    const effectiveToolsStream: Tool[] = toolRegistry ? toolRegistry.list() : tools;
     const emit = onEvent ?? ((_: StreamEvent) => {});
     const startTime = Date.now();
 
@@ -438,9 +469,12 @@ export class AgentRuntime {
         iterations++;
 
         const prompt = this.buildPrompt(task, previousResults);
+        const toolPrompt = planContext
+          ? buildPromptFromRegistry(effectiveToolsStream, planContext)
+          : buildToolSystemPrompt(effectiveToolsStream);
         const effectiveSystemPrompt = [
           systemPrompt,
-          buildToolSystemPrompt(tools),
+          toolPrompt,
         ].filter(Boolean).join('\n');
 
         let streamComplete = false;
@@ -515,7 +549,25 @@ export class AgentRuntime {
         const results: ToolResult[] = [];
 
         for (const tcEvent of iterationToolCalls) {
-          const tool = tools.find(t => t.name === tcEvent.name);
+          if (planContext && !isToolAllowedInContext(tcEvent.name, planContext)) {
+            toolErrors++;
+            const tr: ToolResult = {
+              toolCallId: tcEvent.toolCallId, name: tcEvent.name,
+              result: null, error: `Tool "${tcEvent.name}" is not allowed in current context`,
+              duration: 0,
+            };
+            const tre: ToolResultEvent = {
+              type: 'tool_result', agentId, runId, timestamp: now(), iteration: iterations,
+              name: tcEvent.name, toolCallId: tcEvent.toolCallId, result: null,
+              error: tr.error, durationMs: 0,
+            };
+            events.push(tre);
+            await emit(tre);
+            if (toolErrors >= maxToolErrors) break;
+            continue;
+          }
+
+          const tool = effectiveToolsStream.find(t => t.name === tcEvent.name);
 
           if (!tool) {
             toolErrors++;

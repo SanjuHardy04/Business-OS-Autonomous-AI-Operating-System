@@ -360,6 +360,8 @@ import { startHotReload } from './mcp/hot-reload';
 import browserRoutes from './routes/browser';
 import { initBrowserSystem, shutdownBrowserSystem } from './browser';
 import orchestratorRoutes from './routes/orchestrator';
+import toolRoutes, { initDescriptorRegistry } from './routes/tools';
+import fineTuneRoutes from './routes/fine-tune';
 import { initOrchestrator } from './routes/orchestrator';
 app.route('/api/mcp', mcpRoutes);
 app.route('/api/browser', browserRoutes);
@@ -374,6 +376,10 @@ initBrowserSystem().then(ready => {
 import { join } from 'path';
 initOrchestrator(join(BUSINESS_OS_DIR, 'orchestrator'));
 app.route('/api/orchestrator', orchestratorRoutes);
+
+initDescriptorRegistry();
+app.route('/api/tools', toolRoutes);
+app.route('/api/fine-tune', fineTuneRoutes);
 
 const port = env.PORT;
 

@@ -1,7 +1,9 @@
 import { generate } from '../ai/router';
 import type { ToolRegistry } from '../agents/tool-registry';
-import type { ToolCall, ToolResult } from '../agents/types';
+import type { ToolResult } from '../agents/types';
 import type { StreamEvent, ToolCallEvent, ToolResultEvent, ErrorEvent, DoneEvent, RunStopReason } from '../agents/stream-types';
+import type { ToolPlanContext } from './descriptor-types';
+import { buildPromptFromRegistry } from './descriptor';
 
 export interface ReActStep {
   iteration: number;
@@ -21,6 +23,7 @@ export interface ReActConfig {
   model?: string;
   maxIterations?: number;
   maxToolErrors?: number;
+  planContext?: ToolPlanContext;
   onEvent?: (event: StreamEvent) => void | Promise<void>;
 }
 
@@ -115,6 +118,7 @@ export class ToolUseProtocol {
       model,
       maxIterations = DEFAULT_MAX_ITERATIONS,
       maxToolErrors = DEFAULT_MAX_TOOL_ERRORS,
+      planContext,
       onEvent,
     } = config;
 
@@ -147,9 +151,13 @@ export class ToolUseProtocol {
       const stepStart = Date.now();
 
       const prompt = this.buildPrompt(task, previousResults);
+      const tools = this.registry.list();
+      const toolPrompt = planContext
+        ? buildPromptFromRegistry(tools, planContext)
+        : this.registry.buildToolSystemPrompt();
       const effectiveSystemPrompt = [
         systemPrompt,
-        this.registry.buildToolSystemPrompt(),
+        toolPrompt,
       ].filter(Boolean).join('\n');
 
       let aiResponse;

@@ -27,6 +27,10 @@ export interface Tool {
   execute(args: Record<string, unknown>, context?: { agentId: string }): Promise<unknown>;
 }
 
+import type { ToolPlanContext } from '../tools/descriptor-types';
+
+import type { ToolRegistry } from './tool-registry';
+
 export interface RunConfig {
   agentId: string;
   task: string;
@@ -35,6 +39,8 @@ export interface RunConfig {
   maxIterations?: number;
   maxToolErrors?: number;
   tools?: Tool[];
+  toolRegistry?: ToolRegistry;
+  planContext?: ToolPlanContext;
   onEvent?: StreamCallback;
 }
 

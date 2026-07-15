@@ -10,7 +10,7 @@
 
 | Phase | Status | Items | Count | When |
 |-------|--------|-------|-------|------|
-| **🔴 P0** — Agent Runtime + Intelligence | **5/11 DONE** | #6-#11 | **6 remaining** | **Week 1-2** |
+| **🔴 P0** — Agent Runtime + Intelligence | **7/11 DONE** | #7-#11 | **4 remaining** | **Week 1-2** |
 | 🟡 P1 — Orchestration + Context + Error Recovery | ⏸ Deferred | #12-#30 | 19 | After Trial |
 | 🟠 P2 — Security + Manifests + Routing + Akari DM | ⏸ Deferred | #31-#50, G9 | 21 | After Trial |
 | 🟢 P3 — Plugins + Blueprint + CLI + Streaming | ⏸ Deferred | #51-#59 | 9 | After Trial |
@@ -55,10 +55,15 @@
   - `server/tools/protocol.ts` — ToolUseProtocol class + ReActStep/ReActConfig/ReActResult types
   - `server/tools/__tests__/protocol.test.ts` — 21 tests all passing
 
-- [ ] **5. Tool Descriptor System** — From openclaw. Tools declared with metadata (name, description, parameters, availability). System plans which tools to show LLM based on sandbox/user role before execution.
-  - `server/tools/descriptor.ts`
+- [x] **5. Tool Descriptor System** — From openclaw. Tools declared with metadata (name, description, parameters, availability). System plans which tools to show LLM based on sandbox/user role before execution. Enhanced with `isToolAllowedInContext()` + `filterToolsByContext()` for execution-time filtering. ToolRegistry auto-registers descriptors via optional metadata option. DescriptorRegistry wrapper provides plan-filtered tool access. 54 combined tests (descriptor + tool-registry + descriptor-registry) all passing.
+  - `server/tools/descriptor.ts` — base descriptor types + filtering functions
+  - `server/tools/descriptor-registry.ts` — DescriptorRegistry wrapper
+  - `server/agents/tool-registry.ts` — enhanced with descriptor auto-registration + plan methods
+  - `server/routes/tools.ts` — CRUD + plan + check endpoints for descriptors
+  - `server/tools/__tests__/descriptor.test.ts` — 32 tests all passing
+  - `server/tools/__tests__/descriptor-registry.test.ts` — 18 tests all passing
 
-- [/] **6. Wire Up Existing Infrastructure** — Runtime wired into `POST /:id/execute` route with both sync (`run()`) and streaming (`runStream()`) execution paths. Agents can call CommBus, Memory System, MCP tools, Policy Engine, Event System, Approval System via existing `generate()`/`generateStream()` router. Tool execution infrastructure now has `ToolRegistry` + `ToolUseProtocol` (ReAct) available. Tools can be passed as `Tool[]` arrays (existing) or registered via `ToolRegistry` for managed execution. Next step: wire `ToolUseProtocol` into `AgentRuntime` to replace inline ReAct loop.
+- [x] **6. Wire Up Existing Infrastructure** — Runtime wired into `POST /:id/execute` route with both sync (`run()`) and streaming (`runStream()`) execution paths. Agents can call CommBus, Memory System, MCP tools, Policy Engine, Event System, Approval System via existing `generate()`/`generateStream()` router. Tool execution infrastructure now has `ToolRegistry` + `ToolUseProtocol` (ReAct) + `DescriptorRegistry` (plan-filtered access) available. Tools can be passed as `Tool[]` arrays (existing), registered via `ToolRegistry` for managed execution, or filtered through `DescriptorRegistry` for runtime context-aware execution. `AgentRuntime.run()` and `runStream()` support `effectiveTools` (from `toolRegistry` or `tools`) and descriptor-aware execution-time tool filtering via `planContext` in `RunConfig`. Routes mounted at `/api/tools` (descriptor CRUD + plan + check) and `/api/fine-tune` (fine-tune job management).
 
 ### P0-C: Agent Configuration & Lifecycle
 
@@ -488,9 +493,15 @@
   - `server/agents/advanced/rag-patterns.ts` — registry of all patterns
   - **Priority:** P4 (builds on existing Knowledge System #20 in MISSING_FEATURES)
 
-- [ ] **G4. Fine-Tuning Workflows** — Automated LoRA/QLoRA fine-tuning pipelines for agents. Upload training data → trigger fine-tune job → evaluate → deploy fine-tuned model. Provider-specific adapters (OpenAI fine-tuning, Anthropic fine-tuning, local fine-tuning).
-  - `server/agents/advanced/fine-tuning.ts`
-  - **Priority:** P4 (advanced capability, post-production)
+- [x] **G4. Fine-Tuning Workflows** — Automated LoRA/QLoRA fine-tuning pipelines for agents. Upload training data → trigger fine-tune job → evaluate → deploy fine-tuned model. Provider-specific adapters (OpenAI fine-tuning, local fine-tuning). Full lifecycle: `FtMemoryStore` (CRUD), `FtProviderAdapter` interface, `OpenAiFineTuneAdapter` (real API), `LocalFineTuneAdapter` (simulated), `FineTunePipeline` orchestrator (`createJob` → `startJob` → `runFullPipeline` → `cancelJob`). Singleton `ftPipeline` via pipeline. Routes at `POST/GET /api/fine-tune/*`. 22 tests all passing.
+  - `server/fine-tune/types.ts` — FtJob, FtJobConfig, FtJobMetrics, FtTrainingExample, provider/method/status types
+  - `server/fine-tune/store.ts` — FtMemoryStore with CRUD
+  - `server/fine-tune/provider.ts` — FtProviderAdapter interface + OpenAI + Local adapters
+  - `server/fine-tune/pipeline.ts` — FineTunePipeline orchestrator
+  - `server/fine-tune/index.ts` — barrel exports
+  - `server/routes/fine-tune.ts` — REST endpoints for fine-tune job management
+  - `server/fine-tune/__tests__/pipeline.test.ts` — 22 tests all passing
+  - **Priority:** P4 (advanced capability, post-production) — **Built ahead of schedule**
 
 - [ ] **G5. Multi-Framework Agent Adapters** — Adapters that let AethOS wrap/use agents built in LangChain, AutoGen, CrewAI, Agno as native AethOS agents. Standard runtime wraps external agent as if native.
   - `server/agents/advanced/framework-adapters/` — one adapter per framework
@@ -648,7 +659,7 @@
 
 | # | Priority | Tier | Items | Status | When |
 |-------|--------|-------|-------|--------|------|
-| 🏆 | **🔴 P0** | **Agent Runtime** | **#4-#11 (8 items)** | **🔥 3/11 DONE (#1 ✅ #2 ✅ #10 ✅)** | **Week 1-2** |
+| 🏆 | **🔴 P0** | **Agent Runtime** | **#1-#11 (11 items)** | **🔥 7/11 DONE (#1 ✅ #2 ✅ #3 ✅ #4 ✅ #5 ✅ #6 ✅ #10 ✅)** | **Week 1-2** |
 | 🥇 | 🟡 P1 | Orchestration + Context | #12-#30 + M8 + K1, K2 (22 items) | ⏸ Deferred | After Trial |
 | 🥈 | 🟠 P2 | Security + Manifests + Routing | #31-#50 + G9 + M2 + K3, K5 (24 items) | ⏸ Deferred | After Trial |
 | 🥉 | 🟢 P3 | Plugins + Blueprint + CLI | #51-#59 + M1 + K4 (11 items) | ⏸ Deferred | After Trial |

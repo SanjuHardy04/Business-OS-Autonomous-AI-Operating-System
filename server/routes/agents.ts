@@ -3,6 +3,7 @@ import { getAgents, getAgent, addAgent, updateAgent, deleteAgent, addLog } from 
 import type { Agent } from '../types';
 import { agentRuntime, steeringController } from '../agents';
 import type { Tool } from '../agents/types';
+import type { ToolPlanContext } from '../tools/descriptor-types';
 
 const app = new Hono();
 
@@ -115,7 +116,10 @@ app.post('/:id/execute', async (c) => {
     return c.json({ error: 'Agent is killed — cannot execute' }, 409);
   }
 
-  const body = await c.req.json<{ task: string; model?: string; maxIterations?: number; maxToolErrors?: number }>().catch(() => null);
+  const body = await c.req.json<{
+    task: string; model?: string; maxIterations?: number; maxToolErrors?: number;
+    planContext?: ToolPlanContext;
+  }>().catch(() => null);
   if (!body || !body.task) return c.json({ error: 'task is required' }, 400);
 
   const signal = steeringController.getSignal(agent.id);
@@ -137,6 +141,7 @@ app.post('/:id/execute', async (c) => {
     model: body.model ?? agent.model,
     maxIterations: body.maxIterations,
     maxToolErrors: body.maxToolErrors,
+    planContext: body.planContext,
   }).then(async (result) => {
     await updateAgent(agent.id, {
       progress: 100,
