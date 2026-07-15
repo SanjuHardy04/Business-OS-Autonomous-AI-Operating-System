@@ -11,14 +11,21 @@
    - **What's next** — the recommended next system/action and why.
 3. **Read order (every session):**
    - `memory/PROJECT_MEMORY.md` (full project context — 38 agents, architecture, files map)
-    - `.opencode/BUILD_STATUS.md` (current build progress, 156-system scope)
+    - `.opencode/BUILD_STATUS.md` (current build progress)
    - `.opencode/SESSION_CONTEXT.md` (last session state + key decisions)
    - `.opencode/BUILD_CHECKLIST.md` (build & bug fix checklists + known bug patterns)
    - `.opencode/PROJECT_RULES.md` (this file — rules + session-start rule)
-   - `memory/MONTH1_BUILD_PLAN.md` (active build plan, 25 tracked items, current 0/25)
+   - `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` (🔴ACTIVE build pipeline — 136 items)
+   - `memory/plans/MISSING_FEATURES_TODO.md` (🔴READ ONLY — pipeline 2, on hold until pipeline 1 is 100% done)
+   - `memory/plans/MONTH1_BUILD_PLAN.md` (🔴READ ONLY — pipeline 3, on hold until pipeline 2 is 100% done)
    - `memory/ROADMAP_4MONTH.md` (4-month battle plan)
-    - `memory/MISSING_FEATURES_TODO.md` (all 156 systems, detailed)
-   - `README.md`, `LOOP.md`, `memory/loop-run-log.md`
+    - `memory/loops/LOOP.md` (loop config + phase routing)
+    - `memory/loops/STATE.md` (current build state — what's done, what's next)
+    - `memory/loops/loop-run-log.md` (append-only run history)
+    - `memory/loops/loop-constraints.md` (10 binding safety rules)
+    - `memory/loops/learnings.md` (captured knowledge from past builds)
+    - `memory/loops/SKILL-MAP.md` (23 skill → phase auto-trigger mapping)
+    - `memory/loops/DAILY-WORKFLOW.md` (your daily routine reference)
    - `docs/architecture/THE_BUSINESS_OS_BIBLE.md`, `docs/architecture/PHASE_3_GAP_ANALYSIS.md`
    - `docs/ops/TESTING_MEMORY.md`, `docs/ops/AUDIT_REPORT.md`, `docs/ops/bug-fixing-todo.md`, `docs/ops/bug-fixing-log.md`
    - `docs/deployment/FINAL_PRODUCTION_SETUP.md`, `docs/deployment/DEPLOY_VERCEL_FORTRESS.md`
@@ -33,6 +40,37 @@
 > automatically at the start of every session so the briefing is always current.
 
 ---
+
+## 🔴 CRITICAL: `/wakeup jarvis` — BUILD LOOP COMMAND
+**When Boss types any message starting with `/wakeup jarvis`, IMMEDIATELY execute the Agent Runtime Build Loop.**
+
+### Trigger Detection
+| Boss types | What it means | Action |
+|---|---|---|
+| `/wakeup jarvis today work` | L1 Triage | Read `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` only. Report done/remaining + next feature. NO building. Never read P2/P3 files. |
+| `/wakeup jarvis today work build-next` | L2 Build 1 feature | From `AGENT_RUNTIME_BUILD_TODO.md` only. Triage → Plan → Build → Verify → Update. 1 feature. |
+| `/wakeup jarvis today work build-5` | L2 Build up to 5 | From `AGENT_RUNTIME_BUILD_TODO.md` only. Loop up to 5 features in order. |
+| `/wakeup jarvis today work build-10` | L2 Build up to 10 | From `AGENT_RUNTIME_BUILD_TODO.md` only. Loop up to 10 features in order. |
+
+### Execution (every trigger — SINGLE FILE ONLY)
+
+1. **Read** `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` — the SOLE source of truth. This is the only active pipeline file.
+2. **Read** `memory/loops/LOOP.md` — loop config, phase routing, which skills fire when
+3. **Read** `memory/loops/loop-constraints.md` — safety rules
+4. **Execute phases** per LOOP.md routing table:
+   - Phase 1: Triage → report done/remaining from `AGENT_RUNTIME_BUILD_TODO.md`
+   - Phase 2: Plan → build next feature from the active file
+   - Phase 3: Build → implement, test, verify
+   - Phase 4: Update → mark `[x]` in `AGENT_RUNTIME_BUILD_TODO.md`, update progress counters
+5. **After each feature** — update progress in the active file, append to loop-run-log.md
+6. **3-attempt cap** — same feature fails 3 times → STOP, escalate to Boss
+7. **P2/P3 files are NEVER read or referenced** during any command. They are invisible.
+
+### IMPORTANT
+- The loop ONLY runs when you type `/wakeup jarvis`. Never auto-triggers.
+- If LOOP.md or STATE.md missing → inform Boss, do NOT guess.
+- If a feature spec is unclear → ask Boss, do NOT guess.
+- All 10 rules in `loop-constraints.md` are absolute. Never violate.
 
 ## 🔴 CRITICAL: NEVER INSTALL WITHOUT APPROVAL
 - NEVER run `npm install`, `bun add`, `pip install`, or any package install command without **explicit verbal approval** from Boss first.
@@ -57,6 +95,14 @@ execute every instruction. This updates all 18 tracking files across `memory/`, 
 `docs/ops/`, and root — never miss a file.
 
 **No asking. No skipping. Every file checked, every file updated.**
+
+## 🔵 AUTO-SYNC TRIGGER — Every 10 features (no command needed)
+After every feature build, count total `[x]` items in `memory/plans/AGENT_RUNTIME_BUILD_TODO.md`.
+If count % 10 === 0, auto-sync these files:
+- `.opencode/BUILD_STATUS.md`, `.opencode/BUILD_CHECKLIST.md`, `.opencode/SESSION_CONTEXT.md`
+- `memory/loop-run-log.md`, `memory/PROJECT_MEMORY.md`
+- `docs/ops/bug-fixing-todo.md`, `docs/ops/bug-fixing-log.md`
+- **DO NOT touch** `memory/plans/MISSING_FEATURES_TODO.md` or `memory/plans/MONTH1_BUILD_PLAN.md` — separate build pipelines. Sync only after this file is 100% complete.
 
 ## 🔴 BUILD & BUG FIX CHECKLIST — See `.opencode/BUILD_CHECKLIST.md`
 **Every new system (#53, #64, #141, #146, #21, #34, etc.) MUST pass ALL checks.

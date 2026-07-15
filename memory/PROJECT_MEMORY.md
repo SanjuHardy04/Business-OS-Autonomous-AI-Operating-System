@@ -360,6 +360,23 @@ Your SaaS App (ANY app — AI writing tool, CRM, task manager, analytics, etc.)
 
 ---
 
+## BUILD PIPELINE ORDER (IMMUTABLE)
+
+The build follows this strict sequential pipeline. Never skip ahead.
+
+```
+PIPELINE 1 (ACTIVE):  AGENT_RUNTIME_BUILD_TODO.md   → 136 items, 100%
+     ↓ (when 100% done)
+PIPELINE 2 (HOLD):    MISSING_FEATURES_TODO.md       → 156 systems, 100%
+     ↓ (when 100% done)
+PIPELINE 3 (HOLD):    MONTH1_BUILD_PLAN.md           → starts only after P2 is 100% done
+```
+
+- **Only PIPELINE 1 is active.** Never build from PIPELINE 2 or 3 until upstream is done.
+- P3 waits for P2 (MISSING_FEATURES at 100%), not P1 directly. Transitively waits for both.
+- The auto-sync rule (every 10 features) only syncs files relevant to the active pipeline. Never touch files from inactive pipelines.
+- These files are READ for context only (understanding architecture, dependencies) — never for building.
+
 ## 8. THE 131 SYSTEMS ROADMAP
 
 All 156 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: 11/11 shipped** (#19 AI Memory & Context System + #146 Workflow Orchestrator now built) + **Phase 15: 1/4 done** (#131 Business OS Bible). **Addendum: 14 new systems added** (#132-#145 from 8-repo analysis). **Plus: 5-Layer Cost Optimization System** with **Custom Provider System** — runtime-extensible AI providers + per-agent model overrides.

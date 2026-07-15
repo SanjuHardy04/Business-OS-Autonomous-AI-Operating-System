@@ -57,6 +57,14 @@ Jarvis: Read all state files → Classify systems → Report → Log to memory/l
 - To pause ALL loops: Boss says "Kill all loops" or add label `loop-pause-all`
 - Resume only after cleared by Boss
 
+### 10-Feature Auto-Sync
+- After every feature build: count total `[x]` items in `memory/plans/AGENT_RUNTIME_BUILD_TODO.md`
+- If count % 10 === 0: sync these files:
+  - `.opencode/BUILD_STATUS.md`, `.opencode/BUILD_CHECKLIST.md`, `.opencode/SESSION_CONTEXT.md`
+  - `memory/loop-run-log.md`, `memory/PROJECT_MEMORY.md`
+  - `docs/ops/bug-fixing-todo.md`, `docs/ops/bug-fixing-log.md` (if bugs fixed)
+- **DO NOT touch** `memory/plans/MISSING_FEATURES_TODO.md` or `memory/plans/MONTH1_BUILD_PLAN.md` — separate build lists. Sync only after this file is 100% complete.
+
 ### Run Log
 - Every loop run appends to `loop-run-log.md`
 - Format: `| Date | Duration | Pattern | Items | Actions | Level | Outcome |`

@@ -690,6 +690,14 @@
 3. **Reference implementations exist** in `ai-agents-reference/` — copy patterns, not code. Adapt to TypeScript + AethOS architecture.
 4. **Every agent runtime component must use existing infrastructure.** CommBus, Memory, MCP, Policy, Events are already built — wire them up.
 5. **Error handling is not optional.** Every component must handle: missing config, API failure, timeout, bad data, concurrent access.
+6. **🔵 AUTO-SYNC TRIGGER — After every 10 features completed.** After finishing a feature, count total `[x]` items in this file (P0-P5, G/M/K items in their assigned phases). If count % 10 === 0, auto-sync these files:
+   - `.opencode/BUILD_STATUS.md` — append build entry, update counters
+   - `.opencode/BUILD_CHECKLIST.md` — append known bug patterns
+   - `.opencode/SESSION_CONTEXT.md` — overwrite with fresh state
+   - `memory/loop-run-log.md` — append row
+   - `memory/PROJECT_MEMORY.md` — update if structural changes
+   - `docs/ops/bug-fixing-todo.md` + `docs/ops/bug-fixing-log.md` — if bugs fixed
+   - **DO NOT touch** `memory/plans/MISSING_FEATURES_TODO.md` or `memory/plans/MONTH1_BUILD_PLAN.md` — these are separate build pipelines. Only sync after this file is 100% complete.
 
 ---
 

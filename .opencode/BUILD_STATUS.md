@@ -1,6 +1,9 @@
 # BUILD STATUS
 
-> Auto-updated after every session. Reflects the current MISSING_FEATURES_TODO.md (156 systems).
+> 🔴 ACTIVE BUILD PIPELINE: `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` (136 items, P0-P5 + G/M/K/S)
+> PIPELINE 2 (HOLD): `memory/plans/MISSING_FEATURES_TODO.md` — do not build until pipeline 1 is 100% done
+> PIPELINE 3 (HOLD): `memory/plans/MONTH1_BUILD_PLAN.md` — do not build until pipeline 2 is 100% done
+> Auto-updated after every session.
 
 ---
 

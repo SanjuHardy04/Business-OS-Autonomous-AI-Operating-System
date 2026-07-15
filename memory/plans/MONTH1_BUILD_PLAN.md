@@ -1,5 +1,10 @@
 # 🗓️ MONTH 1 — BUILD PLAN (Complete Pack)
 
+> **🔴 HOLD — DO NOT BUILD.**
+> This file is ON HOLD until `memory/plans/MISSING_FEATURES_TODO.md` is **100% complete** (156 systems, 32 built · 124 remaining).
+> Then MONTH 1 becomes the active build.
+> See `memory/plans/MISSING_FEATURES_TODO.md` for the CURRENT upstream build.
+
 > **18 systems + 1 trial app. Build → Connect → Launch → Learn.**
 > Checkboxes: `[ ]` = pending, `[x]` = done. Updated after every completed build.
 

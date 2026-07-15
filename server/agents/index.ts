@@ -9,3 +9,6 @@ export type {
   Tool, ToolCall, ToolResult, ToolDefinition,
   RunConfig, RunResult,
 } from './types';
+export { AgentConfigSchema, buildAgent, AGENT_CONFIG_DEFAULTS } from './agent-config-types';
+export type { AgentConfig, BuildAgentOptions } from './agent-config-types';
+export { AgentConfigStore, agentConfigStore } from './agent-config-store';

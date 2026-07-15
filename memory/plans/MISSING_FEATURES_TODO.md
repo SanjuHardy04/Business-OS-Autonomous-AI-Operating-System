@@ -1,10 +1,11 @@
    # MISSING FEATURES — AethOS Build Order
 
-> One at a time. No skipping. Each approved before next.
+> **🔴 HOLD — DO NOT BUILD.**
+> This file is ON HOLD until `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` is **100% complete** (all P0-P5 + G/M/K/S items marked `[x]`).
+> After that is done, this file becomes the active build.
+> See `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` for the CURRENT active build.
 
-> 🔥 **ACTIVE BUILD: P0 Agent Runtime (#1-#6)** — see `memory/plans/AGENT_RUNTIME_BUILD_TODO.md`
-> All 38 agents are currently fake (JSON/timeout stubs). P0 makes them real.
-> **P1-P4 deferred until after 30-day trial.**
+> One at a time. No skipping. Each approved before next.
 
 ---
 
