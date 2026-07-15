@@ -21,6 +21,12 @@ import approvalSystem from './routes/approval-system';
 import connections from './routes/connections';
 import { env } from './env';
 import { initDataDir } from './config';
+import { agentConfigStore } from './agents/agent-config-store';
+import { agentConfigRoutes } from './routes/agent-config';
+import { seedAgentConfigs } from './agents/agent-config-seeds';
+import { sessionManager } from './agents';
+import { agentSessionRoutes } from './routes/agent-sessions';
+import { agentQueueRoutes } from './routes/agent-queue';
 import { initKeystore } from './keystore';
 import { initConnectionsStore } from './connections/store';
 import { startConnectionScheduler } from './connections/scheduler';
@@ -87,6 +93,8 @@ initConnectionsStore();
 initKillSwitch();
 initDeptInstructions(join(BUSINESS_OS_DIR, 'department-instructions'));
 initQAEngine(join(BUSINESS_OS_DIR, 'qa'));
+agentConfigStore.init();
+sessionManager.ready();
 const commServices = initComm(BUSINESS_OS_DIR);
 bootstrapFromDisk();
 
@@ -185,6 +193,9 @@ const commAgentCount = seedCommAgents();
 if (commAgentCount > 0) logger.info('COMM', `Auto-seeded ${commAgentCount} comm agents`);
 const commContextCount = seedCommContexts();
 if (commContextCount > 0) logger.info('COMM', `Auto-seeded ${commContextCount} seed contexts`);
+
+const agentConfigSeedCount = seedAgentConfigs();
+if (agentConfigSeedCount > 0) logger.info('AGENT-CONFIG', `Auto-seeded ${agentConfigSeedCount} agent configs`);
 
 _appTimers.add(setInterval(() => {
   decayConfidence().then(c => {
@@ -380,6 +391,9 @@ app.route('/api/orchestrator', orchestratorRoutes);
 initDescriptorRegistry();
 app.route('/api/tools', toolRoutes);
 app.route('/api/fine-tune', fineTuneRoutes);
+app.route('/api/agent-config', agentConfigRoutes);
+app.route('/api/agent-sessions', agentSessionRoutes);
+app.route('/api/agent-queue', agentQueueRoutes);
 
 const port = env.PORT;
 

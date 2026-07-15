@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { getAgents, getAgent, addAgent, updateAgent, deleteAgent, addLog } from '../store';
 import type { Agent } from '../types';
-import { agentRuntime, steeringController } from '../agents';
+import { agentRuntime, steeringController, lifecycleManager } from '../agents';
 import type { Tool } from '../agents/types';
 import type { ToolPlanContext } from '../tools/descriptor-types';
 
@@ -202,6 +202,91 @@ app.post('/:id/steer', async (c) => {
   });
 
   return c.json({ signal: state.signal, reason: state.reason, timestamp: state.timestamp });
+});
+
+// ─── Lifecycle Management ──────────────────────────────────────────
+
+app.get('/lifecycle', (c) => {
+  return c.json(lifecycleManager.getAllRecords());
+});
+
+app.get('/:id/lifecycle', async (c) => {
+  const agent = await getAgent(c.req.param('id'));
+  if (!agent) return c.json({ error: 'Agent not found' }, 404);
+  const record = lifecycleManager.getRecord(agent.id);
+  return c.json(record ?? { agentId: agent.id, state: 'idle', startedAt: null, lastTransitionAt: null, currentRunId: null, error: null });
+});
+
+app.post('/:id/lifecycle/start', async (c) => {
+  const agent = await getAgent(c.req.param('id'));
+  if (!agent) return c.json({ error: 'Agent not found' }, 404);
+  try {
+    const record = lifecycleManager.start(agent.id);
+    await updateAgent(agent.id, { status: 'active', lastAction: 'Lifecycle: started', lastActionTime: new Date().toISOString() });
+    return c.json(record);
+  } catch (e: any) {
+    return c.json({ error: e?.message || String(e) }, 409);
+  }
+});
+
+app.post('/:id/lifecycle/pause', async (c) => {
+  const agent = await getAgent(c.req.param('id'));
+  if (!agent) return c.json({ error: 'Agent not found' }, 404);
+  try {
+    const record = lifecycleManager.pause(agent.id);
+    await updateAgent(agent.id, { status: 'paused', lastAction: 'Lifecycle: paused', lastActionTime: new Date().toISOString() });
+    return c.json(record);
+  } catch (e: any) {
+    return c.json({ error: e?.message || String(e) }, 409);
+  }
+});
+
+app.post('/:id/lifecycle/resume', async (c) => {
+  const agent = await getAgent(c.req.param('id'));
+  if (!agent) return c.json({ error: 'Agent not found' }, 404);
+  try {
+    const record = lifecycleManager.resume(agent.id);
+    await updateAgent(agent.id, { status: 'active', lastAction: 'Lifecycle: resumed', lastActionTime: new Date().toISOString() });
+    return c.json(record);
+  } catch (e: any) {
+    return c.json({ error: e?.message || String(e) }, 409);
+  }
+});
+
+app.post('/:id/lifecycle/stop', async (c) => {
+  const agent = await getAgent(c.req.param('id'));
+  if (!agent) return c.json({ error: 'Agent not found' }, 404);
+  try {
+    const record = lifecycleManager.stop(agent.id);
+    await updateAgent(agent.id, { currentTask: '', progress: 0, lastAction: 'Lifecycle: stopping (graceful drain)', lastActionTime: new Date().toISOString() });
+    return c.json(record);
+  } catch (e: any) {
+    return c.json({ error: e?.message || String(e) }, 409);
+  }
+});
+
+app.post('/:id/lifecycle/reset', async (c) => {
+  const agent = await getAgent(c.req.param('id'));
+  if (!agent) return c.json({ error: 'Agent not found' }, 404);
+  try {
+    const record = lifecycleManager.reset(agent.id);
+    await updateAgent(agent.id, { status: 'active', lastAction: 'Lifecycle: reset', lastActionTime: new Date().toISOString() });
+    return c.json(record);
+  } catch (e: any) {
+    return c.json({ error: e?.message || String(e) }, 409);
+  }
+});
+
+app.post('/:id/lifecycle/restart', async (c) => {
+  const agent = await getAgent(c.req.param('id'));
+  if (!agent) return c.json({ error: 'Agent not found' }, 404);
+  try {
+    const record = lifecycleManager.restart(agent.id);
+    await updateAgent(agent.id, { status: 'active', lastAction: 'Lifecycle: restarted', lastActionTime: new Date().toISOString() });
+    return c.json(record);
+  } catch (e: any) {
+    return c.json({ error: e?.message || String(e) }, 409);
+  }
 });
 
 export default app;

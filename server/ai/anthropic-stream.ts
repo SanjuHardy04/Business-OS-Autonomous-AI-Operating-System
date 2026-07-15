@@ -1,6 +1,6 @@
 import type { StreamAdapter } from './stream-adapter';
 import type { GenerateOptions } from './provider';
-import type { StreamEvent, TextDeltaEvent, ToolCallEvent, ErrorEvent, DoneEvent } from '../agents/stream-types';
+import type { StreamEvent, TextDeltaEvent, ThinkingDeltaEvent, ToolCallEvent, ErrorEvent, DoneEvent } from '../agents/stream-types';
 import { getTokenBudget } from './token-budgets';
 
 const ANTHROPIC_API_URL = 'https://api.anthropic.com/v1/messages';
@@ -28,6 +28,7 @@ interface AnthropicContentBlockStart {
   content_block?: {
     type: string;
     text?: string;
+    thinking?: string;
     id?: string;
     name?: string;
     input?: Record<string, unknown>;
@@ -39,6 +40,7 @@ interface AnthropicContentBlockDelta {
   delta?: {
     type: string;
     text?: string;
+    thinking?: string;
     partial_json?: string;
   };
 }
@@ -191,6 +193,9 @@ async function* streamAnthropic(
               collectedContent += cb.text;
               iteration++;
               yield makeTextDelta(agentId, runId, iteration, cb.text);
+            } else if (cb?.type === 'thinking' && cb.thinking) {
+              iteration++;
+              yield makeThinkingDelta(agentId, runId, iteration, cb.thinking);
             } else if (cb?.type === 'tool_use') {
               toolCallBuffer = {
                 id: cb.id || `toolu_${Date.now()}`,
@@ -205,6 +210,9 @@ async function* streamAnthropic(
               collectedContent += d.text;
               iteration++;
               yield makeTextDelta(agentId, runId, iteration, d.text);
+            } else if (d?.type === 'thinking_delta' && d.thinking) {
+              iteration++;
+              yield makeThinkingDelta(agentId, runId, iteration, d.thinking);
             } else if (d?.type === 'input_json_delta' && toolCallBuffer && !toolCallBuffer.complete) {
               toolCallBuffer.partialJson += d.partial_json || '';
             }
@@ -252,6 +260,17 @@ async function* streamAnthropic(
   if (!streamAborted) {
     yield makeDone(agentId, runId, iteration, truncated ? 'max_iterations' as any : 'completed', collectedContent, iteration, totalToolCalls);
   }
+}
+
+function makeThinkingDelta(agentId: string, runId: string, iteration: number, delta: string): ThinkingDeltaEvent {
+  return {
+    type: 'thinking_delta',
+    agentId,
+    runId,
+    timestamp: new Date().toISOString(),
+    iteration,
+    delta,
+  };
 }
 
 function makeTextDelta(agentId: string, runId: string, iteration: number, delta: string): TextDeltaEvent {

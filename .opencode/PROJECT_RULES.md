@@ -57,11 +57,13 @@
 1. **Read** `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` — the SOLE source of truth. This is the only active pipeline file.
 2. **Read** `memory/loops/LOOP.md` — loop config, phase routing, which skills fire when
 3. **Read** `memory/loops/loop-constraints.md` — safety rules
-4. **Execute phases** per LOOP.md routing table:
-   - Phase 1: Triage → report done/remaining from `AGENT_RUNTIME_BUILD_TODO.md`
-   - Phase 2: Plan → build next feature from the active file
-   - Phase 3: Build → implement, test, verify
-   - Phase 4: Update → mark `[x]` in `AGENT_RUNTIME_BUILD_TODO.md`, update progress counters
+4. **Execute phases** per LOOP.md routing table with skills from `.agents/skills/<name>/SKILL.md`:
+   - Phase 1: Triage → `using-agent-skills` + `planning-and-task-breakdown` + `explain-system`
+   - Phase 2: Plan → `context-engineering` + `spec-driven-development` (+ `interview-me`/`idea-refine`/`doubt-driven-development` if needed)
+   - Phase 3: Build → `test-driven-development` + `incremental-implementation` + `source-driven-development` + `code-simplification` (+ domain-specific if needed)
+   - Phase 4: Verify → `code-review-and-quality` + `security-and-hardening` (+ `debugging-and-error-recovery` if tests fail, `browser-testing-with-devtools` if UI)
+   - Phase 5: Update → `documentation-and-adrs` + `git-workflow-and-versioning`, mark `[x]` in TODO
+   - Phase 6: Repeat → `context-engineering` + `context-save`, or stop
 5. **After each feature** — update progress in the active file, append to loop-run-log.md
 6. **3-attempt cap** — same feature fails 3 times → STOP, escalate to Boss
 7. **P2/P3 files are NEVER read or referenced** during any command. They are invisible.

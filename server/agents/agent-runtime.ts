@@ -417,6 +417,7 @@ export class AgentRuntime {
     const startTime = Date.now();
 
     const collectedTextParts: string[] = [];
+    const collectedThinkingParts: string[] = [];
     let iterations = 0;
     let toolCalls = 0;
     let toolErrors = 0;
@@ -492,6 +493,8 @@ export class AgentRuntime {
 
             if (event.type === 'text_delta') {
               collectedTextParts.push(event.delta);
+            } else if (event.type === 'thinking_delta') {
+              collectedThinkingParts.push(event.delta);
             } else if (event.type === 'tool_call') {
               toolCalls++;
               iterationToolCalls.push(event);

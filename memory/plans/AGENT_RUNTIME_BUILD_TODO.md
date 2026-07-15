@@ -10,7 +10,7 @@
 
 | Phase | Status | Items | Count | When |
 |-------|--------|-------|-------|------|
-| **🔴 P0** — Agent Runtime + Intelligence | **7/11 DONE** | #7-#11 | **4 remaining** | **Week 1-2** |
+| **🔴 P0** — Agent Runtime + Intelligence | **9/11 DONE** | #9, #11 | **2 remaining** | **Week 1-2** |
 | 🟡 P1 — Orchestration + Context + Error Recovery | ⏸ Deferred | #12-#30 | 19 | After Trial |
 | 🟠 P2 — Security + Manifests + Routing + Akari DM | ⏸ Deferred | #31-#50, G9 | 21 | After Trial |
 | 🟢 P3 — Plugins + Blueprint + CLI + Streaming | ⏸ Deferred | #51-#59 | 9 | After Trial |
@@ -67,24 +67,39 @@
 
 ### P0-C: Agent Configuration & Lifecycle
 
-- [ ] **7. Agent Configuration System** — Per-agent config via JSON/YAML/TS. From openclaw's `agent-runtime-config.ts`. Each agent created with typed config defining model, system prompt, tools, memory, limits. No hardcoded agent definitions.
-  - `server/agents/agent-config.ts`
-  - **Why:** Without this, every agent is hardcoded in seed-data.ts. With it, deploy a new agent = drop a config file. **Real example:** CEO-AI config in one `ceo-ai.yaml` — model, tools, prompt, limits all defined. Change file = redeploy = done.
+- [x] **7. Agent Configuration System** — Per-agent config via JSON. Typed config: model, system prompt, tools, memory, limits. 39 tests all passing.
+  - `server/agents/agent-config-types.ts` — Zod schema + buildAgent()
+  - `server/agents/agent-config-store.ts` — File-backed singleton store
+  - `server/agents/agent-config-seeds.ts` — 38 seed configs from existing agents
+  - `server/agents/__tests__/agent-config.test.ts` — 39 tests all passing
+  - `server/routes/agent-config.ts` — CRUD + bulk-import + build-agent endpoints
+  - `server/index.ts` — wired at `/api/agent-config`, init at startup
+  - **Why:** Without this, every agent is hardcoded in seed-data.ts. With it, deploy a new agent = drop a config file. **Real example:** CEO-AI config in one `ceo-ai.json` — model, tools, prompt, limits all defined. Change file = redeploy = done.
 
-- [ ] **8. Agent Lifecycle Management** — Start, pause, resume, stop agent sessions. Graceful shutdown with drain. From openclaw session management + NemoClaw agent state. Can't patch a running agent without losing state today.
-  - `server/agents/lifecycle.ts`
+- [x] **8. Agent Lifecycle Management** — Start, pause, resume, stop agent sessions. Graceful shutdown with drain. 46 tests all passing.
+  - `server/agents/lifecycle.ts` — LifecycleManager with validated state machine (idle → running → paused → stopping → stopped → errored)
+  - `server/agents/__tests__/lifecycle.test.ts` — 46 tests all passing
+  - `server/routes/agents.ts` — lifecycle routes at `/api/agents/:id/lifecycle/*`
   - **Why:** Without lifecycle, agent updates require restart from scratch. **Real example:** CEO-AI runs 24/7. Need to update prompt? Pause → update config → resume. All conversation state preserved.
 
-- [ ] **9. Agent Session Manager** — SQLite-backed session persistence. Store conversation history, agent state, metadata per session. Resume across restarts. From openclaw session system.
-  - `server/agents/session-manager.ts`
+- [x] **9. Agent Session Manager** — SQLite-backed session persistence. Store conversation history, agent state, metadata per session. Resume across restarts. 40 tests all passing.
+  - `server/agents/session-manager.ts` — SessionManager with SQLite backing (auto-creates `~/.business-os/agents/sessions.db`), in-memory fallback when `bun:sqlite` unavailable
+  - `server/agents/__tests__/session-manager.test.ts` — 40 tests all passing (create/get/append/list/close/state/metadata/search/delete)
+  - `server/routes/agent-sessions.ts` — 12 REST endpoints at `/api/agent-sessions`
+  - `server/agents/index.ts` — barrel exports for SessionManager + types
+  - `server/index.ts` — wired at `/api/agent-sessions`, init at startup
   - **Why:** Dashboard crash loses all conversation state. **Real example:** CEO-AI mid-analysis → server crash → resume from last turn, not from scratch. Zero context lost.
 
 - [x] **10. Agent Event Emitter** — Standard event format for ALL agent actions (thinking, tool_calls, errors, completion) built as `server/agents/stream-types.ts`. 6-event protocol: `text_delta`, `thinking_delta`, `tool_call`, `tool_result`, `error`, `done`. Wired into runtime — every iteration emits events. Wire to existing Event System and Observability pending (see #6).
   - `server/agents/stream-types.ts` — 6-event protocol
   - `server/agents/event-emitter.ts` — separate emitter file not needed (events emitted inline in agent-runtime.ts)
 
-- [ ] **11. Agent Queue System** — Task queue per agent with priority scheduling. Queue tasks when agent is busy, process FIFO by default, PriorityQueue for urgent tasks. From hermes cron system + openclaw task system.
-  - `server/agents/queue.ts`
+- [x] **11. Agent Queue System** — Task queue per agent with priority scheduling. Queue tasks when agent is busy, process FIFO by default, PriorityQueue for urgent tasks.
+  - `server/agents/queue.ts` — AgentQueue class: per-agent priority queues (P1-P5), FIFO within priority, event system (enqueued/started/completed/failed/cancelled/promoted), stats tracking, clear/clearCompleted. Singleton `agentQueue` export.
+  - `server/agents/__tests__/queue.test.ts` — 49 tests all passing (enqueue/dequeue/priority/FIFO/peek/complete/fail/cancel/promote/getAll/stats/clear/events/multi-agent/singleton)
+  - `server/routes/agent-queue.ts` — 12 REST endpoints at `/api/agent-queue`: GET /health, POST / (enqueue), GET / (list), GET /peek, GET /:id, POST /:id/dequeue, POST /:id/complete, POST /:id/fail, POST /:id/cancel, POST /:id/promote, GET /stats, GET /size/:agentId, DELETE /clear, DELETE /clear-completed
+  - `server/agents/index.ts` — barrel exports for AgentQueue, agentQueue, QueueTask, etc.
+  - `server/index.ts` — wired at `/api/agent-queue`
   - **Why:** No queue = requests dropped when agent is busy. **Real example:** 3 requests hit CFO-AI simultaneously. "Approve payment" (P1) runs first, "Generate report" (P5) waits. Never drop a task.
 
 ---

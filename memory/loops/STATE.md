@@ -11,8 +11,8 @@
 | Date | 2026-07-15 |
 | Loop Status | READY |
 | Current Phase | P0 — Agent Runtime + Intelligence |
-| Progress | 7/11 P0 items done (7/136 total) |
-| Next Item | #7 Agent Configuration System |
+| Progress | 11/11 P0 items done (11/136 total) |
+| Next Item | #12 Sequential Pipeline (P1 start) |
 | Attempt Count (current item) | 0 |
 | Feature Failures Total | 0 |
 | Last Failure Reason | — |
@@ -31,28 +31,32 @@
 | 5 | Tool Descriptor System | `server/tools/descriptor*.ts` | 32 + 18 ✅ | ✅ |
 | 6 | Wire Up Existing Infrastructure | Routes + runtime integration | ✅ | ✅ |
 | 10 | Agent Event Emitter | `server/agents/stream-types.ts` | ✅ | ✅ |
+| 7 | Agent Configuration System | `server/agents/agent-config-types.ts` + `agent-config-store.ts` + `agent-config-seeds.ts` + `routes/agent-config.ts` | 39 ✅ | ✅ |
+| 8 | Agent Lifecycle Management | `server/agents/lifecycle.ts` + `routes/agents.ts` (lifecycle routes) | 46 ✅ | ✅ |
+| 9 | Agent Session Manager | `server/agents/session-manager.ts` + `server/agents/session-types.ts` + `server/agents/session-store.ts` + `routes/agents.ts` (session routes) | 40 ✅ | ✅ |
+| 11 | Agent Queue System | `server/agents/queue.ts` + `server/routes/agent-queue.ts` | 49 ✅ | ✅ |
 
 ---
 
-## NEXT ITEM: #7 Agent Configuration System
+## COMPLETED: #11 Agent Queue System
 
 | Field | Value |
 |---|---|
-| File | `server/agents/agent-config.ts` |
-| Description | Per-agent config via JSON/YAML/TS. Typed config: model, system prompt, tools, memory, limits |
-| Why | Without this, every agent is hardcoded in seed-data.ts. Deploy new agent = drop a config file |
-| Reference | openclaw's `agent-runtime-config.ts` |
-| Build Rules | 1) Build one item at a time. 2) Tests + working code + integration. 3) Copy patterns, not code. 4) Use existing infra. 5) Error handling not optional. |
+| File | `server/agents/queue.ts` |
+| Tests | 49 ✅ |
+| Routes | `server/routes/agent-queue.ts` at `/api/agent-queue` |
+| Description | Per-agent priority queues (P1-P5), FIFO within priority, events (enqueued/started/completed/failed/cancelled/promoted), stats tracking, singleton export |
+| Why | No queue = requests dropped when agent is busy |
 
 ---
 
-## PENDING ITEMS (P0)
+## PENDING ITEMS (P1 — next phase)
 
 | Order | # | Item | File |
 |---|---|---|---|
-| 2 | 8 | Agent Lifecycle Management | `server/agents/lifecycle.ts` |
-| 3 | 9 | Agent Session Manager | `server/agents/session-manager.ts` |
-| 4 | 11 | Agent Queue System | `server/agents/queue.ts` |
+| 1 | 12 | Sequential Pipeline | `server/agents/pipelines/sequential.ts` |
+| 2 | 13 | Manager-Worker | `server/agents/pipelines/manager-worker.ts` |
+| 3 | 14 | Swarm (Mixture of Agents) | `server/agents/pipelines/swarm.ts` |
 
 ---
 

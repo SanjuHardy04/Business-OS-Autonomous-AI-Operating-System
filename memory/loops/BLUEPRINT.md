@@ -154,7 +154,7 @@ memory/loops/
 └── STOP                   ← Kill switch (touch file to abort)
 ```
 
-**Total: 8 files.** Zero new skills needed.
+**Total: 8 files. 24 skills installed at `.agents/skills/<name>/SKILL.md`.**
 
 ---
 
@@ -234,11 +234,4 @@ Actuals tracked in `token-accounting.md`. Estimates self-calibrate after 5 build
 
 ---
 
-**Boss, this is the final blueprint.** Key difference from what I originally proposed:
-
-- **Was:** 11 files, 4 custom skills
-- **Now:** 8 files, 0 new skills — the loop auto-fires **23 existing skills** at the right phases
-
-You type `/wakeup jarvis today work build-next` once and I automatically triage → plan → build (calling the right domain skill) → verify (full test + security + diff guard) → update tracking → repeat. Nothing removed without approval. 3 fails = stop. Kill switch via `touch STOP`.
-
-**Approve this and I'll build all 8 files for real.**
+**Blueprint approved and active.** 24 skills installed from addyosmani/agent-skills at `.agents/skills/`. SKILL-MAP.md routes them across 6 phases.

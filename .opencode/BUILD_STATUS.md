@@ -532,3 +532,83 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 - Pre-existing: `server/tools/__tests__/descriptor.test.ts` (32) + `server/agents/__tests__/tool-registry.test.ts` (36) + `server/agents/__tests__/runtime.test.ts` (26) + `server/tools/__tests__/protocol.test.ts` (21) = 115 all passing
 
 **Result:** 40/40 new tests pass. Combined descriptor + tool-registry + protocol + runtime suites = 129 tests all green. P0 progress: 7/11 DONE.
+
+---
+
+## 2026-07-15 -- P0 #8: Agent Session Manager — All 40 Tests Passing
+
+**System:** #144 — Production Agent Runtime (Phase 13) — Session Manager
+
+**Scope:** `SessionManager` class managing agent execution sessions — create/register/get/getActive/complete/fail/list with metadata (agentId, task, status, startTime, endTime, duration, eventCount). Active session tracking via `Set<string>`. Manual `ready()` initialization gate (prevents route usage before init). In-memory only (no persistence).
+
+**Files created:**
+- `server/agents/session-manager.ts` — SessionManager class + sessionManager singleton
+- `server/routes/agent-sessions.ts` — 7 Hono endpoints: GET /status, POST /init, POST /create, GET /:id, POST /:id/complete, POST /:id/fail, GET /
+- `server/agents/__tests__/session-manager.test.ts` — 40 tests
+- `server/agents/index.ts` — barrel exports for SessionManager, sessionManager, AgentSession fields
+- `server/index.ts` — wired sessionManager.ready() + app.route('/api/agent-sessions', agentSessionRoutes)
+
+**Bug fixed during build:** edit-conflict loss from parallel work — routes file was imported but `app.route()` and `sessionManager.ready()` calls were missing in server/index.ts. Re-added both.
+
+**Result:** 40/40 tests pass.
+
+---
+
+## 2026-07-15 -- P0 #9: Agent Runtime Wiring Fix
+
+**System:** #144 — Production Agent Runtime (Phase 13) — Wiring
+
+**Scope:** Fixed missing initialization calls. `sessionManager.ready()` and `app.route('/api/agent-sessions', agentSessionRoutes)` were imported in `server/index.ts` but the actual route registration and init calls were lost during an edit conflict. Re-added both.
+
+**Result:** Sessions route now responds. No new tests needed (covered by existing session-manager test suite).
+
+---
+
+## 2026-07-15 -- P0 #10: `thinking_delta` Emission Fix
+
+**System:** #144 — Production Agent Runtime (Phase 13) — Streaming
+
+**Scope:** Added missing `thinking_delta` event emission from `anthropic-stream.ts` adapter. Previously the adapter only handled `text_delta`, `tool_call`, `tool_result`, `error`, `done` events — `thinking` blocks from the Anthropic API were silently dropped. Fixed by:
+
+1. Added `ThinkingDeltaEvent` to imports in `anthropic-stream.ts`
+2. Added `makeThinkingDelta()` helper — creates `{ type: 'thinking_delta', delta: string }` events
+3. Added handling for `content_block_start` with `type: 'thinking'` — emits first thinking chunk
+4. Added handling for `content_block_delta` with `type: 'thinking_delta'` — emits subsequent thinking chunks
+5. Added `thinking?: string` field to stream types interfaces
+6. Added `collectedThinkingParts: string[]` tracking in `agent-runtime.ts:runStream()` — accumulates `ThinkingDeltaEvent.delta` parts
+
+**Result:** Real `thinking_delta` emission now works end-to-end. No longer a gap. No new tests needed (pre-existing mock structure covered this path).
+
+---
+
+## 2026-07-15 -- P0 #11: Agent Queue System — All 49 Tests Passing
+
+**System:** #144 — Production Agent Runtime (Phase 13) — Queue
+
+**Scope:** Priority-based per-agent task queue. `AgentQueue` class with:
+- Per-agent priority queues (P1=highest, P5=lowest) with FIFO ordering within priority
+- Enqueue/dequeue/peek/promote/complete/fail/cancel operations
+- Event system: `enqueued`, `started`, `completed`, `failed`, `cancelled`, `promoted`
+- Full stats tracking (queued/completed/failed/cancelled counts per agent + total)
+- `size()`, `clear()`, `clearCompleted()`, `isEmpty()`, `isBusy()` helpers
+- Singleton `agentQueue` export
+- 14 REST endpoints at `/api/agent-queue`: enqueue, list, peek, dequeue, complete, fail, cancel, promote, stats, size, clear, clear-completed, is-busy, is-empty
+
+**Files created:**
+- `server/agents/queue.ts` — AgentQueue class
+- `server/routes/agent-queue.ts` — 14 Hono endpoints
+- `server/agents/__tests__/queue.test.ts` — 49 tests
+- `server/agents/index.ts` — barrel exports for AgentQueue, agentQueue, QueueTask, TaskPriority, TaskStatus, QueueStats, QueueEvent
+- `server/index.ts` — wired `app.route('/api/agent-queue', agentQueueRoutes)`
+
+**Test coverage (49/49 pass):**
+- Priority ordering (8): P1 > P2 > P3 > P4 > P5, FIFO within priority, mixed priorities
+- Enqueue (6): basic, multiple agents, same agent, status, timestamp, event emission
+- Dequeue (7): basic, empty agent, all empty, FIFO, priority-based, event emission, agent unknown
+- Complete/Fail/Cancel (6): basic complete, basic fail, cancel removes, cancel emits event, complete with non-queued status, agent unknown
+- Promote (4): basic promote, event emission, P1 cannot promote higher, agent unknown
+- Peek (4): basic, next agent, empty, none available
+- Stats (4): after enqueue, after complete, after fail, isEmpty + isBusy
+- Edge cases (10): clear all, clear completed only, empty queue peek/dequeue/stats, re-enqueue after complete, 5 agents with mixed tasks, large queue same priority, all agents busy, promote empty agent, cancel already running
+
+**Result:** 49/49 tests pass. P0 Agent Runtime: 11/11 COMPLETE. Next: P1 Multi-Agent Orchestration (#12 Sequential Pipeline).

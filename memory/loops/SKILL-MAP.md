@@ -1,7 +1,7 @@
 # Loop Engineering — Skill Auto-Trigger Map
 
-23 of 40 existing skills auto-trigger at specific loop phases.
-Zero new skills needed. Just wire them in.
+> **24 skills installed at `.agents/skills/<name>/SKILL.md`**
+> Each phase auto-fires mapped skills in sequence. Conditional skills fire based on feature type.
 
 ---
 
@@ -11,12 +11,14 @@ Zero new skills needed. Just wire them in.
 ┌──────────────────────────────────────────────────────────────────┐
 │ PHASE 1: TRIAGE                                                  │
 │                                                                  │
-│  1. using-agent-skills        ← meta-router (mandatory every     │
-│                                  session)                        │
-│  2. planning-and-task-        ← break TODO item into ordered     │
-│     breakdown                    verifiable tasks                │
-│  3. explain-system            ← generate /explain for this       │
-│                                  feature                         │
+│  SKILLS (always):                                                │
+│  1. using-agent-skills              .agents/skills/using-agent-  │
+│     (meta-router, mandatory           skills/SKILL.md            │
+│      every session)                                              │
+│  2. planning-and-task-breakdown      .agents/skills/planning-    │
+│                                       and-task-breakdown/        │
+│                                       SKILL.md                   │
+│  3. explain-system                  system prompt (built-in)    │
 │                                                                  │
 │  Output: "Next: #7 Agent Config — 3 sub-tasks identified"       │
 └──────────────────────────┬───────────────────────────────────────┘
@@ -25,15 +27,20 @@ Zero new skills needed. Just wire them in.
 ┌──────────────────────────────────────────────────────────────────┐
 │ PHASE 2: EXPLAIN → PLAN                                          │
 │                                                                  │
-│  1. context-engineering     ← optimize context for spec work     │
-│  2. spec-driven-development ← 4-phase gated: spec → plan →      │
-│                                tasks → implement                 │
-│  3. interview-me            ← IF spec unclear, extract what      │
-│                                you actually want                 │
-│  4. idea-refine             ← IF feature concept is vague,       │
-│                                sharpen it first                  │
-│  5. doubt-driven-           ← adversarial review of the plan     │
-│     development                before building                   │
+│  SKILLS (always):                                                │
+│  1. context-engineering              .agents/skills/context-     │
+│                                       engineering/SKILL.md       │
+│  2. spec-driven-development          .agents/skills/spec-driven- │
+│                                       development/SKILL.md       │
+│                                                                  │
+│  SKILLS (conditional):                                           │
+│  - interview-me                      .agents/skills/interview-  │
+│    (if spec unclear)                  me/SKILL.md                 │
+│  - idea-refine                       .agents/skills/idea-       │
+│    (if feature concept is vague)      refine/SKILL.md            │
+│  - doubt-driven-development          .agents/skills/doubt-      │
+│    (adversarial review before build)  driven-development/        │
+│                                       SKILL.md                   │
 │                                                                  │
 │  Gate: Boss approves plan before moving to phase 3              │
 └──────────────────────────┬───────────────────────────────────────┘
@@ -42,28 +49,40 @@ Zero new skills needed. Just wire them in.
 ┌──────────────────────────────────────────────────────────────────┐
 │ PHASE 3: BUILD                                                   │
 │                                                                  │
-│  ALWAYS TRIGGER (every build):                                   │
+│  ALWAYS TRIGGER:                                                 │
 │  ┌─────────────────────────────────────────────────────────┐     │
-│  │ test-driven-development  ← write failing test → make    │     │
-│  │                            pass → refactor               │     │
-│  │ incremental-implementation ← deliver in thin vertical   │     │
-│  │                            slices, one piece at a time  │     │
-│  │ source-driven-development ← ground in official docs     │     │
-│  │ code-simplification      ← simplify as you go           │     │
+│  │ test-driven-development     .agents/skills/test-driven- │     │
+│  │                              development/SKILL.md        │     │
+│  │ incremental-implementation  .agents/skills/incremental- │     │
+│  │                              implementation/SKILL.md     │     │
+│  │ source-driven-development   .agents/skills/source-      │     │
+│  │                              driven-development/         │     │
+│  │                              SKILL.md                    │     │
+│  │ code-simplification         .agents/skills/code-        │     │
+│  │                              simplification/SKILL.md     │     │
 │  └─────────────────────────────────────────────────────────┘     │
 │                                                                  │
 │  CONDITIONAL (based on feature type):                            │
 │  ┌─────────────────────────────────────────────────────────┐     │
-│  │ agents-sdk           IF agent/Workers feature            │     │
-│  │ cloudflare           IF Cloudflare feature               │     │
-│  │ durable-objects      IF stateful coordination            │     │
-│  │ workers-best-        IF Workers performance matters      │     │
-│  │   practices                                              │     │
-│  │ frontend-ui-eng      IF UI component                     │     │
-│  │ ui-ux-pro-max        IF new page/design system           │     │
-│  │ cloudflare-email     IF email feature                    │     │
-│  │ turnstile-spin       IF bot protection                   │     │
-│  │ sandbox-sdk          IF sandboxed execution              │     │
+│  │ agents-sdk                  IF agent/Workers feature     │     │
+│  │ cloudflare                  IF Cloudflare feature        │     │
+│  │ durable-objects             IF stateful coordination    │     │
+│  │ workers-best-practices      IF Workers perf matters     │     │
+│  │ frontend-ui-engineering     .agents/skills/frontend-    │     │
+│  │                               ui-engineering/SKILL.md    │     │
+│  │                               IF new UI component        │     │
+│  │ api-and-interface-design    .agents/skills/api-and-     │     │
+│  │                               interface-design/          │     │
+│  │                               SKILL.md                   │     │
+│  │                               IF API design              │     │
+│  │ ui-ux-pro-max               system prompt skill         │     │
+│  │                               IF new page/design system  │     │
+│  │ cloudflare-email-service    system prompt skill         │     │
+│  │                               IF email feature           │     │
+│  │ turnstile-spin              system prompt skill         │     │
+│  │                               IF bot protection          │     │
+│  │ sandbox-sdk                 system prompt skill         │     │
+│  │                               IF sandboxed execution     │     │
 │  └─────────────────────────────────────────────────────────┘     │
 │                                                                  │
 │  Safety: guard/careful  ← blocks destructive ops                │
@@ -73,21 +92,31 @@ Zero new skills needed. Just wire them in.
 ┌──────────────────────────────────────────────────────────────────┐
 │ PHASE 4: VERIFY                                                  │
 │                                                                  │
-│  1. code-review-and-      ← multi-axis: correctness,             │
-│     quality                   readability, architecture,         │
-│                               security, performance              │
-│  2. security-and-hardening ← OWASP, input validation,            │
-│                               least privilege, threat modeling   │
-│  3. debugging-and-error-   ← IF tests fail: systematic           │
-│     recovery                   root-cause triage                 │
-│  4. doubt-driven-          ← fresh-context adversarial review    │
-│     development               of the finished code               │
-│  5. browser-testing-with-   ← IF frontend: real browser QA      │
-│     devtools                                                      │
-│  6. web-perf               ← IF performance-critical            │
-│  7. observability-and-     ← Are we logging, tracing,           │
-│     instrumentation            alerting properly?                │
-│  8. performance-optimization ← IF perf regression               │
+│  ALWAYS TRIGGER:                                                 │
+│  1. code-review-and-quality          .agents/skills/code-       │
+│                                       review-and-quality/        │
+│                                       SKILL.md                   │
+│  2. security-and-hardening           .agents/skills/security-   │
+│                                       and-hardening/SKILL.md     │
+│                                                                  │
+│  CONDITIONAL:                                                    │
+│  - debugging-and-error-recovery      .agents/skills/debugging-  │
+│    (IF tests fail)                    and-error-recovery/        │
+│                                       SKILL.md                   │
+│  - doubt-driven-development          .agents/skills/doubt-      │
+│    (fresh-context adversarial         driven-development/        │
+│     review of finished code)          SKILL.md                   │
+│  - browser-testing-with-devtools     .agents/skills/browser-    │
+│    (IF frontend)                      testing-with-devtools/     │
+│                                       SKILL.md                   │
+│  - web-perf                          system prompt (built-in)   │
+│    (IF performance-critical)                                     │
+│  - observability-and-                .agents/skills/            │
+│    instrumentation                    observability-and-         │
+│    (logging, tracing, alerting?)      instrumentation/SKILL.md   │
+│  - performance-optimization          .agents/skills/            │
+│    (IF perf regression)              performance-optimization/   │
+│                                       SKILL.md                   │
 │                                                                  │
 │  Gate: All checks pass or 3-attempt cap → escalate              │
 └──────────────────────────┬───────────────────────────────────────┘
@@ -96,12 +125,21 @@ Zero new skills needed. Just wire them in.
 ┌──────────────────────────────────────────────────────────────────┐
 │ PHASE 5: UPDATE                                                  │
 │                                                                  │
-│  1. documentation-and-adrs ← record architectural decisions      │
-│  2. git-workflow-and-      ← version bump, changelog, commit    │
-│     versioning                                                   │
-│  3. deprecation-and-       ← IF anything was deprecated          │
-│     migration                                                     │
-│  4. shipping-and-launch    ← pre-launch checklist update         │
+│  ALWAYS TRIGGER:                                                 │
+│  1. documentation-and-adrs           .agents/skills/            │
+│                                       documentation-and-adrs/    │
+│                                       SKILL.md                   │
+│  2. git-workflow-and-versioning      .agents/skills/git-        │
+│                                       workflow-and-versioning/   │
+│                                       SKILL.md                   │
+│                                                                  │
+│  CONDITIONAL:                                                    │
+│  - deprecation-and-migration         .agents/skills/            │
+│    (IF anything deprecated)          deprecation-and-migration/  │
+│                                       SKILL.md                   │
+│  - shipping-and-launch               .agents/skills/            │
+│    (pre-launch checklist)            shipping-and-launch/        │
+│                                       SKILL.md                   │
 │                                                                  │
 │  Output: BUILD_STATUS.md ✓, loop-run-log.md ✓                   │
 └──────────────────────────┬───────────────────────────────────────┘
@@ -110,14 +148,22 @@ Zero new skills needed. Just wire them in.
 ┌──────────────────────────────────────────────────────────────────┐
 │ PHASE 6: REPEAT (or SHIP)                                        │
 │                                                                  │
-│  1. shipping-and-launch    ← IF all 10 done: launch checklist    │
-│  2. deprecation-and-       ← IF migration needed                 │
-│     migration                                                     │
-│  3. ci-cd-and-automation   ← IF new tests need CI integration   │
-│  4. context-engineering    ← optimize context for next feature   │
-│  5. context-save           ← save progress for next session      │
+│  ALWAYS TRIGGER:                                                 │
+│  1. context-engineering              .agents/skills/context-    │
+│                                       engineering/SKILL.md       │
+│  2. context-save                     gstack skill (built-in)     │
 │                                                                  │
-│  Loop back to Phase 1, or STOP if 10 features done / token cap  │
+│  CONDITIONAL:                                                    │
+│  - ci-cd-and-automation              .agents/skills/ci-cd-     │
+│    (IF new tests need CI)            and-automation/SKILL.md     │
+│  - shipping-and-launch               .agents/skills/            │
+│    (IF all 10 done)                  shipping-and-launch/        │
+│                                       SKILL.md                   │
+│  - deprecation-and-migration         .agents/skills/            │
+│    (IF migration needed)             deprecation-and-migration/  │
+│                                       SKILL.md                   │
+│                                                                  │
+│  Loop back to Phase 1, or STOP if 10 features / token cap       │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -125,52 +171,47 @@ Zero new skills needed. Just wire them in.
 
 ## SKILL MAP BY PHASE (Quick Reference Table)
 
-| Phase | Always Trigger | Conditional | Safety Gate |
-|-------|---------------|-------------|-------------|
-| **1. Triage** | `using-agent-skills`, `planning-and-task-breakdown`, `explain-system` | — | — |
-| **2. Plan** | `context-engineering`, `spec-driven-development` | `interview-me`, `idea-refine`, `doubt-driven-development` | Approve before build |
-| **3. Build** | `test-driven-development`, `incremental-implementation`, `source-driven-development`, `code-simplification` | agents-sdk, cloudflare, durable-objects, workers-best-practices, frontend-ui-eng, ui-ux-pro-max, cloudflare-email, turnstile-spin, sandbox-sdk | `guard` / `careful` |
-| **4. Verify** | `code-review-and-quality`, `security-and-hardening` | `debugging-and-error-recovery`, `doubt-driven-development`, `browser-testing-with-devtools`, `web-perf`, `observability-and-instrumentation`, `performance-optimization` | 3-attempt cap |
-| **5. Update** | `documentation-and-adrs`, `git-workflow-and-versioning` | `deprecation-and-migration`, `shipping-and-launch` | — |
-| **6. Repeat** | `context-engineering`, `context-save` | `shipping-and-launch`, `deprecation-and-migration`, `ci-cd-and-automation` | Token cap |
+| Phase | Always Trigger | Path | Conditional | Safety |
+|-------|---------------|------|-------------|--------|
+| **1. Triage** | `using-agent-skills`, `planning-and-task-breakdown` | `.agents/skills/` | `explain-system` (built-in) | — |
+| **2. Plan** | `context-engineering`, `spec-driven-development` | `.agents/skills/` | `interview-me`, `idea-refine`, `doubt-driven-development` | Approve before build |
+| **3. Build** | `test-driven-development`, `incremental-implementation`, `source-driven-development`, `code-simplification` | `.agents/skills/` | `frontend-ui-engineering`, `api-and-interface-design`, agents-sdk, cloudflare, durable-objects, workers-best-practices, ui-ux-pro-max, cloudflare-email, turnstile-spin, sandbox-sdk | `guard` / `careful` |
+| **4. Verify** | `code-review-and-quality`, `security-and-hardening` | `.agents/skills/` | `debugging-and-error-recovery`, `doubt-driven-development`, `browser-testing-with-devtools`, `web-perf`, `observability-and-instrumentation`, `performance-optimization` | 3-attempt cap |
+| **5. Update** | `documentation-and-adrs`, `git-workflow-and-versioning` | `.agents/skills/` | `deprecation-and-migration`, `shipping-and-launch` | — |
+| **6. Repeat** | `context-engineering`, `context-save` (gstack) | `.agents/skills/` | `ci-cd-and-automation`, `shipping-and-launch`, `deprecation-and-migration` | Token cap |
+
+All 24 installed skills live under `.agents/skills/<name>/SKILL.md`. Skills not in this list (`cloudflare`, `agents-sdk`, etc.) are system-prompt built-in skills loaded via `skill("name")`.
 
 ---
 
-## SKILLS NOT IN THE LOOP (17 of 40)
+## SKILLS NOT IN THE LOOP (system-prompt only / on-demand)
 
-These stay manual / on-demand — NOT auto-triggered:
+These stay manual — NOT auto-triggered by the loop:
 
 | Skill | Why Not in Loop |
 |-------|----------------|
-| `benchmark` | On-demand perf testing, not per-build |
-| `benchmark-models` | Model comparison, not build-related |
-| `canary` | Post-deploy monitoring, happens after loop |
-| `codex` | Optional second opinion, add as /codex command |
+| `benchmark` | On-demand perf testing |
+| `benchmark-models` | Model comparison |
+| `canary` | Post-deploy monitoring |
+| `codex` | Optional second opinion |
 | `gstack` | Low-level browser tool, called by other skills |
-| `investigate` | Same as debugging-and-error-recovery (duplicate) |
-| `project-memory-init` | Already done, infra is set up |
-| `retro` / `gstack-openclaw-retro` | Weekly cadence, not per-build |
-| `knowledge` / `learn` | Cross-session, not per-phase |
-| `make-pdf` | Content generation, not build |
-| `marketing-intelligence` | Marketing/sales, not engineering |
-| `office-hours` | Brainstorming, not build |
-| `customize-opencode` | OSS tool config, not project |
-| `gstack-openclaw-ceo-review` | Overlaps with doubt-driven-dev |
-| `gstack-openclaw-office-hours` | Overlaps with office-hours |
-| `gstack-upgrade` | Tool maintenance |
-| `hackernews-frontpage` | Not relevant |
-| `scrape` / `skillify` | Data extraction, not build |
-| `setup-deploy` / `setup-browser-cookies` / `setup-gbrain` | One-time setup |
-| `sync-gbrain` | Knowledge sync, async |
-| `unfreeze` / `freeze` | Manual guards |
-| `land-and-deploy` / `landing-report` / `ship` | Post-loop actions |
-| `design-consultation` / `design-html` / `design-review` / `design-shotgun` / `plan-design-review` / `plan-devex-review` / `plan-tune` / `devex-review` / `qa-only` | Overlapped by frontend-ui-eng + code-review-and-quality + security |
-| `research` / `research-*` | Deep research, on-demand |
-| `document-generate` / `document-release` | Overlapped by documentation-and-adrs |
+| `investigate` | Same as debugging-and-error-recovery |
+| `project-memory-init` | Already done |
+| `retro` / `gstack-openclaw-retro` | Weekly cadence |
+| `learn` | Cross-session |
+| `make-pdf` | Content generation |
+| `marketing-intelligence` | Marketing/sales |
+| `office-hours` | Brainstorming |
+| `customize-opencode` | OSS tool config |
+| `plan-ceo-review`, `plan-eng-review`, etc. | Planning skills overlap with phase 2 |
+| `design-*` | Overlapped by frontend-ui-engineering |
+| `research-*` | Deep research, on-demand |
+| `scrape` / `skillify` | Data extraction |
+| `land-and-deploy` / `ship` | Post-loop actions |
 
 ---
 
-## WHAT THE ORCHESTRATOR DOES (simplified)
+## WHAT THE ORCHESTRATOR DOES
 
 ```
 On each build cycle:
@@ -180,9 +221,9 @@ On each build cycle:
 3. Check token budget cap
 4. Check 3-attempt cap
 5. Execute Phase 1 → load using-agent-skills → triage
-6. Execute Phase N → auto-trigger mapped skills
+6. Execute Phase N → auto-trigger mapped skills from .agents/skills/
 7. Write STATE.md
 8. Return to step 1 (or stop)
 ```
 
-The orchestrator is a **router**, not a skill itself. It reads the phase-to-skill mapping table above and calls each skill in sequence.
+The orchestrator is a **router**, not a skill itself. It reads the phase-to-skill mapping table and calls each skill in sequence from `.agents/skills/<name>/SKILL.md`.

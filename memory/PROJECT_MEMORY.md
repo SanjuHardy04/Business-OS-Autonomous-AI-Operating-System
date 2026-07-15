@@ -839,9 +839,10 @@ Every system, every feature, every line of code must pass:
 
 **Branch:** main (uncommitted: install/uninstall scripts, memory files, test suites)
 **Total Agents:** 38 (2 Orchestrators + 5 Department Heads + 31 Workers)
-**Systems Shipped:** 32/156 (20.5%)
+**Systems Shipped:** 33/156 (21.2%)
 **Phase 1 (Systems 1-10):** ✅ 100% complete — all with test suites (248 tests, 4 bugs caught)
 **Phase 2 (Systems 11-20):** ✅ 10/11 shipped — all with test suites (combined 455+ tests, 7 bugs caught)
+**P0 Agent Runtime (System #144):** ✅ 11/11 complete — all with test suites (246 agent tests)
 **Phase 3 (Systems 21-31):** ✅ 1/11 shipped (#21 Kill Switch)
 **Phase 4 (Growth):** ✅ 3/6 shipped (#37 Trust, #32 Psychology, #33 Acquisition)
 **Phase 6 (Department AI):** ✅ 2/2 shipped (#44/#134 + #45)
@@ -849,15 +850,19 @@ Every system, every feature, every line of code must pass:
 **Test Coverage:** ~1550+ tests across 51 files, 10 production bugs caught
 **Memory System:** Three-tier memory (working LRU+JSON, episodic JSONL, semantic JSON facts), hybrid BM25 retrieval, permission isolation, 12 Hono endpoints, 4-view React frontend, 72 tests, 0 bugs
 **Installer Suite:** 5 scripts built 2026-07- — `install.sh` (275 lines), `install.ps1` (190 lines), `setup.mjs` (~500 lines), `uninstall.sh`, `uninstall.ps1`. All validated syntax-clean. 0 tests needed (no logic, just file/process ops).
-**🔥 NEXT:** Build features. When a feature needs system deps (playwright, rg, ffmpeg), add to `scripts/install.sh` + `scripts/install.ps1`.
+**🔥 NEXT:** P1 Multi-Agent Orchestration (#12 Sequential Pipeline). When a feature needs system deps (playwright, rg, ffmpeg), add to `scripts/install.sh` + `scripts/install.ps1`.
 **Architecture:** Cloudflare Pages (UI, $0) + Railway VPS (encrypted backend, $5-15/mo) + Claude/OpenAI APIs (~$340/mo with 5-layer optimization). Data encrypted via AES-256-GCM, only Boss holds decryption key.
 **Cost optimization:** 5-Layer system reduces AI API costs from $5,643/mo to ~$340/mo (94% savings). Hard cap at $500/mo prevents surprise bills. Custom provider pricing extends savings to any OpenAI-compatible API.
 **Server runtime:** Bun 1.3 on WSL, fallback tsx on Windows native
 **Dev scripts:** `scripts/dev-all.cjs` (health-check, cross-platform, HMR Code Live Log box), `dev:parallel` (concurrently), `start` (production)
 **Test runner:** `bun test` (Bun-native, all ~1208 tests pass)
-**Roadmap:** 156 total systems across 15 phases. 32 shipped (20.5%), all with tests.
+**Roadmap:** 156 total systems across 15 phases. 33 shipped (21.2%), all with tests.
 **Production bugs caught/fixed:** 65 total (14 prior [10 original + 4 Windows-specific: path separator, fallback mutation, EPERM fsync, renameSync guard] + 13 P0-C [10 audit crashes + 3 same-class ESM `require('fs')`] + 9 P0-D [security & secrets] + 10 P0-E [business logic: 8 fixed + 2 stale verified] + 10 P1 [high-priority: secrets/memory, cache invalidation, timer leaks, promise rejections, OAuth2 header] + 60 P2 [medium: dynamic imports, Windows paths, as any casts, empty catches, connection timeouts, performance] + 110 P3 [low: dead code, hardcoded paths, magic numbers, API URLs, emoji, console→logger, shallow clones] + 9 [#016-017: JSONL locking, events poller, PromptStore, Fortress body, Governance setBudget, AI-cost nokey+rollback, benchmark/tracing timeouts]). **All P0-P3 complete.**
 **Recent additions:**
+- **P0 #11: Agent Queue System (2026-07-15)** — Priority-based per-agent task queue (AgentQueue, P1-P5 per-agent FIFO, events: enqueued/started/completed/failed/cancelled/promoted, full stats). `server/agents/queue.ts`. 14 REST endpoints at `/api/agent-queue`. 49 tests all passing. P0 Agent Runtime: 11/11 COMPLETE.
+- **P0 #10: thinking_delta emission fix (2026-07-15)** — Added `makeThinkingDelta` helper + `content_block_start` (type `thinking`) + `content_block_delta` (type `thinking_delta`) handling to `anthropic-stream.ts`. Added `thinking?: string` to types and `collectedThinkingParts[]` tracking in `agent-runtime.ts:runStream()`. Real thinking_delta emission now works end-to-end.
+- **P0 #9: Agent Runtime wiring fix (2026-07-15)** — Re-added `sessionManager.ready()` init call and `app.route('/api/agent-sessions', agentSessionRoutes)` to `server/index.ts` (edit-conflict loss).
+- **P0 #8: Agent Session Manager (2026-07-15)** — `SessionManager` class with create/register/get/getActive/complete/fail/list operations, active session tracking, `ready()` initialization gate. 7 Hono endpoints at `/api/agent-sessions`. 40 tests all passing.
 - **P0 #6: Tool Registry → Descriptor System wiring (2026-07-15)** — ToolRegistry enhanced with descriptor auto-registration, plan methods (`getPlan`, `formatPlan`, `planAndFormat`, `getPlanHealth`), and getDescriptor fallback mapping. New `DescriptorRegistry` wrapper for plan-filtered tool access. `isToolAllowedInContext()` + `filterToolsByContext()` for execution-time filtering. `AgentRuntime.run()`/`runStream()` support `effectiveTools` and descriptor-aware filtering via `planContext` in `RunConfig`. `/api/tools` routes (CRUD + plan + check). Bug fix: `ToolRegistry.getPlan()` now calls `getDescriptor()` instead of bare cast, enabling proper descriptor metadata filtering. 18 new tests all passing (54 combined across descriptor + tool-registry + descriptor-registry suites).
 - **P0 #7 / G4: Fine-Tuning Pipeline (2026-07-15)** — Full LoRA/QLoRA fine-tuning subsystem: `FtMemoryStore` (CRUD), `FtProviderAdapter` interface, `OpenAiFineTuneAdapter` (real API via OpenAI), `LocalFineTuneAdapter` (simulated), `FineTunePipeline` orchestrator with full job lifecycle (create → start → run → cancel), singleton `ftPipeline`, `/api/fine-tune` REST routes. 22 pipeline tests all passing.
 - **`scripts/` Installer Suite (2026-07-14)** — 5 files: `install.sh` (bash, 275L), `install.ps1` (PowerShell, 190L), `setup.mjs` (wizard, ~500L), `uninstall.sh`, `uninstall.ps1`. 8 subagents scanned full codebase (200+ server files, 50+ frontend, all configs/docs). Found 13 gaps → 7 fixes applied: VITE_FOUNDER_KEY, Playwright install, db:migrate step, better smoke test (health+status with auth), build exit code catching, teen status messages, uninstall scripts. All syntax-validated. See SESSION_CONTEXT.md for full detail.

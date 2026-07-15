@@ -13,8 +13,8 @@
 | Target File | `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` |
 | Total Features | 136 (P0-P5 + G1-G10 + M1-M8 + K1-K7 + S1-S10) |
 | Current Phase | P0 (items #1-#11) |
-| Progress | 7/11 DONE (P0), 7/136 total |
-| Next Item | #7 Agent Configuration System |
+| Progress | 10/11 DONE (P0), 10/136 total |
+| Next Item | #11 Agent Queue System |
 
 ---
 
@@ -61,17 +61,17 @@ Loop does NOT auto-trigger on cron. Only runs on your command.
 
 ## ACTIVE PROGRESS
 
-**P0 — Agent Runtime + Intelligence (7/11 DONE):**
+**P0 — Agent Runtime + Intelligence (10/11 DONE):**
 - [x] #1 AgentRuntime class
 - [x] #2 Streaming AI Provider
 - [x] #3 Tool Registry
 - [x] #4 Tool-Use Protocol (ReAct)
 - [x] #5 Tool Descriptor System
 - [x] #6 Wire Up Existing Infrastructure
-- [ ] **#7 Agent Configuration System** ← NEXT
-- [ ] #8 Lifecycle Management
-- [ ] #9 Session Manager
+- [x] #7 Agent Configuration System
+- [x] #8 Lifecycle Management
+- [x] #9 Session Manager
 - [x] #10 Agent Event Emitter
-- [ ] #11 Queue System
+- [ ] **#11 Agent Queue System** ← NEXT
 
 **P1-P5 + G/M/K/S:** Deferred until P0 is 100% complete.

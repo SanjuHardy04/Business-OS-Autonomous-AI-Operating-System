@@ -2,15 +2,16 @@
 
 > Auto-updated at end of every session. Read on wake.
 
-## 2026-07-15 (Session 2)
+## 2026-07-15 (Session 5)
 
-**Session:** P0 #3/#4 — Tool Registry + Tool-Use Protocol (ReAct)
+**Session:** P0 #8-#11 — Agent Session Manager + Wiring Fix + thinking_delta + Agent Queue
 
 **Work completed:**
-- `server/agents/tool-registry.ts` — Full ToolRegistry class (50+ methods, 36 tests)
-- `server/tools/protocol.ts` — ToolUseProtocol class implementing ReAct loop (21 tests)
-- 57 new tests, all green. Zero regressions across 36 runtime + 94 MCP = 187 total.
+- **P0 #8: Agent Session Manager** — `SessionManager` class, `server/routes/agent-sessions.ts` (7 endpoints), 40 tests ✅. Fixed edit-conflict loss of `app.route()` and `sessionManager.ready()` in `server/index.ts`.
+- **P0 #9: Wiring fix** — Re-added missing `sessionManager.ready()` init call and `app.route('/api/agent-sessions', agentSessionRoutes)` in `server/index.ts`.
+- **P0 #10: `thinking_delta` emission** — Added `makeThinkingDelta` helper + `content_block_start` (type `thinking`) + `content_block_delta` (type `thinking_delta`) handling to `anthropic-stream.ts`. Added `thinking?: string` to types and `collectedThinkingParts[]` tracking in `agent-runtime.ts:runStream()`.
+- **P0 #11: Agent Queue System** — `server/agents/queue.ts` (AgentQueue, per-agent priority P1-P5, events, stats), `server/routes/agent-queue.ts` (14 endpoints), 49 tests ✅.
 
-**State:** P0 progress: 5/11 DONE. Tool infrastructure complete — Registry (manages tools) + Protocol (executes ReAct loop using registry). Next up: #5 Tool Descriptor System or #7 Agent Configuration System.
+**State:** P0 Agent Runtime 11/11 COMPLETE. 246 agent tests passing across 7 files. Zero regressions.
 
-**Next:** P0 #5 (Tool Descriptor System) or P0 #7 (Agent Configuration System) — Boss's direction.
+**Next:** P1 Multi-Agent Orchestration: #12 Sequential Pipeline (`server/agents/pipelines/sequential.ts`).
