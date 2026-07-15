@@ -2,6 +2,11 @@ import type { AIProvider, AIResponse, GenerateOptions } from './provider';
 import { createAnthropicProvider } from './anthropic';
 import { createOpenAIProvider } from './openai';
 import { createGeminiProvider } from './gemini';
+import type { StreamAdapter } from './stream-adapter';
+import { createAnthropicStreamAdapter } from './anthropic-stream';
+import { createOpenAIStreamAdapter } from './openai-stream';
+import { createGeminiStreamAdapter } from './gemini-stream';
+import { createGenericStreamAdapter } from './generic-stream';
 import { getProviderKey, onKeyChanged } from '../keystore';
 import { classifyTask, getNextTier } from './token-budgets';
 import type { TaskType } from './token-budgets';
@@ -16,6 +21,7 @@ import { tracedLlmCall } from '../observability/openinference';
 import { trackAgentRun, trackAgentRunEnd, trackAgentRunDuration, trackAgentError, trackTokenUsage, trackAgentCost, trackLlmLatency } from '../observability/agent-metrics';
 import { getW3cTraceId, getW3cSpanId } from '../middleware/trace';
 import type { Context } from 'hono';
+import type { StreamEvent, TextDeltaEvent, ToolCallEvent, ErrorEvent, DoneEvent } from '../agents/stream-types';
 import { promptEngine } from '../prompts/assembly/engine';
 import { promptStore } from '../prompts/assembly/store';
 
@@ -314,12 +320,23 @@ export async function generate(
   throw lastError || new Error(`All models in route failed for task type "${taskType}"`);
 }
 
-export function getActiveProviderName(): string {
-  return defaults.activeProvider;
-}
+function getStreamAdapter(providerName: string): StreamAdapter | null {
+  const key = getProviderKey(providerName);
+  if (!key) return null;
 
-export function setActiveProvider(name: string) {
-  defaults.activeProvider = name;
+  switch (providerName) {
+    case 'anthropic':
+      return createAnthropicStreamAdapter(key);
+    case 'openai':
+      return createOpenAIStreamAdapter(key);
+    case 'gemini':
+      return createGeminiStreamAdapter(key);
+    default: {
+      const config = (globalThis as any).__providerConfigs?.[providerName];
+      if (config?.baseUrl) return createGenericStreamAdapter(key, config.baseUrl);
+      return null;
+    }
+  }
 }
 
 function recordCost(
@@ -349,4 +366,218 @@ async function checkHallucination(
   if (hcResult.action === 'block') {
     throw new Error(`[HALLUCINATION BLOCKED] Agent "${agentId}" output blocked: ${hcResult.refusalReason}`);
   }
+}
+
+export async function* generateStream(
+  prompt: string,
+  system?: string,
+  model?: string,
+  providerOverride?: string,
+  options?: GenerateOptions,
+): AsyncIterable<StreamEvent> {
+  const agentId = options?.agentId || 'unknown';
+  const runId = `stream_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const metricLabels = { agentId, agentName: agentId, department: 'unknown' };
+
+  const assembledSystem = (!system && agentId !== 'unknown')
+    ? assembleSystemPrompt(agentId, options?.actionType || options?.taskType) || null
+    : null;
+  const effectiveSystem = assembledSystem || system;
+
+  const taskType: TaskType = options?.taskType || classifyTask(prompt, effectiveSystem);
+
+  if (!model) {
+    const override = getAgentModelOverride(agentId);
+    if (override) model = override;
+  }
+
+  const budgetCheck = checkBudget(agentId);
+  if (!budgetCheck.allowed) {
+    yield makeError(agentId, runId, 0, 'BUDGET_BLOCKED', budgetCheck.reason, true);
+    return;
+  }
+
+  const rateCheck = checkRateLimit(agentId);
+  if (!rateCheck.allowed) {
+    yield makeError(agentId, runId, 0, 'RATE_LIMITED', rateCheck.reason, true);
+    return;
+  }
+
+  recordRequest(agentId);
+
+  const providerName = model
+    ? (detectProvider(model) || providerOverride || defaults.activeProvider)
+    : (providerOverride || defaults.activeProvider);
+  const effectiveModel = model || getRoute(taskType)[0] || defaults.defaultModel;
+
+  const cacheKey = buildStreamCacheKey(prompt, effectiveSystem, effectiveModel, taskType);
+  const cacheable = !isTimeSensitive(prompt, effectiveSystem) && TTL_BY_TASK[taskType] > 0;
+
+  trackAgentRun(agentId, metricLabels);
+
+  const streamAdapter = getStreamAdapter(providerName);
+
+  if (!streamAdapter || !streamAdapter.supportsStreaming) {
+    yield* fallbackToNonStreaming(agentId, runId, prompt, effectiveSystem, effectiveModel, options);
+    trackAgentRunEnd(agentId, metricLabels);
+    return;
+  }
+
+  let collectedContent = '';
+  let collectedToolCalls = 0;
+  let streamTruncated = false;
+  let streamErrorEmitted = false;
+  let iteration = 0;
+  let providerModel = effectiveModel;
+
+  try {
+    const stream = streamAdapter.stream(prompt, effectiveSystem, effectiveModel, options);
+
+    for await (const event of stream) {
+      if (event.type === 'text_delta') {
+        collectedContent += event.delta;
+        iteration = event.iteration;
+        yield event;
+      } else if (event.type === 'tool_call') {
+        collectedToolCalls++;
+        iteration = event.iteration;
+        yield event;
+      } else if (event.type === 'error') {
+        streamErrorEmitted = true;
+        trackAgentError(agentId, metricLabels, event.code, event.message);
+        yield event;
+        return;
+      } else if (event.type === 'done') {
+        streamTruncated = event.reason === 'max_iterations';
+        providerModel = providerName;
+        iteration = event.iteration;
+      }
+    }
+  } catch (err: unknown) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    trackAgentError(agentId, metricLabels, 'STREAM_CRASH', errMsg);
+    yield makeError(agentId, runId, iteration, 'STREAM_CRASH', errMsg, true);
+    return;
+  }
+
+  if (streamErrorEmitted) {
+    trackAgentRunEnd(agentId, metricLabels);
+    return;
+  }
+
+  if (streamTruncated) {
+    const nextTier = getNextTier(taskType);
+    if (nextTier && (!options?.taskType || options.taskType !== nextTier)) {
+      const escalatedModels = getRoute(nextTier);
+      const escalatedModel = escalatedModels[0] || effectiveModel;
+      const escalatedProviderName = detectProvider(escalatedModel);
+
+      if (escalatedProviderName) {
+        try {
+          const escalatedProvider = getProviderOrThrow(escalatedProviderName);
+          const retryOptions: GenerateOptions = {
+            ...(options || {}),
+            taskType: nextTier,
+            maxTokens: undefined,
+          };
+          const { response: escalatedResponse } = await tracedLlmCall(
+            { providerName: escalatedProviderName, model: escalatedModel, agentId, taskType: nextTier, prompt, system: effectiveSystem },
+            () => escalatedProvider.generate(prompt, effectiveSystem, escalatedModel, retryOptions),
+          );
+
+          collectedContent = escalatedResponse.content;
+          if (collectedContent) {
+            yield makeTextDelta(agentId, runId, iteration + 1, collectedContent);
+          }
+
+          if (cacheable) responseCache.set(cacheKey, escalatedResponse, nextTier);
+          await checkHallucination(agentId, prompt, collectedContent, effectiveSystem);
+
+          yield makeDone(agentId, runId, iteration + 1, 'completed', collectedContent, iteration + 1, collectedToolCalls);
+          trackAgentRunEnd(agentId, metricLabels);
+          return;
+        } catch (err: unknown) {
+          trackAgentError(agentId, metricLabels, 'ESCALATION_FAILED', err instanceof Error ? err.message : String(err));
+          yield makeError(agentId, runId, iteration, 'ESCALATION_FAILED', err instanceof Error ? err.message : String(err), true);
+          trackAgentRunEnd(agentId, metricLabels);
+          return;
+        }
+      }
+    }
+
+    yield makeDone(agentId, runId, iteration, 'max_iterations', collectedContent, iteration, collectedToolCalls);
+    trackAgentRunEnd(agentId, metricLabels);
+    return;
+  }
+
+  const simulatedResponse: AIResponse = {
+    content: collectedContent,
+    model: providerModel,
+    usage: { input: 0, output: 0 },
+    truncated: false,
+  };
+
+  if (cacheable) responseCache.set(cacheKey, simulatedResponse, taskType);
+
+  try {
+    await checkHallucination(agentId, prompt, collectedContent, effectiveSystem);
+  } catch (err: unknown) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    trackAgentError(agentId, metricLabels, 'HALLUCINATION', errMsg);
+    yield makeError(agentId, runId, iteration, 'HALLUCINATION', errMsg, true);
+    trackAgentRunEnd(agentId, metricLabels);
+    return;
+  }
+
+  yield makeDone(agentId, runId, iteration, 'completed', collectedContent, iteration, collectedToolCalls);
+  trackAgentRunEnd(agentId, metricLabels);
+}
+
+async function* fallbackToNonStreaming(
+  agentId: string,
+  runId: string,
+  prompt: string,
+  system: string | undefined,
+  model: string,
+  options: GenerateOptions | undefined,
+): AsyncIterable<StreamEvent> {
+  try {
+    const response = await generate(prompt, system, model, undefined, options);
+    const content = response.content || '';
+    if (content) {
+      yield makeTextDelta(agentId, runId, 1, content);
+    }
+    yield makeDone(agentId, runId, 1, response.truncated ? ('max_iterations' as const) : ('completed' as const), content, 1, 0);
+  } catch (err: unknown) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    yield makeError(agentId, runId, 0, 'FALLBACK_ERROR', errMsg, true);
+  }
+}
+
+function buildStreamCacheKey(prompt: string, system: string | null | undefined, model: string, taskType: string): string {
+  return buildCacheKey(prompt, system || '', model, taskType as TaskType);
+}
+
+export function makeTextDelta(agentId: string, runId: string, iteration: number, delta: string): TextDeltaEvent {
+  return { type: 'text_delta', agentId, runId, timestamp: new Date().toISOString(), iteration, delta };
+}
+
+export function makeToolCall(agentId: string, runId: string, iteration: number, name: string, args: Record<string, unknown>, toolCallId: string): ToolCallEvent {
+  return { type: 'tool_call', agentId, runId, timestamp: new Date().toISOString(), iteration, name, args, toolCallId };
+}
+
+export function makeError(agentId: string, runId: string, iteration: number, code: string, message: string, fatal: boolean): ErrorEvent {
+  return { type: 'error', agentId, runId, timestamp: new Date().toISOString(), iteration, code, message, fatal };
+}
+
+export function makeDone(agentId: string, runId: string, iteration: number, reason: 'completed' | 'max_iterations' | 'error' | 'cancelled', finalContent: string, totalIterations: number, totalToolCalls: number): DoneEvent {
+  return { type: 'done', agentId, runId, timestamp: new Date().toISOString(), iteration, reason, finalContent, totalIterations, totalToolCalls, totalDurationMs: 0 };
+}
+
+export function getActiveProviderName(): string {
+  return defaults.activeProvider;
+}
+
+export function setActiveProvider(name: string) {
+  defaults.activeProvider = name;
 }

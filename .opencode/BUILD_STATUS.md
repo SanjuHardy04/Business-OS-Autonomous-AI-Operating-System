@@ -443,3 +443,28 @@ Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~374 fixed · ~95 re
 3. Score formula expectations aligned to 0.60 weight cap — max score ≈ 6, test expectations adjusted
 
 **Result:** 56/56 tests pass. Full suite 1991/1998 pass (7 pre-existing failures, zero regressions). Phase 4 (3/6) — Phase A 5/5 + Phase B 7/7 ✅.
+
+## 2026-07-15 -- P0 #5/#6: Streaming AI Provider + Runtime Stream — All 51 Tests Passing
+
+**System:** #144 — Production Agent Runtime (Phase 13) — Streaming Support
+
+**Scope:** 4 stream adapters (Anthropic SSE, OpenAI chunks, Gemini streaming REST, Generic OpenAI-compatible) + 6-event streaming protocol (`text_delta`, `thinking_delta`, `tool_call`, `tool_result`, `error`, `done`). `router.ts` async `generateStream()` generator with fallback to non-streaming when no streaming adapter exists. `agent-runtime.ts` `runStream()` method consuming `AsyncIterable<StreamEvent>` with tool execution, iteration guard, `onEvent` callback, error isolation.
+
+**Files created/modified:**
+- `server/ai/stream-adapter.ts` — `StreamAdapter` base interface
+- `server/ai/anthropic-stream.ts` — Anthropic SSE→`StreamEvent` adapter
+- `server/ai/openai-stream.ts` — OpenAI chunk→`StreamEvent` adapter
+- `server/ai/gemini-stream.ts` — Gemini streaming REST→`StreamEvent` adapter
+- `server/ai/generic-stream.ts` — Generic OpenAI-compatible adapter
+- `server/ai/router.ts` — `generateStream()` async generator
+- `server/agents/agent-runtime.ts` — `runStream()` method
+- `server/ai/__tests__/stream-adapters.test.ts` — 41 tests across all 4 adapters + utilities + pipeline
+- `server/agents/__tests__/agent-runtime-stream.test.ts` — 10 runtime stream tests
+
+**Bugs fixed during test pass:**
+1. Mock `fetch` must return fresh `Response`/`ReadableStream` per call (Bun consumes streams once — use `vi.fn().mockImplementation()` not `mockResolvedValue()`)
+2. Keystore + hallucination config must be initialized before any stream test (adapter requires provider key; hallucination engine writes config files to disk)
+3. Tool-call loop prevention: tests with tool-call mocks must switch to text-only responses on subsequent fetch calls to let the agent complete within `maxIterations`
+4. `agent-runtime.ts:509`: removed `|| tools.length === 0` shortcut that skipped tool execution when tools array is empty but model emitted a tool_call event (caused `toolErrors: 0` for unknown-tool test)
+
+**Result:** 41/41 adapter tests + 10/10 runtime stream tests = 51/51 all pass.

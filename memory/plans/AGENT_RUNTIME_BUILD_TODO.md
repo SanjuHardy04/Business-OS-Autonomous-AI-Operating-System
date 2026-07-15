@@ -10,7 +10,7 @@
 
 | Phase | Status | Items | Count | When |
 |-------|--------|-------|-------|------|
-| **🔴 P0** — Agent Runtime + Intelligence | **1/11 DONE** | #2-#11 | **10 remaining** | **Week 1-2** |
+| **🔴 P0** — Agent Runtime + Intelligence | **3/11 DONE** | #4-#11 | **8 remaining** | **Week 1-2** |
 | 🟡 P1 — Orchestration + Context + Error Recovery | ⏸ Deferred | #12-#30 | 19 | After Trial |
 | 🟠 P2 — Security + Manifests + Routing + Akari DM | ⏸ Deferred | #31-#50, G9 | 21 | After Trial |
 | 🟢 P3 — Plugins + Blueprint + CLI + Streaming | ⏸ Deferred | #51-#59 | 9 | After Trial |
@@ -33,9 +33,16 @@
   - `server/agents/steering.ts` — SteeringController (RUN/PAUSE/STOP/RESTART)
   - `server/agents/__tests__/runtime.test.ts` — 26 tests all passing
 
-- [/] **2. Streaming AI Provider** — Stream event protocol types built (`server/agents/stream-types.ts`). Actual provider upgrade from `Promise<AIResponse>` to `AsyncIterable<StreamEvent>` pending — requires upgrading Anthropic/OpenAI/Gemini provider adapters to support streaming.
-  - `server/agents/stream-types.ts` — 6-event protocol DONE
-  - `server/ai/providers/` — streaming conversion PENDING
+- [x] **2. Streaming AI Provider** — 4 stream adapters (Anthropic SSE, OpenAI chunks, Gemini streaming REST, Generic OpenAI-compatible) convert provider responses to `AsyncIterable<StreamEvent>`. `router.ts` upgraded with `generateStream()` async generator (fallback to non-streaming when no adapter exists). `agent-runtime.ts` upgraded with `runStream()` consuming streaming events with tool execution.
+  - `server/ai/stream-adapter.ts` — `StreamAdapter` base interface
+  - `server/ai/anthropic-stream.ts` — Anthropic SSE→StreamEvent adapter
+  - `server/ai/openai-stream.ts` — OpenAI chunk→StreamEvent adapter
+  - `server/ai/gemini-stream.ts` — Gemini streaming REST→StreamEvent adapter
+  - `server/ai/generic-stream.ts` — Generic OpenAI-compatible adapter
+  - `server/ai/router.ts` — `generateStream()` async generator
+  - `server/agents/agent-runtime.ts` — `runStream()` method
+  - `server/ai/__tests__/stream-adapters.test.ts` — 41 tests all passing
+  - `server/agents/__tests__/agent-runtime-stream.test.ts` — 10 tests all passing
 
 - [/] **3. Tool Registry** — Tool types defined (`Tool`, `ToolCall`, `ToolResult` in `server/agents/types.ts`). Central registry with `@register_tool(name, category)` pattern, per-agent tool filtering, and dynamic resolution pending.
   - `server/agents/types.ts` — Tool/ToolCall/ToolResult types DONE
@@ -49,7 +56,7 @@
 - [ ] **5. Tool Descriptor System** — From openclaw. Tools declared with metadata (name, description, parameters, availability). System plans which tools to show LLM based on sandbox/user role before execution.
   - `server/tools/descriptor.ts`
 
-- [/] **6. Wire Up Existing Infrastructure** — Runtime wired into `POST /:id/execute` route. Agents can now call CommBus (typed agent-to-agent messages), Memory System (working/episodic/semantic), MCP tools, Policy Engine, Event System, Approval System. Infrastructure is built — runtime calls LLM through existing `generate()` router. Tool execution with no tool registry yet (tools must be passed as `Tool[]` arrays manually).
+- [/] **6. Wire Up Existing Infrastructure** — Runtime wired into `POST /:id/execute` route with both sync (`run()`) and streaming (`runStream()`) execution paths. Agents can call CommBus, Memory System, MCP tools, Policy Engine, Event System, Approval System via existing `generate()`/`generateStream()` router. Tool execution with no tool registry yet (tools must be passed as `Tool[]` arrays manually).
 
 ### P0-C: Agent Configuration & Lifecycle
 
@@ -639,7 +646,7 @@
 
 | # | Priority | Tier | Items | Status | When |
 |-------|--------|-------|-------|--------|------|
-| 🏆 | **🔴 P0** | **Agent Runtime** | **#2-#11 (10 items)** | **🔥 1/11 DONE (#1 ✅)** | **Week 1-2** |
+| 🏆 | **🔴 P0** | **Agent Runtime** | **#4-#11 (8 items)** | **🔥 3/11 DONE (#1 ✅ #2 ✅ #10 ✅)** | **Week 1-2** |
 | 🥇 | 🟡 P1 | Orchestration + Context | #12-#30 + M8 + K1, K2 (22 items) | ⏸ Deferred | After Trial |
 | 🥈 | 🟠 P2 | Security + Manifests + Routing | #31-#50 + G9 + M2 + K3, K5 (24 items) | ⏸ Deferred | After Trial |
 | 🥉 | 🟢 P3 | Plugins + Blueprint + CLI | #51-#59 + M1 + K4 (11 items) | ⏸ Deferred | After Trial |

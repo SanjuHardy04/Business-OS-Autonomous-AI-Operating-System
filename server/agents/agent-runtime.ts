@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import { generate } from '../ai/router';
+import { generate, generateStream } from '../ai/router';
 import type { ToolResult, ToolDefinition, RunConfig, RunResult, Tool, ToolCall } from './types';
 import type { StreamEvent, RunStopReason, StreamCallback, TextDeltaEvent, ToolCallEvent, ToolResultEvent, ErrorEvent, DoneEvent } from './stream-types';
 import { steeringController } from './steering';
@@ -361,6 +361,248 @@ export class AgentRuntime {
       iterations, toolCalls, toolErrors,
       duration, stoppedReason, events,
     };
+  }
+
+  async runStream(config: RunConfig): Promise<RunResult> {
+    const runId = randomUUID();
+    const {
+      agentId,
+      task,
+      systemPrompt = '',
+      model,
+      maxIterations = DEFAULT_MAX_ITERATIONS,
+      maxToolErrors = DEFAULT_MAX_TOOL_ERRORS,
+      tools = [],
+      onEvent,
+    } = config;
+
+    if (concurrentRuns.has(agentId)) {
+      throw new Error(`Agent "${agentId}" already has a running session`);
+    }
+    concurrentRuns.add(agentId);
+
+    const events: StreamEvent[] = [];
+    const emit = onEvent ?? ((_: StreamEvent) => {});
+    const startTime = Date.now();
+
+    const collectedTextParts: string[] = [];
+    let iterations = 0;
+    let toolCalls = 0;
+    let toolErrors = 0;
+    let stoppedReason: RunStopReason = 'completed';
+    let finalContent = '';
+    let previousResults: ToolResult[] = [];
+
+    try {
+      if (!task || !task.trim()) {
+        stoppedReason = 'completed';
+        finalContent = '';
+        const doneEvent: DoneEvent = {
+          type: 'done', agentId, runId, timestamp: now(), iteration: 0,
+          reason: 'completed', finalContent: '', totalIterations: 0,
+          totalToolCalls: 0, totalDurationMs: Date.now() - startTime,
+        };
+        events.push(doneEvent);
+        await emit(doneEvent);
+        return this.buildResult(agentId, runId, task, '', 0, 0, 0, Date.now() - startTime, 'completed', events);
+      }
+
+      while (iterations < maxIterations) {
+        const signal = steeringController.getSignal(agentId);
+
+        if (signal === 'STOP') {
+          stoppedReason = 'steering_stop';
+          break;
+        }
+
+        if (signal === 'RESTART') {
+          steeringController.setSignal(agentId, 'RUN', 'RESTART handled — resuming');
+        }
+
+        while (signal === 'PAUSE') {
+          await this.sleep(500);
+          const currentSignal = steeringController.getSignal(agentId);
+          if (currentSignal === 'STOP') {
+            stoppedReason = 'steering_stop';
+            break;
+          }
+          if (currentSignal === 'RESTART') {
+            steeringController.setSignal(agentId, 'RUN', 'RESTART handled — resuming from PAUSE');
+            break;
+          }
+          if (currentSignal === 'RUN') break;
+        }
+
+        if (stoppedReason === 'steering_stop') break;
+
+        iterations++;
+
+        const prompt = this.buildPrompt(task, previousResults);
+        const effectiveSystemPrompt = [
+          systemPrompt,
+          buildToolSystemPrompt(tools),
+        ].filter(Boolean).join('\n');
+
+        let streamComplete = false;
+        let iterationToolCalls: ToolCallEvent[] = [];
+
+        try {
+          const stream = generateStream(prompt, effectiveSystemPrompt || undefined, model, undefined, {
+            agentId,
+            taskType: 'reasoning',
+          });
+
+          for await (const event of stream) {
+            events.push(event);
+            await emit(event);
+
+            if (event.type === 'text_delta') {
+              collectedTextParts.push(event.delta);
+            } else if (event.type === 'tool_call') {
+              toolCalls++;
+              iterationToolCalls.push(event);
+            } else if (event.type === 'error') {
+              if (event.fatal) {
+                stoppedReason = 'error';
+                finalContent = collectedTextParts.join('\n');
+                streamComplete = true;
+                break;
+              }
+            } else if (event.type === 'done') {
+              if (event.reason === 'max_iterations') {
+                stoppedReason = 'max_iterations';
+              }
+              finalContent = event.finalContent || collectedTextParts.join('\n');
+              streamComplete = true;
+              break;
+            }
+          }
+        } catch (err: unknown) {
+          const errMsg = err instanceof Error ? err.message : String(err);
+          const errorEvent: ErrorEvent = {
+            type: 'error', agentId, runId, timestamp: now(), iteration: iterations,
+            code: 'STREAM_FATAL', message: errMsg, fatal: true,
+          };
+          events.push(errorEvent);
+          await emit(errorEvent);
+          stoppedReason = 'error';
+          finalContent = collectedTextParts.join('\n');
+          break;
+        }
+
+        if (!streamComplete) {
+          stoppedReason = 'error';
+          finalContent = collectedTextParts.join('\n');
+          const errorEvent: ErrorEvent = {
+            type: 'error', agentId, runId, timestamp: now(), iteration: iterations,
+            code: 'STREAM_INCOMPLETE', message: 'Stream ended without done event', fatal: false,
+          };
+          events.push(errorEvent);
+          await emit(errorEvent);
+          break;
+        }
+
+        if (stoppedReason === 'error') {
+          break;
+        }
+
+        if (iterationToolCalls.length === 0) {
+          stoppedReason = 'completed';
+          finalContent = finalContent || collectedTextParts.join('\n');
+          break;
+        }
+
+        const results: ToolResult[] = [];
+
+        for (const tcEvent of iterationToolCalls) {
+          const tool = tools.find(t => t.name === tcEvent.name);
+
+          if (!tool) {
+            toolErrors++;
+            const tr: ToolResult = {
+              toolCallId: tcEvent.toolCallId, name: tcEvent.name,
+              result: null, error: `Unknown tool: "${tcEvent.name}"`,
+              duration: 0,
+            };
+            results.push(tr);
+            const tre: ToolResultEvent = {
+              type: 'tool_result', agentId, runId, timestamp: now(), iteration: iterations,
+              name: tcEvent.name, toolCallId: tcEvent.toolCallId, result: null,
+              error: tr.error, durationMs: 0,
+            };
+            events.push(tre);
+            await emit(tre);
+            continue;
+          }
+
+          const toolStart = Date.now();
+          try {
+            const execResult = await tool.execute(tcEvent.args, { agentId });
+            const elapsed = Date.now() - toolStart;
+            const tr: ToolResult = {
+              toolCallId: tcEvent.toolCallId, name: tcEvent.name,
+              result: execResult,
+              duration: elapsed,
+            };
+            results.push(tr);
+            const tre: ToolResultEvent = {
+              type: 'tool_result', agentId, runId, timestamp: now(), iteration: iterations,
+              name: tcEvent.name, toolCallId: tcEvent.toolCallId, result: execResult,
+              durationMs: elapsed,
+            };
+            events.push(tre);
+            await emit(tre);
+          } catch (err: unknown) {
+            toolErrors++;
+            const elapsed = Date.now() - toolStart;
+            const errMsg = err instanceof Error ? err.message : String(err);
+            const tr: ToolResult = {
+              toolCallId: tcEvent.toolCallId, name: tcEvent.name,
+              result: null, error: errMsg,
+              duration: elapsed,
+            };
+            results.push(tr);
+            const tre: ToolResultEvent = {
+              type: 'tool_result', agentId, runId, timestamp: now(), iteration: iterations,
+              name: tcEvent.name, toolCallId: tcEvent.toolCallId, result: null,
+              error: errMsg, durationMs: elapsed,
+            };
+            events.push(tre);
+            await emit(tre);
+          }
+
+          if (toolErrors >= maxToolErrors) {
+            stoppedReason = 'max_tool_errors';
+            break;
+          }
+        }
+
+        previousResults = results;
+
+        if (toolErrors >= maxToolErrors) {
+          finalContent = collectedTextParts.join('\n');
+          break;
+        }
+      }
+
+      if (iterations >= maxIterations && stoppedReason === 'completed') {
+        stoppedReason = 'max_iterations';
+      }
+
+      finalContent = finalContent || collectedTextParts.join('\n');
+
+      const doneEvent: DoneEvent = {
+        type: 'done', agentId, runId, timestamp: now(), iteration: iterations,
+        reason: stoppedReason, finalContent, totalIterations: iterations,
+        totalToolCalls: toolCalls, totalDurationMs: Date.now() - startTime,
+      };
+      events.push(doneEvent);
+      await emit(doneEvent);
+
+      return this.buildResult(agentId, runId, task, finalContent, iterations, toolCalls, toolErrors, Date.now() - startTime, stoppedReason, events);
+    } finally {
+      concurrentRuns.delete(agentId);
+    }
   }
 
   private sleep(ms: number): Promise<void> {

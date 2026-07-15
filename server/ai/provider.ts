@@ -3,6 +3,8 @@ import type { TaskType } from './token-budgets';
 export interface GenerateOptions {
   taskType?: TaskType;
   maxTokens?: number;
+  temperature?: number;
+  topP?: number;
   agentId?: string;
   actionType?: string;
 }
