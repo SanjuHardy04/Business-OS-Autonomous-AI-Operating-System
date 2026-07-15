@@ -178,10 +178,11 @@ describe('AgentConfigStore', () => {
   beforeEach(() => {
     setDataDirOverride(TEST_DIR);
     store = freshStore();
+    store.reset();
   });
 
   afterEach(() => {
-    store.clear();
+    store.reset();
     try {
       if (existsSync(join(TEST_DIR, 'agents'))) {
         const files = readdirSync(join(TEST_DIR, 'agents'));
