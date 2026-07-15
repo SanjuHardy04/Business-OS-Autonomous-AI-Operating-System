@@ -10,7 +10,7 @@
 
 | Phase | Status | Items | Count | When |
 |-------|--------|-------|-------|------|
-| **🔴 P0** — Agent Runtime + Intelligence | **3/11 DONE** | #4-#11 | **8 remaining** | **Week 1-2** |
+| **🔴 P0** — Agent Runtime + Intelligence | **5/11 DONE** | #6-#11 | **6 remaining** | **Week 1-2** |
 | 🟡 P1 — Orchestration + Context + Error Recovery | ⏸ Deferred | #12-#30 | 19 | After Trial |
 | 🟠 P2 — Security + Manifests + Routing + Akari DM | ⏸ Deferred | #31-#50, G9 | 21 | After Trial |
 | 🟢 P3 — Plugins + Blueprint + CLI + Streaming | ⏸ Deferred | #51-#59 | 9 | After Trial |
@@ -44,19 +44,21 @@
   - `server/ai/__tests__/stream-adapters.test.ts` — 41 tests all passing
   - `server/agents/__tests__/agent-runtime-stream.test.ts` — 10 tests all passing
 
-- [/] **3. Tool Registry** — Tool types defined (`Tool`, `ToolCall`, `ToolResult` in `server/agents/types.ts`). Central registry with `@register_tool(name, category)` pattern, per-agent tool filtering, and dynamic resolution pending.
-  - `server/agents/types.ts` — Tool/ToolCall/ToolResult types DONE
-  - `server/tools/registry.ts` — registry PENDING
+- [x] **3. Tool Registry** — Full `ToolRegistry` class with `register()`, `registerMany()`, `get()`/`has()`, `execute()` (by name, with error handling + duration tracking), `getDefinitions()` (for LLM consumption), `buildToolSystemPrompt()`, category/tag filtering, `remove()`/`clear()`, `clone()`/`merge()`, `executeMany()` (parallel). Category + tag metadata per tool supports per-agent filtering. 36 tests all passing.
+  - `server/agents/types.ts` — Tool/ToolCall/ToolResult types
+  - `server/agents/tool-registry.ts` — ToolRegistry class (50+ methods)
+  - `server/agents/__tests__/tool-registry.test.ts` — 36 tests all passing
 
 ### P0-B: Tool-Use Protocol (ReAct)
 
-- [ ] **4. Tool-Use Protocol** — LLM generates tool calls → system executes → feeds result back to LLM. The ReAct pattern: Reason → Act → Observe → Repeat.
-  - `server/tools/protocol.ts`
+- [x] **4. Tool-Use Protocol** — Standalone `ToolUseProtocol` class implementing the ReAct pattern (Reason → Act → Observe → Repeat). Uses `ToolRegistry` for tool execution, calls AI provider via `router.ts`. Full ReAct loop with iteration tracking, tool result feedback, error handling, event emission, max iteration/error caps. Returns structured `ReActResult` with per-step trace. 21 tests all passing.
+  - `server/tools/protocol.ts` — ToolUseProtocol class + ReActStep/ReActConfig/ReActResult types
+  - `server/tools/__tests__/protocol.test.ts` — 21 tests all passing
 
 - [ ] **5. Tool Descriptor System** — From openclaw. Tools declared with metadata (name, description, parameters, availability). System plans which tools to show LLM based on sandbox/user role before execution.
   - `server/tools/descriptor.ts`
 
-- [/] **6. Wire Up Existing Infrastructure** — Runtime wired into `POST /:id/execute` route with both sync (`run()`) and streaming (`runStream()`) execution paths. Agents can call CommBus, Memory System, MCP tools, Policy Engine, Event System, Approval System via existing `generate()`/`generateStream()` router. Tool execution with no tool registry yet (tools must be passed as `Tool[]` arrays manually).
+- [/] **6. Wire Up Existing Infrastructure** — Runtime wired into `POST /:id/execute` route with both sync (`run()`) and streaming (`runStream()`) execution paths. Agents can call CommBus, Memory System, MCP tools, Policy Engine, Event System, Approval System via existing `generate()`/`generateStream()` router. Tool execution infrastructure now has `ToolRegistry` + `ToolUseProtocol` (ReAct) available. Tools can be passed as `Tool[]` arrays (existing) or registered via `ToolRegistry` for managed execution. Next step: wire `ToolUseProtocol` into `AgentRuntime` to replace inline ReAct loop.
 
 ### P0-C: Agent Configuration & Lifecycle
 

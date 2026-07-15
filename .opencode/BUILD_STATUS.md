@@ -468,3 +468,21 @@ Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~374 fixed · ~95 re
 4. `agent-runtime.ts:509`: removed `|| tools.length === 0` shortcut that skipped tool execution when tools array is empty but model emitted a tool_call event (caused `toolErrors: 0` for unknown-tool test)
 
 **Result:** 41/41 adapter tests + 10/10 runtime stream tests = 51/51 all pass.
+
+## 2026-07-15 -- P0 #3/#4: Tool Registry + Tool-Use Protocol (ReAct) — All 57 Tests Passing
+
+**System:** #144 — Production Agent Runtime (Phase 13) — Tool Infrastructure
+
+**Scope:** Two foundational tool abstractions built as independent components:
+
+**P0 #3 — ToolRegistry** (`server/agents/tool-registry.ts`): Full registry class with 50+ methods — `register()`/`registerMany()` (with chaining), `get()`/`has()`, `getDefinitions()` (for LLM consumption), `execute()` (by name with error handling + duration tracking), `executeMany()` (parallel), `buildToolSystemPrompt()`, category/tag-based filtering (`filterByCategory`, `filterByTag`, `filterByTags`), `remove()`/`clear()`, `clone()`/`merge()`, `list()`/`listWithMetadata()`, `toJSON()`, `size`. Category + tag metadata per tool supports per-agent tool filtering. Validates tool name and execute function on registration.
+
+**P0 #4 — ToolUseProtocol** (`server/tools/protocol.ts`): Standalone ReAct loop class (Reason → Act → Observe → Repeat). Takes `ToolRegistry` + prompt + system prompt + config. Calls AI provider via `router.ts generate()`, parses `` ```tool_call `` blocks from LLM response, executes tools via registry, feeds results back as `` ```tool_result `` context. Full iteration tracking, max iteration/error caps, event emission (`tool_call`, `tool_result`, `error`, `done` events). Returns structured `ReActResult` with per-step trace (each step captures prompt, system prompt, LLM response, parsed calls, tool results, text output, duration). Handles empty/null responses, provider errors, unknown tools, tool execution failures, duplicate tool call deduplication.
+
+**Files created:**
+- `server/agents/tool-registry.ts` — ToolRegistry class
+- `server/tools/protocol.ts` — ToolUseProtocol class + ReActStep/ReActConfig/ReActResult types
+- `server/agents/__tests__/tool-registry.test.ts` — 36 tests (register, get, execute, filter, clone, merge, metadata, etc.)
+- `server/tools/__tests__/protocol.test.ts` — 21 tests (simple Q&A, single/multi tool call, multi-turn ReAct, unknown tool, tool failure, max errors, max iterations, empty/null responses, provider errors, event emission, metadata, custom system prompt, multi-iteration steps)
+
+**Result:** 57/57 new tests pass. Zero regressions: 36 runtime + 94 MCP + 57 new = 187 tests all green.

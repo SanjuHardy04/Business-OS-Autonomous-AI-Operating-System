@@ -2,18 +2,15 @@
 
 > Auto-updated at end of every session. Read on wake.
 
-## 2026-07-15
+## 2026-07-15 (Session 2)
 
-**Session:** P0 #5/#6 — Streaming AI Provider + Runtime Stream
+**Session:** P0 #3/#4 — Tool Registry + Tool-Use Protocol (ReAct)
 
 **Work completed:**
-- 4 stream adapters created: anthropic-stream.ts, openai-stream.ts, gemini-stream.ts, generic-stream.ts
-- `server/ai/router.ts` upgraded with `generateStream()` async generator + 7 event helpers
-- `server/agents/agent-runtime.ts` upgraded with `runStream()` method
-- `server/ai/__tests__/stream-adapters.test.ts`: 41 tests all pass
-- `server/agents/__tests__/agent-runtime-stream.test.ts`: 10 tests all pass
-- Fixed `agent-runtime.ts:509`: removed incorrect `|| tools.length === 0` shortcut
+- `server/agents/tool-registry.ts` — Full ToolRegistry class (50+ methods, 36 tests)
+- `server/tools/protocol.ts` — ToolUseProtocol class implementing ReAct loop (21 tests)
+- 57 new tests, all green. Zero regressions across 36 runtime + 94 MCP = 187 total.
 
-**State:** All 51 streaming tests green. AgentRuntime now supports both sync (`generate`/`run`) and streaming (`generateStream`/`runStream`) modes.
+**State:** P0 progress: 5/11 DONE. Tool infrastructure complete — Registry (manages tools) + Protocol (executes ReAct loop using registry). Next up: #5 Tool Descriptor System or #7 Agent Configuration System.
 
-**Next:** TBD — Boss's direction.
+**Next:** P0 #5 (Tool Descriptor System) or P0 #7 (Agent Configuration System) — Boss's direction.

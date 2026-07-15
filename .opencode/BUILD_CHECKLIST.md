@@ -258,3 +258,14 @@ These were found and fixed in P0 fixes. Check for these patterns in new code:
 - [ ] **Playwright is a runtime dep for AI browser agents** — `playwright install chromium` must run after `npm install` but before the smoke test. Without it, the Web Browser Agent (#141) starts but every tool returns "not available — install playwright" errors, wasting user debugging time.
 - [ ] **Uninstall must also stop running processes** — Before removing files, the uninstaller must `pkill` (Linux) or `Stop-Process` (Windows) any running `node`, `tsx`, `vite` processes from the install directory. Failing to do so leaves orphan servers and dangling port bindings.
 - [ ] **Cross-platform PATH/prefix patterns** — `npx` is `npx.cmd` on Windows, `npx` on Linux/macOS. Always use `process.platform === 'win32' ? 'npx.cmd' : 'npx'` when spawning npx from Node scripts. In bash, `npx` works everywhere. In PowerShell, use `npx` (no `.cmd` needed — PowerShell resolves it).
+
+### Tool Registry
+- [ ] **ToolRegistry.execute() returns ToolResult, not raw value** — Always returns `{ toolCallId, name, result, error, duration }`. Never throw from `execute()` — errors are captured in `ToolResult.error`. Callers should check `result.error` instead of try/catch.
+- [ ] **ToolRegistry.register() validates tool** — Throws if `name` is empty or `execute` is not a function. Always check `tool.name` and `typeof tool.execute === 'function'` before calling `register()`.
+- [ ] **ToolRegistry.buildToolSystemPrompt() merges with existing prompts** — Returns empty string when no tools registered. Callers must `[systemPrompt, registry.buildToolSystemPrompt()].filter(Boolean).join('\n')` — never prepend with bare concatenation that adds a leading newline.
+- [ ] **ToolRegistry.filterByTag uses OR semantics** — `filterByTags(['a', 'b'])` matches tools with tag `a` OR tag `b`. Not AND. Use separate filter calls for AND semantics.
+
+### Tool-Use Protocol (ReAct)
+- [ ] **Mock LLM responses must alternate** — Tests mocking `generate()` for ReAct loops must use `mockResolvedValueOnce()` for tool-call responses followed by `mockResolvedValue()` for plain-text responses. Never `mockResolvedValue()` with tool calls — the protocol will loop until `maxIterations` since mock returns the same tool call every time.
+- [ ] **ToolUseProtocol returns per-step trace** — Each `ReActStep` has `iteration`, `prompt`, `systemPrompt`, `llmResponse`, `parsedToolCalls`, `toolResults`, `textOutput`, `durationMs`. Don't flatten — use the step trace for debugging and observability.
+- [ ] **Duplicate tool call deduplication** — The tool call parser deduplicates identical ````tool_call```` blocks by content hash. This prevents the same tool from being executed twice when the LLM repeats a tool call in the same response. Tests must verify this doesn't swallow legitimate duplicate calls to the same tool with different args.
