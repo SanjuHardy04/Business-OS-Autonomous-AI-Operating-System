@@ -215,8 +215,9 @@
   - `server/agents/manifests/health-probes.ts` — HealthProbeRunner (smoke check, HTTP check, evaluateAgent), HealthProbeStore (result history, status tracking), ProbeConfig, computeStatus
   - `server/agents/manifests/__tests__/health-probes.test.ts` — 27 tests, 46 expects, all passing
 
-- [ ] **37. Agent State Management** — Current status (running/paused/errored), last active, config version.
-  - `server/agents/manifests/state.ts`
+- [x] **37. Agent State Management** — Current status (running/paused/errored), last active, config version.
+  - `server/agents/manifests/state.ts` — AgentStateStore (transition, setStatus, bumpConfigVersion, getHistory, session tracking), VALID_TRANSITIONS state machine, StateTransitionError
+  - `server/agents/manifests/__tests__/state.test.ts` — 32 tests, 69 expects, all passing
 
 ### P2-C: Multi-Provider & Routing
 
