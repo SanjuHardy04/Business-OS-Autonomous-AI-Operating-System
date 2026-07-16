@@ -365,10 +365,10 @@ Your SaaS App (ANY app — AI writing tool, CRM, task manager, analytics, etc.)
 The build follows this strict sequential pipeline. Never skip ahead.
 
 ```
-PIPELINE 1 (ACTIVE):  AGENT_RUNTIME_BUILD_TODO.md   → 136 items, 100%
-     ↓ (when 100% done)
+PIPELINE 1 (ACTIVE):  AGENT_RUNTIME_BUILD_TODO.md   → 136 items, 50/136 done (P0:11/11, P1:19/22, P2:20/21)
+      ↓ (when 100% done)
 PIPELINE 2 (HOLD):    MISSING_FEATURES_TODO.md       → 156 systems, 100%
-     ↓ (when 100% done)
+      ↓ (when 100% done)
 PIPELINE 3 (HOLD):    MONTH1_BUILD_PLAN.md           → starts only after P2 is 100% done
 ```
 
@@ -380,6 +380,8 @@ PIPELINE 3 (HOLD):    MONTH1_BUILD_PLAN.md           → starts only after P2 is
 ## 8. THE 131 SYSTEMS ROADMAP
 
 All 156 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: 11/11 shipped** (#19 AI Memory & Context System + #146 Workflow Orchestrator now built) + **Phase 15: 1/4 done** (#131 Business OS Bible). **Addendum: 14 new systems added** (#132-#145 from 8-repo analysis). **Plus: 5-Layer Cost Optimization System** with **Custom Provider System** — runtime-extensible AI providers + per-agent model overrides.
+
+**Separate Active Track — Agent Runtime Pipeline (`AGENT_RUNTIME_BUILD_TODO.md`):** **50/136 complete** as of 2026-07-16. P0 (Agent Runtime + Intelligence) ✅ 11/11, P1 (Orchestration + Context + Error Recovery) ✅ 19/22, P2 (Security + Manifests + Routing) ✅ 20/21. Next: P3 (Plugins + Blueprint + CLI + Streaming, #51-#59). Note: this is the active build loop, tracked in `memory/plans/`, NOT the 131-systems roadmap above.
 
 ### ✅ Phase 1 COMPLETE — Foundation (Systems 1-10)
 | # | System | Status | Key Files |
@@ -583,6 +585,29 @@ All 156 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | `fs.openSync(tmp, 'r')` + `fs.fsyncSync(fd)` on read-only fd → EPERM on Windows (fd never closed) | #44/134 Prompts | Removed fsync entirely (writeFileSync already flushes) |
 | `renameSync(tmp, dst)` fails on Windows when dst exists (missing `unlinkSync` guard) | #19 Memory | `if (existsSync(dst)) unlinkSync(dst)` before rename in 6 stores |
 | Memory benchmark ITERATIONS=500/BATCH_SIZE=70 too large for Windows | #19 Memory | Reduced ITERATIONS 500→100, BATCH_SIZE 70→30 (67s→3.59s) |
+
+### Agent Runtime Pipeline ✅ P0+P1+P2 = 50/136 (2026-07-16) — `server/agents/`
+Source of truth: `memory/plans/AGENT_RUNTIME_BUILD_TODO.md`. Active build loop.
+
+| Module | Files | What it does |
+|---|---|---|
+| **Queue** | `server/agents/queue.ts`, `routes/agent-queue.ts`, `index.ts` | Per-agent priority task queue (P1-P5), events, stats, 14 REST endpoints, 49 tests |
+| **Sessions** | `server/agents/session/manager.ts`, `routes/agent-sessions.ts` | Per-client session lifecycle, ChatGPT-style API, 53 tests |
+| **Streaming** | `server/agents/streaming/*.ts`, `anthropic-stream.ts` | SSE stream, thinking_delta emission, tool calls, 59 tests |
+| **Intelligence** | `server/agents/intelligence/{planner,executor,reasoner,refiner,guardrails,monitor}.ts`, `index.ts` | Multi-step planning, self-reflection, 5-layer guardrails, 40 tests |
+| **Orchestration** | `server/agents/pipelines/{sequential,manager-worker,swarm}.ts` | #12-#14 pipeline strategies, 19 tests |
+| **Subagent** | `server/agents/subagent/{spawn,config,steering}.ts`, `steering-*.ts` | #15-#18 spawning, depth control, orphan recovery, runtime steering, 22 tests |
+| **Context** | `server/agents/context/{assembly,maintenance,compression,search,budget}.ts` | #19-#21, #29-#30 context mgmt + retrieval + budget, 78 tests |
+| **Errors/Recovery** | `server/agents/errors/{unicode,auth,bad-json,timeout,provider-fallback,self-heal-tools}.ts` | #22-#27 error recovery suite, 189 tests |
+| **Prompts** | `server/agents/prompts/templates.ts` | #28 agent prompt templates, 18 tests |
+| **Security** | `server/agents/security/{redact,ssrf,runner,tool-access,input-validation,permissions,credential-manager,audit-trail,dangerous-tools,rate-limiter,prompt-injection}.ts` | #31-#34, #41-#47 NemoClaw security, 379 tests |
+| **Manifests** | `server/agents/manifests/{manifest-types,manifest-store,manifest-loader,manifest-routes,manifest-seeds,health-probes,state}.ts` | #35-#37 YAML manifests + health probes + state machine, 78 tests |
+| **Routing** | `server/agents/routing/{provider-router,provider-failover,hybrid-local-cloud,cost-tracker,complexity-router,health-monitor}.ts` | #38-#40, #48-#50 multi-provider + cost + health, 122 tests |
+
+**Verification:** Each module ships with its own `__tests__/*.test.ts` suite via `bun test`. Zero regressions across all combined suites.
+
+**Deferred (not part of active loop):** P1 M8 (autonomous agent memory), K1/K2 (agent marketplace); P2 G9 (Akari DM integration). P3-P5 (#51-#136) pending Boss direction.
+
 
 ---
 

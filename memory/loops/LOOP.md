@@ -12,9 +12,9 @@
 | Loop Name | `agent-runtime-build-loop` |
 | Target File | `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` |
 | Total Features | 136 (P0-P5 + G1-G10 + M1-M8 + K1-K7 + S1-S10) |
-| Current Phase | P1 — Orchestration + Context + Error Recovery |
-| Progress | **11/11 P0 ✅ + 10/22 P1 ✅ = 21/136 total** |
-| Next Item | #22 Unicode Error Recovery (P1-D start) |
+| Current Phase | P2 — Security + Manifests + Routing + Akari DM ✅ COMPLETE |
+| Progress | **50/136 total** (P0: 11/11 ✅, P1: 19/22 ✅, P2: 20/21 ✅) |
+| Next Item | P3 — Plugins + Blueprint + CLI + Streaming (#51-#59, 9 items) |
 
 ---
 
@@ -106,11 +106,20 @@ Loop does NOT auto-trigger on cron. Only runs on your command.
 - [x] #20 Context Maintenance
 - [x] #21 Context Compression
 
-**P1-D: Error Recovery ⏸ 0/6:**
-- [ ] #22-#27 — next batch
+**P1-D: Error Recovery ✅ 6/6 COMPLETE:**
+- [x] #22 Unicode Error Recovery
+- [x] #23 Auth/Key Expiry Recovery
+- [x] #24 Bad JSON Recovery
+- [x] #25 Network Timeout Recovery
+- [x] #26 Provider Fallback Chain
+- [x] #27 Self-Healing Tool Calls
 
-**P1-E: Prompt & Context Utils ⏸ 0/3:**
-- [ ] #28-#30 — after P1-D
+**P1-E: Prompt & Context Utils ✅ 3/3 COMPLETE:**
+- [x] #28 Agent Prompt Templates
+- [x] #29 Conversation Search & Retrieval
+- [x] #30 Context Window Budget Management
 
-**P1+ (M8, K1, K2) ⏸ 0/3:**
-- [ ] M8, K1 (DAG Engine), K2 (Virtual Context) — deferred
+**P1+ (M8, K1, K2) — deferred to later pipeline**
+
+**P2 — Security + Manifests + Routing + Akari DM ✅ 20/21 COMPLETE:**
+- [x] #31-#50 all built with tests (see AGENT_RUNTIME_BUILD_TODO.md for detail)

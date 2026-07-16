@@ -23,3 +23,20 @@ Format: `| YYYY-MM-DD | Time | Session Type | Items Built | Attempts | Outcome |
 | 2026-07-16 | — | BUILD | #32 SSRF Prevention | 1 | ✅ | 4 exports (validateUrl/assertSafeUrl sync+async), DNS resolution, private IP blocking (IPv4+IPv6), internal hostname blocking, protocol restriction, custom allowlists. 54 tests (79 expect), zero regressions. STATE.md: 32/136. P2: 2/21. |
 | 2026-07-16 | — | BUILD | #33 Runner Security | 1 | ✅ | 6 exports (rejectNUL, quoteShellArg/Args, buildShellCommand, validateSandboxName, sanitizeOutput, detectShellInjection, validateRunnerInput). 52 tests, zero regressions. STATE.md: 33/136. P2: 3/21. |
 | 2026-07-16 | — | BUILD | #34 Tool Allowlists/Denylists | 1 | ✅ | 8 exports (get/set/remove/check/enforce/sync/seed/health). 6-step enforcement with priority overrides. 32 tests, zero regressions. STATE.md: 34/136. P2: 4/21. |
+| 2026-07-16 | — | BUILD | #35 YAML Agent Manifests | 1 | ✅ | Types + store + loader + routes + 3 seeds. 19 tests, zero regressions. STATE.md: 35/136. P2: 5/21. |
+| 2026-07-16 | — | BUILD | #36 Agent Health Probes | 1 | ✅ | HealthProbeRunner + store + ProbeConfig + computeStatus. 27 tests, zero regressions. STATE.md: 36/136. P2: 6/21. |
+| 2026-07-16 | — | BUILD | #37 Agent State Management | 1 | ✅ | AgentStateStore + VALID_TRANSITIONS + StateTransitionError. 32 tests, zero regressions. STATE.md: 37/136. P2: 7/21. |
+| 2026-07-16 | — | BUILD | #38 Multi-Provider Router | 1 | ✅ | RoutingRule + RoutingTable + MultiProviderRouter + globMatch. 31 tests, zero regressions. STATE.md: 38/136. P2: 8/21. |
+| 2026-07-16 | — | BUILD | #39 Auto Provider Failover | 1 | ✅ | ProviderFailover + retry/backoff + failover log. 19 tests, zero regressions. STATE.md: 39/136. P2: 9/21. |
+| 2026-07-16 | — | BUILD | #40 Hybrid Local/Cloud | 1 | ✅ | HybridLocalCloud + shouldEscalate + cloud fallback. 15 tests, zero regressions. STATE.md: 40/136. P2: 10/21. |
+| 2026-07-16 | — | BUILD | #41 Tool Input Validation | 1 | ✅ | validateToolArgs + JSON Schema + path traversal + dangerous patterns. 31 tests, zero regressions. STATE.md: 41/136. P2: 11/21. |
+| 2026-07-16 | — | BUILD | #42 Agent Permission System | 1 | ✅ | PermissionManager + role hierarchy + wildcard + cache. 32 tests, zero regressions. STATE.md: 42/136. P2: 12/21. |
+| 2026-07-16 | — | BUILD | #43 Credential Manager | 1 | ✅ | CredentialManager + encrypted storage + pools + rotate. 27 tests, zero regressions. STATE.md: 43/136. P2: 13/21. |
+| 2026-07-16 | — | BUILD | #44 Audit Trail | 1 | ✅ | AuditTrail + SHA-256 hash chain + verifyIntegrity + export/import. 23 tests, zero regressions. STATE.md: 44/136. P2: 14/21. |
+| 2026-07-16 | — | BUILD | #45 Dangerous Tool Guard | 1 | ✅ | DangerousToolGuard + 15 rules + approval flow + timeout. 31 tests, zero regressions. STATE.md: 45/136. P2: 15/21. |
+| 2026-07-16 | — | BUILD | #46 Rate Limiter | 1 | ✅ | RateLimiter + sliding window + groups. 24 tests, zero regressions. STATE.md: 46/136. P2: 16/21. |
+| 2026-07-16 | — | BUILD | #47 Prompt Injection Guard | 1 | ✅ | PromptInjectionGuard + 22 patterns/7 categories + sanitize. 40 tests, zero regressions. STATE.md: 47/136. P2: 17/21. |
+| 2026-07-16 | — | BUILD | #48 Model Cost Tracker | 1 | ✅ | ModelCostTracker + pricing + budgets + alerts. 21 tests, zero regressions. STATE.md: 48/136. P2: 18/21. |
+| 2026-07-16 | — | BUILD | #49 Task Complexity Router | 1 | ✅ | TaskComplexityRouter + 11 factors + weighted scoring. 21 tests, zero regressions. STATE.md: 49/136. P2: 19/21. |
+| 2026-07-16 | — | BUILD | #50 Provider Health Monitor | 1 | ✅ | ProviderHealthMonitor + check functions + recovery. 15 tests, zero regressions. STATE.md: 50/136. P2: 20/21 ✅. |
+| 2026-07-16 | — | MILESTONE | P2 COMPLETE (20/21, 1 deferred: Akari DM) | — | ✅ | P0 (11/11) + P1 (19/22) + P2 (20/21) = 50/136 total. Agent Runtime pipeline: security, manifests, routing all done. Next: P3 Plugins+Blueprint+CLI+Streaming (#51-#59). |

@@ -10,81 +10,101 @@
 |---|---|
 | Date | 2026-07-16 |
 | Loop Status | READY |
-| Current Phase | P2 — Security + Manifests + Routing + Akari DM ⏳ Active |
-| Progress | 42/136 total (P0: 11/11 ✅, P1-A: 2/2 ✅, P1-B: 3/3 ✅, P1-C: 5/5 ✅, P1-D: 6/6 ✅, P1-E: 3/3 ✅, P2: 12/21 ✅) |
-| Next Item | #43 Credential Manager |
+| Current Phase | P2 — Security + Manifests + Routing + Akari DM ✅ COMPLETE |
+| Progress | 50/136 total (P0: 11/11 ✅, P1: 19/22 ✅, P2: 20/21 ✅) |
+| Next Item | P3 — Plugins + Blueprint + CLI + Streaming (#51-#59, 9 items) |
 | Attempt Count (current item) | 0 |
 | Feature Failures Total | 0 |
 | Last Failure Reason | — |
-| Readiness Level | L1 — Report |
+| Readiness Level | L2 — Assisted |
 
 ---
 
-## COMPLETED ITEMS
+## COMPLETED ITEMS (P0 + P1 + P2 — 50 items)
 
-| # | Item | File | Tests | Built |
-|---|---|---|---|---|
-| 1 | AgentRuntime class | `server/agents/agent-runtime.ts` | 26 ✅ | ✅ |
-| 2 | Streaming AI Provider | `server/ai/*-stream.ts` + `router.ts` | 41 + 10 ✅ | ✅ |
-| 3 | Tool Registry | `server/agents/tool-registry.ts` | 36 ✅ | ✅ |
-| 4 | Tool-Use Protocol (ReAct) | `server/tools/protocol.ts` | 21 ✅ | ✅ |
-| 5 | Tool Descriptor System | `server/tools/descriptor*.ts` | 32 + 18 ✅ | ✅ |
-| 6 | Wire Up Existing Infrastructure | Routes + runtime integration | ✅ | ✅ |
-| 10 | Agent Event Emitter | `server/agents/stream-types.ts` | ✅ | ✅ |
-| 7 | Agent Configuration System | `server/agents/agent-config-types.ts` + `agent-config-store.ts` + `agent-config-seeds.ts` + `routes/agent-config.ts` | 39 ✅ | ✅ |
-| 8 | Agent Lifecycle Management | `server/agents/lifecycle.ts` + `routes/agents.ts` (lifecycle routes) | 46 ✅ | ✅ |
-| 9 | Agent Session Manager | `server/agents/session-manager.ts` + `server/agents/session-types.ts` + `server/agents/session-store.ts` + `routes/agents.ts` (session routes) | 40 ✅ | ✅ |
-| 11 | Agent Queue System | `server/agents/queue.ts` + `server/routes/agent-queue.ts` | 49 ✅ | ✅ |
-| 12 | Sequential Pipeline | `server/agents/pipelines/sequential.ts` | ✅ | ✅ |
-| 13 | Manager-Worker Pipeline | `server/agents/pipelines/manager-worker.ts` | ✅ | ✅ |
-| 14 | Swarm (MoA) | `server/agents/pipelines/swarm.ts` | ✅ | ✅ |
-| 15 | Orchestrator-Worker | `server/agents/pipelines/orchestrator-worker.ts` | ✅ | ✅ |
-| 16 | Supervisor | `server/agents/pipelines/supervisor.ts` | ✅ | ✅ |
-| 17 | Steering Override | `server/agents/pipelines/steering-override.ts` | ✅ | ✅ |
-| 18 | Tool Execution Result Router | `server/agents/tool-result-router.ts` | ✅ | ✅ |
-| 19 | LLM Fallback (Smart Retry) | `server/agents/llm-fallback.ts` | ✅ | ✅ |
-| 20 | Cost Limiter | `server/agents/cost-limiter.ts` | ✅ | ✅ |
-| 21 | Token Tracker | `server/agents/token-tracker.ts` | ✅ | ✅ |
-| 24 | Bad JSON Recovery | `server/agents/errors/bad-json.ts` | 40 ✅ | ✅ |
-| 22 | Unicode Error Recovery | `server/agents/errors/unicode.ts` | 29 ✅ | ✅ |
-| 25 | Network Timeout Recovery | `server/agents/errors/timeout.ts` | 36 ✅ | ✅ |
-| 27 | Self-Healing Tool Calls | `server/agents/errors/self-heal-tools.ts` | 26 ✅ | ✅ |
-| 23 | Auth/Key Expiry Recovery | `server/agents/errors/auth.ts` | 28 ✅ | ✅ |
-| 26 | Provider Fallback Chain | `server/agents/errors/provider-fallback.ts` | 20 ✅ | ✅ |
-| 28 | Agent Prompt Templates | `server/agents/prompts/templates.ts` | 18 ✅ | ✅ |
-| 30 | Context Window Budget Management | `server/agents/context/budget.ts` | 25 ✅ | ✅ |
-| 29 | Conversation Search & Retrieval | `server/agents/context/search.ts` | 21 ✅ | ✅ |
-| 31 | Secret Redaction | `server/agents/security/redact.ts` | 27 ✅ | ✅ |
-| 32 | SSRF Prevention | `server/agents/security/ssrf.ts` | 54 ✅ | ✅ |
-| 33 | Runner Security | `server/agents/security/runner.ts` | 52 ✅ | ✅ |
-| 34 | Tool Allowlists/Denylists | `server/agents/security/tool-access.ts` | 32 ✅ | ✅ |
-| 35 | YAML Agent Manifests | `server/agents/manifests/manifest-types.ts` + `manifest-store.ts` + `manifest-loader.ts` + `manifest-routes.ts` + `manifest-seeds.ts` | 19 ✅ | ✅ |
+Full itemized list lives in `memory/plans/AGENT_RUNTIME_BUILD_TODO.md`. Summary by phase:
 
----
+**P0 — Agent Runtime + Intelligence (11/11 ✅)**
+| # | Item | Tests |
+|---|---|---|
+| 1 | AgentRuntime class | 26 ✅ |
+| 2 | Streaming AI Provider | 41 + 10 ✅ |
+| 3 | Tool Registry | 36 ✅ |
+| 4 | Tool-Use Protocol (ReAct) | 21 ✅ |
+| 5 | Tool Descriptor System | 32 + 18 ✅ |
+| 6 | Wire Up Existing Infrastructure | ✅ |
+| 7 | Agent Configuration System | 39 ✅ |
+| 8 | Agent Lifecycle Management | 46 ✅ |
+| 9 | Agent Session Manager | 40 ✅ |
+| 10 | Agent Event Emitter | ✅ |
+| 11 | Agent Queue System | 49 ✅ |
 
-## COMPLETED: #11 Agent Queue System
+**P1 — Orchestration + Context + Error Recovery (19/22 ✅)**
+| # | Item | Tests |
+|---|---|---|
+| 12 | Sequential Pipeline | ✅ |
+| 13 | Manager-Worker | ✅ |
+| 14 | Swarm (MoA) | ✅ |
+| 15 | Subagent Spawning + Orphan Recovery | 13 ✅ |
+| 16 | Subagent Depth Control | 3 ✅ |
+| 17 | Orphan Recovery (merged into #15) | — |
+| 18 | Subagent Steering | 6 ✅ |
+| 19 | Context Assembly | 7 ✅ |
+| 20 | Context Maintenance | 7 ✅ |
+| 21 | Context Compression | 7 ✅ |
+| 22 | Unicode Error Recovery | 29 ✅ |
+| 23 | Auth/Key Expiry Recovery | 28 ✅ |
+| 24 | Bad JSON Recovery | 40 ✅ |
+| 25 | Network Timeout Recovery | 36 ✅ |
+| 26 | Provider Fallback Chain | 20 ✅ |
+| 27 | Self-Healing Tool Calls | 26 ✅ |
+| 28 | Agent Prompt Templates | 18 ✅ |
+| 29 | Conversation Search & Retrieval | 21 ✅ |
+| 30 | Context Window Budget Management | 25 ✅ |
 
-| Field | Value |
-|---|---|
-| File | `server/agents/queue.ts` |
-| Tests | 49 ✅ |
-| Routes | `server/routes/agent-queue.ts` at `/api/agent-queue` |
-| Description | Per-agent priority queues (P1-P5), FIFO within priority, events (enqueued/started/completed/failed/cancelled/promoted), stats tracking, singleton export |
-| Why | No queue = requests dropped when agent is busy |
+**P2 — Security + Manifests + Routing + Akari DM (20/21 ✅)**
+| # | Item | Tests |
+|---|---|---|
+| 31 | Secret Redaction | 27 ✅ |
+| 32 | SSRF Prevention | 54 ✅ |
+| 33 | Runner Security | 52 ✅ |
+| 34 | Tool Allowlists/Denylists | 32 ✅ |
+| 35 | YAML Agent Manifests | 19 ✅ |
+| 36 | Agent Health Probes | 27 ✅ |
+| 37 | Agent State Management | 32 ✅ |
+| 38 | Multi-Provider Router | 31 ✅ |
+| 39 | Auto Provider Failover | 19 ✅ |
+| 40 | Hybrid Local/Cloud | 15 ✅ |
+| 41 | Tool Input Validation | 31 ✅ |
+| 42 | Agent Permission System | 32 ✅ |
+| 43 | Credential Manager | 27 ✅ |
+| 44 | Audit Trail | 23 ✅ |
+| 45 | Dangerous Tool Guard | 31 ✅ |
+| 46 | Rate Limiter | 24 ✅ |
+| 47 | Prompt Injection Guard | 40 ✅ |
+| 48 | Model Cost Tracker | 21 ✅ |
+| 49 | Task Complexity Router | 21 ✅ |
+| 50 | Provider Health Monitor | 15 ✅ |
 
 ---
 
 ## PENDING ITEMS
 
-| # | Item | Files | Tests | Built |
-|---|---|---|---|---|
-| 35 | YAML Agent Manifests | `manifest-types.ts` + `manifest-store.ts` + `manifest-loader.ts` + `manifest-routes.ts` + `manifest-seeds.ts` | 19 ✅ | ✅ |
-| 36 | Agent Health Probes | `health-probes.ts` | 27 ✅ | ✅ |
-| 37 | Agent State Management | `state.ts` | 42 ✅ | ✅ |
-| 38 | Multi-Provider Router | `routing/provider-router.ts` | 31 ✅ | ✅ |
-| 39 | Auto Provider Failover | `routing/provider-failover.ts` | 19 ✅ | ✅ |
+**P3 — Plugins + Blueprint + CLI + Streaming (0/9, next)**
+| # | Item |
+|---|---|
+| 51 | Plugin System |
+| 52 | Plugin SDK |
+| 53 | Blueprint System |
+| 54 | Agent Checkpoints |
+| 55 | CLI Tool |
+| 56 | Streaming Event Protocol UI |
+| 57 | Plugin Registry & Marketplace |
+| 58 | Agent Template System |
+| 59 | CLI Auto-completion & Help |
 
-P2 active (9/21). Next: #40 Hybrid Local/Cloud (`server/agents/routing/hybrid-local-cloud.ts`)
+**P4 — Advanced Features + RAG + Voice + GenUI (0/33, deferred)**
+**P5 — Platform Infrastructure + Arena + NoCo (0/18, deferred)**
 
 ---
 

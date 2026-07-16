@@ -86,6 +86,8 @@ import { rehydrateFromDisk, startRetentionScheduler, updateTraceConfig } from '.
 import { initOtel, shutdownOtel, configureOtel } from './observability/otel';
 import psycheEngineRoutes from './routes/psyche-engine';
 import acquisitionRoutes from './routes/acquisition';
+import resilienceRoutes from './routes/resilience';
+import { bootstrapResilienceDepartment } from './resilience';
 
 initDataDir();
 initKeystore();
@@ -307,6 +309,8 @@ _appTimers.add(setInterval(() => {
   }).catch(e => logger.warn('[INDEX] runAllPromotionChecks failed', (e as Error)?.message));
 }, FIVE_MINUTES_MS));
 
+bootstrapResilienceDepartment();
+
 const app = new Hono();
 
 const corsOrigins = process.env.CORS_ORIGINS
@@ -362,6 +366,7 @@ app.route('/api/observability', observabilityRoutes);
 app.route('/api/prompts', promptsRoutes);
 app.route('/api/kill-switch', killSwitchRoutes);
 app.route('/api/department-instructions', departmentInstructionsRoutes);
+app.route('/api/resilience', resilienceRoutes);
 import { createCommRouter } from './routes/comm';
 app.route('/api/comm', createCommRouter(commServices));
 import mcpRoutes from './routes/mcp';

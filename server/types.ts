@@ -11,7 +11,7 @@ export interface AgentLog {
 
 export type AgentTier = 'orchestrator' | 'head' | 'worker';
 
-export type DepartmentId = 'exec-ops' | 'sec-risk' | 'engineering' | 'marketing' | 'sales';
+export type DepartmentId = 'exec-ops' | 'sec-risk' | 'engineering' | 'marketing' | 'sales' | 'resilience';
 
 export const DEPARTMENTS: { id: DepartmentId; name: string; icon: string }[] = [
   { id: 'exec-ops', name: 'Executive & Financial Operations', icon: '' },
@@ -19,6 +19,7 @@ export const DEPARTMENTS: { id: DepartmentId; name: string; icon: string }[] = [
   { id: 'engineering', name: 'Core Engineering & Product Delivery', icon: '' },
   { id: 'marketing', name: 'Marketing, Growth & Analytics', icon: '' },
   { id: 'sales', name: 'Sales, Intelligence & Support', icon: '' },
+  { id: 'resilience', name: 'Resilience & Self-Healing', icon: '' },
 ];
 
 export interface Agent {

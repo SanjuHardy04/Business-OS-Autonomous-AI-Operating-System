@@ -613,3 +613,90 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 - Edge cases (10): clear all, clear completed only, empty queue peek/dequeue/stats, re-enqueue after complete, 5 agents with mixed tasks, large queue same priority, all agents busy, promote empty agent, cancel already running
 
 **Result:** 49/49 tests pass. P0 Agent Runtime: 11/11 COMPLETE. Next: P1 Multi-Agent Orchestration (#12 Sequential Pipeline).
+
+---
+
+## 2026-07-16 -- P1: Orchestration + Context + Error Recovery — 19/22 COMPLETE
+
+**P1-A — Multi-Agent Orchestration (3/3 ✅)**
+- **#12 Sequential Pipeline** — `server/agents/pipelines/sequential.ts` (80 loc, 7 tests ✅)
+- **#13 Manager-Worker** — `server/agents/pipelines/manager-worker.ts` (120 loc, 6 tests ✅)
+- **#14 Swarm (MoA)** — `server/agents/pipelines/swarm.ts` (100 loc, 6 tests ✅)
+
+**P1-B — Subagent System (4/4 ✅)**
+- **#15 Subagent Spawning + Orphan Recovery** — `server/agents/subagent/spawn.ts` (164 loc, 13 tests ✅)
+- **#16 Subagent Depth Control** — `server/agents/subagent/config.ts` (18 loc, 3 tests ✅)
+- **#17 Orphan Recovery** — merged into #15 spawn.ts (no separate file)
+- **#18 Subagent Steering** — `server/agents/subagent/steering.ts` (96 loc, 6 tests ✅)
+
+**P1-C — Context Management (3/3 ✅)**
+- **#19 Context Assembly** — `server/agents/context/assembly.ts` (7 tests ✅)
+- **#20 Context Maintenance** — `server/agents/context/maintenance.ts` (7 tests ✅)
+- **#21 Context Compression** — `server/agents/context/compression.ts` (7 tests ✅)
+
+**P1-D — Error Recovery (6/6 ✅)**
+- **#22 Unicode Error Recovery** — `server/agents/errors/unicode.ts` (29 tests ✅)
+- **#23 Auth/Key Expiry Recovery** — `server/agents/errors/auth.ts` (28 tests ✅)
+- **#24 Bad JSON Recovery** — `server/agents/errors/bad-json.ts` (40 tests ✅)
+- **#25 Network Timeout Recovery** — `server/agents/errors/timeout.ts` (36 tests ✅)
+- **#26 Provider Fallback Chain** — `server/agents/errors/provider-fallback.ts` (20 tests ✅)
+- **#27 Self-Healing Tool Calls** — `server/agents/errors/self-heal-tools.ts` (26 tests ✅)
+
+**P1-E — Prompt & Context Utils (3/3 ✅)**
+- **#28 Agent Prompt Templates** — `server/agents/prompts/templates.ts` (18 tests ✅)
+- **#29 Conversation Search & Retrieval** — `server/agents/context/search.ts` (21 tests ✅)
+- **#30 Context Window Budget Management** — `server/agents/context/budget.ts` (25 tests ✅)
+
+**P1 result:** P1-A/B/C/D/E all complete. P1 = 19/22 (M8/K1/K2 deferred to later pipeline). Agent Runtime total now 30/136.
+
+---
+
+## 2026-07-16 -- P2: Security + Manifests + Routing + Akari DM — 20/21 COMPLETE ✅
+
+**P2-A — Security (NemoClaw) (4/4 ✅)**
+- **#31 Secret Redaction** — `server/agents/security/redact.ts` (27 tests ✅)
+- **#32 SSRF Prevention** — `server/agents/security/ssrf.ts` (54 tests ✅)
+- **#33 Runner Security** — `server/agents/security/runner.ts` (52 tests ✅)
+- **#34 Tool Allowlists/Denylists** — `server/agents/security/tool-access.ts` (32 tests ✅)
+
+**P2-B — Agent Manifests (NemoClaw) (3/3 ✅)**
+- **#35 YAML Agent Manifests** — `server/agents/manifests/manifest-types.ts` + `manifest-store.ts` + `manifest-loader.ts` + `manifest-routes.ts` + `manifest-seeds.ts` (19 tests ✅)
+- **#36 Agent Health Probes** — `server/agents/manifests/health-probes.ts` (27 tests ✅)
+- **#37 Agent State Management** — `server/agents/manifests/state.ts` (32 tests ✅)
+
+**P2-C — Multi-Provider & Routing (3/3 ✅)**
+- **#38 Multi-Provider Router** — `server/agents/routing/provider-router.ts` (31 tests ✅)
+- **#39 Auto Provider Failover** — `server/agents/routing/provider-failover.ts` (19 tests ✅)
+- **#40 Hybrid Local/Cloud** — `server/agents/routing/hybrid-local-cloud.ts` (15 tests ✅)
+
+**P2-D — Advanced Security (10/10 ✅)**
+- **#41 Tool Input Validation** — `server/agents/security/input-validation.ts` (31 tests ✅)
+- **#42 Agent Permission System** — `server/agents/security/permissions.ts` (32 tests ✅)
+- **#43 Credential Manager** — `server/agents/security/credential-manager.ts` (27 tests ✅)
+- **#44 Audit Trail** — `server/agents/security/audit-trail.ts` (23 tests ✅)
+- **#45 Dangerous Tool Guard** — `server/agents/security/dangerous-tools.ts` (31 tests ✅)
+- **#46 Rate Limiter** — `server/agents/security/rate-limiter.ts` (24 tests ✅)
+- **#47 Prompt Injection Guard** — `server/agents/security/prompt-injection.ts` (40 tests ✅)
+- **#48 Model Cost Tracker** — `server/agents/routing/cost-tracker.ts` (21 tests ✅)
+- **#49 Task Complexity Router** — `server/agents/routing/complexity-router.ts` (21 tests ✅)
+- **#50 Provider Health Monitor** — `server/agents/routing/health-monitor.ts` (15 tests ✅)
+
+**P2 result:** P2 = 20/21 complete. Agent Runtime total now **50/136**. 1 item deferred (Akari DM — out of scope for build loop).
+
+---
+
+## PIPELINE 1 STATUS — 2026-07-16
+
+> Source of truth: `memory/plans/AGENT_RUNTIME_BUILD_TODO.md`
+
+| Phase | Status | Items | Count |
+|---|---|---|---|
+| P0 — Agent Runtime + Intelligence | ✅ 11/11 | #1-#11 | 11 |
+| P1 — Orchestration + Context + Error Recovery | ✅ 19/22 | #12-#30 (M8/K1/K2 deferred) | 22 |
+| P2 — Security + Manifests + Routing + Akari DM | ✅ 20/21 | #31-#50, G9 | 21 |
+| P3 — Plugins + Blueprint + CLI + Streaming | ⏸ Deferred | #51-#59 | 9 |
+| P4 — Advanced Features + RAG + Voice + GenUI | ⏸ Deferred | #60-#85, G1-G7 | 33 |
+| P5 — Platform Infrastructure + Arena + NoCo | ⏸ Deferred | #86-#101, G8, G10 | 18 |
+| **Total** | **50/136** | | **136** |
+
+**Next:** P3 (Plugins + Blueprint + CLI + Streaming, #51-#59, 9 items) — awaiting Boss direction.

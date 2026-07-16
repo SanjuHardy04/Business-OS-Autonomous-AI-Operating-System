@@ -3,7 +3,7 @@ import type { AgentTier, DepartmentId, Agent } from '../types';
 
 export const AGENT_TIERS = ['orchestrator', 'head', 'worker'] as const;
 export const AGENT_AUTONOMY_LEVELS = [1, 2, 3] as const;
-export const DEPARTMENT_IDS = ['exec-ops', 'sec-risk', 'engineering', 'marketing', 'sales'] as const;
+export const DEPARTMENT_IDS = ['exec-ops', 'sec-risk', 'engineering', 'marketing', 'sales', 'resilience'] as const;
 
 export const AgentConfigSchema = z.object({
   id: z.string().min(1).max(64).regex(/^[a-z0-9-]+$/, 'Agent ID must be lowercase alphanumeric with dashes'),
