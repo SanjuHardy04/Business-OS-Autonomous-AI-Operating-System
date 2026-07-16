@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AethOS — Agent Event Stream</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a30;
+      --text: #e6ecff;
+      --muted: #8a97b8;
+      --start: #34d399;
+      --done: #60a5fa;
+      --tool: #fbbf24;
+      --result: #a78bfa;
+      --ckpt: #22d3ee;
+      --error: #f87171;
+      --border: #243150;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+    .stream-view {
+      max-width: 880px;
+      margin: 0 auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .stream-view__header {
+      padding: 14px 18px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--border);
+      color: var(--muted);
+      text-transform: uppercase;
+      font-size: 12px;
+    }
+    .stream-view__rows { max-height: 70vh; overflow-y: auto; }
+    .stream-row {
+      display: grid;
+      grid-template-columns: 90px 70px 130px 1fr;
+      gap: 12px;
+      padding: 8px 18px;
+      border-bottom: 1px solid rgba(36, 49, 80, 0.5);
+      font-size: 13px;
+      align-items: center;
+    }
+    .stream-row__time { color: var(--muted); }
+    .stream-row__kind { font-weight: 700; }
+    .stream-row__agent { color: var(--text); opacity: 0.85; }
+    .stream-row__payload { color: var(--muted); word-break: break-all; }
+    .stream-row--agent_start .stream-row__kind { color: var(--start); }
+    .stream-row--agent_done .stream-row__kind { color: var(--done); }
+    .stream-row--tool_call .stream-row__kind { color: var(--tool); }
+    .stream-row--tool_result .stream-row__kind { color: var(--result); }
+    .stream-row--checkpoint .stream-row__kind { color: var(--ckpt); }
+    .stream-row--error .stream-row__kind { color: var(--error); }
+    .controls { max-width: 880px; margin: 16px auto 0; display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      background: #1c2742; color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-family: inherit; font-size: 13px;
+    }
+    button:hover { border-color: #3a4d7a; }
+  </style>
+</head>
+<body>
+  <div id="stream"></div>
+  <div class="controls">
+    <button onclick="simulate('agent_start')">Emit start</button>
+    <button onclick="simulate('tool_call')">Emit tool_call</button>
+    <button onclick="simulate('checkpoint')">Emit checkpoint</button>
+    <button onclick="simulate('error')">Emit error</button>
+    <button onclick="view.clear()">Clear</button>
+  </div>
+
+  <script type="module">
+    import { StreamView } from '/server/events/stream-view.ts';
+
+    const view = new StreamView(document.getElementById('stream'));
+    let n = 0;
+    window.simulate = (kind) => {
+      const event = {
+        id: String(++n),
+        kind,
+        agentId: 'ceo-ai',
+        ts: Date.now(),
+        payload: kind === 'tool_call' ? { tool: 'web_search', q: 'agent runtime' } : {},
+      };
+      view.render(event);
+    };
+    // seed a couple of rows
+    simulate('agent_start');
+    simulate('tool_call');
+  </script>
+</body>
+</html>

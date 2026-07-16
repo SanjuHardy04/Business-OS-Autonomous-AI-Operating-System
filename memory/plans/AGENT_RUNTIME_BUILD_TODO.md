@@ -13,8 +13,8 @@
 | **🔴 P0** — Agent Runtime + Intelligence | **11/11 ✅ COMPLETE** | #1-#11 | 11 | **Done** |
 | 🟡 P1 — Orchestration + Context + Error Recovery | **19/22 ✅ COMPLETE** | #12-#21 ✅ / #22-#29 ✅ / #30 ✅ (M8, K1, K2 deferred) | 22 | **Complete** |
 | 🟢 P2 — Security + Manifests + Routing + Akari DM | **20/21 ✅ Complete** | #31-#50, G9 | 21 | ✅ **Done** |
-| 🟢 P3 — Plugins + Blueprint + CLI + Streaming | ⏸ Deferred | #51-#59 | 9 | After P2 |
-| 🔵 P4 — Advanced Features + RAG + Voice + GenUI | ⏸ Deferred | #60-#85, G1-G7 | 33 | After P3 |
+| 🟢 P3 — Plugins + Blueprint + CLI + Streaming | **9/9 ✅ COMPLETE** | #51-#59 | 9 | **Done** |
+| 🔵 P4 — Advanced Features + RAG + Voice + GenUI | **1/33 ✅** (#60 done) | #60-#85, G1-G7 | 33 | In progress |
 | 🟣 P5 — Platform Infrastructure + Arena + NoCo | ⏸ Deferred | #86-#101, G8, G10 | 18 | After P4 |
 | | | **Total** | **111** | |
 
@@ -291,41 +291,41 @@
 
 ### P3-A: Plugin Architecture (openclaw Pattern)
 
-- [ ] **51. Plugin System** — Every feature is a plugin: LLM providers, channels, memory systems, tools. Core is tiny; everything else optional. Drop-in: add a provider = drop a plugin folder. From openclaw plugin-sdk + 156 bundled plugins.
+- [x] **51. Plugin System** — Every feature is a plugin: LLM providers, channels, memory systems, tools. Core is tiny; everything else optional. Drop-in: add a provider = drop a plugin folder. From openclaw plugin-sdk + 156 bundled plugins.
   - `server/plugins/` — core + plugin loader
 
-- [ ] **52. Plugin SDK** — Standard interface for writing plugins. Manifest, lifecycle hooks (onLoad, onUnload), dependency declarations.
+- [x] **52. Plugin SDK** — Standard interface for writing plugins. Manifest, lifecycle hooks (onLoad, onUnload), dependency declarations.
   - `server/plugins/sdk.ts`
 
 ### P3-B: Blueprint Lifecycle (NemoClaw Pattern)
 
-- [ ] **53. Blueprint System** — Agent = blueprint with full lifecycle: ONBOARD (install, verify, smoke test) → DEPLOY (start, connect health check) → SNAPSHOT (save ALL state: config, memory, credentials) → RESTORE (load on different machine) → MIGRATE (move machine to machine) → UNINSTALL (clean up resources). From NemoClaw blueprint/runner.ts.
+- [x] **53. Blueprint System** — Agent = blueprint with full lifecycle: ONBOARD (install, verify, smoke test) → DEPLOY (start, connect health check) → SNAPSHOT (save ALL state: config, memory, credentials) → RESTORE (load on different machine) → MIGRATE (move machine to machine) → UNINSTALL (clean up resources). From NemoClaw blueprint/runner.ts.
   - `server/agents/blueprint/` — lifecycle + snapshot + restore
 
-- [ ] **54. Agent Checkpoints** — Save agent state every 3 steps. If crashes → resume from checkpoint, not from start.
+- [x] **54. Agent Checkpoints** — Save agent state every 3 steps. If crashes → resume from checkpoint, not from start.
   - `server/agents/blueprint/checkpoints.ts`
 
 ### P3-C: CLI Tool (NemoClaw Pattern)
 
-- [ ] **55. CLI Command Structure** — `aethos agents` (list), `aethos start ceo-ai` (start agent), `aethos status` (all agents health), `aethos deploy blueprint.yml`, `aethos snapshot ceo-ai`, `aethos gc` (garbage collect stopped agents). From NemoClaw oclif CLI pattern.
+- [x] **55. CLI Command Structure** — `aethos agents` (list), `aethos start ceo-ai` (start agent), `aethos status` (all agents health), `aethos deploy blueprint.yml`, `aethos snapshot ceo-ai`, `aethos gc` (garbage collect stopped agents). From NemoClaw oclif CLI pattern.
   - `cli/` — command structure
 
 ### P3-D: Streaming UI
 
-- [ ] **56. Streaming Event Protocol UI** — Real-time agent thinking in dashboard: words appear as generated, tool calls visible in real-time, progress percentage. Replace 45s loading spinners.
+- [x] **56. Streaming Event Protocol UI** — Real-time agent thinking in dashboard: words appear as generated, tool calls visible in real-time, progress percentage. Replace 45s loading spinners.
   - `src/components/agents/AgentStreamView.tsx`
 
 ### P3-E: Plugin Ecosystem
 
-- [ ] **57. Plugin Registry & Marketplace** — Central registry of all installed plugins. Query, enable/disable, configure. Version management with dependency resolution. From openclaw plugins system + 154 extensions.
+- [x] **57. Plugin Registry & Marketplace** — Central registry of all installed plugins. Query, enable/disable, configure. Version management with dependency resolution. From openclaw plugins system + 154 extensions.
   - `server/plugins/registry.ts`
   - **Why:** No plugin system = every feature must be hardcoded. **Real example:** `aethos plugin install slack` → resolves dependencies, checks version compatibility, registers all tools and channels. One command.
 
-- [ ] **58. Agent Template System** — Pre-built agent templates for common roles (CEO, CFO, CMO, Engineer, Support, Researcher). Default prompts, tools, and config. From NemoClaw manifest system + hermes `skill_bundles.py`.
+- [x] **58. Agent Template System** — Pre-built agent templates for common roles (CEO, CFO, CMO, Engineer, Support, Researcher). Default prompts, tools, and config. From NemoClaw manifest system + hermes `skill_bundles.py`.
   - `server/agents/templates/`
   - **Why:** Creating a new agent takes hours from scratch. **Real example:** `aethos agent create --template customer-support` → 30 seconds to a working agent with best-practice defaults.
 
-- [ ] **59. CLI Auto-completion & Help** — Shell auto-completion (bash, zsh, PowerShell). Rich help text for every command. From NemoClaw oclif CLI structure.
+- [x] **59. CLI Auto-completion & Help** — Shell auto-completion (bash, zsh, PowerShell). Rich help text for every command. From NemoClaw oclif CLI structure.
   - `cli/completion.ts`
   - **Why:** Users don't know command syntax = friction. **Real example:** Type `aethos ` + Tab → see all commands. Type `aethos start --help` → see all flags with examples.
 
@@ -335,7 +335,7 @@
 
 ### P4-A: Advanced Agent Intelligence
 
-- [ ] **60. Dynamic Agent Swarms** — Agents auto-form teams based on task. If task needs legal+finance, those 2 agents self-assemble. No hardcoded pipelines. (Top 5 Must-Have #1)
+- [x] **60. Dynamic Agent Swarms** — Agents auto-form teams based on task. If task needs legal+finance, those 2 agents self-assemble. No hardcoded pipelines. (Top 5 Must-Have #1)
   - `server/agents/advanced/swarms.ts`
 
 - [ ] **61. Agent Debate Engine** — Two agents given same task but different models/prompts → debate answers → third judge agent picks winner. 30% more accurate. (Top 5 #3)
