@@ -6,13 +6,13 @@
 > **Core loop (~20 lines):** `LLM → tool call → execute → feed back → repeat`
 > **Total scope: 126 build items (P0-P5 + G1-G10 + M1-M8 + K1-K7) + 10 bonus gems (S1-S10) = 136 features`
 
-## 🔥 BUILD STATUS — Current Phase: P1 (Items #12-#30)
+## 🔥 BUILD STATUS — Current Phase: P2 (Items #31-#50, G9)
 
 | Phase | Status | Items | Count | When |
 |-------|--------|-------|-------|------|
 | **🔴 P0** — Agent Runtime + Intelligence | **11/11 ✅ COMPLETE** | #1-#11 | 11 | **Done** |
-| 🟡 P1 — Orchestration + Context + Error Recovery | **18/22 ✅ Active** | #12-#21 ✅ / #22-#28 ✅ / #30 ✅ / #29 ⏳ (M8, K1, K2 deferred) | 22 | **In progress** |
-| 🟠 P2 — Security + Manifests + Routing + Akari DM | ⏸ Deferred | #31-#50, G9 | 21 | After P1 |
+| 🟡 P1 — Orchestration + Context + Error Recovery | **19/22 ✅ COMPLETE** | #12-#21 ✅ / #22-#29 ✅ / #30 ✅ (M8, K1, K2 deferred) | 22 | **Complete** |
+| 🟠 P2 — Security + Manifests + Routing + Akari DM | **4/21 ⏳ Active** | #31-#50, G9 | 21 | **In progress** |
 | 🟢 P3 — Plugins + Blueprint + CLI + Streaming | ⏸ Deferred | #51-#59 | 9 | After P2 |
 | 🔵 P4 — Advanced Features + RAG + Voice + GenUI | ⏸ Deferred | #60-#85, G1-G7 | 33 | After P3 |
 | 🟣 P5 — Platform Infrastructure + Arena + NoCo | ⏸ Deferred | #86-#101, G8, G10 | 18 | After P4 |
@@ -104,7 +104,7 @@
 
 ---
 
-> **🔴 P1-D through P5 are DEFERRED — P0 ✅ P1-A/B/C ✅. Currently building P1-D: Error Recovery (#22-#27).**
+> **🔥 P1 IS COMPLETE (19/22, M8/K1/K2 deferred). Moving to P2: Security + Manifests + Routing + Akari DM (#31-#50).**
 
 ---
 
@@ -148,31 +148,31 @@
 
 ### P1-D: Error Recovery
 
-- [ ] **22. Unicode Error Recovery** — Clean text and retry if LLM returns bad encoding. From hermes.
+- [x] **22. Unicode Error Recovery** — Clean text and retry if LLM returns bad encoding. From hermes.
   - `server/agents/errors/unicode.ts`
 
-- [ ] **23. Auth/Key Expiry Recovery** — Auto-refresh credentials when API key expired. From hermes.
+- [x] **23. Auth/Key Expiry Recovery** — Auto-refresh credentials when API key expired. From hermes.
   - `server/agents/errors/auth.ts`
 
-- [ ] **24. Bad JSON Recovery** — Retry with corrected prompt if LLM returns malformed JSON. From hermes.
+- [x] **24. Bad JSON Recovery** — Retry with corrected prompt if LLM returns malformed JSON. From hermes.
   - `server/agents/errors/bad-json.ts`
 
-- [ ] **25. Network Timeout Recovery** — Retry with longer timeout. From hermes.
+- [x] **25. Network Timeout Recovery** — Retry with longer timeout. From hermes.
   - `server/agents/errors/timeout.ts`
 
-- [ ] **26. Provider Fallback Chain** — If Claude fails → switch to GPT-4 → switch to Gemini. Never breaks. From hermes.
+- [x] **26. Provider Fallback Chain** — If Claude fails → switch to GPT-4 → switch to Gemini. Never breaks. From hermes.
   - `server/agents/errors/provider-fallback.ts`
 
-- [ ] **27. Self-Healing Tool Calls** — If tool returns error, auto-retry with corrected parameters 3 times before escalating.
+- [x] **27. Self-Healing Tool Calls** — If tool returns error, auto-retry with corrected parameters 3 times before escalating.
   - `server/agents/errors/self-heal-tools.ts`
 
 ### P1-E: Prompt & Context Utils
 
-- [ ] **28. Agent Prompt Templates** — Reusable system prompt templates with variable substitution. Pre-built templates for different agent roles (analyst, writer, coder, researcher). From openclaw system-prompt system.
+- [x] **28. Agent Prompt Templates** — Reusable system prompt templates with variable substitution. Pre-built templates for different agent roles (analyst, writer, coder, researcher). From openclaw system-prompt system.
   - `server/agents/prompts/templates.ts`
   - **Why:** Every agent prompt written from scratch = hours of work. **Real example:** Create "Market Analyst" → pick template → fill `industry=tech, region=APAC` → 2 minutes to a working agent.
 
-- [ ] **29. Conversation Search & Retrieval** — Semantic search across all past agent conversations. Find that insight from 3 weeks ago instantly. From hermes `session_search_tool.py`.
+- [x] **29. Conversation Search & Retrieval** — Semantic search across all past agent conversations. Find that insight from 3 weeks ago instantly. From hermes `session_search_tool.py`.
   - `server/agents/context/search.ts`
   - **Why:** No way to find that decision from 3 weeks ago without reading every log. **Real example:** CEO-AI: "What did we decide about Q3 pricing?" → retrieves exact conversation turn from 2 months ago in 2 seconds.
 
@@ -186,25 +186,34 @@
 
 ### P2-A: Security (NemoClaw Patterns)
 
-- [ ] **31. Secret Redaction** — Auto-redact ALL secrets from logs, CLI output, debug dumps. Patterns: `sk-ant-*`, `sk-proj-*`, `nvapi-*`, `ghp_*`, `eyJ*` (JWTs), `-----BEGIN RSA-----`. From NemoClaw security/redact.ts.
+- [x] **31. Secret Redaction** — Auto-redact ALL secrets from logs, CLI output, debug dumps. Patterns: `sk-ant-*`, `sk-proj-*`, `nvapi-*`, `ghp_*`, `eyJ*` (JWTs), `-----BEGIN RSA-----`. From NemoClaw security/redact.ts.
   - `server/agents/security/redact.ts`
 
-- [ ] **32. SSRF Prevention** — DNS pinning: validate every network call destination. Block private IPs (127.0.0.1, 10.x.x.x, 192.168.x.x), internal hostnames, `file://` protocol. From NemoClaw blueprint/ssrf.ts.
+- [x] **32. SSRF Prevention** — DNS pinning: validate every network call destination. Block private IPs (127.0.0.1, 10.x.x.x, 192.168.x.x), internal hostnames, `file://` protocol. From NemoClaw blueprint/ssrf.ts.
   - `server/agents/security/ssrf.ts`
 
-- [ ] **33. Runner Security** — Reject NUL bytes (prevents CVE-2024-2798), quote shell args properly (prevents command injection), redact secrets from output, validate sandbox name (prevents path traversal). From NemoClaw runner.ts.
-  - `server/agents/security/runner.ts`
+- [x] **33. Runner Security** — Reject NUL bytes (prevents CVE-2024-2798), quote shell args properly (prevents command injection), redact secrets from output, validate sandbox name (prevents path traversal). From NemoClaw runner.ts.
+   - `server/agents/security/runner.ts`
+   - `server/agents/security/__tests__/runner.test.ts` — 52 tests all passing
 
-- [ ] **34. Tool Allowlists/Denylists** — Per-agent: which tools are visible, which are blocked. Junior agents don't see `delete_database`.
-  - `server/agents/security/tool-access.ts`
+- [x] **34. Tool Allowlists/Denylists** — Per-agent: which tools are visible, which are blocked. Junior agents don't see `delete_database`.
+   - `server/agents/security/tool-access.ts`
+   - `server/agents/security/__tests__/tool-access.test.ts` — 32 tests all passing
 
 ### P2-B: Agent Manifests (NemoClaw Pattern)
 
-- [ ] **35. YAML Agent Manifests** — One file per agent defining everything: name, runtime, health probes, inference providers, model, memory providers, trust level, required approvals, MCP capabilities. From NemoClaw manifest.yaml pattern.
+- [x] **35. YAML Agent Manifests** — One file per agent defining everything: name, runtime, health probes, inference providers, model, memory providers, trust level, required approvals, MCP capabilities. From NemoClaw manifest.yaml pattern.
+  - `server/agents/manifests/manifest-types.ts` — Zod schemas (AgentManifestSchema + nested RuntimeConfig, HealthProbe, Inference, Memory, Trust, MCP configs)
+  - `server/agents/manifests/manifest-store.ts` — ManifestStore: init seeds, reload from disk, CRUD, health
+  - `server/agents/manifests/manifest-loader.ts` — manifestToAgentConfig bridge, loadAllManifests, loadManifestById
+  - `server/agents/manifests/manifest-routes.ts` — Express routes: GET/POST/DELETE manifests, GET agent-config bridge, GET health
+  - `server/agents/manifests/manifest-seeds.ts` — 3 seed manifests (CEO AI, ExecOps Head, Scheduler)
+  - **Tests:** `server/agents/manifests/__tests__/manifest.test.ts` — 19 tests, 45 expects, all passing
   - `server/agents/manifests/` + `agents/*/manifest.yaml`
 
-- [ ] **36. Agent Health Probes** — `/health` endpoint per agent, smoke commands, timeout config.
-  - `server/agents/manifests/health-probes.ts`
+- [x] **36. Agent Health Probes** — `/health` endpoint per agent, smoke commands, timeout config.
+  - `server/agents/manifests/health-probes.ts` — HealthProbeRunner (smoke check, HTTP check, evaluateAgent), HealthProbeStore (result history, status tracking), ProbeConfig, computeStatus
+  - `server/agents/manifests/__tests__/health-probes.test.ts` — 27 tests, 46 expects, all passing
 
 - [ ] **37. Agent State Management** — Current status (running/paused/errored), last active, config version.
   - `server/agents/manifests/state.ts`

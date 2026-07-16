@@ -10,9 +10,9 @@
 |---|---|
 | Date | 2026-07-16 |
 | Loop Status | READY |
-| Current Phase | P1 — Orchestration + Context + Error Recovery |
-| Progress | 29/136 total (P0: 11/11 ✅, P1-A: 2/2 ✅, P1-B: 3/3 ✅, P1-C: 5/5 ✅, P1-D: 6/6 ✅, P1-E: 2/3 ✅) |
-| Next Item | #29 Conversation Search & Retrieval (build-10 feature 9/9) |
+| Current Phase | P2 — Security + Manifests + Routing + Akari DM ⏳ Active |
+| Progress | 36/136 total (P0: 11/11 ✅, P1-A: 2/2 ✅, P1-B: 3/3 ✅, P1-C: 5/5 ✅, P1-D: 6/6 ✅, P1-E: 3/3 ✅, P2: 6/21 ✅) |
+| Next Item | #37 Agent State Management |
 | Attempt Count (current item) | 0 |
 | Feature Failures Total | 0 |
 | Last Failure Reason | — |
@@ -53,6 +53,12 @@
 | 26 | Provider Fallback Chain | `server/agents/errors/provider-fallback.ts` | 20 ✅ | ✅ |
 | 28 | Agent Prompt Templates | `server/agents/prompts/templates.ts` | 18 ✅ | ✅ |
 | 30 | Context Window Budget Management | `server/agents/context/budget.ts` | 25 ✅ | ✅ |
+| 29 | Conversation Search & Retrieval | `server/agents/context/search.ts` | 21 ✅ | ✅ |
+| 31 | Secret Redaction | `server/agents/security/redact.ts` | 27 ✅ | ✅ |
+| 32 | SSRF Prevention | `server/agents/security/ssrf.ts` | 54 ✅ | ✅ |
+| 33 | Runner Security | `server/agents/security/runner.ts` | 52 ✅ | ✅ |
+| 34 | Tool Allowlists/Denylists | `server/agents/security/tool-access.ts` | 32 ✅ | ✅ |
+| 35 | YAML Agent Manifests | `server/agents/manifests/manifest-types.ts` + `manifest-store.ts` + `manifest-loader.ts` + `manifest-routes.ts` + `manifest-seeds.ts` | 19 ✅ | ✅ |
 
 ---
 
@@ -68,11 +74,12 @@
 
 ---
 
-## PENDING ITEMS (P1-E — build-10 last feature)
+## PENDING ITEMS
 
-| Order | # | Item | File |
-|---|---|---|---|
-| 1 | 29 | Conversation Search & Retrieval | `server/agents/context/search.ts` |
+| 35 | YAML Agent Manifests | `server/agents/manifests/manifest-types.ts` + `manifest-store.ts` + `manifest-loader.ts` + `manifest-routes.ts` + `manifest-seeds.ts` | 19 ✅ | ✅ |
+| 36 | Agent Health Probes | `server/agents/manifests/health-probes.ts` | 27 ✅ | ✅ |
+
+P2 active (6/21). Next: #37 Agent State Management (`server/agents/manifests/state.ts`)
 
 ---
 
