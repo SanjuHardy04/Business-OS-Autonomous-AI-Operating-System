@@ -1,7 +1,11 @@
-# Loop Engineering — Skill Auto-Trigger Map
+# 🔴 Loop Engineering — Skill Auto-Trigger Map — MANDATORY ENFORCEMENT
 
-> **24 skills installed at `.agents/skills/<name>/SKILL.md`**
-> Each phase auto-fires mapped skills in sequence. Conditional skills fire based on feature type.
+> **24 skills installed. RULE 12 (loop-constraints.md) APPLIES: Every skill listed below MUST be loaded via `skill("name")` every phase.**
+> "Always" skills are **MANDATORY** — no exceptions, no shortcuts, no "I already know this".
+> Conditional skills: evaluate the condition truthfully. If condition is true OR ambiguous → `skill("name")`. 
+> Only skip if the condition is **definitively false with proof**.
+> **You do NOT implement a skill's job. You call the skill. The skill does its job.**
+> Violating this is choosing ignorance over expertise. Stop doing that.
 
 ---
 

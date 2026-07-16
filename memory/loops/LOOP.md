@@ -12,9 +12,9 @@
 | Loop Name | `agent-runtime-build-loop` |
 | Target File | `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` |
 | Total Features | 136 (P0-P5 + G1-G10 + M1-M8 + K1-K7 + S1-S10) |
-| Current Phase | P0 (items #1-#11) |
-| Progress | 10/11 DONE (P0), 10/136 total |
-| Next Item | #11 Agent Queue System |
+| Current Phase | P1 — Orchestration + Context + Error Recovery |
+| Progress | **11/11 P0 ✅ + 10/22 P1 ✅ = 21/136 total** |
+| Next Item | #22 Unicode Error Recovery (P1-D start) |
 
 ---
 
@@ -31,37 +31,53 @@ Loop does NOT auto-trigger on cron. Only runs on your command.
 
 ---
 
-## EXECUTION (every trigger)
+## 🔴 EXECUTION (every trigger) — 6-PHASE WORKFLOW IS MANDATORY
+
+**RULE 11 (loop-constraints.md) applies.** All 6 phases MUST fire in order. No skipping. No merging. No reordering.
 
 1. Read `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` — SOLE data source
-2. Read safety constraints from `memory/loops/loop-constraints.md`
-3. Execute phases:
-   - Phase 1 (Triage): count done/remaining, report current phase + next unbuilt feature
-   - Phase 2 (Plan): read the spec, plan build approach
-   - Phase 3 (Build): implement with tests, edge cases, security
-   - Phase 4 (Verify): run tests, check type errors, ensure checklist passes
-   - Phase 5 (Update): mark `[x]` in `AGENT_RUNTIME_BUILD_TODO.md`, update progress counters
-4. After each feature: append to `memory/loop-run-log.md`
-5. 3-attempt cap: same feature fails 3x → STOP, escalate to Boss
-6. P2/P3 files are NEVER accessed. Zero references.
+2. Read `memory/loops/STATE.md` — current position, attempt count
+3. Check `memory/loops/STOP` — abort if present
+4. Read `memory/loops/loop-constraints.md` — ALL rules are binding (esp. Rules 11 & 12)
+5. **Execute ALL 6 phases in order — phase N cannot start until phase N-1 fully completes:**
+
+| Phase | Always Skills (`skill("name")` — MANDATORY) | Conditional Skills | Output |
+|-------|---------------------------------------------|-------------------|--------|
+| **1. Triage** | `skill("using-agent-skills")` + `skill("planning-and-task-breakdown")` + `explain-system` (built-in) | — | Triage report to Boss ✅ |
+| **2. Plan** | `skill("context-engineering")` + `skill("spec-driven-development")` | `skill("interview-me")` if spec unclear, `skill("idea-refine")` if vague, `skill("doubt-driven-development")` for adversarial review | Approved plan ✅ |
+| **3. Build** | `skill("test-driven-development")` + `skill("incremental-implementation")` + `skill("source-driven-development")` + `skill("code-simplification")` | `skill("api-and-interface-design")` if API boundary, `skill("frontend-ui-engineering")` if UI, domain-specific per SKILL-MAP.md | Built + tested ✅ |
+| **4. Verify** | `skill("code-review-and-quality")` + `skill("security-and-hardening")` | `skill("debugging-and-error-recovery")` if tests fail, `skill("doubt-driven-development")` for adversarial review | All checks pass ✅ |
+| **5. Update** | `skill("documentation-and-adrs")` + `skill("git-workflow-and-versioning")` | `skill("deprecation-and-migration")` if deprecated | `[x]` marked, STATE.md updated ✅ |
+| **6. Repeat** | `skill("context-engineering")` + context-save (gstack built-in) | `skill("ci-cd-and-automation")` if new CI needed | Ready for next feature ✅ |
+
+6. After each feature: append to `memory/loops/loop-run-log.md`
+7. **3-attempt cap** — same feature fails 3x → STOP, escalate to Boss
+8. **P2/P3 files are NEVER accessed.** Zero references.
 
 ---
 
-## PHASE ROUTING
+## 🔴 SAFETY RULES (from loop-constraints.md)
 
-| Phase | Skills |
-|---|---|
-| Triage | Read `AGENT_RUNTIME_BUILD_TODO.md`, report next unbuilt feature |
-| Plan | Read feature spec from TODO, design approach |
-| Build | Implement with tests, edge cases, security hardening |
-| Verify | `tsc --noEmit`, run test suite, verify checklist |
-| Update | Mark `[x]`, update counters in `AGENT_RUNTIME_BUILD_TODO.md` |
+| # | Rule | Summary | Priority |
+|---|---|---|---|
+| **11** | **6-Phase Workflow Inviolate** | ALL 6 phases MUST fire in order. No skipping, merging, or reordering. Rule 11 in loop-constraints.md is **HIGHEST PRIORITY**. | **HIGHEST** |
+| **12** | **Every Skill via skill("name")** | Every always-skill loaded via `skill("name")`. Conditional skills: load if condition is true OR ambiguous. Rule 12. | **HIGHEST** |
+| 1 | Never delete code | `git diff` checked every phase | High |
+| 2 | 3-attempt cap | Max 3 retries per feature | High |
+| 3 | Path denylist | Never auto-edit secrets, auth, payments, migrations | High |
+| 4 | Tests must pass 100% | Zero regressions | High |
+| 5 | One feature at a time | Never skip ahead | High |
+| 6 | State file is source of truth | Read/write STATE.md every phase | High |
+| 7 | Escalate on ambiguity | Ask Boss, never guess | High |
+| 8 | Report first, build second | L1 → L2 → L3 progression | Medium |
+| 9 | Learnings persist | Append to learnings.md after every build | Medium |
+| 10 | Kill switch | `memory/loops/STOP` to abort | High |
 
 ---
 
 ## ACTIVE PROGRESS
 
-**P0 — Agent Runtime + Intelligence (10/11 DONE):**
+**P0 — Agent Runtime + Intelligence ✅ 11/11 COMPLETE:**
 - [x] #1 AgentRuntime class
 - [x] #2 Streaming AI Provider
 - [x] #3 Tool Registry
@@ -72,6 +88,29 @@ Loop does NOT auto-trigger on cron. Only runs on your command.
 - [x] #8 Lifecycle Management
 - [x] #9 Session Manager
 - [x] #10 Agent Event Emitter
-- [ ] **#11 Agent Queue System** ← NEXT
+- [x] #11 Agent Queue System
 
-**P1-P5 + G/M/K/S:** Deferred until P0 is 100% complete.
+**P1-A: Multi-Agent Orchestration ✅ 3/3 COMPLETE:**
+- [x] #12 Sequential Pipeline
+- [x] #13 Manager-Worker
+- [x] #14 Swarm (Mixture of Agents)
+
+**P1-B: Subagent System ✅ 4/4 COMPLETE:**
+- [x] #15 Subagent Spawning
+- [x] #16 Subagent Depth Control
+- [x] #17 Orphan Recovery
+- [x] #18 Subagent Steering
+
+**P1-C: Context Management ✅ 3/3 COMPLETE:**
+- [x] #19 Context Assembly
+- [x] #20 Context Maintenance
+- [x] #21 Context Compression
+
+**P1-D: Error Recovery ⏸ 0/6:**
+- [ ] #22-#27 — next batch
+
+**P1-E: Prompt & Context Utils ⏸ 0/3:**
+- [ ] #28-#30 — after P1-D
+
+**P1+ (M8, K1, K2) ⏸ 0/3:**
+- [ ] M8, K1 (DAG Engine), K2 (Virtual Context) — deferred

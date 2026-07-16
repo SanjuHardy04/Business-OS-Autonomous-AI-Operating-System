@@ -6,16 +6,16 @@
 > **Core loop (~20 lines):** `LLM → tool call → execute → feed back → repeat`
 > **Total scope: 126 build items (P0-P5 + G1-G10 + M1-M8 + K1-K7) + 10 bonus gems (S1-S10) = 136 features`
 
-## 🔥 BUILD STATUS — Current Phase: P0 (Items #1-#11)
+## 🔥 BUILD STATUS — Current Phase: P1 (Items #12-#30)
 
 | Phase | Status | Items | Count | When |
 |-------|--------|-------|-------|------|
-| **🔴 P0** — Agent Runtime + Intelligence | **9/11 DONE** | #9, #11 | **2 remaining** | **Week 1-2** |
-| 🟡 P1 — Orchestration + Context + Error Recovery | ⏸ Deferred | #12-#30 | 19 | After Trial |
-| 🟠 P2 — Security + Manifests + Routing + Akari DM | ⏸ Deferred | #31-#50, G9 | 21 | After Trial |
-| 🟢 P3 — Plugins + Blueprint + CLI + Streaming | ⏸ Deferred | #51-#59 | 9 | After Trial |
-| 🔵 P4 — Advanced Features + RAG + Voice + GenUI | ⏸ Deferred | #60-#85, G1-G7 | 33 | After Trial |
-| 🟣 P5 — Platform Infrastructure + Arena + NoCo | ⏸ Deferred | #86-#101, G8, G10 | 18 | After Trial |
+| **🔴 P0** — Agent Runtime + Intelligence | **11/11 ✅ COMPLETE** | #1-#11 | 11 | **Done** |
+| 🟡 P1 — Orchestration + Context + Error Recovery | **10/22 ✅ Active** | #12-#21 ✅ / #22-#30 ⏸ (M8, K1, K2 deferred) | 22 | **In progress** |
+| 🟠 P2 — Security + Manifests + Routing + Akari DM | ⏸ Deferred | #31-#50, G9 | 21 | After P1 |
+| 🟢 P3 — Plugins + Blueprint + CLI + Streaming | ⏸ Deferred | #51-#59 | 9 | After P2 |
+| 🔵 P4 — Advanced Features + RAG + Voice + GenUI | ⏸ Deferred | #60-#85, G1-G7 | 33 | After P3 |
+| 🟣 P5 — Platform Infrastructure + Arena + NoCo | ⏸ Deferred | #86-#101, G8, G10 | 18 | After P4 |
 | | | **Total** | **111** | |
 
 > **Why P0 first:** Our 38 agents are fake. ALL downstream systems (Devil's Advocate, Incident Response, Marketing Engine, etc.) require real agents. Build the engine, then everything else runs on it.
@@ -104,7 +104,7 @@
 
 ---
 
-> **⏸ P1-P5 are DEFERRED — Build P0 (#1-#11) first, then resume these after the 30-day trial.**
+> **🔴 P1-D through P5 are DEFERRED — P0 ✅ P1-A/B/C ✅. Currently building P1-D: Error Recovery (#22-#27).**
 
 ---
 
@@ -112,38 +112,38 @@
 
 ### P1-A: Multi-Agent Orchestration
 
-- [ ] **12. Sequential Pipeline** — Agents chained in sequence: Agent1 → Agent2 → Agent3. Output of one is input to next. From Advanced-AI-Agents CrewAI patterns.
+- [x] **12. Sequential Pipeline** — Agents chained in sequence: Agent1 → Agent2 → Agent3. Output of one is input to next. 80 loc, stops on error or cancelled. 7 tests all passing.
   - `server/agents/pipelines/sequential.ts`
 
-- [ ] **13. Manager-Worker** — Manager decomposes task → spawns workers → synthesizes results. From openclaw subagent system.
+- [x] **13. Manager-Worker** — Manager decomposes task → spawns workers → synthesizes results. 120 loc, extractSubtasks() + Promise.allSettled workers. 6 tests all passing.
   - `server/agents/pipelines/manager-worker.ts`
 
-- [ ] **14. Swarm (Mixture of Agents)** — Multiple models (Claude, GPT-4, Gemini) each generate answer → synthesizer model combines best parts. 30% better output. From hermes MoA.
+- [x] **14. Swarm (Mixture of Agents)** — Multiple models (Claude, GPT-4, Gemini) each generate answer → synthesizer model combines best parts. 100 loc, parallel worker execution + aggregator synthesis. 6 tests all passing.
   - `server/agents/pipelines/swarm.ts`
 
 ### P1-B: Subagent System
 
-- [ ] **15. Subagent Spawning** — Agent spawns child agents for subtasks. Each gets own context, tools, session. From openclaw `subagent-spawn.ts` (1744 lines).
+- [x] **15. Subagent Spawning + Orphan Recovery (#17)** — Agent spawns child agents for subtasks. 164 loc, SubagentSpawner with records map, timeout + depth check + orphan reaper (auto-kill on parent death). 13 tests all passing.
   - `server/agents/subagent/spawn.ts`
 
-- [ ] **16. Subagent Depth Control** — Max depth (default 5), max children (default 10), orphan timeout (30s). Prevents infinite spawning / runaway API bills.
+- [x] **16. Subagent Depth Control** — Max depth (default 5), max children (default 10), orphan timeout (30s). Prevents infinite spawning / runaway API bills. 18 loc, resolveConfig() with defaults. 3 tests all passing.
   - `server/agents/subagent/config.ts`
 
-- [ ] **17. Orphan Recovery** — If parent dies, children auto-killed. No zombie agents eating credits.
-  - `server/agents/subagent/orphan-recovery.ts`
+- [x] **~~17. Orphan Recovery~~** — Combined into #15 Subagent Spawn (orphan reaper built into spawn.ts). No separate file needed.
+  - Merged into `server/agents/subagent/spawn.ts`
 
-- [ ] **18. Subagent Steering** — User can interrupt a running agent mid-task via steering messages.
+- [x] **18. Subagent Steering** — User can interrupt a running agent mid-task via steering messages. 96 loc, evaluate() returns continue/pause/stop/escalate. 6 tests all passing.
   - `server/agents/subagent/steering.ts`
 
 ### P1-C: Context Management
 
-- [ ] **19. Context Assembly** — Build initial context from system prompt + user profile + recent history + tool descriptions.
+- [x] **19. Context Assembly** — Build initial context from system prompt + user profile + recent history + tool descriptions. ContextAssembler with token budget filtering. 7 tests all passing.
   - `server/agents/context/assembly.ts`
 
-- [ ] **20. Context Maintenance** — Keep context fresh across conversation turns, stay within token budget.
+- [x] **20. Context Maintenance** — Keep context fresh across conversation turns, stay within token budget. ContextMaintenance with age/count/dedup pruning. 7 tests all passing.
   - `server/agents/context/maintenance.ts`
 
-- [ ] **21. Context Compression** — When >80% token limit reached, summarize old messages. Keep last 10 messages verbatim. From hermes context_compressor.py.
+- [x] **21. Context Compression** — When >80% token limit reached, summarize old messages. Keep last 10 messages verbatim. ContextCompressor with token-aware truncation + role-summarization. 7 tests all passing.
   - `server/agents/context/compression.ts`
 
 ### P1-D: Error Recovery

@@ -52,27 +52,35 @@
 | `/wakeup jarvis today work build-5` | L2 Build up to 5 | From `AGENT_RUNTIME_BUILD_TODO.md` only. Loop up to 5 features in order. |
 | `/wakeup jarvis today work build-10` | L2 Build up to 10 | From `AGENT_RUNTIME_BUILD_TODO.md` only. Loop up to 10 features in order. |
 
-### Execution (every trigger — SINGLE FILE ONLY)
+### 🔴 CRITICAL: Execution (every trigger) — RULES 11 & 12 ARE BINDING
 
-1. **Read** `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` — the SOLE source of truth. This is the only active pipeline file.
-2. **Read** `memory/loops/LOOP.md` — loop config, phase routing, which skills fire when
-3. **Read** `memory/loops/loop-constraints.md` — safety rules
-4. **Execute phases** per LOOP.md routing table with skills from `.agents/skills/<name>/SKILL.md`:
-   - Phase 1: Triage → `using-agent-skills` + `planning-and-task-breakdown` + `explain-system`
-   - Phase 2: Plan → `context-engineering` + `spec-driven-development` (+ `interview-me`/`idea-refine`/`doubt-driven-development` if needed)
-   - Phase 3: Build → `test-driven-development` + `incremental-implementation` + `source-driven-development` + `code-simplification` (+ domain-specific if needed)
-   - Phase 4: Verify → `code-review-and-quality` + `security-and-hardening` (+ `debugging-and-error-recovery` if tests fail, `browser-testing-with-devtools` if UI)
-   - Phase 5: Update → `documentation-and-adrs` + `git-workflow-and-versioning`, mark `[x]` in TODO
-   - Phase 6: Repeat → `context-engineering` + `context-save`, or stop
-5. **After each feature** — update progress in the active file, append to loop-run-log.md
-6. **3-attempt cap** — same feature fails 3 times → STOP, escalate to Boss
-7. **P2/P3 files are NEVER read or referenced** during any command. They are invisible.
+**RULE 11:** ALL 6 phases MUST fire in order. No skipping, merging, or reordering.
+**RULE 12:** EVERY "always" skill MUST be loaded via `skill("name")`. Conditional skills: load if condition is true OR ambiguous.
+
+1. **Read** `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` — the SOLE source of truth
+2. **Read** `memory/loops/LOOP.md` — loop config, phase routing, mandatory skill mapping
+3. **Read** `memory/loops/loop-constraints.md` — ALL safety rules binding (Rules 11 & 12 highest priority)
+4. **Read** `memory/loops/STATE.md` — current position, attempt count
+5. **Execute ALL 6 phases in order — each phase fully completes before next starts:**
+
+| Phase | Always (`skill("name")` — MANDATORY) | Conditional | Output |
+|-------|---------------------------------------|-------------|--------|
+| **1. Triage** | `skill("using-agent-skills")` + `skill("planning-and-task-breakdown")` + explain-system (built-in) | — | Triage report |
+| **2. Plan** | `skill("context-engineering")` + `skill("spec-driven-development")` | `interview-me`/`idea-refine`/`doubt-driven-development` if needed | Approved plan |
+| **3. Build** | `skill("test-driven-development")` + `skill("incremental-implementation")` + `skill("source-driven-development")` + `skill("code-simplification")` | Domain-specific per SKILL-MAP.md | Built + tested |
+| **4. Verify** | `skill("code-review-and-quality")` + `skill("security-and-hardening")` | `debugging-and-error-recovery`/`doubt-driven-development` if needed | All pass |
+| **5. Update** | `skill("documentation-and-adrs")` + `skill("git-workflow-and-versioning")` | `deprecation-and-migration` if needed | `[x]` in TODO |
+| **6. Repeat** | `skill("context-engineering")` + context-save (gstack) | `ci-cd-and-automation` if needed | Ready for next |
+
+6. **After each feature** — update STATE.md, append to loop-run-log.md
+7. **3-attempt cap** — same feature fails 3 times → STOP, escalate to Boss
+8. **P2/P3 files are NEVER read or referenced** during any command. They are invisible.
 
 ### IMPORTANT
 - The loop ONLY runs when you type `/wakeup jarvis`. Never auto-triggers.
 - If LOOP.md or STATE.md missing → inform Boss, do NOT guess.
 - If a feature spec is unclear → ask Boss, do NOT guess.
-- All 10 rules in `loop-constraints.md` are absolute. Never violate.
+- **ALL 12 rules in `loop-constraints.md` are absolute. Never violate. Rules 11 & 12 are HIGHEST PRIORITY.**
 
 ## 🔴 CRITICAL: NEVER INSTALL WITHOUT APPROVAL
 - NEVER run `npm install`, `bun add`, `pip install`, or any package install command without **explicit verbal approval** from Boss first.

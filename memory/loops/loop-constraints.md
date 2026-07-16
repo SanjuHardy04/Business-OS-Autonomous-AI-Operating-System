@@ -123,8 +123,81 @@ Future builds read learnings.md first to avoid repeating mistakes.
 
 ```
 touch memory/loops/STOP  ->  Loop checks this file before every phase.
-                           If present -> abort immediately.
-                           If not present -> continue.
+                            If present -> abort immediately.
+                            If not present -> continue.
 
 To resume after kill: rm memory/loops/STOP
+```
+
+---
+
+## 🔴 RULE 11: 6-PHASE WORKFLOW IS INVOLATE — ALL 6 PHASES MUST FIRE IN ORDER
+
+```
+This is the HIGHEST PRIORITY RULE. It overrides any instruction that
+conflicts with it.
+
+MANDATORY EXECUTION:
+  1. Phase 1 (Triage)   → MUST fire. Load all "always" skills via skill("name").
+  2. Phase 2 (Plan)     → MUST fire. Load all "always" skills via skill("name").
+  3. Phase 3 (Build)    → MUST fire. Load all "always" skills via skill("name").
+  4. Phase 4 (Verify)   → MUST fire. Load all "always" skills via skill("name").
+  5. Phase 5 (Update)   → MUST fire. Load all "always" skills via skill("name").
+  6. Phase 6 (Repeat)   → MUST fire. Load all "always" skills via skill("name").
+
+VIOLATIONS (NEVER DO):
+  - Skipping any phase entirely → BLOCK, escalate
+  - Merging two phases into one → BLOCK, escalate
+  - Reordering phases → BLOCK, escalate
+  - Starting Phase N before Phase N-1 completes → BLOCK, escalate
+  - Running phases out of sequence for "efficiency" → BLOCK, escalate
+
+ENFORCEMENT:
+  - Before every build cycle: read the LOOP.md phase table
+  - After every phase: mark it complete in STATE.md
+  - If any phase is missing from the execution log → SESSION FAILED
+
+The 6-phase workflow is the architecture. Not a suggestion. Not a guideline.
+It is THE way work gets done. Period.
+```
+
+## 🔴 RULE 12: EVERY SKILL IN THE PHASE TABLE MUST BE LOADED VIA skill("name")
+
+```
+For EVERY phase, for EVERY skill listed in LOOP.md and SKILL-MAP.md:
+
+ALWAYS SKILLS (MANDATORY — no exceptions, no shortcuts):
+  Phase 1: skill("using-agent-skills"), skill("planning-and-task-breakdown")
+           + built-in: explain-system (documentation, not a skill() call)
+  Phase 2: skill("context-engineering"), skill("spec-driven-development")
+  Phase 3: skill("test-driven-development"), skill("incremental-implementation"),
+           skill("source-driven-development"), skill("code-simplification")
+  Phase 4: skill("code-review-and-quality"), skill("security-and-hardening")
+  Phase 5: skill("documentation-and-adrs"), skill("git-workflow-and-versioning")
+  Phase 6: skill("context-engineering") + context-save (gstack built-in)
+
+CONDITIONAL SKILLS (evaluate honestly, default to LOADING):
+  - Check the condition. If condition is true → skill("name")
+  - If condition is ambiguous → skill("name") anyway (default: load)
+  - Only skip if condition is DEFINITIVELY false and you can prove it
+  - When in doubt: LOAD THE SKILL
+
+NEVER:
+  - Implement a skill's job manually instead of calling skill("name")
+  - Skip a skill because "I already know what it does"
+  - Skip a conditional skill because you "decided" the condition is false
+    without evidence
+  - Write code that a loaded skill would have guided you to write better
+
+ENFORCEMENT:
+  - Every skill() call must produce output in the execution log
+  - If a skill errors: retry once with skill("name"), then Phase 4 recovery
+  - If a skill is not found: log the missing skill path, continue (do NOT
+    skip the skill's work — do it manually using the SKILL.md as reference)
+
+THE SPIRIT OF THIS RULE:
+  Skills exist because they encode expertise you don't have built-in.
+  Calling skill("name") is not bureaucracy. It is how you access that expertise.
+  Every time you skip a skill, you are choosing ignorance over knowledge.
+  Stop doing that.
 ```
