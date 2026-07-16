@@ -11,7 +11,7 @@
 | Phase | Status | Items | Count | When |
 |-------|--------|-------|-------|------|
 | **🔴 P0** — Agent Runtime + Intelligence | **11/11 ✅ COMPLETE** | #1-#11 | 11 | **Done** |
-| 🟡 P1 — Orchestration + Context + Error Recovery | **10/22 ✅ Active** | #12-#21 ✅ / #22-#30 ⏸ (M8, K1, K2 deferred) | 22 | **In progress** |
+| 🟡 P1 — Orchestration + Context + Error Recovery | **18/22 ✅ Active** | #12-#21 ✅ / #22-#28 ✅ / #30 ✅ / #29 ⏳ (M8, K1, K2 deferred) | 22 | **In progress** |
 | 🟠 P2 — Security + Manifests + Routing + Akari DM | ⏸ Deferred | #31-#50, G9 | 21 | After P1 |
 | 🟢 P3 — Plugins + Blueprint + CLI + Streaming | ⏸ Deferred | #51-#59 | 9 | After P2 |
 | 🔵 P4 — Advanced Features + RAG + Voice + GenUI | ⏸ Deferred | #60-#85, G1-G7 | 33 | After P3 |
@@ -176,7 +176,7 @@
   - `server/agents/context/search.ts`
   - **Why:** No way to find that decision from 3 weeks ago without reading every log. **Real example:** CEO-AI: "What did we decide about Q3 pricing?" → retrieves exact conversation turn from 2 months ago in 2 seconds.
 
-- [ ] **30. Context Window Budget Management** — Per-agent token budget tracking. Warning at 70%, compression at 80%, stop at 95%. Prevent context overflow crashes. From openclaw context maintenance.
+- [x] **30. Context Window Budget Management** — Per-agent token budget tracking. Warning at 70%, compression at 80%, stop at 95%. Prevent context overflow crashes. From openclaw context maintenance.
   - `server/agents/context/budget.ts`
   - **Why:** Context overflow crashes agents silently. **Real example:** Marketing AI writes 200K-token campaign brief → warned at 70%, compressed at 80%, gracefully handles at 95%. Never crashes.
 

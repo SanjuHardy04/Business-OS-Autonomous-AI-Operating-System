@@ -100,6 +100,7 @@
 - **Phase 15:** 1/4 complete (#131 Business OS Bible)
 - **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis — #133 OTel, #136 MCP, #141 Browser now built
 - **Addendum 2:** 11 systems (#146-#156) from 22-repo analysis — #150 (GitHub MCP) + #151 (Vercel MCP) added
+- **Agent Runtime (#1-#30):** 29/136 features built (P0: 11/11 ✅, P1-A: 2/2 ✅, P1-B: 3/3 ✅, P1-C: 5/5 ✅, P1-D: 6/6 ✅, P1-E: 2/3 ✅ — #29 remaining)
 - **Overall progress:** 33/156 systems shipped (21.2%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System

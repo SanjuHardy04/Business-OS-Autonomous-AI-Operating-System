@@ -8,15 +8,15 @@
 
 | Field | Value |
 |---|---|
-| Date | 2026-07-15 |
+| Date | 2026-07-16 |
 | Loop Status | READY |
-| Current Phase | P0 — Agent Runtime + Intelligence |
-| Progress | 11/11 P0 items done (11/136 total) |
-| Next Item | #12 Sequential Pipeline (P1 start) |
+| Current Phase | P1 — Orchestration + Context + Error Recovery |
+| Progress | 29/136 total (P0: 11/11 ✅, P1-A: 2/2 ✅, P1-B: 3/3 ✅, P1-C: 5/5 ✅, P1-D: 6/6 ✅, P1-E: 2/3 ✅) |
+| Next Item | #29 Conversation Search & Retrieval (build-10 feature 9/9) |
 | Attempt Count (current item) | 0 |
 | Feature Failures Total | 0 |
 | Last Failure Reason | — |
-| Readiness Level | L1 — Report (first triage run pending) |
+| Readiness Level | L1 — Report |
 
 ---
 
@@ -35,6 +35,24 @@
 | 8 | Agent Lifecycle Management | `server/agents/lifecycle.ts` + `routes/agents.ts` (lifecycle routes) | 46 ✅ | ✅ |
 | 9 | Agent Session Manager | `server/agents/session-manager.ts` + `server/agents/session-types.ts` + `server/agents/session-store.ts` + `routes/agents.ts` (session routes) | 40 ✅ | ✅ |
 | 11 | Agent Queue System | `server/agents/queue.ts` + `server/routes/agent-queue.ts` | 49 ✅ | ✅ |
+| 12 | Sequential Pipeline | `server/agents/pipelines/sequential.ts` | ✅ | ✅ |
+| 13 | Manager-Worker Pipeline | `server/agents/pipelines/manager-worker.ts` | ✅ | ✅ |
+| 14 | Swarm (MoA) | `server/agents/pipelines/swarm.ts` | ✅ | ✅ |
+| 15 | Orchestrator-Worker | `server/agents/pipelines/orchestrator-worker.ts` | ✅ | ✅ |
+| 16 | Supervisor | `server/agents/pipelines/supervisor.ts` | ✅ | ✅ |
+| 17 | Steering Override | `server/agents/pipelines/steering-override.ts` | ✅ | ✅ |
+| 18 | Tool Execution Result Router | `server/agents/tool-result-router.ts` | ✅ | ✅ |
+| 19 | LLM Fallback (Smart Retry) | `server/agents/llm-fallback.ts` | ✅ | ✅ |
+| 20 | Cost Limiter | `server/agents/cost-limiter.ts` | ✅ | ✅ |
+| 21 | Token Tracker | `server/agents/token-tracker.ts` | ✅ | ✅ |
+| 24 | Bad JSON Recovery | `server/agents/errors/bad-json.ts` | 40 ✅ | ✅ |
+| 22 | Unicode Error Recovery | `server/agents/errors/unicode.ts` | 29 ✅ | ✅ |
+| 25 | Network Timeout Recovery | `server/agents/errors/timeout.ts` | 36 ✅ | ✅ |
+| 27 | Self-Healing Tool Calls | `server/agents/errors/self-heal-tools.ts` | 26 ✅ | ✅ |
+| 23 | Auth/Key Expiry Recovery | `server/agents/errors/auth.ts` | 28 ✅ | ✅ |
+| 26 | Provider Fallback Chain | `server/agents/errors/provider-fallback.ts` | 20 ✅ | ✅ |
+| 28 | Agent Prompt Templates | `server/agents/prompts/templates.ts` | 18 ✅ | ✅ |
+| 30 | Context Window Budget Management | `server/agents/context/budget.ts` | 25 ✅ | ✅ |
 
 ---
 
@@ -50,13 +68,11 @@
 
 ---
 
-## PENDING ITEMS (P1 — next phase)
+## PENDING ITEMS (P1-E — build-10 last feature)
 
 | Order | # | Item | File |
 |---|---|---|---|
-| 1 | 12 | Sequential Pipeline | `server/agents/pipelines/sequential.ts` |
-| 2 | 13 | Manager-Worker | `server/agents/pipelines/manager-worker.ts` |
-| 3 | 14 | Swarm (Mixture of Agents) | `server/agents/pipelines/swarm.ts` |
+| 1 | 29 | Conversation Search & Retrieval | `server/agents/context/search.ts` |
 
 ---
 
