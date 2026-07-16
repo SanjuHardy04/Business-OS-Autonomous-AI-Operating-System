@@ -56,6 +56,51 @@ Loop does NOT auto-trigger on cron. Only runs on your command.
 
 ---
 
+## 🔴🔴🔴 ENFORCEMENT: ONE FEATURE = ONE FULL 6-PHASE CYCLE 🔴🔴🔴
+
+**`build-10` means: run the 6-phase cycle 10 times sequentially — NOT batch-build-then-test.**
+
+```
+build-10 CORRECT EXECUTION:
+┌─────────────────────────────────────────────────────────────┐
+│ FEATURE #12                                                   │
+│   Phase 1: Triage   → Phase 2: Plan (Boss approve)          │
+│   Phase 3: Build    → Phase 4: Verify (run ALL tests)       │
+│   Phase 5: Update   → Phase 6: Repeat                       │
+│   ✅ Log entry, tests pass, [x] marked                        │
+└────────────────────────────┬────────────────────────────────┘
+                             ▼
+┌─────────────────────────────────────────────────────────────┐
+│ FEATURE #13                                                   │
+│   Phase 1: Triage   → Phase 2: Plan (Boss approve)          │
+│   Phase 3: Build    → Phase 4: Verify (run ALL tests)       │
+│   Phase 5: Update   → Phase 6: Repeat                       │
+│   ✅ Log entry, tests pass, [x] marked                        │
+└────────────────────────────┬────────────────────────────────┘
+                             ▼
+                         ... × 8 more ...
+                             ▼
+                        STOP at 10
+```
+
+**❌ FORBIDDEN (what happened in sessions 3+):**
+- Build #12 + #13 + ... + #21 all in Phase 3
+- Then run tests once at the end
+- Then mark all [x] at once
+
+**✅ MANDATORY CHECKPOINT before starting next feature:**
+```
+[ ] Phase 4 Verify COMPLETE for Feature #N
+[ ] ALL tests pass (100%, zero regressions)
+[ ] Phase 5 Update COMPLETE — [x] marked in TODO, STATE.md updated
+[ ] loop-run-log.md appended
+[ ] ONLY THEN → Phase 1 for Feature #N+1
+```
+
+If ANY test fails in Phase 4 → `skill("debugging-and-error-recovery")` fires → fix → re-verify → ONLY then proceed.
+
+---
+
 ## 🔴 SAFETY RULES (from loop-constraints.md)
 
 | # | Rule | Summary | Priority |
