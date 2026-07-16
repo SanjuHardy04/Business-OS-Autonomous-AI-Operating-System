@@ -1,168 +1,168 @@
 import { z } from 'zod';
 
-export const AGENT_STATUSES = ['idle', 'running', 'paused', 'errored', 'offline'] as const;
+export const AGENT_STATUSES = ['idle', 'running', 'paused', 'errored', 'stopping'] as const;
 export type AgentStatus = (typeof AGENT_STATUSES)[number];
 
-export const VALID_TRANSITIONS: Record<AgentStatus, AgentStatus[]> = {
-  idle: ['running', 'offline'],
-  running: ['idle', 'paused', 'errored', 'offline'],
-  paused: ['running', 'idle', 'offline'],
-  errored: ['idle', 'running', 'offline'],
-  offline: ['idle', 'running'],
-};
-
-export const AgentStateEntrySchema = z.object({
-  agentId: z.string().min(1).max(64),
-  status: z.enum(AGENT_STATUSES),
-  previousStatus: z.enum(AGENT_STATUSES).optional(),
-  configVersion: z.number().int().nonnegative().default(0),
-  lastActiveAt: z.number().default(0),
-  startedAt: z.number().optional(),
-  error: z.string().max(1024).optional(),
-  metadata: z.record(z.string(), z.unknown()).optional(),
-  updatedAt: z.number(),
+export const AgentStateSchema = z.object({
+  agentId: z.string().min(1),
+  status: z.enum(AGENT_STATUSES).default('idle'),
+  lastActive: z.number().default(0),
+  lastStartedAt: z.number().default(0),
+  lastStoppedAt: z.number().default(0),
+  configVersion: z.number().int().nonnegative().default(1),
+  currentTask: z.string().max(256).optional(),
+  errorMessage: z.string().max(1024).optional(),
+  errorCount: z.number().int().nonnegative().default(0),
+  errorAt: z.number().default(0),
+  runCount: z.number().int().nonnegative().default(0),
+  successfulRuns: z.number().int().nonnegative().default(0),
+  failedRuns: z.number().int().nonnegative().default(0),
+  totalRuntimeMs: z.number().nonnegative().default(0),
+  metadata: z.record(z.string(), z.unknown()).default({}),
 });
 
-export type AgentStateEntry = z.infer<typeof AgentStateEntrySchema>;
+export type AgentState = z.infer<typeof AgentStateSchema>;
+
+const TRANSITIONS: Record<AgentStatus, AgentStatus[]> = {
+  idle: ['running'],
+  running: ['idle', 'paused', 'errored', 'stopping'],
+  paused: ['running', 'idle'],
+  errored: ['idle', 'running'],
+  stopping: ['idle', 'errored'],
+};
+
+export function canTransition(from: AgentStatus, to: AgentStatus): boolean {
+  if (from === to) return true;
+  return TRANSITIONS[from]?.includes(to) ?? false;
+}
+
+export function getValidTransitions(status: AgentStatus): AgentStatus[] {
+  return TRANSITIONS[status] ?? [];
+}
 
 export class AgentStateStore {
-  private states = new Map<string, AgentStateEntry>();
-  private history = new Map<string, AgentStateEntry[]>();
-  private maxHistory = 100;
+  private states = new Map<string, AgentState>();
 
-  setMaxHistory(n: number): void {
-    this.maxHistory = Math.max(1, n);
+  constructor() {
+    this.seedDefaults();
   }
 
-  get(agentId: string): AgentStateEntry | null {
-    return this.states.get(agentId) || null;
+  private seedDefaults(): void {
+    const defaultAgents = ['ceo-ai', 'execops-head-ai', 'execops-scheduler-ai'];
+    for (const id of defaultAgents) {
+      this.states.set(id, AgentStateSchema.parse({
+        agentId: id,
+        status: 'idle',
+        lastActive: 0,
+        configVersion: 1,
+      }));
+    }
   }
 
-  list(): AgentStateEntry[] {
-    return [...this.states.values()];
+  get(id: string): AgentState | undefined {
+    return this.states.get(id);
   }
 
-  listByStatus(status: AgentStatus): AgentStateEntry[] {
-    return this.list().filter((s) => s.status === status);
+  upsert(id: string, partial: Partial<AgentState>): AgentState {
+    const existing = this.states.get(id);
+    const merged = { ...(existing || { agentId: id }), ...partial, agentId: id };
+    const state = AgentStateSchema.parse(merged);
+    this.states.set(id, state);
+    return state;
   }
 
-  async transition(
-    agentId: string,
-    newStatus: AgentStatus,
-    options?: { error?: string; configVersion?: number; metadata?: Record<string, unknown> },
-  ): Promise<{ old: AgentStateEntry | null; entry: AgentStateEntry }> {
-    const old = this.states.get(agentId) || null;
+  updateStatus(id: string, newStatus: AgentStatus, extra?: Partial<AgentState>): AgentState | null {
+    const existing = this.states.get(id);
+    if (!existing) return null;
+    if (!canTransition(existing.status, newStatus)) return null;
 
-    if (old) {
-      const allowed = VALID_TRANSITIONS[old.status];
-      if (!allowed.includes(newStatus)) {
-        throw new StateTransitionError(old.status, newStatus, agentId);
+    const update: Partial<AgentState> = {
+      ...extra,
+      status: newStatus,
+      lastActive: Date.now(),
+    };
+
+    if (newStatus === 'running') {
+      update.lastStartedAt = Date.now();
+      update.runCount = (existing.runCount || 0) + 1;
+    }
+    if (newStatus === 'idle') {
+      update.lastStoppedAt = Date.now();
+      if (existing.lastStartedAt > 0) {
+        update.totalRuntimeMs = (existing.totalRuntimeMs || 0) + (Date.now() - existing.lastStartedAt);
       }
     }
-
-    const now = Date.now();
-    const entry: AgentStateEntry = {
-      agentId,
-      status: newStatus,
-      previousStatus: old?.status,
-      configVersion: options?.configVersion ?? old?.configVersion ?? 0,
-      lastActiveAt: newStatus === 'running' ? now : old?.lastActiveAt ?? 0,
-      startedAt: newStatus === 'running' ? (old?.startedAt ?? now) : old?.startedAt,
-      error: newStatus === 'errored' ? (options?.error ?? 'Unknown error') : undefined,
-      metadata: { ...(old?.metadata || {}), ...(options?.metadata || {}) },
-      updatedAt: now,
-    };
-    if (entry.metadata && Object.keys(entry.metadata).length === 0) entry.metadata = undefined;
-
-    if (newStatus === 'idle' && old?.startedAt) {
-      this.recordSessionDuration(agentId, now - old.startedAt);
+    if (newStatus === 'errored') {
+      update.errorCount = (existing.errorCount || 0) + 1;
+      update.errorAt = Date.now();
+      update.failedRuns = (existing.failedRuns || 0) + 1;
     }
 
-    this.states.set(agentId, entry);
-    this.pushHistory(agentId, entry);
-
-    return { old, entry };
+    return this.upsert(id, update);
   }
 
-  async setStatus(
-    agentId: string,
-    status: AgentStatus,
-    error?: string,
-  ): Promise<{ old: AgentStateEntry | null; entry: AgentStateEntry }> {
-    return this.transition(agentId, status, { error });
-  }
-
-  async bumpConfigVersion(agentId: string): Promise<void> {
-    const current = this.states.get(agentId);
-    if (!current) {
-      await this.transition(agentId, 'idle', { configVersion: 1 });
-      return;
-    }
-    this.states.set(agentId, {
-      ...current,
-      configVersion: current.configVersion + 1,
-      updatedAt: Date.now(),
+  recordSuccess(id: string): AgentState | null {
+    const existing = this.states.get(id);
+    if (!existing) return null;
+    return this.upsert(id, {
+      successfulRuns: (existing.successfulRuns || 0) + 1,
+      lastActive: Date.now(),
     });
   }
 
-  private sessionDurations = new Map<string, number[]>();
-
-  private recordSessionDuration(agentId: string, durationMs: number): void {
-    const list = this.sessionDurations.get(agentId) || [];
-    list.push(durationMs);
-    if (list.length > this.maxHistory) list.splice(0, list.length - this.maxHistory);
-    this.sessionDurations.set(agentId, list);
+  recordError(id: string, errorMessage: string): AgentState | null {
+    const existing = this.states.get(id);
+    if (!existing) return null;
+    return this.upsert(id, {
+      status: 'errored',
+      errorMessage,
+      errorAt: Date.now(),
+      errorCount: (existing.errorCount || 0) + 1,
+      failedRuns: (existing.failedRuns || 0) + 1,
+      lastActive: Date.now(),
+    });
   }
 
-  getSessionDurations(agentId: string): number[] {
-    return [...(this.sessionDurations.get(agentId) || [])];
+  incrementConfigVersion(id: string): AgentState | null {
+    const existing = this.states.get(id);
+    if (!existing) return null;
+    return this.upsert(id, { configVersion: (existing.configVersion || 1) + 1 });
   }
 
-  getHistory(agentId: string, limit = 20): AgentStateEntry[] {
-    const list = this.history.get(agentId) || [];
-    return list.slice(-limit);
+  list(): AgentState[] {
+    return [...this.states.values()];
   }
 
-  private pushHistory(agentId: string, entry: AgentStateEntry): void {
-    const list = this.history.get(agentId) || [];
-    list.push(entry);
-    if (list.length > this.maxHistory) list.splice(0, list.length - this.maxHistory);
-    this.history.set(agentId, list);
+  listByStatus(status: AgentStatus): AgentState[] {
+    return this.list().filter((s) => s.status === status);
   }
 
-  remove(agentId: string): boolean {
-    const existed = this.states.has(agentId);
-    this.states.delete(agentId);
-    this.history.delete(agentId);
-    this.sessionDurations.delete(agentId);
-    return existed;
+  remove(id: string): boolean {
+    return this.states.delete(id);
   }
 
-  clearAll(): void {
+  clear(): void {
     this.states.clear();
-    this.history.clear();
-    this.sessionDurations.clear();
   }
 
-  getCount(): number {
-    return this.states.size;
+  getHealth() {
+    const all = this.list();
+    return {
+      total: all.length,
+      running: all.filter((s) => s.status === 'running').length,
+      paused: all.filter((s) => s.status === 'paused').length,
+      errored: all.filter((s) => s.status === 'errored').length,
+      idle: all.filter((s) => s.status === 'idle').length,
+    };
   }
 
-  getCountByStatus(): Record<AgentStatus, number> {
-    const counts: Record<string, number> = { idle: 0, running: 0, paused: 0, errored: 0, offline: 0 };
-    for (const s of this.states.values()) counts[s.status]++;
-    return counts as Record<AgentStatus, number>;
-  }
-
-  getAllMetadata(agentId: string): Record<string, unknown> {
-    const entry = this.states.get(agentId);
-    return entry?.metadata || {};
-  }
-}
-
-export class StateTransitionError extends Error {
-  constructor(oldStatus: AgentStatus, newStatus: AgentStatus, agentId: string) {
-    super(`Invalid state transition for agent "${agentId}": ${oldStatus} → ${newStatus}`);
-    this.name = 'StateTransitionError';
+  getStats(): { totalStateChanges: number; totalRunCount: number; totalErrors: number; totalRuntimeMs: number } {
+    const all = this.list();
+    return {
+      totalStateChanges: 0,
+      totalRunCount: all.reduce((a, s) => a + (s.runCount || 0), 0),
+      totalErrors: all.reduce((a, s) => a + (s.errorCount || 0), 0),
+      totalRuntimeMs: all.reduce((a, s) => a + (s.totalRuntimeMs || 0), 0),
+    };
   }
 }

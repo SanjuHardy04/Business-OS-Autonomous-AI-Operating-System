@@ -11,8 +11,8 @@
 | Date | 2026-07-16 |
 | Loop Status | READY |
 | Current Phase | P2 — Security + Manifests + Routing + Akari DM ⏳ Active |
-| Progress | 37/136 total (P0: 11/11 ✅, P1-A: 2/2 ✅, P1-B: 3/3 ✅, P1-C: 5/5 ✅, P1-D: 6/6 ✅, P1-E: 3/3 ✅, P2: 7/21 ✅) |
-| Next Item | #38 Multi-Provider Router |
+| Progress | 42/136 total (P0: 11/11 ✅, P1-A: 2/2 ✅, P1-B: 3/3 ✅, P1-C: 5/5 ✅, P1-D: 6/6 ✅, P1-E: 3/3 ✅, P2: 12/21 ✅) |
+| Next Item | #43 Credential Manager |
 | Attempt Count (current item) | 0 |
 | Feature Failures Total | 0 |
 | Last Failure Reason | — |
@@ -76,11 +76,15 @@
 
 ## PENDING ITEMS
 
+| # | Item | Files | Tests | Built |
+|---|---|---|---|---|
 | 35 | YAML Agent Manifests | `manifest-types.ts` + `manifest-store.ts` + `manifest-loader.ts` + `manifest-routes.ts` + `manifest-seeds.ts` | 19 ✅ | ✅ |
 | 36 | Agent Health Probes | `health-probes.ts` | 27 ✅ | ✅ |
-| 37 | Agent State Management | `state.ts` | 32 ✅ | ✅ |
+| 37 | Agent State Management | `state.ts` | 42 ✅ | ✅ |
+| 38 | Multi-Provider Router | `routing/provider-router.ts` | 31 ✅ | ✅ |
+| 39 | Auto Provider Failover | `routing/provider-failover.ts` | 19 ✅ | ✅ |
 
-P2 active (7/21). Next: #38 Multi-Provider Router (`server/agents/routing/provider-router.ts`)
+P2 active (9/21). Next: #40 Hybrid Local/Cloud (`server/agents/routing/hybrid-local-cloud.ts`)
 
 ---
 

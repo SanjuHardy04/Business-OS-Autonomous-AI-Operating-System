@@ -1,249 +1,291 @@
-import { describe, it, expect } from 'bun:test';
-import { AgentStateStore, StateTransitionError, VALID_TRANSITIONS, AGENT_STATUSES } from '../state';
+import { describe, it, expect, beforeEach } from 'bun:test';
+import { AgentStateStore, canTransition, getValidTransitions } from '../state';
 
 describe('AgentStateStore', () => {
-  it('returns null for unknown agent', () => {
-    const store = new AgentStateStore();
-    expect(store.get('unknown')).toBeNull();
+  let store: AgentStateStore;
+
+  beforeEach(() => {
+    store = new AgentStateStore();
   });
 
-  it('transitions agent from idle to running', async () => {
-    const store = new AgentStateStore();
-    const { old, entry } = await store.transition('agent-a', 'running');
-    expect(old).toBeNull();
-    expect(entry.agentId).toBe('agent-a');
-    expect(entry.status).toBe('running');
-    expect(entry.configVersion).toBe(0);
-    expect(entry.lastActiveAt).toBeGreaterThan(0);
-    expect(entry.startedAt).toBeGreaterThan(0);
-    expect(entry.previousStatus).toBeUndefined();
+  describe('seed defaults', () => {
+    it('seeds ceo-ai', () => {
+      const s = store.get('ceo-ai');
+      expect(s).toBeDefined();
+      expect(s!.status).toBe('idle');
+      expect(s!.configVersion).toBe(1);
+    });
+
+    it('seeds execops-head-ai', () => {
+      const s = store.get('execops-head-ai');
+      expect(s).toBeDefined();
+      expect(s!.agentId).toBe('execops-head-ai');
+    });
+
+    it('seeds execops-scheduler-ai', () => {
+      const s = store.get('execops-scheduler-ai');
+      expect(s).toBeDefined();
+      expect(s!.agentId).toBe('execops-scheduler-ai');
+    });
+
+    it('lists all seeded agents', () => {
+      const all = store.list();
+      expect(all).toHaveLength(3);
+      expect(all.map((s) => s.agentId).sort()).toEqual([
+        'ceo-ai',
+        'execops-head-ai',
+        'execops-scheduler-ai',
+      ]);
+    });
   });
 
-  it('validates state transitions', async () => {
-    const store = new AgentStateStore();
-    await store.transition('agent-a', 'idle');
-    await expect(store.transition('agent-a', 'paused')).rejects.toThrow(StateTransitionError);
+  describe('upsert', () => {
+    it('creates a new state', () => {
+      const state = store.upsert('test-agent', { currentTask: 'testing' });
+      expect(state.agentId).toBe('test-agent');
+      expect(state.status).toBe('idle');
+      expect(state.currentTask).toBe('testing');
+    });
+
+    it('updates existing state', () => {
+      store.upsert('test-agent', { runCount: 5 });
+      const state = store.upsert('test-agent', { runCount: 10 });
+      expect(state.runCount).toBe(10);
+    });
+
+    it('preserves agentId', () => {
+      const state = store.upsert('test-agent', { agentId: 'override' });
+      expect(state.agentId).toBe('test-agent');
+    });
   });
 
-  it('rejects direct idle->errored transition', async () => {
-    const store = new AgentStateStore();
-    await store.transition('agent-a', 'idle');
-    await expect(store.transition('agent-a', 'errored')).rejects.toThrow(StateTransitionError);
+  describe('updateStatus', () => {
+    it('transitions idle -> running', () => {
+      const state = store.updateStatus('ceo-ai', 'running');
+      expect(state).not.toBeNull();
+      expect(state!.status).toBe('running');
+      expect(state!.runCount).toBe(1);
+      expect(state!.lastStartedAt).toBeGreaterThan(0);
+    });
+
+    it('transitions running -> idle and updates runtime', () => {
+      store.updateStatus('ceo-ai', 'running');
+      const now = Date.now();
+      const state = store.updateStatus('ceo-ai', 'idle');
+      expect(state!.status).toBe('idle');
+      expect(state!.totalRuntimeMs).toBeGreaterThanOrEqual(0);
+      expect(state!.lastStoppedAt).toBeGreaterThanOrEqual(now);
+    });
+
+    it('transitions running -> paused', () => {
+      store.updateStatus('ceo-ai', 'running');
+      const state = store.updateStatus('ceo-ai', 'paused');
+      expect(state).not.toBeNull();
+      expect(state!.status).toBe('paused');
+    });
+
+    it('transitions paused -> running', () => {
+      store.updateStatus('ceo-ai', 'running');
+      store.updateStatus('ceo-ai', 'paused');
+      const state = store.updateStatus('ceo-ai', 'running');
+      expect(state!.status).toBe('running');
+      expect(state!.runCount).toBe(2);
+    });
+
+    it('transitions running -> errored', () => {
+      store.updateStatus('ceo-ai', 'running');
+      const state = store.updateStatus('ceo-ai', 'errored');
+      expect(state!.status).toBe('errored');
+      expect(state!.errorCount).toBe(1);
+    });
+
+    it('transitions errored -> idle', () => {
+      store.updateStatus('ceo-ai', 'running');
+      store.updateStatus('ceo-ai', 'errored');
+      const state = store.updateStatus('ceo-ai', 'idle');
+      expect(state!.status).toBe('idle');
+    });
+
+    it('rejects invalid transition idle -> errored', () => {
+      const state = store.updateStatus('ceo-ai', 'errored');
+      expect(state).toBeNull();
+    });
+
+    it('rejects invalid transition idle -> stopping', () => {
+      const state = store.updateStatus('ceo-ai', 'stopping');
+      expect(state).toBeNull();
+    });
+
+    it('returns null for unknown agent', () => {
+      const state = store.updateStatus('nonexistent', 'running');
+      expect(state).toBeNull();
+    });
   });
 
-  it('rejects direct idle->paused transition', async () => {
-    const store = new AgentStateStore();
-    await store.transition('agent-a', 'idle');
-    await expect(store.transition('agent-a', 'paused')).rejects.toThrow(StateTransitionError);
+  describe('recordSuccess', () => {
+    it('increments successfulRuns', () => {
+      const state = store.recordSuccess('ceo-ai');
+      expect(state!.successfulRuns).toBe(1);
+      expect(state!.lastActive).toBeGreaterThan(0);
+    });
+
+    it('returns null for unknown agent', () => {
+      const state = store.recordSuccess('nonexistent');
+      expect(state).toBeNull();
+    });
   });
 
-  it('allows direct idle->offline transition', async () => {
-    const store = new AgentStateStore();
-    await store.transition('agent-a', 'idle');
-    const { entry } = await store.transition('agent-a', 'offline');
-    expect(entry.status).toBe('offline');
+  describe('recordError', () => {
+    it('sets errored status with message', () => {
+      const state = store.recordError('ceo-ai', 'something broke');
+      expect(state!.status).toBe('errored');
+      expect(state!.errorMessage).toBe('something broke');
+      expect(state!.errorAt).toBeGreaterThan(0);
+      expect(state!.errorCount).toBe(1);
+    });
+
+    it('returns null for unknown agent', () => {
+      const state = store.recordError('nonexistent', 'err');
+      expect(state).toBeNull();
+    });
   });
 
-  it('tracks previous status on transition', async () => {
-    const store = new AgentStateStore();
-    await store.transition('agent-a', 'running');
-    const { entry } = await store.transition('agent-a', 'paused');
-    expect(entry.previousStatus).toBe('running');
-    expect(entry.status).toBe('paused');
+  describe('incrementConfigVersion', () => {
+    it('increments version', () => {
+      const state = store.incrementConfigVersion('ceo-ai');
+      expect(state!.configVersion).toBe(2);
+    });
+
+    it('returns null for unknown agent', () => {
+      const state = store.incrementConfigVersion('nonexistent');
+      expect(state).toBeNull();
+    });
   });
 
-  it('setStatus is shorthand for transition', async () => {
-    const store = new AgentStateStore();
-    await store.setStatus('agent-b', 'idle');
-    expect(store.get('agent-b')?.status).toBe('idle');
+  describe('listByStatus', () => {
+    it('filters by running status', () => {
+      store.updateStatus('ceo-ai', 'running');
+      store.updateStatus('execops-head-ai', 'running');
+      const running = store.listByStatus('running');
+      expect(running).toHaveLength(2);
+    });
+
+    it('filters by idle status', () => {
+      store.updateStatus('execops-head-ai', 'running');
+      store.updateStatus('execops-head-ai', 'idle');
+      store.updateStatus('ceo-ai', 'running');
+      const idle = store.listByStatus('idle');
+      expect(idle).toHaveLength(2);
+    });
   });
 
-  it('list returns all states', async () => {
-    const store = new AgentStateStore();
-    await store.transition('a', 'running');
-    await store.transition('b', 'idle');
-    await store.transition('c', 'offline');
-    expect(store.list()).toHaveLength(3);
+  describe('remove', () => {
+    it('removes an agent state', () => {
+      expect(store.remove('ceo-ai')).toBe(true);
+      expect(store.get('ceo-ai')).toBeUndefined();
+    });
+
+    it('returns false for missing agent', () => {
+      expect(store.remove('nonexistent')).toBe(false);
+    });
   });
 
-  it('listByStatus filters correctly', async () => {
-    const store = new AgentStateStore();
-    await store.transition('a', 'running');
-    await store.transition('b', 'running');
-    await store.transition('c', 'idle');
-    expect(store.listByStatus('running')).toHaveLength(2);
-    expect(store.listByStatus('idle')).toHaveLength(1);
+  describe('clear', () => {
+    it('clears all states', () => {
+      store.clear();
+      expect(store.list()).toHaveLength(0);
+    });
   });
 
-  it('bumpConfigVersion increments version', async () => {
-    const store = new AgentStateStore();
-    await store.transition('agent-a', 'idle');
-    expect(store.get('agent-a')?.configVersion).toBe(0);
-    await store.bumpConfigVersion('agent-a');
-    expect(store.get('agent-a')?.configVersion).toBe(1);
-    await store.bumpConfigVersion('agent-a');
-    expect(store.get('agent-a')?.configVersion).toBe(2);
+  describe('getHealth', () => {
+    it('returns aggregate counts', () => {
+      store.updateStatus('ceo-ai', 'running');
+      store.updateStatus('execops-head-ai', 'running');
+      store.recordError('execops-scheduler-ai', 'fail');
+      const health = store.getHealth();
+      expect(health.total).toBe(3);
+      expect(health.running).toBe(2);
+      expect(health.errored).toBe(1);
+      expect(health.paused).toBe(0);
+      expect(health.idle).toBe(0);
+    });
   });
 
-  it('bumpConfigVersion creates entry for unknown agent', async () => {
-    const store = new AgentStateStore();
-    await store.bumpConfigVersion('new-agent');
-    const entry = store.get('new-agent');
-    expect(entry).not.toBeNull();
-    expect(entry!.configVersion).toBe(1);
-    expect(entry!.status).toBe('idle');
-  });
-
-  it('getHistory returns entries in order', async () => {
-    const store = new AgentStateStore();
-    await store.transition('agent-a', 'idle');
-    await store.transition('agent-a', 'running');
-    await store.transition('agent-a', 'idle');
-    const history = store.getHistory('agent-a');
-    expect(history).toHaveLength(3);
-    expect(history[2].status).toBe('idle');
-  });
-
-  it('remove deletes agent and returns true', async () => {
-    const store = new AgentStateStore();
-    await store.transition('agent-a', 'idle');
-    expect(store.remove('agent-a')).toBe(true);
-    expect(store.get('agent-a')).toBeNull();
-  });
-
-  it('remove returns false for missing agent', () => {
-    const store = new AgentStateStore();
-    expect(store.remove('missing')).toBe(false);
-  });
-
-  it('clearAll resets everything', async () => {
-    const store = new AgentStateStore();
-    await store.transition('a', 'running');
-    await store.transition('b', 'idle');
-    store.clearAll();
-    expect(store.getCount()).toBe(0);
-  });
-
-  it('getCountByStatus returns correct breakdown', async () => {
-    const store = new AgentStateStore();
-    await store.transition('a', 'running');
-    await store.transition('b', 'running');
-    await store.transition('c', 'idle');
-    await store.transition('d', 'errored');
-    const counts = store.getCountByStatus();
-    expect(counts.running).toBe(2);
-    expect(counts.idle).toBe(1);
-    expect(counts.errored).toBe(1);
-    expect(counts.paused).toBe(0);
-    expect(counts.offline).toBe(0);
-  });
-
-  it('captures error message on errored transition', async () => {
-    const store = new AgentStateStore();
-    await store.transition('agent-a', 'running');
-    await store.transition('agent-a', 'errored', { error: 'Out of memory' });
-    expect(store.get('agent-a')?.error).toBe('Out of memory');
-  });
-
-  it('defaults error message if none provided on errored', async () => {
-    const store = new AgentStateStore();
-    await store.transition('agent-a', 'running');
-    await store.transition('agent-a', 'errored');
-    expect(store.get('agent-a')?.error).toBe('Unknown error');
-  });
-
-  it('error is cleared on non-errored transitions', async () => {
-    const store = new AgentStateStore();
-    await store.transition('agent-a', 'running');
-    await store.transition('agent-a', 'errored', { error: 'Crash' });
-    await store.transition('agent-a', 'idle');
-    expect(store.get('agent-a')?.error).toBeUndefined();
-  });
-
-  it('tracks lastActiveAt only on running', async () => {
-    const store = new AgentStateStore();
-    await store.transition('agent-a', 'running');
-    const t1 = store.get('agent-a')!.lastActiveAt;
-    await new Promise((r) => setTimeout(r, 5));
-    await store.transition('agent-a', 'paused');
-    const t2 = store.get('agent-a')!.lastActiveAt;
-    expect(t2).toBe(t1);
-  });
-
-  it('records session durations', async () => {
-    const store = new AgentStateStore();
-    await store.transition('agent-a', 'running');
-    await new Promise((r) => setTimeout(r, 5));
-    await store.transition('agent-a', 'idle');
-    const durations = store.getSessionDurations('agent-a');
-    expect(durations).toHaveLength(1);
-    expect(durations[0]).toBeGreaterThanOrEqual(5);
-  });
-
-  it('getSessionDurations returns empty array for unknown agent', () => {
-    const store = new AgentStateStore();
-    expect(store.getSessionDurations('unknown')).toEqual([]);
-  });
-
-  it('getAllMetadata returns metadata', async () => {
-    const store = new AgentStateStore();
-    await store.transition('agent-a', 'running', { metadata: { region: 'us-east' } });
-    expect(store.getAllMetadata('agent-a')).toEqual({ region: 'us-east' });
-  });
-
-  it('getAllMetadata returns empty object when no metadata', async () => {
-    const store = new AgentStateStore();
-    await store.transition('agent-a', 'running');
-    expect(store.getAllMetadata('agent-a')).toEqual({});
-  });
-
-  it('getAllMetadata returns empty object for unknown agent', () => {
-    const store = new AgentStateStore();
-    expect(store.getAllMetadata('unknown')).toEqual({});
-  });
-
-  it('sets maxHistory cap', () => {
-    const store = new AgentStateStore();
-    store.setMaxHistory(5);
-    expect(store['maxHistory']).toBe(5);
-  });
-});
-
-describe('VALID_TRANSITIONS', () => {
-  it('every status has defined transitions', () => {
-    for (const status of AGENT_STATUSES) {
-      expect(VALID_TRANSITIONS[status]).toBeDefined();
-      expect(Array.isArray(VALID_TRANSITIONS[status])).toBe(true);
-    }
-  });
-
-  it('non-offline statuses can go offline', () => {
-    for (const status of AGENT_STATUSES) {
-      if (status !== 'offline') {
-        expect(VALID_TRANSITIONS[status]).toContain('offline');
-      }
-    }
-  });
-
-  it('non-terminal statuses can go idle or running', () => {
-    for (const status of AGENT_STATUSES) {
-      if (status !== 'idle') {
-        expect(VALID_TRANSITIONS[status]).toContain('idle');
-      }
-    }
-  });
-
-  it('offline can only go idle or running', () => {
-    expect(VALID_TRANSITIONS.offline).toEqual(['idle', 'running']);
+  describe('getStats', () => {
+    it('returns aggregate stats', () => {
+      store.updateStatus('ceo-ai', 'running');
+      store.updateStatus('ceo-ai', 'idle');
+      store.recordSuccess('ceo-ai');
+      store.recordError('execops-head-ai', 'err');
+      const stats = store.getStats();
+      expect(stats.totalRunCount).toBe(1);
+      expect(stats.totalErrors).toBe(1);
+      expect(stats.totalRuntimeMs).toBeGreaterThanOrEqual(0);
+    });
   });
 });
 
-describe('StateTransitionError', () => {
-  it('includes agent id and transition details', () => {
-    const err = new StateTransitionError('running', 'offline', 'test-agent');
-    expect(err.name).toBe('StateTransitionError');
-    expect(err.message).toContain('test-agent');
-    expect(err.message).toContain('running');
-    expect(err.message).toContain('offline');
+describe('canTransition', () => {
+  it('allows same status', () => {
+    expect(canTransition('idle', 'idle')).toBe(true);
+    expect(canTransition('running', 'running')).toBe(true);
+  });
+
+  it('allows idle -> running', () => {
+    expect(canTransition('idle', 'running')).toBe(true);
+  });
+
+  it('allows running -> idle', () => {
+    expect(canTransition('running', 'idle')).toBe(true);
+  });
+
+  it('allows running -> paused', () => {
+    expect(canTransition('running', 'paused')).toBe(true);
+  });
+
+  it('rejects idle -> errored', () => {
+    expect(canTransition('idle', 'errored')).toBe(false);
+  });
+
+  it('rejects idle -> stopping', () => {
+    expect(canTransition('idle', 'stopping')).toBe(false);
+  });
+
+  it('allows paused -> running', () => {
+    expect(canTransition('paused', 'running')).toBe(true);
+  });
+
+  it('allows errored -> idle', () => {
+    expect(canTransition('errored', 'idle')).toBe(true);
+  });
+
+  it('allows stopping -> idle', () => {
+    expect(canTransition('stopping', 'idle')).toBe(true);
+  });
+
+  it('rejects idle -> paused', () => {
+    expect(canTransition('idle', 'paused')).toBe(false);
+  });
+});
+
+describe('getValidTransitions', () => {
+  it('returns transitions for idle', () => {
+    const t = getValidTransitions('idle');
+    expect(t).toContain('running');
+    expect(t).not.toContain('paused');
+  });
+
+  it('returns transitions for running', () => {
+    const t = getValidTransitions('running');
+    expect(t).toContain('idle');
+    expect(t).toContain('paused');
+    expect(t).toContain('errored');
+    expect(t).toContain('stopping');
+  });
+
+  it('returns transitions for errored', () => {
+    const t = getValidTransitions('errored');
+    expect(t).toContain('idle');
+    expect(t).toContain('running');
   });
 });

@@ -12,7 +12,7 @@
 |-------|--------|-------|-------|------|
 | **🔴 P0** — Agent Runtime + Intelligence | **11/11 ✅ COMPLETE** | #1-#11 | 11 | **Done** |
 | 🟡 P1 — Orchestration + Context + Error Recovery | **19/22 ✅ COMPLETE** | #12-#21 ✅ / #22-#29 ✅ / #30 ✅ (M8, K1, K2 deferred) | 22 | **Complete** |
-| 🟠 P2 — Security + Manifests + Routing + Akari DM | **4/21 ⏳ Active** | #31-#50, G9 | 21 | **In progress** |
+| 🟠 P2 — Security + Manifests + Routing + Akari DM | **12/21 ⏳ Active** | #31-#50, G9 | 21 | **In progress** |
 | 🟢 P3 — Plugins + Blueprint + CLI + Streaming | ⏸ Deferred | #51-#59 | 9 | After P2 |
 | 🔵 P4 — Advanced Features + RAG + Voice + GenUI | ⏸ Deferred | #60-#85, G1-G7 | 33 | After P3 |
 | 🟣 P5 — Platform Infrastructure + Arena + NoCo | ⏸ Deferred | #86-#101, G8, G10 | 18 | After P4 |
@@ -221,23 +221,28 @@
 
 ### P2-C: Multi-Provider & Routing
 
-- [ ] **38. Multi-Provider Router** — Route different sub-agents to different providers. Cheap Haiku for formatting, Opus for complex reasoning.
-  - `server/agents/routing/provider-router.ts`
+- [x] **38. Multi-Provider Router** — Route different sub-agents to different providers. Cheap Haiku for formatting, Opus for complex reasoning.
+  - `server/agents/routing/provider-router.ts` — RoutingRule, RoutingTable (CRUD + sorted match), MultiProviderRouter (resolve + generate/generateStream), globMatch with wildcard support
+  - `server/agents/routing/__tests__/provider-router.test.ts` — 31 tests, 48 expects, all passing
 
-- [ ] **39. Auto Provider Failover** — If primary fails mid-conversation → auto-fallback to secondary → maintain context across switch.
-  - `server/agents/routing/provider-failover.ts`
+- [x] **39. Auto Provider Failover** — If primary fails mid-conversation → auto-fallback to secondary → maintain context across switch.
+  - `server/agents/routing/provider-failover.ts` — ProviderFailover class (targets, retry with backoff, error classification, failover log, generate/generateStream)
+  - `server/agents/routing/__tests__/provider-failover.test.ts` — 19 tests, 32 expects, all passing
 
-- [ ] **40. Hybrid Local/Cloud** — Start with local Llama for speed/cost. If task too complex → auto-escalate to Claude/GPT-4.
-  - `server/agents/routing/hybrid-local-cloud.ts`
+- [x] **40. Hybrid Local/Cloud** — Start with local Llama for speed/cost. If task too complex → auto-escalate to Claude/GPT-4.
+  - `server/agents/routing/hybrid-local-cloud.ts` — HybridLocalCloud class with shouldEscalate(), generate(), generateStream(). Escalation triggers: task type (complex/long), prompt length threshold, local provider failure. Fallback to cloud on error. 15 tests all passing.
+  - `server/agents/routing/__tests__/hybrid-local-cloud.test.ts` — 15 tests, 24 expects, all passing
 
 ### P2-D: Advanced Security
 
-- [ ] **41. Tool Input Validation** — Validate all tool inputs against JSON Schema before execution. Block malformed or malicious arguments. From openclaw tool validation + hermes `path_security.py`.
-  - `server/agents/security/input-validation.ts`
+- [x] **41. Tool Input Validation** — Validate all tool inputs against JSON Schema before execution. Block malformed or malicious arguments. From openclaw tool validation + hermes `path_security.py`.
+  - `server/agents/security/input-validation.ts` — validateToolArgs(), validateArgsAgainstSchema(), detectPathTraversal(), detectDangerousPatterns(), findPathTraversalInArgs(), validateType(). Full JSON Schema validation (types, required, enum, min/max, maxLength/minLength, pattern, nested objects). Path traversal detection (Unix `../`, Windows `..\`, URL-encoded, abs paths). Dangerous pattern scanning (eval, exec, spawn, script injection, require, import).
+  - `server/agents/security/__tests__/input-validation.test.ts` — 31 tests, 63 expects, all passing
   - **Why:** No validation = agents can call tools with dangerous arguments. **Real example:** Agent tries `delete_file(path="../etc/passwd")` → schema validation catches path traversal, blocks execution.
 
-- [ ] **42. Agent Permission System** — Granular permissions per agent per tool per action. RBAC for agents. From NemoClaw shield/seal system.
-  - `server/agents/security/permissions.ts`
+- [x] **42. Agent Permission System** — Granular permissions per agent per tool per action. RBAC for agents. From NemoClaw shield/seal system.
+  - `server/agents/security/permissions.ts` — PermissionManager class with defineRole/assignRole/checkPermission/enforce/checkAny. Role hierarchy with parent inheritance, BFS-based effective role resolution. Wildcard pattern matching (`*`, `read_*`, `delete_*`). Deny-overrides-allow cascading. Decision caching with automatic cache invalidation on role/assignment changes. Seed defaults for auditor/analyst/operator/admin roles with realistic tool permissions.
+  - `server/agents/security/__tests__/permissions.test.ts` — 32 tests, 56 expects, all passing
   - **Why:** Junior agents see dangerous tools they shouldn't. **Real example:** Junior Analyst can `search_web` and `read_file` but NOT `delete_database` or `send_email.ceo`. Enforced at registry level.
 
 - [ ] **43. Credential Manager** — Auto-rotate, refresh, and store provider API keys securely. Encrypted storage with keychain integration. From hermes `credential_persistence.py` + `credential_pool.py`.
