@@ -41,6 +41,7 @@ const NAV_SECTIONS = [
     title: 'OPERATIONS',
     items: [
       { id: 'approvals', label: 'Approval System', icon: UserCheck },
+      { id: 'approval-dashboard', label: 'Approval Dashboard', icon: ShieldAlert },
       { id: 'sops', label: 'SOP Engine', icon: FileText },
       { id: 'governance', label: 'Governance', icon: Shield },
       { id: 'priority', label: 'Priority System', icon: Gavel },

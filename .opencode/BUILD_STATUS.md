@@ -43,7 +43,32 @@
 
 ---
 
-## 2026-07-12 -- System #21: Kill Switch — All 78 Tests Passing
+## 2026-07-17 — System #80: Human-in-the-Loop Dashboard — All 51 Tests Passing
+
+**System:** #80 — Human-in-the-Loop Dashboard (Phase 4, Agent Runtime)
+
+**Files created:**
+- `server/agents/advanced/approval-dashboard.ts` — Engine: ApprovalDashboardService, Zod schemas, unified feed aggregation (tool-guard + business), approve/reject bridge, LLM response review CRUD, stats/health/export/import
+- `server/agents/advanced/__tests__/approval-dashboard.test.ts` — 51 tests (all passing)
+- `server/routes/approval-dashboard.ts` — 14 Hono endpoints: config, guards, feed, approve/reject, LLM reviews CRUD + review action, stats, health, export/import
+- `src/components/agents/ApprovalDashboard.tsx` — React component: 3-tab UI (Feed, Reviews, Config), KPI stat cards, source/status filtering, expand/collapse review details, approve/reject buttons, health badge, auto-refresh
+
+**Files modified:**
+- `server/agents/index.ts` — barrel exports (type + instance)
+- `server/index.ts` — import + route mount at `/api/approval-dashboard`
+- `src/api/client.ts` — 13 API methods under `api.approvalDashboard.*`
+- `src/App.tsx` — registered `approval-dashboard` activeView
+- `src/components/Sidebar.tsx` — nav item in OPERATIONS section
+
+**Key features:**
+- Unified feed: merges DangerousToolGuard + business approval system into one sorted feed
+- Approve/reject: routes to correct source (tool-guard or business)
+- LLM response review: create, list, expand/collapse, approve/reject with notes
+- Filtering: by source, status, risk level
+- Dashboard: KPI cards (pending, decided, rate), health badge, auto-refresh
+- Export/import for state transfer
+
+**Test stats:** 51 tests · 0 failures · 86 expect() calls
 
 **System:** #21 — Kill Switch (Phase 3, Operations)
 
@@ -100,7 +125,7 @@
 - **Phase 15:** 1/4 complete (#131 Business OS Bible)
 - **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis — #133 OTel, #136 MCP, #141 Browser now built
 - **Addendum 2:** 11 systems (#146-#156) from 22-repo analysis — #150 (GitHub MCP) + #151 (Vercel MCP) added
-- **Agent Runtime (#1-#79):** 79/136 features built (P0: 11/11 ✅, P1: 19/22 ✅, P2: 20/21 ✅, P3: 9/9 ✅, P4: 20/33 ✅ — #60-#79 done) | **P4 active. Next: #80** |
+- **Agent Runtime (#1-#80):** 80/136 features built (P0: 11/11 ✅, P1: 19/22 ✅, P2: 20/21 ✅, P3: 9/9 ✅, P4: 21/33 ✅ — #60-#80 done) | **#80: Human-in-the-Loop Dashboard — ✅ SHIPPED (51 tests)** |
 - **Overall progress:** 35/156 systems shipped (22.4%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System

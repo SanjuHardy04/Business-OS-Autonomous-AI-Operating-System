@@ -40,6 +40,7 @@ import { PromptConsole } from './components/PromptConsole';
 import { McpSystem } from './components/McpSystem';
 import { OrchestratorPage } from './components/OrchestratorPage';
 import { DepartmentInstructions } from './components/DepartmentInstructions';
+import { ApprovalDashboard } from './components/agents/ApprovalDashboard';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ShieldCheck, Bell, X } from 'lucide-react';
@@ -501,6 +502,12 @@ function AppContent() {
         {activeView === 'dept-instructions' && (
           <ErrorBoundary>
             <DepartmentInstructions />
+          </ErrorBoundary>
+        )}
+
+        {activeView === 'approval-dashboard' && (
+          <ErrorBoundary>
+            <ApprovalDashboard />
           </ErrorBoundary>
         )}
 

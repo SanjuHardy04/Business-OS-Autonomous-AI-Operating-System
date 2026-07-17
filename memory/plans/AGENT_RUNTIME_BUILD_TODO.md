@@ -14,7 +14,7 @@
 | 🟡 P1 — Orchestration + Context + Error Recovery | **19/22 ✅ COMPLETE** | #12-#21 ✅ / #22-#29 ✅ / #30 ✅ (M8, K1, K2 deferred) | 22 | **Complete** |
 | 🟢 P2 — Security + Manifests + Routing + Akari DM | **20/21 ✅ Complete** | #31-#50, G9 | 21 | ✅ **Done** |
 | 🟢 P3 — Plugins + Blueprint + CLI + Streaming | **9/9 ✅ COMPLETE** | #51-#59 | 9 | **Done** |
-| 🔵 P4 — Advanced Features + RAG + Voice + GenUI | **20/33 ✅** (#60-#79 done) | #60-#85, G1-G7 | 33 | In progress |
+| 🔵 P4 — Advanced Features + RAG + Voice + GenUI | **21/33 ✅** (#60-#80 done) | #60-#85, G1-G7 | 33 | In progress |
 | 🟣 P5 — Platform Infrastructure + Arena + NoCo | ⏸ Deferred | #86-#101, G8, G10 | 18 | After P4 |
 | | | **Total** | **113** | |
 
@@ -457,8 +457,14 @@
 
 ### P4-F: Advanced Agent UX
 
-- [ ] **80. Human-in-the-Loop Dashboard** — Real-time dashboard showing all agents awaiting human approval. Approve/reject/override tool calls, review LLM responses. From openclaw approvals system + NemoClaw shields.
-  - `src/components/agents/ApprovalDashboard.tsx`
+- [x] **80. Human-in-the-Loop Dashboard** — Real-time dashboard showing all agents awaiting human approval. Approve/reject/override tool calls, review LLM responses. From openclaw approvals system + NemoClaw shields.
+  - `server/agents/advanced/approval-dashboard.ts` — Engine: ApprovalDashboardService, unified feed (tool-guard + business), approve/reject bridge, LLM review CRUD, stats/health/export/import. 51 tests all passing.
+  - `server/routes/approval-dashboard.ts` — 14 Hono endpoints at `/api/approval-dashboard`
+  - `src/components/agents/ApprovalDashboard.tsx` — React component (3-tab: Feed, Reviews, Config)
+  - `server/agents/index.ts` — barrel exports
+  - `server/index.ts` — route mount
+  - `src/api/client.ts` — 13 API methods
+  - `src/App.tsx` — registered activeView
   - **Why:** Every dangerous action goes through without review. **Real example:** CEO sees "Marketing AI wants to spend $5,000 on ads" → approves with one click. Full audit trail.
 
 - [ ] **81. Agent Team Templates** — Pre-built multi-agent team configurations. CEO+CFO+COO team, Engineering team (PM+Dev+QA+DevOps), Marketing team (Strategy+Content+Analytics). From Advanced-AI-Agents CrewAI patterns.
