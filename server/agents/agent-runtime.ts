@@ -6,6 +6,8 @@ import { steeringController } from './steering';
 import { buildPromptFromRegistry, isToolAllowedInContext } from '../tools/descriptor';
 import type { ToolPlanContext } from '../tools/descriptor-types';
 import { ToolRegistry } from './tool-registry';
+import { agentHealthMonitor } from './advanced/health-score';
+import { agentPerformanceAnalytics } from './advanced/analytics';
 
 const DEFAULT_MAX_ITERATIONS = 25;
 const DEFAULT_MAX_TOOL_ERRORS = 5;
@@ -355,15 +357,33 @@ export class AgentRuntime {
 
       finalContent = finalContent || collectedTextParts.join('\n');
 
+      const durationMs = Date.now() - startTime;
+      const success = stoppedReason === 'completed' || stoppedReason === 'max_iterations';
+      try {
+        agentHealthMonitor.recordRun(agentId, success, durationMs, 0);
+        agentPerformanceAnalytics.record({
+          id: runId,
+          agentId,
+          taskId: runId,
+          eventType: success ? 'complete' : 'fail',
+          tokensIn: 0,
+          tokensOut: 0,
+          cost: 0,
+          latencyMs: durationMs,
+          success,
+          errorMessage: success ? '' : `Stopped: ${stoppedReason}`,
+        });
+      } catch { /* non-blocking instrumentation */ }
+
       const doneEvent: DoneEvent = {
         type: 'done', agentId, runId, timestamp: now(), iteration: iterations,
         reason: stoppedReason, finalContent, totalIterations: iterations,
-        totalToolCalls: toolCalls, totalDurationMs: Date.now() - startTime,
+        totalToolCalls: toolCalls, totalDurationMs: durationMs,
       };
       events.push(doneEvent);
       await emit(doneEvent);
 
-      return this.buildResult(agentId, runId, task, finalContent, iterations, toolCalls, toolErrors, Date.now() - startTime, stoppedReason, events);
+      return this.buildResult(agentId, runId, task, finalContent, iterations, toolCalls, toolErrors, durationMs, stoppedReason, events);
     } finally {
       concurrentRuns.delete(agentId);
     }
@@ -646,15 +666,33 @@ export class AgentRuntime {
 
       finalContent = finalContent || collectedTextParts.join('\n');
 
+      const durationMs = Date.now() - startTime;
+      const success = stoppedReason === 'completed' || stoppedReason === 'max_iterations';
+      try {
+        agentHealthMonitor.recordRun(agentId, success, durationMs, 0);
+        agentPerformanceAnalytics.record({
+          id: runId,
+          agentId,
+          taskId: runId,
+          eventType: success ? 'complete' : 'fail',
+          tokensIn: 0,
+          tokensOut: 0,
+          cost: 0,
+          latencyMs: durationMs,
+          success,
+          errorMessage: success ? '' : `Stopped: ${stoppedReason}`,
+        });
+      } catch { /* non-blocking instrumentation */ }
+
       const doneEvent: DoneEvent = {
         type: 'done', agentId, runId, timestamp: now(), iteration: iterations,
         reason: stoppedReason, finalContent, totalIterations: iterations,
-        totalToolCalls: toolCalls, totalDurationMs: Date.now() - startTime,
+        totalToolCalls: toolCalls, totalDurationMs: durationMs,
       };
       events.push(doneEvent);
       await emit(doneEvent);
 
-      return this.buildResult(agentId, runId, task, finalContent, iterations, toolCalls, toolErrors, Date.now() - startTime, stoppedReason, events);
+      return this.buildResult(agentId, runId, task, finalContent, iterations, toolCalls, toolErrors, durationMs, stoppedReason, events);
     } finally {
       concurrentRuns.delete(agentId);
     }

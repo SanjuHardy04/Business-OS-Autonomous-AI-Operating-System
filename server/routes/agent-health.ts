@@ -1,7 +1,54 @@
 import { Hono } from 'hono';
 import { agentHealthMonitor } from '../agents/advanced/health-score';
+import { agentQueue } from '../agents/queue';
+import { agentPerformanceAnalytics } from '../agents/advanced/analytics';
 
 const app = new Hono();
+
+app.get('/stream', (c) => {
+  const headers = new Headers({
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache',
+    Connection: 'keep-alive',
+  });
+
+  const stream = new ReadableStream({
+    start(controller) {
+      const sendEvent = (event: string, data: unknown) => {
+        const line = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+        try { controller.enqueue(new TextEncoder().encode(line)); } catch { }
+      };
+
+      let running = true;
+      let pollTimer: ReturnType<typeof setInterval> | null = null;
+
+      const emitSnapshot = () => {
+        try {
+          const scores = agentHealthMonitor.getScores();
+          const stats = agentHealthMonitor.getStats();
+          const alerts = agentHealthMonitor.getAlerts(20);
+          const queueStats = agentQueue.stats();
+          const metrics = agentPerformanceAnalytics.getAllMetrics();
+
+          sendEvent('health-snapshot', { scores, stats, queueStats, metrics, alerts, timestamp: new Date().toISOString() });
+        } catch (err) {
+          sendEvent('error', { message: (err as Error)?.message || 'Health poll failed' });
+        }
+      };
+
+      sendEvent('connected', { timestamp: new Date().toISOString() });
+      emitSnapshot();
+      pollTimer = setInterval(emitSnapshot, 2000);
+
+      c.req.raw.signal.addEventListener('abort', () => {
+        running = false;
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      });
+    },
+  });
+
+  return c.newResponse(stream, { headers });
+});
 
 app.get('/', (c) => {
   const scores = agentHealthMonitor.getScores();

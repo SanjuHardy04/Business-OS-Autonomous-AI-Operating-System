@@ -8,8 +8,9 @@ resources:
   - configmap.yaml
   - secret.yaml
   - pvc.yaml
-  - deployment.yaml
-  - service.yaml
+  - deployment-blue.yaml
+  - deployment-green.yaml
+  - service-bluegreen.yaml
   - hpa.yaml
   - pdb.yaml
   - ingress.yaml

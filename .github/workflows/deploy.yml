@@ -63,11 +63,20 @@ jobs:
       url: https://staging.business-os.ai
     steps:
       - uses: actions/checkout@v4
-      - name: Deploy
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Configure kubectl
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBE_CONFIG }}" | base64 -d > $HOME/.kube/config 2>/dev/null || true
+      - name: Blue-Green Deploy
         run: |
           IMAGE="ghcr.io/${{ github.repository }}@${{ needs.docker-build.outputs.image-tag }}"
-          echo "Deploying ${IMAGE} to staging..."
-          echo "TODO: Replace with kubectl set image, ssh deploy, or helm upgrade"
+          bun run deploy/deployment/blue-green-orchestrator.ts \
+            --image "${IMAGE}" \
+            --env staging \
+            --action deploy
       - name: Smoke Test
         run: |
           for i in 1 2 3 4 5; do
@@ -80,30 +89,50 @@ jobs:
           done
           echo "Smoke test failed after 5 attempts"
           exit 1
-  production:
-    name: Deploy to Production
+  blue-green-deploy:
+    name: Blue-Green Deploy to Production
     needs: [staging]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     environment:
       name: production
       url: https://app.business-os.ai
     steps:
       - uses: actions/checkout@v4
-      - name: Deploy
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Configure kubectl
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBE_CONFIG }}" | base64 -d > $HOME/.kube/config 2>/dev/null || true
+      - name: Blue-Green Deploy
+        id: deploy
         run: |
           IMAGE="ghcr.io/${{ github.repository }}@${{ needs.docker-build.outputs.image-tag }}"
-          echo "Deploying ${IMAGE} to production..."
-          echo "TODO: Replace with kubectl set image, ssh deploy, or helm upgrade"
-      - name: Smoke Test
+          bun run deploy/deployment/blue-green-orchestrator.ts \
+            --image "${IMAGE}" \
+            --env production \
+            --action deploy
+      - name: Post-Deploy Health Monitor
         run: |
-          for i in 1 2 3 4 5; do
+          echo "Monitoring production health for 120s..."
+          for i in 1 2 3 4 5 6; do
+            sleep 20
             if curl -sf --max-time 10 https://app.business-os.ai/health; then
-              echo "Production smoke test passed"
-              exit 0
+              echo "Health check $i passed"
+            else
+              echo "Health check $i failed — initiating rollback"
+              bun run deploy/deployment/blue-green-orchestrator.ts \
+                --env production \
+                --action rollback
+              exit 1
             fi
-            echo "Attempt $i failed, retrying in 5s..."
-            sleep 5
           done
-          echo "Production smoke test failed"
-          exit 1
+          echo "All post-deploy health checks passed"
+      - name: Cleanup Old Stack
+        if: success()
+        run: |
+          bun run deploy/deployment/blue-green-orchestrator.ts \
+            --env production \
+            --action cleanup

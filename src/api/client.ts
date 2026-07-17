@@ -350,7 +350,7 @@ export const api = {
     stats: () => request<Record<string, unknown>>('/connections/stats'),
     integrity: () => request<{ ok: boolean; checked: number; failed: string[]; errors: string[] }>('/connections/integrity'),
     oplog: () => request<{ ops: { ts: string; op: string; type: string; ok: boolean; error?: string }[] }>('/connections/oplog'),
-    retry: () => request<{ ok: boolean; message: string }>('/connections/poll', { method: 'POST' }),
+    retry: (type: string) => request<{ ok: boolean; message: string; type: string; status?: string }>(`/connections/${type}/retry`, { method: 'POST' }),
   },
   policy: {
     list: (category?: string) => request<{ policies: import('../../server/policy/types').Policy[]; total: number }>(`/policy${category ? `?category=${category}` : ''}`),
@@ -978,5 +978,13 @@ export const api = {
     exportData: () => request<{ config: import('../../server/agents/advanced/approval-dashboard').DashboardConfig; llmReviews: import('../../server/agents/advanced/approval-dashboard').LlmResponseReview[] }>('/approval-dashboard/export'),
     importData: (data: { config?: import('../../server/agents/advanced/approval-dashboard').DashboardConfig; llmReviews?: import('../../server/agents/advanced/approval-dashboard').LlmResponseReview[] }) =>
       request<{ reviewsImported: number }>('/approval-dashboard/import', { method: 'POST', body: JSON.stringify(data) }),
+  },
+  agentHealth: {
+    list: () => request<import('../../server/agents/advanced/health-score').HealthScoreResult[]>('/agent-health'),
+    stats: () => request<import('../../server/agents/advanced/health-score').HealthStats>('/agent-health/stats'),
+    alerts: (limit?: number) =>
+      request<import('../../server/agents/advanced/health-score').HealthAlert[]>(`/agent-health/alerts${limit ? `?limit=${limit}` : ''}`),
+    get: (agentId: string) =>
+      request<import('../../server/agents/advanced/health-score').HealthScoreResult>(`/agent-health/${agentId}`),
   },
 };

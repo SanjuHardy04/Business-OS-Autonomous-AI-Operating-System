@@ -48,6 +48,7 @@ const NAV_SECTIONS = [
       { id: 'policy', label: 'Policy Engine', icon: ScrollText },
       { id: 'dept-instructions', label: 'AI Instructions', icon: BookOpen },
       { id: 'trust-system', label: 'Trust System', icon: Shield },
+      { id: 'agent-health', label: 'Agent Health', icon: Activity },
       { id: 'events', label: 'Event Feed', icon: Radio },
       { id: 'kill-switches', label: 'Emergency Controls', icon: Power, isCritical: true },
       { id: 'finops', label: 'Costs & Budgets', icon: CreditCard },

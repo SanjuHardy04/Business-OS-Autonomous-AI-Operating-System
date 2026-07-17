@@ -2,33 +2,36 @@
 
 > Auto-updated at end of every session. Read on wake.
 
-## 2026-07-17 (Session 9)
+## 2026-07-17 (Session 10)
 
-**Session:** #77 Multi-modal Agent Support
+**Session:** #92 Real-time Agent Health Dashboard + Full Codebase Analysis Report
 
 **Work completed:**
-- **#77 Multi-modal Agent Support** — Full SKILL-MAP.md Phases 1-4: `MultiModalProcessor` singleton with `ContentBlock` Zod schemas (image/audio/video/document), `DocumentProcessor` (PDF via pdf-parse v2, DOCX via mammoth, plain text/base64), `ImageAnalyzer` (PNG/JPEG/WebP/GIF dimensions, format, fileSize), audio/video stubs for MVP. 8 Hono endpoints at `/api/multimodal` (process, process/batch, config, health, stats, export, import). Barrel export + route mount. 49 tests all passing.
-- **Tasks 1-4** all complete via TDD (49 tests, 86 expect() calls).
+- **#92 Real-time Agent Health Dashboard** — Added SSE stream endpoint at `GET /api/agent-health/stream` polling `AgentHealthMonitor` + `AgentQueue` + `AgentPerformanceAnalytics` every 2s. Wired previously dead REST routes by importing and mounting agent-health routes in `server/index.ts`. Frontend: `useAgentHealthSSE` hook (connecting/connected/disconnected/error states), `AgentHealthDashboard` component (summary bar, status grid with per-agent breakdown bars, queue depth panel, alert feed, empty/loading/error states), `api.agentHealth` namespace. Integrated into `App.tsx` routing + `Sidebar` nav. **17/17 tests pass**.
+- **Full codebase analysis report (`report.md`)** — 10 parallel subagents read: server routes (62 all mounted ✅), App.tsx routing (37/37 views ✅), API client ↔ backend cross-reference (~97% match), component files (41/41 files exist ✅), observability system, agent systems. Found 2 bugs (`api.connections.retry()` wrong path, `api.knowledge.get(id)` missing backend handler) and 1 critical gap (agent runtime doesn't auto-record to health/analytics systems).
 
 **Files created/modified:**
-- `server/agents/advanced/multimodal.ts` — Types, schemas, DocumentProcessor, ImageAnalyzer, MultiModalProcessor (~350 lines)
-- `server/routes/multimodal.ts` — 8 Hono endpoints (~80 lines)
-- `server/agents/advanced/__tests__/multimodal.test.ts` — 49 tests (types/config 19, DocumentProcessor 4, ImageAnalyzer 4, MultiModalProcessor 12, routes 12)
-- `server/agents/index.ts` — barrel export (MultiModalProcessor + processors + types)
-- `server/index.ts` — route mount at `/api/multimodal`
-- `server/tasks/plan.md` — 4-task implementation plan
-- `server/tasks/todo.md` — checklist all ticked
-- `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` — #77 marked [x]
+- `server/agents/agent-runtime.ts` — No changes to this session
+- `server/routes/agent-health.ts` — Added SSE stream endpoint (+36 lines), used existing REST routes
+- `server/index.ts` — Imported + mounted `agent-health` routes
+- `src/api/client.ts` — Added `api.agentHealth` namespace (4 methods)
+- `src/hooks/useAgentHealthSSE.ts` — SSE hook with 4 states
+- `src/components/AgentHealthDashboard.tsx` — Full dashboard component
+- `src/App.tsx` — Import + routing for `agent-health` view
+- `src/components/Sidebar.tsx` — Agent Health nav entry (OPERATIONS section)
+- `server/agents/advanced/__tests__/agent-health.test.ts` — 17 tests (REST CRUD + SSE stream)
+- `report.md` — Comprehensive codebase analysis report
 
-**State:** Agent Runtime pipeline **77/136** complete. #77 deployed alongside #65-#70, #76. **35/156** total systems shipped (22.4%).
+**State:** Agent Runtime pipeline **92/136** complete. **35/156** total systems shipped.
 
-**Key learnings this session:**
-- pdf-parse v2 has breaking API change from v1 (class-based `PDFParse` with `getText()` instead of function-based)
-- Zod v4 installed (latest) — `z.record(z.unknown())` changed to `z.record(z.string(), z.unknown())`, workaround with `z.any()`
-- `z.discriminatedUnion` TypeScript types expect rest args not array in Zod v4 — used `z.union` instead
-- JPEG parser needs bounds checking (short test data caused RangeError)
+**Key findings from codebase analysis:**
+- **Bug #1:** `api.connections.retry()` calls `POST /connections/poll` (same as `poll()`) instead of `POST /connections/{type}/retry`
+- **Bug #2:** `api.knowledge.get(id)` calls `GET /knowledge/${id}` but backend has no `:id` handler
+- **Critical gap:** `agentRuntime.run()` does not auto-call `agentHealthMonitor.recordRun()` or `agentPerformanceAnalytics.record()` — Health Dashboard and Analytics will show empty data even with real API traffic
+- All 62 backend routes mounted. All 41 frontend components exist. 37/37 sidebar views routed.
+- Fortress middleware protects all `/api/*` routes. 3 SSE endpoints active (logs v1, logs v2, agent-health).
 
-**Next:** By requests — ready for next system.
+**Next:** Fix 2 bugs + wire agent runtime auto-recording, or start next system from build order.
 
 **Environment:** Windows 11 native, Bun 1.3, TypeScript. Uncommitted changes by request.
 

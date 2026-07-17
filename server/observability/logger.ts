@@ -143,6 +143,17 @@ function enforceRetention(): void {
 
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
+export type LogHook = (entry: LogEntry) => void;
+const logHooks: LogHook[] = [];
+
+export function registerLogHook(hook: LogHook): void {
+  logHooks.push(hook);
+}
+
+export function clearLogHooks(): void {
+  logHooks.length = 0;
+}
+
 const LEVEL_PRIORITY: Record<LogLevel, number> = { debug: 0, info: 1, warn: 2, error: 3 };
 
 function shouldLog(level: LogLevel): boolean {
@@ -185,6 +196,10 @@ function log(level: LogLevel, module: string, message: string, data?: Record<str
     const errPath = getErrorsFilePath();
     rotateIfNeeded(errPath);
     writeToFile(errPath, line);
+  }
+
+  for (const hook of logHooks) {
+    try { hook(entry); } catch { /* best-effort */ }
   }
 }
 

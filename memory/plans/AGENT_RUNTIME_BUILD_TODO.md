@@ -6,17 +6,17 @@
 > **Core loop (~20 lines):** `LLM → tool call → execute → feed back → repeat`
 > **Total scope: 126 build items (P0-P5 + G1-G10 + M1-M8 + K1-K7) + 10 bonus gems (S1-S10) = 136 features`
 
-## 🔥 BUILD STATUS — Current Phase: P4 (Items #60-#85, G1-G7)
+## 🔥 BUILD STATUS — Current Phase: P5 (Items #86-#101, G8, G10, K6)
 
 | Phase | Status | Items | Count | When |
 |-------|--------|-------|-------|------|
 | **🔴 P0** — Agent Runtime + Intelligence | **11/11 ✅ COMPLETE** | #1-#11 | 11 | **Done** |
-| 🟡 P1 — Orchestration + Context + Error Recovery | **19/22 ✅ COMPLETE** | #12-#21 ✅ / #22-#29 ✅ / #30 ✅ (M8, K1, K2 deferred) | 22 | **Complete** |
-| 🟢 P2 — Security + Manifests + Routing + Akari DM | **20/21 ✅ Complete** | #31-#50, G9 | 21 | ✅ **Done** |
+| 🟡 P1 — Orchestration + Context + Error Recovery | **19/22 ✅ COMPLETE** | #12-#30 (M8, K1, K2 deferred) | 22 | **Complete** |
+| 🟢 P2 — Security + Manifests + Routing + Akari DM | **20/21 ✅ Complete** | #31-#50, G9 | 21 | **Done** |
 | 🟢 P3 — Plugins + Blueprint + CLI + Streaming | **9/9 ✅ COMPLETE** | #51-#59 | 9 | **Done** |
-| 🔵 P4 — Advanced Features + RAG + Voice + GenUI | **23/33 ✅** (#60-#85 done) | #86-#119, G1-G7 | 33 | In progress |
-| 🟣 P5 — Platform Infrastructure + Arena + NoCo | ⏸ Deferred | #86-#101, G8, G10 | 18 | After P4 |
-| | | **Total** | **113** | |
+| 🔵 P4 — Advanced Features + RAG + Voice + GenUI | **27/39 ✅** (#60-#85 ✅ G4 ✅) | #60-#85, G1-G7, M3-M7, K7 | 39 | **Active** |
+| 🟣 P5 — Platform Infrastructure + Arena + NoCo | **5/19 ✅** | #86-#101, G8, G10, K6 | 19 | **In progress** |
+| | | **Total** | **121** | |
 
 > **Why P0 first:** Our 38 agents are fake. ALL downstream systems (Devil's Advocate, Incident Response, Marketing Engine, etc.) require real agents. Build the engine, then everything else runs on it.
 
@@ -517,18 +517,30 @@
   - `.github/workflows/agent-deploy.yml`
   - **Why:** Prompt changes go to prod without any validation. **Real example:** Push CEO-AI prompt change → 500 tests run → Docker image built → staging deploy → smoke tests pass → prod rollout. Rollback button ready.
 
-- [ ] **90. Blue-Green Deployment** — Zero-downtime agent updates. Run old + new versions side by side, switch traffic when new version is healthy. From NemoClaw deploy patterns.
-  - `deploy/deployment/blue-green.ts`
+- [x] **90. Blue-Green Deployment** — Zero-downtime agent updates. Run old + new versions side by side, switch traffic when new version is healthy. From NemoClaw deploy patterns.
+  - `deploy/deployment/blue-green.ts` (52 tests)
+  - `deploy/deployment/blue-green-orchestrator.ts` (k8s orchestrator)
+  - `deploy/k8s/deployment-blue.yaml`, `deploy/k8s/deployment-green.yaml`, `deploy/k8s/service-bluegreen.yaml`
+  - `.github/workflows/deploy.yml` (blue-green-deploy job)
   - **Why:** Agent updates = downtime = broken business workflows. **Real example:** New CEO-AI version starts, runs 100 shadow requests, all pass → traffic switches instantly. If new version fails, traffic stays on old. Zero downtime.
 
 ### P5-B: Monitoring & Observability
 
-- [ ] **91. Centralized Logging** — All agent logs in one place. Structured JSON logging, log levels, search, filtering, retention policies. From openclaw logging system + NemoClaw diagnostics.
-  - `server/agents/infra/logging.ts`
+- [x] **91. Centralized Logging** — All agent logs in one place. Structured JSON logging, log levels, cross-day/archive search, schema registry, real-time aggregation, SSE streaming with filtering + sampling + batching. From openclaw logging system + NemoClaw diagnostics.
+  - `server/observability/log-index.ts` — cross-day/archive indexed search (24 tests)
+  - `server/observability/log-schema.ts` — module log schema registry with Zod (16 tests)
+  - `server/observability/log-aggregator.ts` — real-time aggregation across 5 windows (15 tests)
+  - `server/observability/log-stream.ts` — SSE streaming with filtering/sampling/batching (16 tests)
+  - `server/observability/logger.ts` — enhanced with LogHook registration
+  - `server/observability/index.ts` — barrel export + initCentralLogging()/shutdownCentralLogging()
+  - `server/routes/observability.ts` — 7 new API endpoints (search, schemas, stats, stream/v2)
   - **Why:** Debugging requires grepping 10 different log files. **Real example:** "Find every CEO-AI financial tool call in last 7 days" → 3 seconds, filtered, highlighted. Root cause analysis, not log spelunking.
 
-- [ ] **92. Real-time Agent Health Dashboard** — Live dashboard of all agent statuses. Uptime, response time, error rate, queue depth. WebSocket real-time updates. From openclaw gateway-client + status system.
-  - `src/pages/AgentHealthDashboard.tsx`
+- [x] **92. Real-time Agent Health Dashboard** — Live dashboard of all agent statuses. Uptime, response time, error rate, queue depth. SSE real-time updates. From openclaw gateway-client + status system.
+  - `src/components/AgentHealthDashboard.tsx`
+  - `src/hooks/useAgentHealthSSE.ts`
+  - `server/routes/agent-health.ts` — added GET /stream SSE endpoint, mounted in server/index.ts
+  - **Status:** 17 tests, all passing. SSE stream polls AgentHealthMonitor + AgentQueue + AgentPerformanceAnalytics every 2s. Frontend handles connecting/connected/disconnected/error/empty states.
   - **Why:** No single pane of glass for all agent health. **Real example:** CEO sees 24 agents green, 2 yellow (slow response), 1 red (down, auto-restarting). One glance = full picture.
 
 - [ ] **93. Anomaly Detection** — Auto-detect unusual agent behavior. Sudden cost spikes, error rate increases, response time degradation, tool call pattern changes. From NemoClaw diagnostics + openclaw health checks.
@@ -759,27 +771,27 @@
 
 | # | Priority | Tier | Items | Status | When |
 |-------|--------|-------|-------|--------|------|
-| 🏆 | **🔴 P0** | **Agent Runtime** | **#1-#11 (11 items)** | **🔥 7/11 DONE (#1 ✅ #2 ✅ #3 ✅ #4 ✅ #5 ✅ #6 ✅ #10 ✅)** | **Week 1-2** |
-| 🥇 | 🟡 P1 | Orchestration + Context | #12-#30 + M8 + K1, K2 (22 items) | ⏸ Deferred | After Trial |
-| 🥈 | 🟠 P2 | Security + Manifests + Routing | #31-#50 + G9 + M2 + K3, K5 (24 items) | ⏸ Deferred | After Trial |
-| 🥉 | 🟢 P3 | Plugins + Blueprint + CLI | #51-#59 + M1 + K4 (11 items) | ⏸ Deferred | After Trial |
-| 🏅 | 🔵 P4 | Advanced Features | #60-#85 + G1-G7 + M3-M7 + K7 (39 items) | ⏸ Deferred | After Trial |
-| 🎯 | 🟣 P5 | Platform Infrastructure | #86-#101 + G8, G10 + K6 (19 items) | ⏸ Deferred | After Trial |
-| | | **Build List Total** | **126 items** | **P0 active** | |
+| 🏆 | **🔴 P0** | **Agent Runtime** | **#1-#11 (11 items)** | **🔥 11/11 ✅ DONE** | **Done** |
+| 🥇 | 🟡 P1 | Orchestration + Context | #12-#30 + M8 + K1, K2 (22 items) | **19/22 ✅ DONE** | **Done** |
+| 🥈 | 🟠 P2 | Security + Manifests + Routing | #31-#50 + G9 + M2 + K3, K5 (24 items) | **20/21 ✅ DONE** | **Done** |
+| 🥉 | 🟢 P3 | Plugins + Blueprint + CLI | #51-#59 + M1 + K4 (11 items) | **9/9 ✅ DONE** | **Done** |
+| 🏅 | 🔵 P4 | Advanced Features | #60-#85 + G1-G7 + M3-M7 + K7 (39 items) | **27/39 ✅ Active** (#60-#85 + G4 built) | In progress |
+| 🎯 | 🟣 P5 | Platform Infrastructure | #86-#101 + G8, G10 + K6 (19 items) | **5/19 ✅ Active** (#86, #88-#91 built) | In progress |
+| | | **Build List Total** | **136 items** | **91/136 built (67%)** | |
 | | 🎁 BONUS | Reference Gems | S1-S10 (10 items) | Reference only | |
 | | | **Grand Total** | **136 features** | | |
 
 ### Phase Distribution
 
-| Phase | #1-#101 Base | G1-G10 Added | M1-M8 Added | K1-K7 Added | Total |
-|-------|-------------|--------------|-------------|-------------|-------|
-| P0 | 11 | 0 | 0 | 0 | **11** |
-| P1 | 19 | 0 | 1 (M8) | 2 (K1, K2) | **22** |
-| P2 | 20 | 1 (G9) | 1 (M2) | 2 (K3, K5) | **24** |
-| P3 | 9 | 0 | 1 (M1) | 1 (K4) | **11** |
-| P4 | 26 | 7 (G1-G7) | 5 (M3-M7) | 1 (K7) | **39** |
-| P5 | 16 | 2 (G8, G10) | 0 | 1 (K6) | **19** |
-| **Total** | **101** | **10** | **8** | **7** | **126** |
+| Phase | #1-#101 Base | G1-G10 Added | M1-M8 Added | K1-K7 Added | Total | Built | Status |
+|-------|-------------|--------------|-------------|-------------|-------|-------|--------|
+| P0 | 11 | 0 | 0 | 0 | **11** | **11** | ✅ |
+| P1 | 19 | 0 | 1 (M8) | 2 (K1, K2) | **22** | **19** | ✅ (3 deferred) |
+| P2 | 20 | 1 (G9) | 1 (M2) | 2 (K3, K5) | **24** | **20** | ✅ |
+| P3 | 9 | 0 | 1 (M1) | 1 (K4) | **11** | **9** | ✅ |
+| P4 | 26 | 7 (G1-G7) | 5 (M3-M7) | 1 (K7) | **39** | **27** | Active |
+| P5 | 16 | 2 (G8, G10) | 0 | 1 (K6) | **19** | **5** | Active |
+| **Total** | **101** | **10** | **8** | **7** | **126** | **91** | **72%** |
 
 ---
 

@@ -1,54 +1,90 @@
-# Implementation Plan: System #89 — CI/CD Pipeline
+# Plan: #92 Real-time Agent Health Dashboard
 
 ## Objective
-Create a complete CI/CD pipeline for automated testing, building, and deploying the Business OS. Every PR gets lint + typecheck + test + build gates. Every push to main builds and pushes Docker image, deploys to staging for smoke tests, then rolls to production with rollback capability.
 
-## Architecture Decisions
-- **Test runner:** `bun test` (all existing tests use `bun:test`; installing Jest would be wasted complexity)
-- **CI triggers:** `pull_request` for checks, `push main` for deploy
-- **Docker build:** Uses existing `deploy/docker/agent.Dockerfile` — no changes needed to it
-- **Node version:** `node:22-alpine` (matching existing Dockerfile). Pin with `.nvmrc`.
-- **No ESLint/Prettier yet** — only `tsc --noEmit` lint (adding formatter is scope creep for this feature)
+Build a live dashboard showing real-time health status of all agents — health scores, error rates, response latencies, queue depth, uptime — streamed via SSE (the project's established real-time transport, no WebSocket infrastructure exists).
 
-## Tasks
+## Architecture
 
-### Task 1: Add `"test"` + `"test:ci"` scripts to package.json
-- Add `"test": "bun test"` and `"test:ci": "bun test --reporter=github"` scripts
-- Verification: `bun test -- --help` shows help
+```
+┌──────────────────────────────────────────────┐
+│  Frontend (React + SSE)                       │
+│                                                │
+│  useAgentHealthSSE ─── connects to /api/agent-health/stream
+│       │                                        │
+│       ▼                                        │
+│  AgentHealthDashboard component                │
+│  - Agent status grid (healthy/degraded/critical)
+│  - Per-agent detail panel                      │
+│  - Queue depth overview                        │
+│  - Real-time alerts feed                       │
+│                                                │
+│  Wire: App.tsx (activeView routing)            │
+│  + Sidebar entry                               │
+│  + api.client.ts namespace                     │
+└──────────────────────┬───────────────────────┘
+                       │ SSE (text/event-stream)
+                       ▼
+┌──────────────────────────────────────────────┐
+│  Backend (Hono + SSE)                         │
+│                                                │
+│  GET /api/agent-health/stream                  │
+│  - Polls AgentHealthMonitor.getScores()         │
+│  - Polls AgentQueue.getStats()                 │
+│  - Polls HealthProbeRunner results             │
+│  - Polls AgentPerformanceAnalytics metrics     │
+│  - Emits SSE events every 2s                  │
+│                                                │
+│  Existing REST endpoints (currently unmounted) │
+│  GET /api/agent-health/ → scores               │
+│  GET /api/agent-health/stats → stats           │
+│  GET /api/agent-health/alerts → alerts         │
+│  GET /api/agent-health/:agentId → per-agent    │
+│                                                │
+│  Wire: import + mount in server/index.ts       │
+└──────────────────────────────────────────────┘
+```
 
-### Task 2: Create `.nvmrc` for Node version pinning
-- Content: `22` (matches `node:22-alpine` in Dockerfile)
-- Verification: File exists with correct content
+## Data Sources
 
-### Task 3: Create `.github/workflows/ci.yml`
-- **Trigger:** `pull_request` + `push` to any branch (except main deploy is separate)
-- **Jobs:**
-  1. `lint` — `tsc --noEmit` (Node 22, bun install)
-  2. `test` — `bun test` (split into two groups: server + deploy, rest for parallel)
-  3. `build` — `npm run build` (Vite frontend build)
-- **Matrix:** Node 22.x only (single version matches Dockerfile)
-- **Timeout:** 15 minutes total
-- Verification: Push to branch triggers all 3 jobs
+| Source | Import | Data |
+|--------|--------|------|
+| `AgentHealthMonitor` | `health-score.ts` | `.getScores()` → HealthScoreResult[] (status, totalRuns, successRate, avgLatency, cost, trend) |
+| `AgentQueue` | `queue.ts` | `.getStats()` → QueueStats (queued, running, completed, failed) |
+| `AgentPerformanceAnalytics` | `analytics.ts` | `.getAllMetrics()` → AgentMetrics[] (runs, tokenUsage, avgLatency, errorRate) |
+| `HealthProbeRunner` | `health-probes.ts` | `.getResults()` → probe results |
 
-### Task 4: Create `.github/workflows/deploy.yml`
-- **Trigger:** `push` to `main` branch
-- **Jobs:**
-  1. `ci` — Same checks as ci.yml (lint + test + build)
-  2. `docker-build` — Build Docker image, tag with commit SHA + `latest`, push to registry (placeholder)
-  3. `staging-deploy` — Deploy to staging, run smoke test (`GET /health`)
-  4. `production-rollout` — Manual approval gate, then deploy to production
-- **Environments:** `staging` + `production` with protection rules
-- Verification: Push to main triggers deployment pipeline
+## SSE Event Format
 
-### Task 5: Create `scripts/deploy-smoke-test.sh` (optional)
-- Simple script: curl health endpoint, check 200 + `status: "healthy"`
-- Used by deploy workflow for staging verification
-- Verification: `bash scripts/deploy-smoke-test.sh` prints success or failure
+```
+event: health
+data: { agentId, status, score, totalRuns, successRate, avgLatency, avgCost, trend }
 
-## Verification
-- [ ] `bun test` runs from package.json
-- [ ] CI workflow passes on PR
-- [ ] Deploy workflow builds Docker image
-- [ ] Smoke test validates health endpoint
-- [ ] All tasks [x] in TODO
-- [ ] BUILD_STATUS.md updated (P5: 4/18)
+event: queue
+data: { queued, running, completed, failed, total }
+
+event: probe
+data: { agentId, status, lastCheck, responseTimeMs }
+
+event: alert
+data: { agentId, message, severity, timestamp }
+```
+
+## Dependency Graph
+
+```
+Task 1 (Backend route mount + SSE endpoint)
+  → Task 2 (Frontend SSE hook + API client)
+  → Task 3 (Frontend AgentHealthDashboard component)
+  → Task 4 (Integration: App.tsx + Sidebar)
+```
+
+## Success Criteria
+
+- [ ] Server emits SSE events with health data every 2s
+- [ ] Frontend connects via EventSource and renders live data
+- [ ] Dashboard shows status grid with health/status per agent
+- [ ] Queue depth panel updates in real time
+- [ ] Alerts feed shows latest health alerts
+- [ ] Sidebar entry navigates to dashboard
+- [ ] All existing tests still pass

@@ -85,6 +85,7 @@ import { startMetricsCollection as startObsMetrics, stopMetricsCollection as sto
 import { observabilityConfig } from './observability/config';
 import { rehydrateFromDisk, startRetentionScheduler, updateTraceConfig } from './observability/tracing';
 import { initOtel, shutdownOtel, configureOtel } from './observability/otel';
+import { initCentralLogging, shutdownCentralLogging } from './observability/index';
 import psycheEngineRoutes from './routes/psyche-engine';
 import acquisitionRoutes from './routes/acquisition';
 import resilienceRoutes from './routes/resilience';
@@ -109,6 +110,7 @@ import abTestingRoutes from './routes/ab-testing';
 import agentAnalyticsRoutes from './routes/agent-analytics';
 import taskDecompositionRoutes from './routes/task-decomposition';
 import agentWorkspaceRoutes from './routes/agent-workspace';
+import agentHealthRoutes from './routes/agent-health';
 
 initDataDir();
 initKeystore();
@@ -129,6 +131,7 @@ truncateJournal();
 if (observabilityConfig.OBSERVABILITY_ENABLED) {
   initLogger();
   startObsMetrics();
+  initCentralLogging();
 
   // Initialize tracing system
   try {
@@ -445,6 +448,7 @@ app.route('/api/ab-testing', abTestingRoutes);
 app.route('/api/agent-analytics', agentAnalyticsRoutes);
 app.route('/api/task-decomposition', taskDecompositionRoutes);
 app.route('/api/agent-workspace', agentWorkspaceRoutes);
+app.route('/api/agent-health', agentHealthRoutes);
 
 const port = env.PORT;
 

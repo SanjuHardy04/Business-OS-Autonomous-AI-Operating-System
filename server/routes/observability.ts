@@ -13,6 +13,9 @@ import { SpanQuerySchema } from '../observability/types';
 import { watch, statSync, openSync, readSync, closeSync } from 'fs';
 import { join } from 'path';
 import { getSubDir } from '../config';
+import { searchIndex } from '../observability/log-index';
+import { filterEntry, matchesSample, LogStreamBuffer } from '../observability/log-stream';
+import { getGlobalAggregator, getGlobalSchemaRegistry } from '../observability/index';
 
 const LOG_DIR = observabilityConfig.LOG_DIR || getSubDir('logs');
 
@@ -451,6 +454,170 @@ app.post('/errors/classify', async (c) => {
   trackRequest('observability', Date.now() - trackStart);
 
   return c.json({ classified });
+});
+
+// ----- Centralized Logging (System #91) routes -----
+const SearchQuerySchema = z.object({
+  level: z.string().optional(),
+  module: z.string().optional(),
+  query: z.string().optional(),
+  traceId: z.string().optional(),
+  days: z.coerce.number().int().min(0).max(365).optional(),
+  limit: z.coerce.number().int().min(1).max(1000).default(200),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+
+app.get('/logs/search', async (c) => {
+  const query = SearchQuerySchema.safeParse({
+    level: c.req.query('level'),
+    module: c.req.query('module'),
+    query: c.req.query('query'),
+    traceId: c.req.query('traceId'),
+    days: c.req.query('days'),
+    limit: c.req.query('limit'),
+    offset: c.req.query('offset'),
+  });
+
+  if (!query.success) {
+    return c.json(errorResponse('Invalid search query', query.error.issues, 'INVALID_SEARCH_QUERY'), 400);
+  }
+
+  const result = searchIndex(query.data);
+  return c.json(result);
+});
+
+app.get('/logs/schemas', async (c) => {
+  const registry = getGlobalSchemaRegistry();
+  if (!registry) return c.json(errorResponse('Schema registry not initialized', null, 'NOT_INITIALIZED'), 503);
+
+  const modules = registry.listSchemas();
+  const schemas: Record<string, unknown> = {};
+  for (const mod of modules) {
+    schemas[mod] = registry.getSchemaObject(mod);
+  }
+  return c.json({ schemas, modules, count: modules.length });
+});
+
+const RegisterSchemaBody = z.object({
+  module: z.string().min(1).max(100),
+});
+
+app.post('/logs/schemas', async (c) => {
+  const registry = getGlobalSchemaRegistry();
+  if (!registry) return c.json(errorResponse('Schema registry not initialized', null, 'NOT_INITIALIZED'), 503);
+
+  const body = await c.req.json().catch(() => ({}));
+  const parsed = RegisterSchemaBody.safeParse(body);
+  if (!parsed.success) {
+    return c.json(errorResponse('Invalid schema registration', parsed.error.issues, 'INVALID_SCHEMA_BODY'), 400);
+  }
+  if (!body.schema || typeof body.schema !== 'object') {
+    return c.json(errorResponse('Missing schema definition', null, 'MISSING_SCHEMA'), 400);
+  }
+
+  try {
+    const schema = require('zod').z.object(body.schema);
+    registry.register(parsed.data.module, schema);
+    registry.saveToDisk();
+    return c.json({ success: true, module: parsed.data.module });
+  } catch {
+    return c.json(errorResponse('Invalid Zod schema definition', null, 'INVALID_SCHEMA'), 400);
+  }
+});
+
+app.get('/logs/stats', async (c) => {
+  const aggregator = getGlobalAggregator();
+  if (!aggregator) return c.json(errorResponse('Aggregator not initialized', null, 'NOT_INITIALIZED'), 503);
+
+  const window = c.req.query('window') as string | undefined;
+  const module = c.req.query('module');
+  const level = c.req.query('level');
+
+  if (window || module || level) {
+    const result = aggregator.getAggregation({
+      window: (window as any) || 'all',
+      module: module || undefined,
+      level: level || undefined,
+    });
+    return c.json(result);
+  }
+
+  const stats = aggregator.getAggregationStats();
+  return c.json(stats);
+});
+
+app.get('/logs/stream/v2', (c) => {
+  const levelFilter = c.req.query('level') as string | undefined;
+  const moduleFilter = c.req.query('module') as string | undefined;
+  const queryFilter = c.req.query('query') as string | undefined;
+  const sampleRate = c.req.query('sampleRate') ? Number(c.req.query('sampleRate')) : 1;
+
+  const streamFilter = { level: levelFilter, module: moduleFilter, query: queryFilter };
+
+  const headers = new Headers({
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache',
+    Connection: 'keep-alive',
+  });
+
+  const stream = new ReadableStream({
+    start(controller) {
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const logPath = join(LOG_DIR, `${dateStr}.jsonl`);
+
+      let filePos = 0;
+      try {
+        const st = statSync(logPath);
+        filePos = st.size;
+      } catch { /* new file */ }
+
+      const buffer = new LogStreamBuffer({ batchSize: 10, batchIntervalMs: 500 });
+      buffer.onFlush = (entries) => {
+        for (const entry of entries) {
+          const line = `event: log\ndata: ${JSON.stringify(entry)}\n\n`;
+          try { controller.enqueue(new TextEncoder().encode(line)); } catch { /* client disconnected */ }
+        }
+      };
+
+      const sendEvent = (event: string, data: unknown) => {
+        const line = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+        try { controller.enqueue(new TextEncoder().encode(line)); } catch { /* client disconnected */ }
+      };
+
+      let running = true;
+      const watcher = watch(logPath, (eventType) => {
+        if (!running || eventType !== 'change') return;
+        try {
+          const st = statSync(logPath);
+          if (st.size <= filePos) return;
+          const size = st.size - filePos;
+          const buf = Buffer.alloc(size);
+          const fd = openSync(logPath, 'r');
+          readSync(fd, buf, 0, size, filePos);
+          closeSync(fd);
+          filePos = st.size;
+          const text = buf.toString('utf-8');
+          for (const line of text.split('\n').filter(Boolean)) {
+            try {
+              const entry = JSON.parse(line);
+              if (!filterEntry(entry, streamFilter)) continue;
+              if (!matchesSample(entry, sampleRate)) continue;
+              buffer.add(entry);
+            } catch { /* skip corrupt */ }
+          }
+        } catch { /* ignore */ }
+      });
+
+      sendEvent('connected', { levelFilter: levelFilter || 'ALL', moduleFilter: moduleFilter || null, sampleRate });
+      c.req.raw.signal.addEventListener('abort', () => {
+        running = false;
+        watcher.close();
+        buffer.destroy();
+      });
+    },
+  });
+
+  return c.newResponse(stream, { headers });
 });
 
 // SSE — real-time log streaming for dashboards
