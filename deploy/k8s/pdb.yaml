@@ -1,0 +1,13 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: business-os
+  namespace: aethos-business-os
+  labels:
+    app.kubernetes.io/name: business-os
+    app.kubernetes.io/part-of: business-os
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: business-os

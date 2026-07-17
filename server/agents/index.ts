@@ -97,3 +97,26 @@ export type {
   DashboardConfig, UnifiedApprovalItem, LlmResponseReview,
   DashboardStats, DashboardHealth,
 } from './advanced/approval-dashboard';
+export { TeamTemplateEngine, teamTemplateEngine } from './advanced/team-templates';
+export type {
+  AgentRole, TeamTemplate, SpawnRequest, SpawnResult,
+  TemplateStats, TemplateHealth,
+} from './advanced/team-templates';
+export { ABTestingFramework, abTestingFramework } from './advanced/ab-testing';
+export type {
+  VariantConfig, TestCase, TestRun, Experiment,
+  ScoringWeights, WinnerResult, ABTestStats, ABTestHealth,
+} from './advanced/ab-testing';
+export { AgentPerformanceAnalytics, agentPerformanceAnalytics } from './advanced/analytics';
+export type {
+  PerfRecord, CreatePerfRecordInput, MetricWindow, AgentMetrics, AnalyticsStats, AnalyticsHealth,
+} from './advanced/analytics';
+export { TaskDecompositionEngine, taskDecompositionEngine } from './advanced/task-decomposition';
+export type {
+  TaskNode, DecompositionConfig, DecompositionPlan, DecompositionStats, DecompositionHealth,
+} from './advanced/task-decomposition';
+export { WorkspaceEngine, agentWorkspaceEngine } from './advanced/agent-workspace';
+export type {
+  Workspace, WorkspaceConfig, WorkspaceFile, FileVersion,
+  WorkspaceStats, WorkspaceHealth, CreateFileInput, UpdateFileInput,
+} from './advanced/agent-workspace';

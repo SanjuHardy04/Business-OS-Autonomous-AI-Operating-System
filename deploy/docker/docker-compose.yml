@@ -1,0 +1,25 @@
+version: "3.9"
+
+services:
+  business-os:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/agent.Dockerfile
+    image: aethos/business-os:latest
+    container_name: aethos-business-os
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - NODE_ENV=production
+    env_file:
+      - ../../.env
+    volumes:
+      - ~/.business-os:/root/.business-os
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s

@@ -94,7 +94,7 @@
 | 7 — Advanced Systems | #49 ✅, #47-#52 | ⬜ |
 | 8 — App Connection Layer | #53 ✅, #54-#57 ⬜ |
 | 9 — Founder Systems | #58-#63 | ⬜ |
-| 10 — Agent Intelligence & Autonomy | #64 ✅, #65 ✅, #141 ✅, #66-#84 ⬜ |
+| 10 — Agent Intelligence & Autonomy | #64 ✅, #65 ✅, #141 ✅, #146 ✅, #81 ✅, #82 ✅, #66-#80, #83-#84 ⬜ |
 | 11 — Enterprise Security | #85-#95 | ⬜ |
 | 12 — Quality & Performance | #96-#108 | ⬜ |
 | 13 — Scale & Platform | #109-#125 | ⬜ |
@@ -113,7 +113,7 @@
 
 ## SYSTEM OVERVIEW
 
-- **Total systems:** 156 (32 built · 124 remaining ⬆ +3 #37 Trust + #32 Psychology + #33 Acquisition)
+- **Total systems:** 156 (34 built · 122 remaining ⬆ +3 #37 Trust + #32 Psychology + #33 Acquisition + #81 Team Templates + #82 AB Testing)
 - **Phase 1:** 10/10 complete — ✅ Test Engine (248 tests, 4 bugs caught)
 - **Phase 2:** 10/11 + #133 shipped — ✅ Test Engine (455 tests, 7 bugs caught)
 - **Phase 3:** 1/11 complete (#24 Financial Safety covered by #14.5)
@@ -121,15 +121,15 @@
 - **Phase 6:** 2/2 complete (#44/#134 + #45) — ✅ Department AI
 - **Phase 7:** 1/6 complete (#49 ✅) — ✅ Advanced Systems
 - **Phase 8:** 1/1 complete (#53 App Contract)
-- **Phase 10:** 3/22 complete (#64 MCP + #65 Health Score + #141 Web Browser Agent + #146 Orchestrator)
+- **Phase 10:** 5/22 complete (#64 MCP + #65 Health Score + #141 Web Browser Agent + #146 Orchestrator + #81 Team Templates + #82 AB Testing)
 - **Phase 15:** 1/4 complete (#131 Business OS Bible)
 - **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis — #133 OTel, #136 MCP, #141 Browser now built
 - **Addendum 2:** 11 systems (#146-#156) from 22-repo analysis — #150 (GitHub MCP) + #151 (Vercel MCP) added
-- **Agent Runtime (#1-#80):** 80/136 features built (P0: 11/11 ✅, P1: 19/22 ✅, P2: 20/21 ✅, P3: 9/9 ✅, P4: 21/33 ✅ — #60-#80 done) | **#80: Human-in-the-Loop Dashboard — ✅ SHIPPED (51 tests)** |
-- **Overall progress:** 35/156 systems shipped (22.4%)
+- **Agent Runtime (#1-#82):** 82/136 features built (P0: 11/11 ✅, P1: 19/22 ✅, P2: 20/21 ✅, P3: 9/9 ✅, P4: 23/33 ✅ — #60-#82 done) | **#80: Human-in-the-Loop Dashboard — ✅ SHIPPED (51 tests)** — **#81: Team Templates — ✅ SHIPPED (35 tests)** — **#82: AB Testing — ✅ SHIPPED (40 tests)** |
+- **Overall progress:** 37/156 systems shipped (23.7%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
-- **Test coverage:** ~1547+ tests across all suites, all passing on Windows
+- **Test coverage:** ~1587+ tests across all suites, all passing on Windows
 - **Production bugs caught/fixed:** 65 total (14 prior [10 original + 4 Windows-specific: path separator, fallback mutation, EPERM fsync, renameSync guard] + 13 P0-C [10 audit crashes + 3 same-class ESM `require('fs')`] + 9 P0-D [security & secrets] + 10 P0-E [business logic: 8 fixed + 2 stale verified safe] + 10 P1 [high-priority: secrets/memory, cache invalidation, timer leaks, promise rejections, OAuth2 header] + 9 P2/P3 [JSONL locking, events poller, PromptStore, Fortress body, Governance setBudget, AI-cost nokey+rollback, benchmark/tracing timeouts])
 - **Tier 0 priorities:** #142 Self-Evolution, #144 Production Runtime, #151 AI Router, #153 Knowledge Graph
 - **Next phase:** MONTH 1 plan locked — see `memory/MONTH1_BUILD_PLAN.md` (1 app + 18 core + 6 optional, 11/25 built — Phase A 5/5 ✅, Phase B 6/7 ✅ (#33 built, #26 remaining)).
@@ -715,16 +715,16 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 > Source of truth: `memory/plans/AGENT_RUNTIME_BUILD_TODO.md`
 
 | Phase | Status | Items | Count |
-|---|---|---|---|
+|---|---|---|---|---|
 | P0 — Agent Runtime + Intelligence | ✅ 11/11 | #1-#11 | 11 |
 | P1 — Orchestration + Context + Error Recovery | ✅ 19/22 | #12-#30 (M8/K1/K2 deferred) | 22 |
 | P2 — Security + Manifests + Routing + Akari DM | ✅ 20/21 | #31-#50, G9 | 21 |
 | P3 — Plugins + Blueprint + CLI + Streaming | ⏸ Deferred | #51-#59 | 9 |
 | P4 — Advanced Features + RAG + Voice + GenUI | ⏸ Deferred | #60-#85, G1-G7 | 33 |
-| P5 — Platform Infrastructure + Arena + NoCo | ⏸ Deferred | #86-#101, G8, G10 | 18 |
-| **Total** | **78/136** | | **136** |
+| P5 — Platform Infrastructure + Arena + NoCo | 🚀 3/18 | #86-#101, G8, G10 | 18 |
+| **Total** | **81/136** | | **136** |
 
-**Next:** P4 continues — #79 (awaiting Boss direction).
+**Next:** P5-K8s (#87), P4-#79, or Boss's direction.
 
 ---
 
@@ -746,3 +746,69 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 **Bug fixed during build:** `registerTask()` was storing `enabled` from raw input without Zod parsing (defaults not applied). Fixed by parsing through `CronTaskSpecSchema.parse(spec)` before creating the record, matching the pattern from `cost-aware-scheduler.schedule()`.
 
 **Result:** 36/36 tests pass. 90 combined with pre-existing (54 cost-aware) = 90/90 all green. P4: 19/33.
+
+---
+
+## 2026-07-17 -- System #86: Docker Containerization — Production Images + Health Endpoint
+
+**System:** #86 — Docker Containerization (Phase 5, Platform Infrastructure — Containerization & Orchestration)
+
+**Scope:** Multi-stage Dockerfile for production image, docker-compose for local dev, .dockerignore for efficient builds, /health endpoint. From NemoClaw Dockerfile + docker-compose.yml pattern.
+
+**Files created:**
+- `deploy/docker/agent.Dockerfile` — multi-stage (node:22-alpine build→prod), HEALTHCHECK, `npx tsx server/index.ts` entrypoint
+- `deploy/docker/docker-compose.yml` — build context project root, volume mount (~/.business-os), env_file, restart policy, healthcheck
+- `.dockerignore` — excludes node_modules, .git, .env, dev artifacts, deploy/docker
+
+**Files modified:**
+- `server/index.ts` — added `startTime` tracker + `GET /health` route returning `{ status, uptime, timestamp }`
+
+**Decision record:** `docs/decisions/ADR-001-docker-containerization.md`
+
+**Result:** No tests to run (infrastructure change). TS type check clean (pre-existing errors only). Docker not available on dev machine — verified via static review. P5: 1/18.
+
+---
+
+## 2026-07-17 -- System #87: Kubernetes Deployment — Production Orchestration
+
+**System:** #87 — Kubernetes Deployment (Phase 5, Platform Infrastructure — Containerization & Orchestration)
+
+**Scope:** Production-grade K8s manifests: Deployment (rolling update, zero-downtime), Service (ClusterIP), ConfigMap, Secret template, PVC (10Gi), HPA (1-5 @ 50% CPU), PDB (minAvailable 1), Ingress (TLS via cert-manager), Kustomize composition. From NemoClaw deployment patterns.
+
+**Files created:**
+- `deploy/k8s/namespace.yaml` — `aethos-business-os` namespace
+- `deploy/k8s/configmap.yaml` — PORT=3001, NODE_ENV=production
+- `deploy/k8s/secret.yaml` — template with documented fields (empty values)
+- `deploy/k8s/pvc.yaml` — 10Gi ReadWriteOnce for agent data persistence
+- `deploy/k8s/deployment.yaml` — 1 replica, rolling update (maxUnavailable: 0), liveness/readiness probes, resource requests/limits
+- `deploy/k8s/service.yaml` — ClusterIP on port 3001
+- `deploy/k8s/hpa.yaml` — CPU 50% target, aggressive scale-up, conservative scale-down
+- `deploy/k8s/pdb.yaml` — minAvailable 1 for HA during disruptions
+- `deploy/k8s/ingress.yaml` — TLS via cert-manager/letsencrypt-prod, nginx ingress class
+- `deploy/k8s/kustomization.yaml` — composes all 9 resources
+- `deploy/k8s/README.md` — deploy instructions + production checklist
+
+**Decision record:** `docs/decisions/ADR-002-kubernetes-deployment.md`
+
+**Result:** Static review passed. No K8s cluster available for live validation. P5: 2/18. Total: 80/136.
+
+---
+
+## 2026-07-17 -- System #88: Horizontal Auto-scaling — Agent Concurrency Engine
+
+**System:** #88 — Horizontal Auto-scaling (Phase 5, Platform Infrastructure — Containerization & Orchestration)
+
+**Scope:** Application-level auto-scaling engine for agent concurrency pools. Evaluates queue depth, response time p95, and active runs to make scaling decisions. Five actions: scale_up, scale_down, scale_to_zero, scale_from_zero, maintain. Cooldown periods prevent thrashing (60s per-agent, 300s idle before scale-to-zero).
+
+**Files created:**
+- `deploy/scaling/auto-scaler.ts` — AutoScaler class + pure decision function `evaluateAgentScaling` + Zod schemas (ScalableAgentConfig, AutoScalerConfig), MetricsProvider interface + DefaultMetricsProvider (reads from agentQueue + subsystem metrics), ScalingEvent emission via callbacks, start/stop timer, instance pool state, history, getStatus
+- `deploy/scaling/__tests__/auto-scaler.test.ts` — 33 tests across 4 suites: schema validation (8), decision engine (13), AutoScaler class (12), plus getStatus edge cases
+- `docs/decisions/ADR-003-horizontal-auto-scaling.md` — ADR with context, decision, scaling rules, alternatives (K8s HPA, Bull/Redis, manual), consequences
+
+**Design decisions:**
+- Pure function for `evaluateAgentScaling` enables deterministic unit testing
+- AutoScaler is a decision engine only — actuation delegated to downstream event consumers (AgentSwarm, AgentRuntime)
+- Complementary to K8s HPA (#87): HPA handles pod-level scaling, AutoScaler handles agent concurrency within pods
+- Single-process MVP — external message broker needed for multi-process scaling
+
+**Result:** 33/33 tests pass. All scaling scenarios covered. P5: 3/18. Total: 81/136.

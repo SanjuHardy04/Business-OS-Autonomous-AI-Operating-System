@@ -1,0 +1,17 @@
+node_modules
+.git
+.env
+.env.*
+dist
+coverage
+*.md
+.vscode
+.cursor
+.opencode
+memory
+tasks
+__tests__
+*.log
+.gitignore
+.prettierrc*
+.eslintrc*

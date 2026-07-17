@@ -14,7 +14,7 @@
 | 🟡 P1 — Orchestration + Context + Error Recovery | **19/22 ✅ COMPLETE** | #12-#21 ✅ / #22-#29 ✅ / #30 ✅ (M8, K1, K2 deferred) | 22 | **Complete** |
 | 🟢 P2 — Security + Manifests + Routing + Akari DM | **20/21 ✅ Complete** | #31-#50, G9 | 21 | ✅ **Done** |
 | 🟢 P3 — Plugins + Blueprint + CLI + Streaming | **9/9 ✅ COMPLETE** | #51-#59 | 9 | **Done** |
-| 🔵 P4 — Advanced Features + RAG + Voice + GenUI | **21/33 ✅** (#60-#80 done) | #60-#85, G1-G7 | 33 | In progress |
+| 🔵 P4 — Advanced Features + RAG + Voice + GenUI | **23/33 ✅** (#60-#85 done) | #86-#119, G1-G7 | 33 | In progress |
 | 🟣 P5 — Platform Infrastructure + Arena + NoCo | ⏸ Deferred | #86-#101, G8, G10 | 18 | After P4 |
 | | | **Total** | **113** | |
 
@@ -467,24 +467,30 @@
   - `src/App.tsx` — registered activeView
   - **Why:** Every dangerous action goes through without review. **Real example:** CEO sees "Marketing AI wants to spend $5,000 on ads" → approves with one click. Full audit trail.
 
-- [ ] **81. Agent Team Templates** — Pre-built multi-agent team configurations. CEO+CFO+COO team, Engineering team (PM+Dev+QA+DevOps), Marketing team (Strategy+Content+Analytics). From Advanced-AI-Agents CrewAI patterns.
-  - `server/agents/advanced/team-templates.ts`
+- [x] **81. Agent Team Templates** — Pre-built multi-agent team configurations. CEO+CFO+COO team, Engineering team (Architect+Dev+QA+DevOps), Marketing team (Strategist+Copy+Design+Analytics), Launch team (PM+Marketing+Sales+Support), Custom. From Advanced-AI-Agents CrewAI patterns.
+  - `server/agents/advanced/team-templates.ts` — Engine: TeamTemplateEngine, Zod schemas, 5 seed templates, CRUD + spawn + stats/health/export/import. 35 tests all passing.
+  - `server/routes/team-templates.ts` — 10 Hono endpoints at `/api/team-templates`
+  - `server/agents/index.ts` — barrel exports
+  - `server/index.ts` — route mount
   - **Why:** Teams built from scratch every time = wasted effort. **Real example:** "Create launch team" → spawns Product+Marketing+Sales+Support AI with predefined roles and communication channels. 1 minute.
 
-- [ ] **82. Agent A/B Testing Framework** — Run two agent configurations side-by-side. Compare quality, cost, latency. Auto-select winner. From autoresearch gap analysis pattern.
-  - `server/agents/advanced/ab-testing.ts`
+- [x] **82. Agent A/B Testing Framework** — Run two agent configurations side-by-side. Compare quality, cost, latency. Auto-select winner. From autoresearch gap analysis pattern.
+  - `server/agents/advanced/ab-testing.ts` — Engine: ABTestingFramework, Zod schemas (VariantConfig, TestCase, TestRun, Experiment, WinnerResult, ABTestStats, ABTestHealth), full CRUD + cases + runs + weighted composite comparison (quality 50%, cost 30%, latency 20%) + confidence tiers (low<10/medium<20/high) + declareWinner + stats/health/export/import. 40 tests all passing.
+  - `server/routes/ab-testing.ts` — 14 Hono endpoints at `/api/ab-testing`
+  - `server/agents/index.ts` — barrel exports
+  - `server/index.ts` — route mount
   - **Why:** No way to know if a prompt change actually helps. **Real example:** "New CFO-AI prompt costs 25% less. A/B test for 1 week → if quality matches, auto-deploy the new version."
 
-- [ ] **83. Agent Performance Analytics** — Dashboard showing per-agent metrics: tasks completed, avg response time, token usage, cost, success rate, error rate. From openclaw diagnostics-otel plugin + hermes `account_usage.py`.
+- [x] **83. Agent Performance Analytics** — Dashboard showing per-agent metrics: tasks completed, avg response time, token usage, cost, success rate, error rate. From openclaw diagnostics-otel plugin + hermes `account_usage.py`.
   - `server/agents/advanced/analytics.ts`
   - **Why:** Can't optimize what you can't measure. **Real example:** "Why is Engineering AI slow today?" → dashboard reveals it's waiting on MCP tool response. Root cause in 5 seconds.
 
-- [ ] **84. Task Decomposition Engine** — Auto-split complex tasks into subtasks. Parallel execution planning, dependency resolution, merge strategy. From hermes `context_breakdown.py` + openclaw task planning.
+- [x] **84. Task Decomposition Engine** — Auto-split complex tasks into subtasks. Parallel execution planning, dependency resolution, merge strategy. From hermes `context_breakdown.py` + openclaw task planning.
   - `server/agents/advanced/task-decomposition.ts`
   - **Why:** Complex tasks overwhelm single-agent runtime. **Real example:** CEO-AI: "Create go-to-market plan" → splits into Market Research, Competitive Analysis, Pricing Strategy, Channel Plan, Timeline. Each assigned to different sub-agent.
 
-- [ ] **85. Agent Shared Workspace** — Shared file system accessible by all agents in a team. File locking, versioning, conflict resolution. From openclaw workspace system.
-  - `server/agents/advanced/shared-workspace.ts`
+- [x] **85. Agent Shared Workspace** — Shared file system accessible by all agents in a team. File locking, versioning, conflict resolution. From openclaw workspace system.
+  - `server/agents/advanced/agent-workspace.ts`
   - **Why:** Agents work in isolation, no shared context. **Real example:** CEO-AI writes strategy doc → CFO-AI adds budget section → COO-AI reviews. All see the same living document. No more emailing files.
 
 ---
@@ -493,19 +499,21 @@
 
 ### P5-A: Containerization & Orchestration
 
-- [ ] **86. Docker Containerization** — Docker images for each agent type. Multi-stage builds, small production images, health checks. From NemoClaw Dockerfile + docker-compose.yml pattern.
+- [x] **86. Docker Containerization** — Docker images for each agent type. Multi-stage builds, small production images, health checks. From NemoClaw Dockerfile + docker-compose.yml pattern.
   - `deploy/docker/agent.Dockerfile`
+  - `deploy/docker/docker-compose.yml`
+  - `.dockerignore`
   - **Why:** Inconsistent environments = "works on my machine." **Real example:** `docker build -t aethos/ceo-ai:latest` → deploy CEO-AI anywhere. Consistent, reproducible environment every time.
 
 - [ ] **87. Kubernetes Deployment** — K8s manifests for production deployment. Deployments, Services, ConfigMaps, Secrets, HPA, PodDisruptionBudgets. From NemoClaw deployment patterns.
   - `deploy/k8s/`
   - **Why:** No orchestration = manual server management = downtime. **Real example:** `kubectl apply -f deploy/k8s/ceo-ai.yaml` → Deployment, Service, HPA, rolling updates. All automated.
 
-- [ ] **88. Horizontal Auto-scaling** — Auto-scale agents based on queue depth, response time, or CPU/memory. Scale to zero when idle. From openclaw gateway + NemoClaw sandbox operations.
+- [x] **88. Horizontal Auto-scaling** — Auto-scale agents based on queue depth, response time, or CPU/memory. Scale to zero when idle. From openclaw gateway + NemoClaw sandbox operations.
   - `deploy/scaling/auto-scaler.ts`
   - **Why:** Peak hour = agents overwhelmed. Off-peak = resources wasted. **Real example:** 9 AM-12 PM peak: 10 Support AI instances handle queries. Midnight: scale to zero. Pay only for what you use.
 
-- [ ] **89. CI/CD Pipeline** — GitHub Actions for automated testing, building, and deploying agents. PR checks, staging deployment, production rollout. From NemoClaw CI/CD workflows.
+- [x] **89. CI/CD Pipeline** — GitHub Actions for automated testing, building, and deploying agents. PR checks, staging deployment, production rollout. From NemoClaw CI/CD workflows.
   - `.github/workflows/agent-deploy.yml`
   - **Why:** Prompt changes go to prod without any validation. **Real example:** Push CEO-AI prompt change → 500 tests run → Docker image built → staging deploy → smoke tests pass → prod rollout. Rollback button ready.
 

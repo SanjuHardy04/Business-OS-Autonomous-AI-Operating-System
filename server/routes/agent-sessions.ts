@@ -102,4 +102,5 @@ app.delete('/:id', async (c) => {
   return c.json({ deleted: true });
 });
 
+export { app as agentSessionRoutes };
 export default app;

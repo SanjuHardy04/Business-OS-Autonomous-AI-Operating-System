@@ -104,6 +104,11 @@ import multiModalRoutes from './routes/multimodal';
 import cronSchedulerRoutes from './routes/cron-scheduler';
 import eventTriggersRoutes from './routes/event-triggers';
 import { approvalDashboardRoutes } from './routes/approval-dashboard';
+import teamTemplateRoutes from './routes/team-templates';
+import abTestingRoutes from './routes/ab-testing';
+import agentAnalyticsRoutes from './routes/agent-analytics';
+import taskDecompositionRoutes from './routes/task-decomposition';
+import agentWorkspaceRoutes from './routes/agent-workspace';
 
 initDataDir();
 initKeystore();
@@ -350,7 +355,9 @@ app.use('/api/*', otelAutoInstrument);
 app.use('/api/*', rateLimitMiddleware);
 app.use('/api/*', responseCacheMiddleware);
 
+const startTime = Date.now();
 app.get('/', (c) => c.json({ status: 'ok', service: 'aethos-api', storage: env.SUPABASE_URL ? 'supabase' : 'memory' }));
+app.get('/health', (c) => c.json({ status: 'ok', uptime: Date.now() - startTime, timestamp: new Date().toISOString() }));
 
 app.route('/api/agents', agents);
 app.route('/api/approvals', approvals);
@@ -433,6 +440,11 @@ app.route('/api/multimodal', multiModalRoutes);
 app.route('/api/cron-scheduler', cronSchedulerRoutes);
 app.route('/api/event-triggers', eventTriggersRoutes);
 app.route('/api/approval-dashboard', approvalDashboardRoutes);
+app.route('/api/team-templates', teamTemplateRoutes);
+app.route('/api/ab-testing', abTestingRoutes);
+app.route('/api/agent-analytics', agentAnalyticsRoutes);
+app.route('/api/task-decomposition', taskDecompositionRoutes);
+app.route('/api/agent-workspace', agentWorkspaceRoutes);
 
 const port = env.PORT;
 
