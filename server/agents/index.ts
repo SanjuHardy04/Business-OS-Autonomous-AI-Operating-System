@@ -21,3 +21,57 @@ export { SessionManager, sessionManager } from './session-manager';
 export type { SessionRecord, SessionMessage } from './session-manager';
 export { AgentQueue, agentQueue } from './queue';
 export type { QueueTask, TaskPriority, TaskStatus, QueueStats, QueueEvent, QueueEventType, QueueCallback } from './queue';
+export { AgentDebateEngine, agentDebateEngine } from './advanced/debate';
+export type { DebateConfig, DebateParticipant, DebateTurn, DebateResult } from './advanced/debate';
+export { ProgressiveAutonomyManager, progressiveAutonomy } from './advanced/progressive-autonomy';
+export type { AutonomyLevel, AutonomyRecord, PromotionResult, AutonomyCheckResult } from './advanced/progressive-autonomy';
+export { DevModeManager, devModeManager, DevModeSession } from './advanced/dev-mode';
+export type { BreakpointType, DevModeState, BreakpointHit, DevOverride } from './advanced/dev-mode';
+export { CrossSessionLearningEngine, crossSessionLearning } from './advanced/cross-session-learning';
+export type { LearningCategory, LearningItem, CreateLearningInput, LearningSearchResult, LearningStats } from './advanced/cross-session-learning';
+export { AgentHealthMonitor, agentHealthMonitor } from './advanced/health-score';
+export type { HealthMetric, HealthThreshold, HealthConfig, AgentHealthRecord, HealthScoreResult, HealthStatus, HealthAlert, ReplacementResult, HealthStats } from './advanced/health-score';
+export { AutomaticToolDiscoverer, automaticToolDiscoverer } from './advanced/tool-discovery';
+export type {
+  ToolDiscoveryConfig, ToolDiscoveryRecord, DiscoveredEndpoint, DiscoveredTool, DiscoveryResult,
+} from './advanced/tool-discovery';
+export { AgenticCache, agenticCache } from './advanced/agentic-cache';
+export type { CacheEntry, CacheConfig, CacheSetInput, CacheStats, CacheHealth } from './advanced/agentic-cache';
+export { AgentBus, agentBus } from './advanced/agent-bus';
+export type { BusPost, BusSubscription, BusResponse, AgentBusConfig, BusPublishInput, BusRespondInput, BusSubscribeInput, BusStats, BusHealth } from './advanced/agent-bus';
+export { CrossFrameworkBridge, crossFrameworkBridge, AgnoDelegate, CrewAiDelegate, AutoGenDelegate } from './advanced/cross-framework-bridge';
+export type {
+  FrameworkType, DelegateTask, DelegateResult, DelegateStatus, DelegateEvent, DelegateEventType, DelegateCallback, DelegateInfo, FrameworkDelegate,
+  PipelineStep, PipelineResult, CrossFrameworkConfig, BridgeStats, BridgeHealth,
+} from './advanced/cross-framework-bridge';
+export { ToolComposition, toolComposition } from './advanced/tool-composition';
+export type {
+  ComposedTool, ComposedToolStored, ToolStep, ToolStepStored, StepInputMapping,
+  ToolCompositionConfig, CompositionResult, CompositionStepResult, CompositionStats, CompositionHealth,
+} from './advanced/tool-composition';
+export { ParallelToolExecutor, parallelToolExecutor } from './advanced/parallel-tools';
+export type {
+  ParallelToolCall, ParallelToolCallStored, ParallelToolResult,
+  ParallelToolExecutionConfig, BatchResult, ParallelExecStats, ParallelExecHealth, ToolExecutor,
+} from './advanced/parallel-tools';
+export { CostAwareScheduler, costAwareScheduler } from './advanced/cost-aware-scheduler';
+export type {
+  TaskSpec, ModelOption, SchedulerConfig, ScheduleResult, Alternative,
+  SchedulerStats, SchedulerHealth,
+} from './advanced/cost-aware-scheduler';
+export { BlueprintMarketplace, blueprintMarketplace } from './advanced/blueprint-marketplace';
+export type {
+  Blueprint, BlueprintVersion, PublishBlueprintInput, BlueprintSearchQuery,
+  BlueprintMarketplaceConfig, InstallBlueprintInput, InstalledBlueprint,
+  MarketplaceStats, MarketplaceHealth,
+} from './advanced/blueprint-marketplace';
+export { MeshEngine, agentMesh } from './advanced/distributed-mesh';
+export type {
+  MeshNode, MeshNodeCapability, MeshNodeStatus, MeshTask, MeshTaskStatus,
+  MeshMessage, MeshConfig, MeshHealth, MeshStats, DelegateTaskInput, RegisterNodeInput,
+} from './advanced/distributed-mesh';
+export { PersonalityEngine, agentPersonalityEngine } from './advanced/personality';
+export type {
+  PersonalityTraits, PersonalityProfile, PersonalityAssignment, PersonalityConfig,
+  CreatePersonalityProfileInput, UpdatePersonalityProfileInput, TraitName,
+} from './advanced/personality';

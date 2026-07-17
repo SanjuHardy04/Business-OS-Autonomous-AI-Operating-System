@@ -14,9 +14,9 @@
 | 🟡 P1 — Orchestration + Context + Error Recovery | **19/22 ✅ COMPLETE** | #12-#21 ✅ / #22-#29 ✅ / #30 ✅ (M8, K1, K2 deferred) | 22 | **Complete** |
 | 🟢 P2 — Security + Manifests + Routing + Akari DM | **20/21 ✅ Complete** | #31-#50, G9 | 21 | ✅ **Done** |
 | 🟢 P3 — Plugins + Blueprint + CLI + Streaming | **9/9 ✅ COMPLETE** | #51-#59 | 9 | **Done** |
-| 🔵 P4 — Advanced Features + RAG + Voice + GenUI | **1/33 ✅** (#60 done) | #60-#85, G1-G7 | 33 | In progress |
+| 🔵 P4 — Advanced Features + RAG + Voice + GenUI | **11/33 ✅** (#60-#70 done) | #60-#85, G1-G7 | 33 | In progress |
 | 🟣 P5 — Platform Infrastructure + Arena + NoCo | ⏸ Deferred | #86-#101, G8, G10 | 18 | After P4 |
-| | | **Total** | **111** | |
+| | | **Total** | **113** | |
 
 > **Why P0 first:** Our 38 agents are fake. ALL downstream systems (Devil's Advocate, Incident Response, Marketing Engine, etc.) require real agents. Build the engine, then everything else runs on it.
 
@@ -338,56 +338,93 @@
 - [x] **60. Dynamic Agent Swarms** — Agents auto-form teams based on task. If task needs legal+finance, those 2 agents self-assemble. No hardcoded pipelines. (Top 5 Must-Have #1)
   - `server/agents/advanced/swarms.ts`
 
-- [ ] **61. Agent Debate Engine** — Two agents given same task but different models/prompts → debate answers → third judge agent picks winner. 30% more accurate. (Top 5 #3)
-  - `server/agents/advanced/debate.ts`
+- [x] **61. Agent Debate Engine** — Two agents given same task but different models/prompts → debate answers → third judge agent picks winner. 30% more accurate. (Top 5 #3)
+  - `server/agents/advanced/debate.ts` — 167-line engine with debate loop + judge evaluation
+  - `server/agents/advanced/__tests__/debate.test.ts` — 14 tests all passing (best/worst/edge/resilience)
+  - `server/agents/index.ts` — barrel exports added
 
-- [ ] **62. Progressive Autonomy** — New agent starts L1 (every tool use requires approval). After 100 successful runs → auto-promotes to L5 (full autonomy). (Top 5 #4).
-  - `server/agents/advanced/progressive-autonomy.ts`
+- [x] **62. Progressive Autonomy** — New agent starts L1 (every tool use requires approval). After 100 successful runs → auto-promotes to L5 (full autonomy). (Top 5 #4).
+  - `server/agents/advanced/progressive-autonomy.ts` — 240-line manager with 5 levels, promotion checks, manual override, run tracking
+  - `server/agents/advanced/__tests__/progressive-autonomy.test.ts` — 34 tests all passing (promotion path, approval gates, override, reset, export/import, edge cases)
+  - `server/agents/index.ts` — barrel exports added
 
-- [ ] **63. Agent Dev Mode** — Step-through debugging for agents. Pause mid-loop, inspect LLM response, override tool result, resume. Like Chrome DevTools for agents. (Top 5 #5)
-  - `server/agents/advanced/dev-mode.ts`
+- [x] **63. Agent Dev Mode** — Step-through debugging for agents. Pause mid-loop, inspect LLM response, override tool result, resume. Like Chrome DevTools for agents. (Top 5 #5)
+  - `server/agents/advanced/dev-mode.ts` — DevModeManager + DevModeSession: 5 breakpoint types, pause/resume/step/stop, override system, history with filtering, async breakpoint interception
+  - `server/agents/advanced/__tests__/dev-mode.test.ts` — 32 tests all passing (session lifecycle, state transitions, breakpoints, overrides, history, async pause/resume/step/stop)
+  - `server/agents/index.ts` — barrel exports added
 
 ### P4-B: Agent Learning & Adaptation
 
-- [ ] **64. Cross-Session Learning** — Agent A learns a trick in session 1. Agent B benefits from it in session 2. Shared learning between agents.
-  - `server/agents/advanced/cross-session-learning.ts`
+- [x] **64. Cross-Session Learning** — Agent A learns a trick in session 1. Agent B benefits from it in session 2. Shared learning between agents.
+  - `server/agents/advanced/cross-session-learning.ts` — CrossSessionLearningEngine: record, search (full-text + category + tag filters), apply, rate (success rate tracking), per-agent/shared retrieval, category grouping, prune stale (old + low success), export/import, auto-trim at limit
+  - `server/agents/advanced/__tests__/cross-session-learning.test.ts` — 51 tests all passing (record, batch, get, search with filters, apply, rate, categories, stats, prune, remove, sharing toggle, export/import, trim, edge cases)
+  - `server/agents/index.ts` — barrel exports added
 
-- [ ] **65. Agent Health Score** — Each agent tracks success rate, latency, cost. Underperformers auto-replaced by backup agents.
-  - `server/agents/advanced/health-score.ts`
+- [x] **65. Agent Health Score** — Each agent tracks success rate, latency, cost. Underperformers auto-replaced by backup agents. 33 tests all passing.
+  - `server/agents/advanced/health-score.ts` — AgentHealthMonitor with weighted scoring (latency 20%/success 40%/cost 20%/volume 10%), auto-alerts, replace/check-replace, export/import, getStats
+  - `server/agents/advanced/__tests__/health-score.test.ts` — 33 tests all passing (validation, recording, scoring, replacement, management, export/import)
+  - `server/routes/agent-health.ts` — 11 Hono endpoints at `/api/agent-health`
+  - `server/agents/index.ts` — barrel exports added
 
-- [ ] **66. Automatic Tool Discovery** — Agent scans available APIs (OpenAPI spec) and auto-creates tool definitions. Currently tools are hand-written.
-  - `server/agents/advanced/tool-discovery.ts`
+- [x] **66. Automatic Tool Discovery** — Agent scans available APIs (OpenAPI spec) and auto-creates tool definitions. OpenAPI 3.x spec parser + AutomaticToolDiscoverer engine. 33 tests all passing.
+  - `server/agents/advanced/tool-discovery.ts` — AutomaticToolDiscoverer: parseOpenApiSpec (endpoint extraction, query/path params, request bodies, tags, operationIds), discoverFromSpec (duplicate detection, maxEndpoints limit, operationId sanitization), getDiscoveredTools/ToolDefinitions/Records, removeDiscoveredTool, clear, getStats
+  - `server/agents/advanced/__tests__/tool-discovery.test.ts` — 33 tests all passing (Zod config, parseOpenApiSpec, discoverFromSpec, tool management, error handling, sanitization, execute fn)
+  - `server/routes/tool-discovery.ts` — 7 Hono endpoints at `/api/tool-discovery` (list, definitions, records, stats, get, discover, delete, clear)
+  - `server/agents/index.ts` — barrel exports
+  - `server/index.ts` — route mount at `/api/tool-discovery`
 
-- [ ] **67. Agentic Caching** — Cache tool results + LLM responses by semantic similarity. If agent asks "what's revenue?" and another asked same thing 5min ago → serve cached answer. Saves 80% API costs.
+- [x] **67. Agentic Caching** — Cache tool results + LLM responses by semantic similarity. If agent asks "what's revenue?" and another asked same thing 5min ago → serve cached answer. Saves 80% API costs.
   - `server/agents/advanced/agentic-cache.ts`
 
 ### P4-C: Advanced Orchestration
 
-- [ ] **68. Agent Bus** — Publish/subscribe bus where agents broadcast "I need data on X" and other agents respond. Not just subagent spawning, but agent-to-agent marketplace of requests.
+- [x] **68. Agent Bus** — Publish/subscribe bus where agents broadcast "I need data on X" and other agents respond. Not just subagent spawning, but agent-to-agent marketplace of requests.
   - `server/agents/advanced/agent-bus.ts`
 
-- [ ] **69. Cross-Framework Bridge** — One manager that delegates to agents from different frameworks (Agno + CrewAI + AutoGen) in the same pipeline.
-  - `server/agents/advanced/cross-framework-bridge.ts`
+- [x] **69. Cross-Framework Bridge** — One manager that delegates to agents from different frameworks (Agno + CrewAI + AutoGen) in the same pipeline.
+  - `server/agents/advanced/cross-framework-bridge.ts` — Bridge manager + 3 simulated delegates (Agno, CrewAI, AutoGen) + Pipeline execution
+  - `server/agents/advanced/__tests__/cross-framework-bridge.test.ts` — 49 tests all passing
+  - `server/routes/cross-framework-bridge.ts` — 13 Hono endpoints at `/api/cross-framework-bridge`
+  - `server/agents/index.ts` — barrel exports added
+  - `server/index.ts` — route mount at `/api/cross-framework-bridge`
 
-- [ ] **70. Tool Composition** — Chain tools into meta-tools. "Research_and_report" = search + read + summarize + write, all as ONE tool the LLM calls once.
-  - `server/agents/advanced/tool-composition.ts`
+- [x] **70. Tool Composition** — Chain tools into meta-tools. "Research_and_report" = search + read + summarize + write, all as ONE tool the LLM calls once.
+  - `server/agents/advanced/tool-composition.ts` — ToolComposition class + Zod types + default `research_and_report` composition with 4 steps
+  - `server/agents/advanced/__tests__/tool-composition.test.ts` — 54 tests all passing (defaults, registration, execution, input mapping, output filtering, results, stats, health, export/import, edge cases, Zod validation)
+  - `server/routes/tool-composition.ts` — 14 Hono endpoints at `/api/tool-composition`
+  - `server/agents/index.ts` — barrel exports added
+  - `server/index.ts` — route mount at `/api/tool-composition`
 
-- [ ] **71. Parallel Tool Execution** — Execute multiple tools simultaneously instead of sequentially.
-  - `server/agents/advanced/parallel-tools.ts`
+- [x] **71. Parallel Tool Execution** — Execute multiple tools simultaneously instead of sequentially.
+  - `server/agents/advanced/parallel-tools.ts` — ParallelToolExecutor class + Zod types (ParallelToolCallSchema, ParallelToolResultSchema, BatchResultSchema, ParallelToolExecutionConfigSchema, stats, health) + concurrency-limited batch execution via Promise.race timeout + error isolation + per-call timeout + export/import + singleton
+  - `server/agents/advanced/__tests__/parallel-tools.test.ts` — 53 tests all passing (defaults, config, basic execution, concurrency limit, error isolation, timeout, results management, stats, health, export/import, edge cases, Zod validation, singleton)
+  - `server/routes/parallel-tools.ts` — 10 Hono endpoints at `/api/parallel-tools`
+  - `server/agents/index.ts` — barrel exports added
+  - `server/index.ts` — route mount at `/api/parallel-tools`
 
 ### P4-D: Ops & Infrastructure
 
-- [ ] **72. Cost-Aware Scheduling** — Route tasks to cheapest available model/sandbox based on token count.
-  - `server/agents/advanced/cost-aware-scheduler.ts`
+- [x] **72. Cost-Aware Scheduling** — Route tasks to cheapest available model/sandbox based on token count.
+  - `server/agents/advanced/cost-aware-scheduler.ts` — CostAwareScheduler class + Zod types (TaskSpecSchema, ModelOptionSchema, SchedulerConfigSchema, ScheduleResultSchema, stats, health) + 3 strategies (cheapest/fastest/balanced) + constraint checking + export/import + singleton
+  - `server/agents/advanced/__tests__/cost-aware-scheduler.test.ts` — 54 tests all passing (Zod schemas, config, model management, cheapest/fastest/balanced strategies, edge cases, stats, health, estimate options, export/import, history, singleton)
+  - `server/routes/cost-aware-scheduler.ts` — 10 Hono endpoints at `/api/cost-aware-scheduler`
+  - `server/agents/index.ts` — barrel exports for CostAwareScheduler + 6 type exports
+  - `server/index.ts` — route mount at `/api/cost-aware-scheduler`
 
-- [ ] **73. Agent Blueprint Marketplace** — Share agent blueprints across sandboxes with version pinning.
-  - `server/agents/advanced/blueprint-marketplace.ts`
+- [x] **73. Agent Blueprint Marketplace** — Share agent blueprints across sandboxes with version pinning.
+  - `server/agents/advanced/blueprint-marketplace.ts` — engine + version constraint resolution (exact, caret, tilde, wildcard, range)
+  - `server/agents/advanced/__tests__/blueprint-marketplace.test.ts` — 80 tests
+  - `server/routes/blueprint-marketplace.ts` — 16 Hono endpoints at `/api/blueprint-marketplace`
 
-- [ ] **74. Distributed Agent Mesh** — Agent runs across multiple machines. One runs ReAct loop, another runs embeddings, another runs tools. WebSocket communication.
-  - `server/agents/advanced/distributed-mesh.ts`
+- [x] **74. Distributed Agent Mesh** — Agent runs across multiple machines. One runs ReAct loop, another runs embeddings, another runs tools. WebSocket communication.
+  - `server/agents/advanced/distributed-mesh.ts` — engine + types + capability matching + task delegation
+  - `server/agents/advanced/__tests__/distributed-mesh.test.ts` — 64 tests
+  - `server/routes/agent-mesh.ts` — 16 Hono endpoints at `/api/agent-mesh`
 
-- [ ] **75. Agent Version Control** — Every agent prompt change is versioned. Rollback to "2 hours ago when it worked perfectly" with one command.
-  - `server/agents/advanced/version-control.ts`
+- [x] **75. Agent Version Control** — Every agent prompt change is versioned. Rollback to "2 hours ago when it worked perfectly" with one command.
+  - `server/agents/advanced/version-control.ts` — engine: snapshots, list, restore, rollbackTime(deltaMs), diffVersions, auto-prune (100 max)
+  - `server/agents/advanced/__tests__/version-control.test.ts` — 26 tests, all pass
+  - `server/routes/agent-version.ts` — 13 Hono endpoints at `/api/agent-version`
 
 ### P4-E: Agent Intelligence Extensions
 

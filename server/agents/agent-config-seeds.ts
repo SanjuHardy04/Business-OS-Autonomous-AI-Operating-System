@@ -7,6 +7,15 @@ export function seedAgentConfigs(): number {
   agentConfigStore.init();
   if (agentConfigStore.size > 0) return 0;
   let count = 0;
+  const PERSONALITY_MAP: Record<string, string> = {
+    'ceo-ai': 'the-executive',
+    'cfo-ai': 'the-analyst',
+    'coo-ai': 'the-executive',
+    'marketing-agent': 'the-creator',
+    'head-of-engineering': 'the-analyst',
+    'support-agent': 'the-helper',
+  };
+
   for (const agent of ALL_AGENTS) {
     const config: AgentConfig = {
       id: agent.id,
@@ -22,6 +31,7 @@ export function seedAgentConfigs(): number {
       icon: agent.icon,
       accentColor: agent.accentColor,
       useSystemKey: agent.useSystemKey,
+      personalityProfileId: PERSONALITY_MAP[agent.id],
     };
     try {
       agentConfigStore.save(config);

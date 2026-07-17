@@ -24,6 +24,7 @@ import { initDataDir } from './config';
 import { agentConfigStore } from './agents/agent-config-store';
 import { agentConfigRoutes } from './routes/agent-config';
 import { seedAgentConfigs } from './agents/agent-config-seeds';
+import { seedPersonalityProfiles } from './agents/personality-seeds';
 import { sessionManager } from './agents';
 import { agentSessionRoutes } from './routes/agent-sessions';
 import { agentQueueRoutes } from './routes/agent-queue';
@@ -88,6 +89,17 @@ import psycheEngineRoutes from './routes/psyche-engine';
 import acquisitionRoutes from './routes/acquisition';
 import resilienceRoutes from './routes/resilience';
 import { bootstrapResilienceDepartment } from './resilience';
+import toolDiscoveryRoutes from './routes/tool-discovery';
+import agenticCacheRoutes from './routes/agentic-cache';
+import agentBusRoutes from './routes/agent-bus';
+import crossFrameworkBridgeRoutes from './routes/cross-framework-bridge';
+import toolCompositionRoutes from './routes/tool-composition';
+import parallelToolsRoutes from './routes/parallel-tools';
+import costAwareSchedulerRoutes from './routes/cost-aware-scheduler';
+import blueprintMarketplaceRoutes from './routes/blueprint-marketplace';
+import agentMeshRoutes from './routes/agent-mesh';
+import agentVersionRoutes from './routes/agent-version';
+import agentPersonalityRoutes from './routes/agent-personality';
 
 initDataDir();
 initKeystore();
@@ -195,6 +207,9 @@ const commAgentCount = seedCommAgents();
 if (commAgentCount > 0) logger.info('COMM', `Auto-seeded ${commAgentCount} comm agents`);
 const commContextCount = seedCommContexts();
 if (commContextCount > 0) logger.info('COMM', `Auto-seeded ${commContextCount} seed contexts`);
+
+const personalitySeedCount = seedPersonalityProfiles();
+if (personalitySeedCount > 0) logger.info('PERSONALITY', `Auto-seeded ${personalitySeedCount} personality profiles`);
 
 const agentConfigSeedCount = seedAgentConfigs();
 if (agentConfigSeedCount > 0) logger.info('AGENT-CONFIG', `Auto-seeded ${agentConfigSeedCount} agent configs`);
@@ -399,6 +414,17 @@ app.route('/api/fine-tune', fineTuneRoutes);
 app.route('/api/agent-config', agentConfigRoutes);
 app.route('/api/agent-sessions', agentSessionRoutes);
 app.route('/api/agent-queue', agentQueueRoutes);
+app.route('/api/tool-discovery', toolDiscoveryRoutes);
+app.route('/api/agentic-cache', agenticCacheRoutes);
+app.route('/api/agent-bus', agentBusRoutes);
+app.route('/api/cross-framework-bridge', crossFrameworkBridgeRoutes);
+app.route('/api/tool-composition', toolCompositionRoutes);
+app.route('/api/parallel-tools', parallelToolsRoutes);
+app.route('/api/cost-aware-scheduler', costAwareSchedulerRoutes);
+app.route('/api/blueprint-marketplace', blueprintMarketplaceRoutes);
+app.route('/api/agent-mesh', agentMeshRoutes);
+app.route('/api/agent-version', agentVersionRoutes);
+app.route('/api/agent-personality', agentPersonalityRoutes);
 
 const port = env.PORT;
 

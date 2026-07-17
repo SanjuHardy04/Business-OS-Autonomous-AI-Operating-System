@@ -19,6 +19,7 @@ export const AgentConfigSchema = z.object({
   icon: z.string().default('🤖'),
   accentColor: z.string().default('teal'),
   systemPrompt: z.string().max(32768).optional(),
+  personalityProfileId: z.string().min(1).max(64).optional(),
   toolNames: z.array(z.string().min(1)).max(256).optional(),
   useSystemKey: z.boolean().default(true),
   apiKey: z.string().max(1024).optional(),

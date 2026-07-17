@@ -28,8 +28,8 @@ When you say `/wakeup jarvis today work`, this loop reads `AGENT_RUNTIME_BUILD_T
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │                   TRIGGER                                      │
-│   /wakeup jarvis today work  (manual)                          │
-│   OR scheduled cron  (automatic)                               │
+│   /wakeup jarvis today work  (manual ONLY)                     │
+│   Loop does NOT auto-trigger on cron.                          │
 └─────────────────┬────────────────────────────────────────────┘
                   │
                   ▼
@@ -228,7 +228,7 @@ Actuals tracked in `token-accounting.md`. Estimates self-calibrate after 5 build
 - [ ] Boss reads and approves this blueprint
 - [ ] 8 files created in `memory/loops/`
 - [ ] L1 triage test run (report only, verify nothing breaks)
-- [ ] L2 test build on #7 Agent Config (smallest feature)
+- [ ] L2 test build on #61 Advanced Features (P4 start)
 - [ ] All safety rules verified (deletion guard, attempt cap, denylist)
 - [ ] loop-run-log.md has first entry
 

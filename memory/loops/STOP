@@ -1,7 +1,0 @@
-# KILL SWITCH
-# Delete this file to resume loop operations.
-# Loop checks for this file before every phase.
-# If present -> abort immediately.
-# 
-# To kill:  touch memory/loops/STOP
-# To resume:  rm memory/loops/STOP

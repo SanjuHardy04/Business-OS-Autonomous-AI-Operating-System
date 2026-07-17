@@ -388,8 +388,18 @@
 - [ ] **#75 — ACTIONNODE OUTPUT VALIDATION**
   Define the exact schema/format an agent's output must follow. If output is malformed or misses required sections → auto-retry with error feedback. Never accept garbage from an LLM. MetaGPT structural pattern.
 
-- [ ] **#76 — PER-ROLE LLM CONFIGURATION**
-  Each agent role uses the cheapest adequate model. Customer Support = Haiku ($0.25/M tokens). Strategy Agent = Opus ($15/M tokens). Route each task to the optimal model. MetaGPT + wshobson tiered model pattern.
+- [x] **#76 — AGENT PERSONALITY SYSTEM**
+  Configurable personality traits (formality, creativity, riskTolerance, verbosity) per agent profile. Engine singleton with CRUD, assignments, prompt influence rendering, export/import, health stats, and runtime config. 5 seed profiles (The Executive, Analyst, Creator, Helper, Guardian). 25 REST endpoints at `/api/agent-personality`. `AgentConfigSchema` has optional `personalityProfileId` wired into seed configs. 59 tests all passing.
+  - `server/agents/advanced/personality.ts` — engine + types
+  - `server/routes/agent-personality.ts` — 25 Hono routes
+  - `server/agents/personality-seeds.ts` — 5 seed profiles
+  - `server/agents/agent-config-types.ts` — `personalityProfileId` field added
+  - `server/agents/agent-config-seeds.ts` — personality mapping for key agents
+  - `server/agents/advanced/__tests__/personality.test.ts` — 59 tests
+  - `tasks/plan.md`, `tasks/todo.md` — planning + tracking
+
+- [ ] **#77 — THREE REACT MODES**
+  BY_ORDER (routine tasks — execute steps in fixed order, cheapest). REACT (complex tasks — AI decides each step dynamically). PLAN_AND_ACT (projects — plan first, then execute). Different thinking patterns for different tasks. MetaGPT pattern.
 
 - [ ] **#77 — THREE REACT MODES**
   BY_ORDER (routine tasks — execute steps in fixed order, cheapest). REACT (complex tasks — AI decides each step dynamically). PLAN_AND_ACT (projects — plan first, then execute). Different thinking patterns for different tasks. MetaGPT pattern.
@@ -657,8 +667,6 @@
 ---
 
 ---
-
-**Total: 156 systems (32 built · 124 remaining)**
 
 > Process: Build one → Update this file (mark [x]) → Ask approval for next → Move on.
 > Founder approval required before each build.

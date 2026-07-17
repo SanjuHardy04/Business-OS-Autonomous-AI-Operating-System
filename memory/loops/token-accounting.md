@@ -16,13 +16,15 @@
 
 | Metric | Current Estimate | Actual Avg (last 5) | Adjustment |
 |---|---|---|---|
-| Per feature | ~350k | — | — |
-| Per session (10) | ~3.5M | — | — |
-| Triage | ~2k | — | — |
-| Plan | ~15k | — | — |
-| Build | ~350k | — | — |
-| Verify | ~30k | — | — |
-| Update | ~5k | — | — |
+| Per feature | ~350k | Not recorded | Pending calibration |
+| Per session (10) | ~3.5M | Not recorded | Pending calibration |
+| Triage | ~2k | Not recorded | Pending calibration |
+| Plan | ~15k | Not recorded | Pending calibration |
+| Build | ~350k | Not recorded | Pending calibration |
+| Verify | ~30k | Not recorded | Pending calibration |
+| Update | ~5k | Not recorded | Pending calibration |
+
+> **Calibration status:** 60 features built under the loop, but actual token counts were never recorded (all "—"). Begin recording actuals starting from next build session (#61) so estimates self-calibrate after 5 features.
 
 ---
 
