@@ -1,58 +1,44 @@
-# Implementation Plan: #76 Agent Personality System
+# Implementation Plan: #77 Multi-modal Agent Support
 
 ## Overview
-Configurable personality traits per agent (formality, creativity, risk tolerance, verbosity) that influence system prompt generation. CEO-AI can be "formal, decisive, data-driven" while Marketing AI is "creative, enthusiastic, concise" — different agents, different feel.
+Agents that can process images, audio, video, and documents. Vision analysis via AI providers, document text extraction, and a unified engine that feeds multimodal content into agent runtime.
 
 ## Architecture Decisions
-- **4 numeric traits (0-1):** formality, creativity, risk_tolerance, verbosity — simple, composable, and machine-readable
-- **Prompt influence via template rendering:** `buildPromptInfluence()` generates natural language system prompt fragments from trait values (e.g., formality=0.9 → "Use formal language. Avoid slang, contractions, and casual expressions.")
-- **In-memory storage with JSON export/import:** follows the established pattern from health-score.ts and version-control.ts
-- **Agent config integration:** personality profile ID stored in `AgentConfigSchema` as a new optional `personalityProfileId` field
+- Install `pdf-parse` + `mammoth` for document text extraction (no heavy deps)
+- Use existing AI providers (Claude vision, GPT-4o vision, Gemini) for image analysis — construct multimodal prompts with base64-encoded content
+- Engine pattern: `MultiModalProcessor` singleton (same pattern as health-score, personality)
+- No file upload infrastructure yet — files accepted as base64 + MIME type in request body
+- Content blocks: typed structure (TextBlock, ImageBlock, DocumentBlock, AudioBlock)
 
 ## Task List
 
-### Phase 1: Foundation
-- [ ] **Task 1: Types & Schemas** — Define `PersonalityTraits` (4 traits, each 0-1), `PersonalityProfile` (id, name, description, traits, tags, timestamps), `PersonalityAssignment` (agentId, profileId), and engine config in Zod. Create engine class skeleton.
-  - **Files:** `server/agents/advanced/personality.ts`
-  - **Verify:** `bun test -- --grep "PersonalityTraits|PersonalityProfile"`
+### Task 1: Install deps + Types + Config
+- Install `pdf-parse`, `mammoth`
+- Zod schemas: `MimeType`, `ContentBlock`, `MultiModalConfig`, `ProcessRequest`, `ProcessResult`
+- Config with default model routing (image → claude-sonnet, document → claude-haiku)
 
-- [ ] **Task 2: Engine CRUD** — Implement `PersonalityEngine` class: createProfile, getProfile, listProfiles, updateProfile, deleteProfile, assignProfile, unassignProfile, getAgentProfile, listAssignments. Standard engine methods: getConfig, updateConfig, getHealth, getStats, exportData, importData.
-  - **Files:** `server/agents/advanced/personality.ts`
-  - **Verify:** `bun test -- --grep "createProfile|assignProfile"`
+### Task 2: Document Processor + Image Handler
+- PDF text extraction via `pdf-parse`
+- DOCX text via `mammoth`
+- TXT verbatim
+- Image validation + base64 verification + MIME detection
 
-- [ ] **Task 3: Prompt Influence Engine** — `buildPromptInfluence(profileId)` generates system prompt text from trait values. Maps each trait to natural language instructions. Supports custom trait descriptions override. `renderAgentPrompt(agentId)` combines base system prompt + personality influence.
-  - **Files:** `server/agents/advanced/personality.ts`
-  - **Verify:** `bun test -- --grep "buildPromptInfluence|renderAgentPrompt"`
+### Task 3: MultiModalEngine
+- `MultiModalProcessor` class: process, analyze, transcribe, extract
+- Build content blocks for provider consumption
+- Stats/health/export/import
+- Integration with existing AI providers (constructs prompts from content blocks)
 
-### Checkpoint: Foundation
-- [ ] All engine tests pass
-- [ ] TypeScript compiles without errors
+### Task 4: Routes + Wiring
+- 8 Hono endpoints at `/api/multimodal`
+- Barrel export in `server/agents/index.ts`
+- Route mount in `server/index.ts`
 
-### Phase 2: Routes & Integration
-- [ ] **Task 4: Route File** — Hono routes at `/api/agent-personality`. Config, profile CRUD, assignments, render, health, stats, export/import. 15+ endpoints following agent-version pattern. Error handling with try/catch.
-  - **Files:** `server/routes/agent-personality.ts`
-  - **Verify:** `bun test -- --grep "AgentPersonality Routes"`
+## Risks
+- `pdf-parse` may have limited format support — fallback to basic text extraction
+- No native audio/video processing in MVP — structure for future extension
+- AI provider interface is string-only; multimodal engine will construct prompts directly
 
-- [ ] **Task 5: Barrel Export + Route Mounting** — Re-export from `server/agents/index.ts`, mount route in `server/index.ts` at `/api/agent-personality`.
-  - **Files:** `server/agents/index.ts`, `server/index.ts`
-  - **Verify:** `bun test` (all existing tests still pass)
-
-### Phase 3: Agent Config Integration
-- [ ] **Task 6: Agent Config Integration** — Add optional `personalityProfileId` field to `AgentConfigSchema`. Wire `buildAgent()` to include personality influence in agent initialization. Integrate with existing prompt templates system.
-  - **Files:** `server/agents/agent-config-types.ts`, `server/agents/agent-config-seeds.ts`
-  - **Verify:** `bun test -- --grep "personalityProfileId"`
-
-### Checkpoint: Complete
-- [ ] All tests pass (engine + routes + integration)
-- [ ] TypeScript builds clean
-- [ ] Manual flow verified: create personality → assign to agent → render prompt → get agent prompt
-
-## Risks and Mitigations
-| Risk | Impact | Mitigation |
-|------|--------|------------|
-| Trait values don't map intuitively to prompt text | Med | Use explicit label-description mapping with real examples |
-| Personality system adds complexity to agent config | Low | Single optional field `personalityProfileId` in config |
-| Personality influence is too subtle to notice | Med | Make prompt fragments distinctive; test with extreme values |
-
-## Open Questions
-- Should personality profiles be seedable (built-in defaults like "The Analyst", "The Marketer")? → Yes, add seed profiles.
+## Verification
+- All tests pass (bun test)
+- Token-level granularity per task

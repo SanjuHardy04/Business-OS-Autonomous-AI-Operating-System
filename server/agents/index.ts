@@ -75,3 +75,25 @@ export type {
   PersonalityTraits, PersonalityProfile, PersonalityAssignment, PersonalityConfig,
   CreatePersonalityProfileInput, UpdatePersonalityProfileInput, TraitName,
 } from './advanced/personality';
+export { MultiModalProcessor, agentMultiModalEngine, DocumentProcessor, ImageAnalyzer } from './advanced/multimodal';
+export type {
+  ContentBlock, ContentType, MultiModalConfig,
+  ProcessRequest, ProcessResult, ProcessBatchResult,
+  ImageMetadata,
+} from './advanced/multimodal';
+export { CronScheduler, cronScheduler } from './advanced/cron-scheduler';
+export type {
+  CronTaskSpec, CronTaskRecord, CronSchedulerConfig,
+  CronSchedulerStats, CronSchedulerHealth,
+} from './advanced/cron-scheduler';
+export { EventTriggerEngine, eventTriggerEngine } from './advanced/event-triggers';
+export type {
+  EventTriggerSpec, EventTriggerRecord, EventTriggerMatch,
+  EventTriggerConfig, EventTriggerStats, EventTriggerHealth,
+  PayloadFilter,
+} from './advanced/event-triggers';
+export { ApprovalDashboardService, approvalDashboardService } from './advanced/approval-dashboard';
+export type {
+  DashboardConfig, UnifiedApprovalItem, LlmResponseReview,
+  DashboardStats, DashboardHealth,
+} from './advanced/approval-dashboard';

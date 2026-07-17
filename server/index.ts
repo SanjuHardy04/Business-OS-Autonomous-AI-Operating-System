@@ -100,6 +100,10 @@ import blueprintMarketplaceRoutes from './routes/blueprint-marketplace';
 import agentMeshRoutes from './routes/agent-mesh';
 import agentVersionRoutes from './routes/agent-version';
 import agentPersonalityRoutes from './routes/agent-personality';
+import multiModalRoutes from './routes/multimodal';
+import cronSchedulerRoutes from './routes/cron-scheduler';
+import eventTriggersRoutes from './routes/event-triggers';
+import { approvalDashboardRoutes } from './routes/approval-dashboard';
 
 initDataDir();
 initKeystore();
@@ -425,6 +429,10 @@ app.route('/api/blueprint-marketplace', blueprintMarketplaceRoutes);
 app.route('/api/agent-mesh', agentMeshRoutes);
 app.route('/api/agent-version', agentVersionRoutes);
 app.route('/api/agent-personality', agentPersonalityRoutes);
+app.route('/api/multimodal', multiModalRoutes);
+app.route('/api/cron-scheduler', cronSchedulerRoutes);
+app.route('/api/event-triggers', eventTriggersRoutes);
+app.route('/api/approval-dashboard', approvalDashboardRoutes);
 
 const port = env.PORT;
 

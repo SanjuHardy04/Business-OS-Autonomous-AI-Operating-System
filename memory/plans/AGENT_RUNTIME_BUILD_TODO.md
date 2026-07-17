@@ -6,7 +6,7 @@
 > **Core loop (~20 lines):** `LLM → tool call → execute → feed back → repeat`
 > **Total scope: 126 build items (P0-P5 + G1-G10 + M1-M8 + K1-K7) + 10 bonus gems (S1-S10) = 136 features`
 
-## 🔥 BUILD STATUS — Current Phase: P2 (Items #31-#50, G9)
+## 🔥 BUILD STATUS — Current Phase: P4 (Items #60-#85, G1-G7)
 
 | Phase | Status | Items | Count | When |
 |-------|--------|-------|-------|------|
@@ -14,7 +14,7 @@
 | 🟡 P1 — Orchestration + Context + Error Recovery | **19/22 ✅ COMPLETE** | #12-#21 ✅ / #22-#29 ✅ / #30 ✅ (M8, K1, K2 deferred) | 22 | **Complete** |
 | 🟢 P2 — Security + Manifests + Routing + Akari DM | **20/21 ✅ Complete** | #31-#50, G9 | 21 | ✅ **Done** |
 | 🟢 P3 — Plugins + Blueprint + CLI + Streaming | **9/9 ✅ COMPLETE** | #51-#59 | 9 | **Done** |
-| 🔵 P4 — Advanced Features + RAG + Voice + GenUI | **11/33 ✅** (#60-#70 done) | #60-#85, G1-G7 | 33 | In progress |
+| 🔵 P4 — Advanced Features + RAG + Voice + GenUI | **20/33 ✅** (#60-#79 done) | #60-#85, G1-G7 | 33 | In progress |
 | 🟣 P5 — Platform Infrastructure + Arena + NoCo | ⏸ Deferred | #86-#101, G8, G10 | 18 | After P4 |
 | | | **Total** | **113** | |
 
@@ -428,19 +428,30 @@
 
 ### P4-E: Agent Intelligence Extensions
 
-- [ ] **76. Agent Personality System** — Configurable personality traits per agent (formality, creativity, risk tolerance, verbosity). Influence system prompt generation. From hermes `system_prompt.py` + openclaw prompt-composition.
-  - `server/agents/advanced/personality.ts`
+- [x] **76. Agent Personality System** — Configurable personality traits per agent (formality, creativity, riskTolerance, verbosity — each 0-1). Traits mapped to natural-language prompt fragments. Engine singleton with CRUD + assign/unassign + buildPromptInfluence + renderAgentPrompt + config/health/stats/export/import. 25 Hono endpoints at `/api/agent-personality`. 5 seed profiles (The Executive, Analyst, Creator, Helper, Guardian). `personalityProfileId` field in `AgentConfigSchema`. 59 tests all passing.
+  - `server/agents/advanced/personality.ts` — PersonalityEngine (~270 lines)
+  - `server/routes/agent-personality.ts` — 25 Hono endpoints
+  - `server/agents/advanced/__tests__/personality.test.ts` — 59 tests (32 engine + 27 route)
+  - `server/agents/personality-seeds.ts` — 5 seed profiles
+  - `server/agents/agent-config-types.ts` — `personalityProfileId` field added
+  - `server/agents/agent-config-seeds.ts` — personality mapping for 6 key agents
+  - `server/agents/index.ts` — barrel export
+  - `server/index.ts` — seed + route mount
   - **Why:** All agents sound the same. No brand voice differentiation. **Real example:** CEO-AI: "formal, decisive, data-driven." Marketing AI: "creative, enthusiastic, concise." Different agents, different feel.
 
-- [ ] **77. Multi-modal Agent Support** — Agents that can process images, audio, video, and documents. Vision analysis, audio transcription, document parsing. From hermes `vision_tools.py` + `transcription_provider.py` + openclaw media-core.
-  - `server/agents/advanced/multimodal.ts`
+- [x] **77. Multi-modal Agent Support** — Agents that can process images, audio, video, and documents. Vision analysis, audio transcription, document parsing. From hermes `vision_tools.py` + `transcription_provider.py` + openclaw media-core.
+  - `server/agents/advanced/multimodal.ts` — MultiModalProcessor engine, DocumentProcessor (PDF/DOCX/TXT text extraction), ImageAnalyzer (PNG/JPEG/WebP/GIF dimensions, format, fileSize), audio/video stubs for MVP
+  - `server/routes/multimodal.ts` — 8 Hono endpoints at `/api/multimodal` (process, process/batch, config, health, stats, export, import)
+  - `server/agents/advanced/__tests__/multimodal.test.ts` — 49 tests all passing
+  - `server/agents/index.ts` — barrel export (engine + processors + types)
+  - `server/index.ts` — route mount
   - **Why:** Agents are blind and deaf today. **Real example:** Marketing AI: "Analyze this image and write a caption" → agent sees the image, describes it, creates 5 caption options. 30 seconds.
 
-- [ ] **78. Agent Scheduled Tasks (Cron)** — Schedule agents to run on cron expressions. Daily reports, hourly monitoring, weekly analysis. From hermes `cron/scheduler.py` + openclaw cron system.
+- [x] **78. Agent Scheduled Tasks (Cron)** — Schedule agents to run on cron expressions. Daily reports, hourly monitoring, weekly analysis. From hermes `cron/scheduler.py` + openclaw cron system.
   - `server/agents/advanced/cron-scheduler.ts`
   - **Why:** No scheduled work = no daily reports without human trigger. **Real example:** "CEO-AI generates daily briefing at 8 AM weekdays" → Cron Scheduler triggers agent, result posted to Slack. Zero human.
 
-- [ ] **79. Agent Event Triggers** — Auto-activate agents based on system events. Webhook receivers, database change listeners, time-based triggers. From openclaw cron + event system.
+- [x] **79. Agent Event Triggers** — Auto-activate agents based on system events. Webhook receivers, database change listeners, time-based triggers. From openclaw cron + event system.
   - `server/agents/advanced/event-triggers.ts`
   - **Why:** Can't react to events without polling. **Real example:** "New customer signup (event: customer.created) → trigger Sales AI → send welcome email in 5 minutes."
 

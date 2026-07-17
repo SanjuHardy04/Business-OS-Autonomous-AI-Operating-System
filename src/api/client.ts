@@ -951,4 +951,32 @@ export const api = {
     cancelExecution: (runId: string) =>
       request<{ success: boolean; runId: string }>(`/orchestrator/executions/${runId}/cancel`, { method: 'POST' }),
   },
+  approvalDashboard: {
+    getConfig: () => request<import('../../server/agents/advanced/approval-dashboard').DashboardConfig>('/approval-dashboard/config'),
+    updateConfig: (data: Partial<import('../../server/agents/advanced/approval-dashboard').DashboardConfig>) =>
+      request<import('../../server/agents/advanced/approval-dashboard').DashboardConfig>('/approval-dashboard/config', { method: 'PATCH', body: JSON.stringify(data) }),
+    getFeed: (params?: { status?: string; source?: string; riskLevel?: string; limit?: number }) => {
+      const qs = params ? '?' + new URLSearchParams(params as Record<string, string>).toString() : '';
+      return request<{ items: import('../../server/agents/advanced/approval-dashboard').UnifiedApprovalItem[]; total: number }>(`/approval-dashboard/feed${qs}`);
+    },
+    approve: (itemId: string, source: string, decidedBy?: string) =>
+      request<{ success: boolean }>('/approval-dashboard/approve', { method: 'POST', body: JSON.stringify({ itemId, source, decidedBy }) }),
+    reject: (itemId: string, source: string, decidedBy?: string) =>
+      request<{ success: boolean }>('/approval-dashboard/reject', { method: 'POST', body: JSON.stringify({ itemId, source, decidedBy }) }),
+    getGuards: () => request<{ id: string; guard: unknown }[]>('/approval-dashboard/guards'),
+    getStats: () => request<import('../../server/agents/advanced/approval-dashboard').DashboardStats>('/approval-dashboard/stats'),
+    getHealth: () => request<import('../../server/agents/advanced/approval-dashboard').DashboardHealth>('/approval-dashboard/health'),
+    getLlmReviews: (reviewed?: boolean) => {
+      const qs = reviewed !== undefined ? `?reviewed=${reviewed}` : '';
+      return request<import('../../server/agents/advanced/approval-dashboard').LlmResponseReview[]>(`/approval-dashboard/llm-reviews${qs}`);
+    },
+    createLlmReview: (data: { agentId: string; agentName?: string; prompt: string; response: string; toolCalls?: { toolName: string; args: Record<string, unknown> }[] }) =>
+      request<import('../../server/agents/advanced/approval-dashboard').LlmResponseReview>('/approval-dashboard/llm-reviews', { method: 'POST', body: JSON.stringify(data) }),
+    getPendingLlmReviews: () => request<import('../../server/agents/advanced/approval-dashboard').LlmResponseReview[]>('/approval-dashboard/llm-reviews/pending'),
+    reviewLlmResponse: (id: string, approved: boolean, decidedBy?: string, note?: string) =>
+      request<import('../../server/agents/advanced/approval-dashboard').LlmResponseReview>(`/approval-dashboard/llm-reviews/${id}/review`, { method: 'POST', body: JSON.stringify({ approved, decidedBy, note }) }),
+    exportData: () => request<{ config: import('../../server/agents/advanced/approval-dashboard').DashboardConfig; llmReviews: import('../../server/agents/advanced/approval-dashboard').LlmResponseReview[] }>('/approval-dashboard/export'),
+    importData: (data: { config?: import('../../server/agents/advanced/approval-dashboard').DashboardConfig; llmReviews?: import('../../server/agents/advanced/approval-dashboard').LlmResponseReview[] }) =>
+      request<{ reviewsImported: number }>('/approval-dashboard/import', { method: 'POST', body: JSON.stringify(data) }),
+  },
 };

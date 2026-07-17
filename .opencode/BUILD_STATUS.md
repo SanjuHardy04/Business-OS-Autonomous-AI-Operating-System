@@ -100,8 +100,8 @@
 - **Phase 15:** 1/4 complete (#131 Business OS Bible)
 - **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis — #133 OTel, #136 MCP, #141 Browser now built
 - **Addendum 2:** 11 systems (#146-#156) from 22-repo analysis — #150 (GitHub MCP) + #151 (Vercel MCP) added
-- **Agent Runtime (#1-#67):** 67/136 features built (P0: 11/11 ✅, P1: 19/22 ✅, P2: 20/21 ✅, P3: 9/9 ✅, P4: 8/33 ✅ — #60-#67 done) | **P4 active. Next: #68** |
-- **Overall progress:** 34/156 systems shipped (21.8%)
+- **Agent Runtime (#1-#79):** 79/136 features built (P0: 11/11 ✅, P1: 19/22 ✅, P2: 20/21 ✅, P3: 9/9 ✅, P4: 20/33 ✅ — #60-#79 done) | **P4 active. Next: #80** |
+- **Overall progress:** 35/156 systems shipped (22.4%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
 - **Test coverage:** ~1547+ tests across all suites, all passing on Windows
@@ -697,6 +697,27 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 | P3 — Plugins + Blueprint + CLI + Streaming | ⏸ Deferred | #51-#59 | 9 |
 | P4 — Advanced Features + RAG + Voice + GenUI | ⏸ Deferred | #60-#85, G1-G7 | 33 |
 | P5 — Platform Infrastructure + Arena + NoCo | ⏸ Deferred | #86-#101, G8, G10 | 18 |
-| **Total** | **50/136** | | **136** |
+| **Total** | **78/136** | | **136** |
 
-**Next:** P3 (Plugins + Blueprint + CLI + Streaming, #51-#59, 9 items) — awaiting Boss direction.
+**Next:** P4 continues — #79 (awaiting Boss direction).
+
+---
+
+## 2026-07-17 -- System #78: Agent Scheduled Tasks (Cron) — All 36 Tests Passing
+
+**System:** #78 — Agent Scheduled Tasks (Cron) (Phase 4, Agent Runtime — Advanced Features)
+
+**Scope:** Schedule agents on cron expressions. CronScheduler class with Zod schemas + singleton + in-memory store. Reuses `cronMatches()` from `server/sop/engine.ts:349`. 12 Hono REST endpoints at `/api/cron-scheduler`.
+
+**Files created:**
+- `server/agents/advanced/cron-scheduler.ts` — CronScheduler class + Zod schemas (CronTaskSpec, CronTaskRecord, CronSchedulerConfig, stats/health) + `cronScheduler` singleton
+- `server/routes/cron-scheduler.ts` — 12 Hono endpoints (config GET/PUT, tasks GET/POST/GET/:id/DELETE, trigger, due, stats, health, export/import)
+- `server/agents/advanced/__tests__/cron-scheduler.test.ts` — 36 tests (Zod schemas 6, config 3, task management 7, due tasks 3, mark run 4, stats/health 5, export/import 3, singleton 1, edge cases 4)
+
+**Wired into:**
+- `server/agents/index.ts` — barrel exports (CronScheduler, cronScheduler, types)
+- `server/index.ts` — import + `app.route('/api/cron-scheduler', cronSchedulerRoutes)`
+
+**Bug fixed during build:** `registerTask()` was storing `enabled` from raw input without Zod parsing (defaults not applied). Fixed by parsing through `CronTaskSpecSchema.parse(spec)` before creating the record, matching the pattern from `cost-aware-scheduler.schedule()`.
+
+**Result:** 36/36 tests pass. 90 combined with pre-existing (54 cost-aware) = 90/90 all green. P4: 19/33.
