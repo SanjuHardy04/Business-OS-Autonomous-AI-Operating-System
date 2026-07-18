@@ -365,10 +365,10 @@ Your SaaS App (ANY app — AI writing tool, CRM, task manager, analytics, etc.)
 The build follows this strict sequential pipeline. Never skip ahead.
 
 ```
-PIPELINE 1 (ACTIVE):  AGENT_RUNTIME_BUILD_TODO.md   → 136 items, 50/136 done (P0:11/11, P1:19/22, P2:20/21)
-      ↓ (when 100% done)
+PIPELINE 1 (ACTIVE):  AGENT_RUNTIME_BUILD_TODO.md   → 136 items, 107/136 done (P0:11/11, P1:19/22, P2:21/21, P3:10/10, P4:33/39, P5:17/19)
+       ↓ (when 100% done)
 PIPELINE 2 (HOLD):    MISSING_FEATURES_TODO.md       → 156 systems, 100%
-      ↓ (when 100% done)
+       ↓ (when 100% done)
 PIPELINE 3 (HOLD):    MONTH1_BUILD_PLAN.md           → starts only after P2 is 100% done
 ```
 
@@ -381,7 +381,7 @@ PIPELINE 3 (HOLD):    MONTH1_BUILD_PLAN.md           → starts only after P2 is
 
 All 156 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: 11/11 shipped** (#19 AI Memory & Context System + #146 Workflow Orchestrator now built) + **Phase 15: 1/4 done** (#131 Business OS Bible). **Addendum: 14 new systems added** (#132-#145 from 8-repo analysis). **Plus: 5-Layer Cost Optimization System** with **Custom Provider System** — runtime-extensible AI providers + per-agent model overrides.
 
-**Separate Active Track — Agent Runtime Pipeline (`AGENT_RUNTIME_BUILD_TODO.md`):** **50/136 complete** as of 2026-07-16. P0 (Agent Runtime + Intelligence) ✅ 11/11, P1 (Orchestration + Context + Error Recovery) ✅ 19/22, P2 (Security + Manifests + Routing) ✅ 20/21. Next: P3 (Plugins + Blueprint + CLI + Streaming, #51-#59). Note: this is the active build loop, tracked in `memory/plans/`, NOT the 131-systems roadmap above.
+**Separate Active Track — Agent Runtime Pipeline (`AGENT_RUNTIME_BUILD_TODO.md`):** **107/136 complete (79%)** as of 2026-07-18. P0 (Agent Runtime + Intelligence) ✅ 11/11, P1 (Orchestration + Context + Error Recovery) ✅ 19/22, P2 (Security + Manifests + Routing) ✅ 21/21, P3 (Plugins + Blueprint + CLI + Streaming + Gateway) ✅ 10/10, P4 (Advanced Features) 33/39, P5 (Platform Infrastructure) 17/19. Note: this is the active build loop, tracked in `memory/plans/`, NOT the 131-systems roadmap above.
 
 ### ✅ Phase 1 COMPLETE — Foundation (Systems 1-10)
 | # | System | Status | Key Files |
@@ -586,7 +586,7 @@ All 156 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | `renameSync(tmp, dst)` fails on Windows when dst exists (missing `unlinkSync` guard) | #19 Memory | `if (existsSync(dst)) unlinkSync(dst)` before rename in 6 stores |
 | Memory benchmark ITERATIONS=500/BATCH_SIZE=70 too large for Windows | #19 Memory | Reduced ITERATIONS 500→100, BATCH_SIZE 70→30 (67s→3.59s) |
 
-### Agent Runtime Pipeline ✅ P0+P1+P2 = 50/136 (2026-07-16) — `server/agents/`
+### Agent Runtime Pipeline ✅ P0+P1+P2+P3 = 107/136 (2026-07-18) — `server/agents/`
 Source of truth: `memory/plans/AGENT_RUNTIME_BUILD_TODO.md`. Active build loop.
 
 | Module | Files | What it does |
@@ -603,6 +603,7 @@ Source of truth: `memory/plans/AGENT_RUNTIME_BUILD_TODO.md`. Active build loop.
 | **Security** | `server/agents/security/{redact,ssrf,runner,tool-access,input-validation,permissions,credential-manager,audit-trail,dangerous-tools,rate-limiter,prompt-injection}.ts` | #31-#34, #41-#47 NemoClaw security, 379 tests |
 | **Manifests** | `server/agents/manifests/{manifest-types,manifest-store,manifest-loader,manifest-routes,manifest-seeds,health-probes,state}.ts` | #35-#37 YAML manifests + health probes + state machine, 78 tests |
 | **Routing** | `server/agents/routing/{provider-router,provider-failover,hybrid-local-cloud,cost-tracker,complexity-router,health-monitor}.ts` | #38-#40, #48-#50 multi-provider + cost + health, 122 tests |
+| **Gateway** | `server/agents/gateway/channel-engine.ts`, `routes/multi-channel-gateway.ts` | M1 Multi-Channel Gateway: ChannelAdapter interface + Telegram/Discord/Slack adapters, channel CRUD, messaging, stats/health, export/import, 24 REST endpoints, 52 tests |
 
 **Verification:** Each module ships with its own `__tests__/*.test.ts` suite via `bun test`. Zero regressions across all combined suites.
 

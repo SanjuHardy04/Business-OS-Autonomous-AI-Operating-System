@@ -33,6 +33,35 @@
 
 **Next:** Fix 2 bugs + wire agent runtime auto-recording, or start next system from build order.
 
+## 2026-07-18 (Session 13 — M1 Multi-Channel Gateway)
+
+**Session:** M1 — Multi-Channel Gateway Plugin
+
+**Work completed:**
+- **M1. Multi-Channel Gateway Plugin** — Full channel abstraction so agents communicate via external platforms (Telegram, Discord, Slack) through a standard send/receive interface + platform adapter pattern. `ChannelAdapter` interface (`send`, `connect`, `disconnect`, `isConnected`, `getStatus`) + 3 adapters. `MultiChannelGateway` singleton with channel CRUD, connection management, messaging (send/ingest/history), retention/eviction, stats/health, export/import, start/stop lifecycle. **52 tests, all pass.**
+- **Zod v4 fix** — `z.record()` now requires 2 args (`z.record(z.string(), z.unknown())`). Fixed across all schema uses in channel-engine.ts.
+
+**Files created:**
+- `server/agents/gateway/channel-engine.ts` — ChannelAdapter interface, 3 platform adapters, MultiChannelGateway class + singleton
+- `server/agents/gateway/__tests__/channel-engine.test.ts` — 52 tests
+- `server/routes/multi-channel-gateway.ts` — 24 Hono endpoints at `/api/multi-channel-gateway`
+- `src/components/ChannelGateway.tsx` — 4-tab frontend dashboard (Channels / Messages / Adapters / Manage)
+
+**Files modified:**
+- `server/agents/index.ts` — barrel exports (MultiChannelGateway, multiChannelGateway + types)
+- `server/index.ts` — route mount at `/api/multi-channel-gateway`
+- `src/api/client.ts` — `api.channels.*` namespace (25+ methods)
+- `src/components/Sidebar.tsx` — "Multi-Channel Gateway" nav entry (MessageSquare icon)
+- `src/App.tsx` — `multi-channel-gateway` activeView wired
+
+**State:** Agent Runtime pipeline **107/136 complete (79%)**. **M1 complete** — P3 now 10/10. **~38/156** total systems shipped (22.4%).
+
+**Next:** Next build item from Agent Runtime pipeline (P5 remaining: #87 k8s done, 2 items left in P5 — actually P5 = 17/19, remaining G8/G10/K6 already built; remaining are 2 of #86-#101 or G/K items). Boss's direction.
+
+**Environment:** Windows 11 native, Bun 1.3, TypeScript, Zod 4.4. Uncommitted changes by request.
+
+**Pre-existing LSP noise (NOT from this session, do not fix without approval):** k8s validate.test.ts (yaml type), agent-runtime-stream.test.ts + stream-adapters.test.ts (vi.fn preconnect mock type), cross-framework-bridge.ts, agent-health.ts. None from M1 code.
+
 ## 2026-07-18 (Session 12 — build-10 loop)
 
 **Session:** #95 G5 Multi-Framework Agent Adapters

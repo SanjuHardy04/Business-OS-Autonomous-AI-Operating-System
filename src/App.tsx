@@ -36,6 +36,8 @@ import KnowledgeSystem from './components/KnowledgeSystem';
 import { SandboxLab } from './components/SandboxLab';
 import { MemorySystem } from './components/MemorySystem';
 import { AgentArena } from './components/AgentArena';
+import { AppBuilder } from './components/AppBuilder';
+import { ChannelGateway } from './components/ChannelGateway';
 import { ObservabilityDashboard } from './components/ObservabilityDashboard';
 import { HallucinationDashboard } from './components/HallucinationDashboard';
 import { ModelLab } from './components/ModelLab';
@@ -479,6 +481,11 @@ function AppContent() {
             <AgentArena />
           </ErrorBoundary>
         )}
+        {activeView === 'app-builder' && (
+          <ErrorBoundary>
+            <AppBuilder />
+          </ErrorBoundary>
+        )}
         {activeView === 'hallucination' && (
           <ErrorBoundary>
             <HallucinationDashboard />
@@ -535,6 +542,12 @@ function AppContent() {
         {activeView === 'agent-health' && (
           <ErrorBoundary>
             <AgentHealthDashboard />
+          </ErrorBoundary>
+        )}
+
+        {activeView === 'multi-channel-gateway' && (
+          <ErrorBoundary>
+            <ChannelGateway />
           </ErrorBoundary>
         )}
 

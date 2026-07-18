@@ -6,7 +6,7 @@
 > **Core loop (~20 lines):** `LLM → tool call → execute → feed back → repeat`
 > **Total scope: 126 build items (P0-P5 + G1-G10 + M1-M8 + K1-K7) + 10 bonus gems (S1-S10) = 136 features`
 
-## 🔥 BUILD STATUS — Current Phase: P5 (Items #86-#101, G8, G10, K6)
+## 🔥 BUILD STATUS — Current Phase: P5 (Items #86-#101, G8, G10 ✅, K6)
 
 | Phase | Status | Items | Count | When |
 |-------|--------|-------|-------|------|
@@ -15,7 +15,7 @@
 | 🟢 P2 — Security + Manifests + Routing + Akari DM | **21/21 ✅ COMPLETE** | #31-#50, G9 | 21 | **Done** |
 | 🟢 P3 — Plugins + Blueprint + CLI + Streaming | **9/9 ✅ COMPLETE** | #51-#59 | 9 | **Done** |
 | 🔵 P4 — Advanced Features + RAG + Voice + GenUI | **33/39 ✅** (#60-#85 ✅ G1 ✅ G2 ✅ G3 ✅ G4 ✅ G5 ✅ G6 ✅ G7 ✅) | #60-#85, G1-G7, M3-M7, K7 | 39 | **Active** |
-| 🟣 P5 — Platform Infrastructure + Arena + NoCo | **16/19 ✅** | #86-#101, G8, G10, K6 | 19 | **In progress** |
+| 🟣 P5 — Platform Infrastructure + Arena + NoCo | **17/19 ✅** | #86-#101, G8, G10, K6 | 19 | **In progress** |
 | | | **Total** | **122** | |
 
 > **Why P0 first:** Our 38 agents are fake. ALL downstream systems (Devil's Advocate, Incident Response, Marketing Engine, etc.) require real agents. Build the engine, then everything else runs on it.
@@ -687,9 +687,17 @@
   - `server/agents/advanced/__tests__/akari-dm.test.ts` — 79 tests, 144 expects, all passing
   - **Priority:** P2 (security feature — pull alongside #41-#47) — **Built**
 
-- [ ] **G10. Visual Business App Builder (NocoBase)** — No-code CRUD UI builder for agent-generated dashboards/apps. Agents auto-create data tables, forms, charts, and dashboards based on business requirements. Drag-and-drop interface builder.
-  - `server/agents/advanced/nocobase-builder.ts` + `src/pages/AppBuilder.tsx`
-  - **Priority:** P5 (platform infra — needs most infra complete)
+- [x] **G10. Visual Business App Builder (NocoBase)** — No-code CRUD UI builder for agent-generated dashboards/apps. Agents auto-create data tables, forms, charts, and dashboards based on business requirements. **Built. 94 tests, 0 fail, 188 expect(). Full-stack: engine + REST + React UI + wired.**
+  - `server/agents/advanced/nocobase-builder.ts` — 394-line engine: Zod schemas (App, Table, Field, Form, Chart, Dashboard, Widget, Config, Stats, Health, Input types), NocoBuilder class with full CRUD for all 6 entities, widget management, export/import, stats/health, singleton `nocoBuilder` export
+  - `server/agents/advanced/__tests__/nocobase-builder.test.ts` — 94 tests, 0 fail, 188 expect(): full CRUD, uniqueness constraints, max limits, cascading deletes, field ordering, chart/form/dashboard lifecycle, widget operations, export/import round-trip, edge cases
+  - `server/routes/nocobase-builder.ts` — 333 lines, 24 Hono REST endpoints at `/api/nocobase-builder`
+  - `server/agents/index.ts` — barrel export for all types + singleton
+  - `server/index.ts` — route mount at `/api/nocobase-builder`
+  - `src/api/client.ts` — `api.aiBuilder.*` with 40 typed API methods (health, config, stats, 6-entity CRUD, widgets, clear, export, import)
+  - `src/components/AppBuilder.tsx` — 7-tab dashboard (Apps/Tables/Fields/Forms/Charts/Dashboards/Manage) with full CRUD UI, export/import file handling, field drilldown via table selection
+  - `src/App.tsx` — view registered at activeView === 'app-builder'
+  - `src/components/Sidebar.tsx` — nav item in INTELLIGENCE section (LayoutDashboard icon)
+  - **Priority:** P5 — **Built**
 
 ---
 
@@ -698,9 +706,12 @@
 > **Source:** Additional cross-reference of all 6 architecture docs revealed 8 more items missed even in the first gap analysis pass.
 > **These are genuinely distinct features** — not duplicates of existing #1-#101, G1-G10, or S1-S10 items.
 
-- [ ] **M1. Multi-Channel Gateway Plugin** — Channel plugins for agents to communicate via external platforms (Telegram, Discord, Slack). Currently agents have no channel abstraction — every integration is custom. Channel plugin = standard send/receive interface + platform adapter.
-  - `server/agents/gateway/` — channel abstraction + per-platform adapters
-  - **Priority:** P3 (needs plugin system #51 first — itself a plugin type)
+- [x] **M1. Multi-Channel Gateway Plugin** — Channel plugins for agents to communicate via external platforms (Telegram, Discord, Slack). Currently agents have no channel abstraction — every integration is custom. Channel plugin = standard send/receive interface + platform adapter.
+  - `server/agents/gateway/channel-engine.ts` — MultiChannelGateway + 3 adapters (Telegram, Discord, Slack)
+  - `server/routes/multi-channel-gateway.ts` — REST API at `/api/multi-channel-gateway`
+  - `src/components/ChannelGateway.tsx` — 4-tab frontend dashboard
+  - **Priority:** P3
+  - **Tests:** 52 ✅
   - **Source:** MEGA blueprint channel system
 
 - [ ] **M2. RTK Token Compression** — Lossy token compression that reduces prompt size ~40% before sending to API. Analyzes prompt, removes redundant tokens, compresses verbose sections. Pure cost-savings — no cache needed. From 9Router #151.
@@ -826,12 +837,12 @@
 | 🏆 | **🔴 P0** | **Agent Runtime** | **#1-#11 (11 items)** | **🔥 11/11 ✅ DONE** | **Done** |
 | 🥇 | 🟡 P1 | Orchestration + Context | #12-#30 + M8 + K1, K2 (22 items) | **19/22 ✅ DONE** | **Done** |
 | 🥈 | 🟠 P2 | Security + Manifests + Routing | #31-#50 + G9 + M2 + K3, K5 (24 items) | **21/21 ✅ DONE** | **Done** |
-| 🥉 | 🟢 P3 | Plugins + Blueprint + CLI | #51-#59 + M1 + K4 (11 items) | **9/9 ✅ DONE** | **Done** |
+| 🥉 | 🟢 P3 | Plugins + Blueprint + CLI | #51-#59 + M1 + K4 (11 items) | **10/10 ✅ DONE** | **Done** |
 | 🏅 | 🔵 P4 | Advanced Features | #60-#85 + G1-G7 + M3-M7 + K7 (39 items) | **33/39 ✅ Active** (#60-#85 + G1-G7 built) | In progress |
-| 🎯 | 🟣 P5 | Platform Infrastructure | #86-#101 + G8, G10 + K6 (19 items) | **16/19 ✅ Active** (#86, #88-#101, G8 built) | In progress |
-| | | **Build List Total** | **136 items** | **105/136 built (87%)** | |
+| 🎯 | 🟣 P5 | Platform Infrastructure | #86-#101 + G8, G10 + K6 (19 items) | **17/19 ✅ Active** (#86, #88-#101, G8, G10 built) | In progress |
+| | | **Build List Total** | **136 items** | **107/136 built (79%)** | |
 | | 🎁 BONUS | Reference Gems | S1-S10 (10 items) | Reference only | |
-| | | **Grand Total** | **136 features** | **104/136 (87%)** | |
+| | | **Grand Total** | **136 features** | **107/136 (79%)** | |
 
 ### Phase Distribution
 
@@ -840,10 +851,10 @@
 | P0 | 11 | 0 | 0 | 0 | **11** | **11** | ✅ |
 | P1 | 19 | 0 | 1 (M8) | 2 (K1, K2) | **22** | **19** | ✅ (3 deferred) |
 | P2 | 20 | 1 (G9) | 1 (M2) | 2 (K3, K5) | **24** | **21** | ✅ |
-| P3 | 9 | 0 | 1 (M1) | 1 (K4) | **11** | **9** | ✅ |
+| P3 | 9 | 0 | 1 (M1) | 1 (K4) | **11** | **10** | ✅ |
 | P4 | 26 | 7 (G1-G7) | 5 (M3-M7) | 1 (K7) | **39** | **33** | Active |
-| P5 | 16 | 2 (G8, G10) | 0 | 1 (K6) | **19** | **16** | Active |
-| **Total** | **101** | **10** | **8** | **7** | **126** | **105** | **83%** |
+| P5 | 16 | 2 (G8, G10) | 0 | 1 (K6) | **19** | **17** | Active |
+| **Total** | **101** | **10** | **8** | **7** | **126** | **107** | **85%** |
 
 ---
 

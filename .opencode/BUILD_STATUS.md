@@ -149,7 +149,7 @@
 - **Phase 15:** 1/4 complete (#131 Business OS Bible)
 - **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis — #133 OTel, #136 MCP, #141 Browser now built
 - **Addendum 2:** 11 systems (#146-#156) from 22-repo analysis — #150 (GitHub MCP) + #151 (Vercel MCP) added
-- **Agent Runtime (#1-#136):** 83/136 features built (P0: 11/11 ✅, P1: 19/22 ✅, P2: 20/21 ✅, P3: 9/9 ✅, P4: 23/33 ✅, P5: 2/19 ✅ — #60-#82 done, #95, #96) | **#80: Human-in-the-Loop Dashboard — ✅ SHIPPED (51 tests)** — **#81: Team Templates — ✅ SHIPPED (35 tests)** — **#82: AB Testing — ✅ SHIPPED (40 tests)** — **#95: Agent API Gateway — ✅ SHIPPED (8 tests)** — **#96: Agent Service Registry — ✅ SHIPPED (22 tests)** |
+- **Agent Runtime (#1-#136):** 107/136 features built (P0: 11/11 ✅, P1: 19/22 ✅, P2: 20/21 ✅, P3: 10/10 ✅, P4: 33/39 ✅, P5: 17/19 ✅ — #60-#85 done, #95-#101, G1-G10, M1 done) | **#80: Human-in-the-Loop Dashboard — ✅ SHIPPED (51 tests)** — **#81: Team Templates — ✅ SHIPPED (35 tests)** — **#82: AB Testing — ✅ SHIPPED (40 tests)** — **#95: Agent API Gateway — ✅ SHIPPED (8 tests)** — **#96: Agent Service Registry — ✅ SHIPPED (22 tests)** — **M1: Multi-Channel Gateway — ✅ SHIPPED (52 tests)** |
 - **Overall progress:** 38/156 systems shipped (24.4%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
@@ -742,11 +742,11 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 |---|---|---|---|---|
 | P0 — Agent Runtime + Intelligence | ✅ 11/11 | #1-#11 | 11 |
 | P1 — Orchestration + Context + Error Recovery | ✅ 19/22 | #12-#30 (M8/K1/K2 deferred) | 22 |
-| P2 — Security + Manifests + Routing + Akari DM | ✅ 20/21 | #31-#50, G9 | 21 |
-| P3 — Plugins + Blueprint + CLI + Streaming | ⏸ Deferred | #51-#59 | 9 |
-| P4 — Advanced Features + RAG + Voice + GenUI | ⏸ Deferred | #60-#85, G1-G7 | 33 |
-| P5 — Platform Infrastructure + Arena + NoCo | 🚀 3/18 | #86-#101, G8, G10 | 18 |
-| **Total** | **81/136** | | **136** |
+| P2 — Security + Manifests + Routing + Akari DM | ✅ 21/21 | #31-#50, G9 | 21 |
+| P3 — Plugins + Blueprint + CLI + Streaming + Gateway | ✅ 10/10 | #51-#59, M1, K4 | 11 |
+| P4 — Advanced Features + RAG + Voice + GenUI | ✅ 33/39 | #60-#85, G1-G7, M3-M7, K7 | 39 |
+| P5 — Platform Infrastructure + Arena + NoCo | 🚀 17/19 | #86-#101, G8, G10 | 19 |
+| **Total** | **107/136** | | **136** |
 
 **Next:** P5-K8s (#87), P4-#79, or Boss's direction.
 
@@ -959,3 +959,51 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 - Deploy callback for AB test integration
 
 **Test stats:** 108 tests (91 unit + 17 route) · 0 failures · Agent Runtime: 96/136.
+
+---
+
+## 2026-07-18 — M1: Multi-Channel Gateway Plugin — All 52 Tests Passing
+
+**System:** M1 — Multi-Channel Gateway Plugin (Phase 3, Agent Runtime — Plugins + Gateway)
+
+**Scope:** Channel abstraction so agents can communicate via external platforms (Telegram, Discord, Slack) through a standard send/receive interface + platform adapter pattern. `ChannelAdapter` interface (`send`, `connect`, `disconnect`, `isConnected`, `getStatus`) + 3 platform adapters. `MultiChannelGateway` singleton with full lifecycle: register/unregister/list adapters, channel CRUD, connect/disconnect/status, sendMessage/ingestMessage/getMessages, evictExpired, stats/health, export/import, start/stop with cleanup + reconnect timers.
+
+**Files created:**
+- `server/agents/gateway/channel-engine.ts` — `ChannelAdapter` interface, `OutgoingMessage`/`SendResult`/`ConnectionStatus`/`ChannelStatusDetail` types, Zod schemas (Platform, ChannelConfig, ChannelMessage, MultiChannelGatewayConfig, CreateChannelInput, UpdateChannelInput, SendChannelMessageInput, GatewayStats, GatewayHealth), `TelegramAdapter`/`DiscordAdapter`/`SlackAdapter`, `MultiChannelGateway` class + `multiChannelGateway` singleton (auto-registers 3 built-in adapters on import)
+- `server/agents/gateway/__tests__/channel-engine.test.ts` — 52 tests across config, adapter registration, channel CRUD, connection mgmt, messaging (send/ingest/history), eviction, stats, health, export/import, lifecycle
+
+**Files created/modified:**
+- `server/routes/multi-channel-gateway.ts` — 24 Hono endpoints at `/api/multi-channel-gateway` (health, config, stats, adapters list/connect, channels CRUD/connect/disconnect/status, messages send/ingest/list/get, clear, evict-expired, start/stop, export/import)
+- `server/agents/index.ts` — barrel exports (MultiChannelGateway, multiChannelGateway + non-colliding types)
+- `server/index.ts` — route mount at `/api/multi-channel-gateway`
+- `src/api/client.ts` — `api.channels.*` namespace (25+ methods)
+- `src/components/ChannelGateway.tsx` — 4-tab frontend dashboard (Channels / Messages / Adapters / Manage)
+- `src/components/Sidebar.tsx` — "Multi-Channel Gateway" nav entry (MessageSquare icon, OPERATIONS section)
+- `src/App.tsx` — `multi-channel-gateway` activeView wired
+
+**Key features:**
+- Standard `ChannelAdapter` interface — new platforms = drop-in adapter class
+- 3 built-in adapters (Telegram, Discord, Slack) with send + lifecycle stubs
+- Per-channel message store with retention + eviction, FIFO at maxMessagesPerChannel
+- Stats (channels, messages, connected count) + health (degraded if any adapter failed)
+- Export/import for state transfer across restarts
+- Lifecycle timers: cleanup (evict expired) + reconnect (auto-reconnect failed channels)
+
+**Bug fixed during build:** Zod v4 changed `z.record()` signature — now requires `z.record(keyType, valueType)`. `z.record(z.unknown())` → `z.record(z.string(), z.unknown())` across all schema usages.
+
+**Test stats:** 52 tests · 0 failures · 85 expect() calls · P3: 10/10 COMPLETE. Agent Runtime: 107/136 (79%).
+
+---
+
+## M1 — Build Verification Summary
+
+**What was built:** Full multi-channel gateway plugin — channel abstraction layer + 3 platform adapters (Telegram/Discord/Slack) + REST API + 4-tab frontend dashboard.
+
+**Final state:**
+- Engine: `server/agents/gateway/channel-engine.ts` (772 lines, all types + adapters + gateway)
+- Tests: `server/agents/gateway/__tests__/channel-engine.test.ts` (52 tests, all passing)
+- Routes: 24 endpoints at `/api/multi-channel-gateway`
+- Frontend: `ChannelGateway.tsx` + Sidebar + App.tsx wiring
+- All 4 tracking files updated (AGENT_RUNTIME_BUILD_TODO.md, STATE.md, BUILD_STATUS.md, SESSION_CONTEXT.md, loop-run-log.md)
+
+**Tests:** `bun test` → 52/52 pass. `tsc --noEmit` → only pre-existing errors (k8s/cli/test files), zero new errors from M1 code.

@@ -4,7 +4,7 @@ import {
   Power, CreditCard, BarChart3, ShieldAlert, FlaskConical,
   Shield, FileText, AlertTriangle, Plus, Settings as SettingsIcon, X, LogOut, ChevronRight,
   ChevronLeft, PanelLeftOpen, Scale, Gavel, Radio, LayoutDashboard, GitBranch, ScrollText, UserCheck,
-  TrendingUp, Brain, Beaker, Microscope, Activity, Terminal, Plug, BookOpen, Swords,
+  TrendingUp, Brain, Beaker, Microscope, Activity, Terminal, Plug, BookOpen, Swords, MessageSquare,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -54,6 +54,7 @@ const NAV_SECTIONS = [
       { id: 'finops', label: 'Costs & Budgets', icon: CreditCard },
       { id: 'cost-analytics', label: 'Cost Analytics', icon: BarChart3 },
       { id: 'gateway', label: 'API Gateway', icon: Terminal },
+      { id: 'multi-channel-gateway', label: 'Multi-Channel Gateway', icon: MessageSquare },
     ]
   },
   {
@@ -72,6 +73,7 @@ const NAV_SECTIONS = [
       { id: 'memory', label: 'AI Memory System', icon: Brain },
       { id: 'observability', label: 'Observability', icon: Activity },
       { id: 'prompt-console', label: 'Prompt Console', icon: Terminal },
+      { id: 'app-builder', label: 'App Builder', icon: LayoutDashboard },
     ]
   },
   {

@@ -222,3 +222,16 @@ export type {
   BudgetAlert, AgentBreakdownRow, ModelBreakdownRow, ExportRow,
   EngineStats as CostAnalyticsStats, PeriodOption,
 } from './infra/cost-analytics';
+export { NocoBuilder, nocoBuilder } from './advanced/nocobase-builder';
+export type {
+  NocoApp, NocoTable, NocoField, NocoForm, NocoChart, NocoDashboard, NocoDashboardWidget,
+  NocoBuilderConfig, NocoBuilderStats, NocoBuilderHealth, FieldType,
+  CreateAppInput, CreateTableInput, CreateFieldInput, CreateFormInput,
+  CreateChartInput, CreateDashboardInput, AddWidgetInput,
+} from './advanced/nocobase-builder';
+export { MultiChannelGateway, multiChannelGateway } from './gateway/channel-engine';
+export type {
+  ChannelAdapter, ChannelConfig, GatewayStats, GatewayHealth, ChannelStatusDetail,
+  MultiChannelGatewayConfig, UpdateChannelInput, SendChannelMessageInput,
+  Platform, OutgoingMessage, SendResult, ConnectionStatus,
+} from './gateway/channel-engine';

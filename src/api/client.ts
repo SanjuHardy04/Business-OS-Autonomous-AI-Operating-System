@@ -1064,6 +1064,86 @@ export const api = {
     health: () =>
       request<{ status: string; uptimeHours: number; cacheSize: number }>('/cost-analytics/health'),
     },
+    aiBuilder: {
+      health: () =>
+        request<{ status: string; uptimeHours: number; lastConfigUpdate: string | null; entityCounts: Record<string, number> }>('/nocobase-builder/health'),
+      config: () =>
+        request<{ maxApps: number; maxFieldsPerTable: number; maxCharts: number; maxForms: number; maxDashboards: number; maxWidgetsPerDashboard: number }>('/nocobase-builder/config'),
+      stats: () =>
+        request<{ totalApps: number; totalTables: number; totalFields: number; totalForms: number; totalCharts: number; totalDashboards: number; totalWidgets: number }>('/nocobase-builder'),
+      createApp: (body: { name: string; description?: string }) =>
+        request<any>('/nocobase-builder/apps', { method: 'POST', body: JSON.stringify(body) }),
+      listApps: () =>
+        request<any[]>('/nocobase-builder/apps'),
+      getApp: (id: string) =>
+        request<any>(`/nocobase-builder/apps/${id}`),
+      updateApp: (id: string, body: any) =>
+        request<any>(`/nocobase-builder/apps/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+      deleteApp: (id: string) =>
+        request<{ success: boolean }>(`/nocobase-builder/apps/${id}`, { method: 'DELETE' }),
+      createTable: (body: { name: string; appId: string; description?: string }) =>
+        request<any>('/nocobase-builder/tables', { method: 'POST', body: JSON.stringify(body) }),
+      listTables: (appId?: string) =>
+        request<any[]>(`/nocobase-builder/tables${appId ? `?appId=${appId}` : ''}`),
+      getTable: (id: string) =>
+        request<any>(`/nocobase-builder/tables/${id}`),
+      updateTable: (id: string, body: any) =>
+        request<any>(`/nocobase-builder/tables/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+      deleteTable: (id: string) =>
+        request<{ success: boolean }>(`/nocobase-builder/tables/${id}`, { method: 'DELETE' }),
+      createField: (body: { name: string; type: string; tableId: string; required?: boolean; unique?: boolean; defaultValue?: any }) =>
+        request<any>('/nocobase-builder/fields', { method: 'POST', body: JSON.stringify(body) }),
+      listFields: (tableId: string) =>
+        request<any[]>(`/nocobase-builder/fields?tableId=${tableId}`),
+      getField: (id: string) =>
+        request<any>(`/nocobase-builder/fields/${id}`),
+      updateField: (id: string, body: any) =>
+        request<any>(`/nocobase-builder/fields/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+      deleteField: (id: string) =>
+        request<{ success: boolean }>(`/nocobase-builder/fields/${id}`, { method: 'DELETE' }),
+      createForm: (body: { name: string; appId: string; description?: string; fields?: string[] }) =>
+        request<any>('/nocobase-builder/forms', { method: 'POST', body: JSON.stringify(body) }),
+      listForms: (appId?: string) =>
+        request<any[]>(`/nocobase-builder/forms${appId ? `?appId=${appId}` : ''}`),
+      getForm: (id: string) =>
+        request<any>(`/nocobase-builder/forms/${id}`),
+      updateForm: (id: string, body: any) =>
+        request<any>(`/nocobase-builder/forms/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+      deleteForm: (id: string) =>
+        request<{ success: boolean }>(`/nocobase-builder/forms/${id}`, { method: 'DELETE' }),
+      createChart: (body: { name: string; appId: string; type: string; config: any; description?: string }) =>
+        request<any>('/nocobase-builder/charts', { method: 'POST', body: JSON.stringify(body) }),
+      listCharts: (appId?: string) =>
+        request<any[]>(`/nocobase-builder/charts${appId ? `?appId=${appId}` : ''}`),
+      getChart: (id: string) =>
+        request<any>(`/nocobase-builder/charts/${id}`),
+      updateChart: (id: string, body: any) =>
+        request<any>(`/nocobase-builder/charts/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+      deleteChart: (id: string) =>
+        request<{ success: boolean }>(`/nocobase-builder/charts/${id}`, { method: 'DELETE' }),
+      createDashboard: (body: { name: string; appId: string; description?: string }) =>
+        request<any>('/nocobase-builder/dashboards', { method: 'POST', body: JSON.stringify(body) }),
+      listDashboards: (appId?: string) =>
+        request<any[]>(`/nocobase-builder/dashboards${appId ? `?appId=${appId}` : ''}`),
+      getDashboard: (id: string) =>
+        request<any>(`/nocobase-builder/dashboards/${id}`),
+      updateDashboard: (id: string, body: any) =>
+        request<any>(`/nocobase-builder/dashboards/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+      deleteDashboard: (id: string) =>
+        request<{ success: boolean }>(`/nocobase-builder/dashboards/${id}`, { method: 'DELETE' }),
+      addWidget: (dashboardId: string, body: { chartId?: string; formId?: string; title?: string; width?: number; height?: number }) =>
+        request<any>(`/nocobase-builder/dashboards/${dashboardId}/widgets`, { method: 'POST', body: JSON.stringify(body) }),
+      updateWidget: (dashboardId: string, widgetId: string, body: any) =>
+        request<any>(`/nocobase-builder/dashboards/${dashboardId}/widgets/${widgetId}`, { method: 'PUT', body: JSON.stringify(body) }),
+      removeWidget: (dashboardId: string, widgetId: string) =>
+        request<any>(`/nocobase-builder/dashboards/${dashboardId}/widgets/${widgetId}`, { method: 'DELETE' }),
+      clear: () =>
+        request<{ success: boolean }>('/nocobase-builder/clear', { method: 'POST' }),
+      exportData: () =>
+        request<any>('/nocobase-builder/export'),
+      importData: (data: any) =>
+        request<{ imported: number }>('/nocobase-builder/import', { method: 'POST', body: JSON.stringify(data) }),
+    },
     gateway: {
       status: (runId: string) =>
         request<import('../../server/agents/infra/api-gateway').TaskRecord>(`/gateway/status/${runId}`),
@@ -1071,5 +1151,48 @@ export const api = {
         request<{ runId: string; status: string }>(`/gateway/runs/${runId}`, { method: 'DELETE' }),
       stats: () =>
         request<{ totalTasks: number; activeTasks: number; completedTasks: number; failedTasks: number; cancelledTasks: number }>('/gateway/stats'),
+    },
+    channels: {
+      health: () => request<{ status: string; channels: number; enabledChannels: number; connectedChannels: number; totalMessages: number; deliveryRate: number }>('/multi-channel-gateway/health'),
+      config: () => request<Record<string, unknown>>('/multi-channel-gateway/config'),
+      updateConfig: (data: Record<string, unknown>) =>
+        request<Record<string, unknown>>('/multi-channel-gateway/config', { method: 'PUT', body: JSON.stringify(data) }),
+      stats: () => request<{ channels: number; enabledChannels: number; connectedChannels: number; totalMessages: number; sentMessages: number; failedMessages: number; messagesByChannel: Record<string, number>; channelsByPlatform: Record<string, number> }>('/multi-channel-gateway'),
+      listAdapters: () => request<Array<{ id: string; platform: string }>>('/multi-channel-gateway/adapters'),
+      connectAdapter: (adapterId: string, channelId: string) =>
+        request<{ connected: boolean; error?: string }>(`/multi-channel-gateway/adapters/${adapterId}/connect`, { method: 'POST', body: JSON.stringify({ channelId }) }),
+      listChannels: (platform?: string, enabled?: boolean) =>
+        request<Array<{ id: string; name: string; platform: string; enabled: boolean; config: Record<string, unknown>; createdAt: string; updatedAt: string }>>(`/multi-channel-gateway/channels${platform ? `?platform=${platform}` : ''}`),
+      getChannel: (id: string) =>
+        request<{ id: string; name: string; platform: string; enabled: boolean; config: Record<string, unknown>; createdAt: string; updatedAt: string }>(`/multi-channel-gateway/channels/${id}`),
+      createChannel: (data: { name: string; platform: string; config?: Record<string, unknown>; enabled?: boolean }) =>
+        request<{ id: string; name: string; platform: string; enabled: boolean; config: Record<string, unknown>; createdAt: string; updatedAt: string }>('/multi-channel-gateway/channels', { method: 'POST', body: JSON.stringify(data) }),
+      updateChannel: (id: string, data: { name?: string; enabled?: boolean; config?: Record<string, unknown> }) =>
+        request<{ id: string; name: string; platform: string; enabled: boolean; config: Record<string, unknown>; createdAt: string; updatedAt: string }>(`/multi-channel-gateway/channels/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+      deleteChannel: (id: string) =>
+        request<{ success: boolean }>(`/multi-channel-gateway/channels/${id}`, { method: 'DELETE' }),
+      connectChannel: (channelId: string, adapterId?: string) =>
+        request<{ connected: boolean; error?: string }>(`/multi-channel-gateway/channels/${channelId}/connect`, { method: 'POST', body: JSON.stringify({ adapterId }) }),
+      disconnectChannel: (channelId: string) =>
+        request<{ success: boolean }>(`/multi-channel-gateway/channels/${channelId}/disconnect`, { method: 'POST' }),
+      channelStatus: (channelId: string) =>
+        request<{ connected: boolean; messageCount: number; connectedSince?: string; lastError?: string; lastActivityAt?: string }>(`/multi-channel-gateway/channels/${channelId}/status`),
+      listMessages: (channelId: string, since?: string, limit?: number, direction?: string) =>
+        request<Array<Record<string, unknown>>>(`/multi-channel-gateway/channels/${channelId}/messages${since ? `?since=${since}` : ''}${limit ? `${since ? '&' : '?'}limit=${limit}` : ''}${direction ? `${since || limit ? '&' : '?'}direction=${direction}` : ''}`),
+      sendMessage: (data: { channelId: string; content: string; contentType?: string; metadata?: Record<string, unknown> }) =>
+        request<Record<string, unknown>>('/multi-channel-gateway/messages', { method: 'POST', body: JSON.stringify(data) }),
+      ingestMessage: (channelId: string, content: string, metadata?: Record<string, unknown>) =>
+        request<Record<string, unknown>>('/multi-channel-gateway/messages/ingest', { method: 'POST', body: JSON.stringify({ channelId, content, metadata }) }),
+      getMessage: (id: string) =>
+        request<Record<string, unknown>>(`/multi-channel-gateway/messages/${id}`),
+      clear: () =>
+        request<{ success: boolean }>('/multi-channel-gateway/clear', { method: 'POST' }),
+      evictExpired: () =>
+        request<{ evicted: number }>('/multi-channel-gateway/evict-expired', { method: 'POST' }),
+      start: () => request<{ success: boolean }>('/multi-channel-gateway/start', { method: 'POST' }),
+      stop: () => request<{ success: boolean }>('/multi-channel-gateway/stop', { method: 'POST' }),
+      exportData: () => request<{ channels: unknown[]; messages: unknown[] }>('/multi-channel-gateway/export'),
+      importData: (data: { channels?: unknown[]; messages?: unknown[] }) =>
+        request<{ imported: number }>('/multi-channel-gateway/import', { method: 'POST', body: JSON.stringify(data) }),
     },
 };

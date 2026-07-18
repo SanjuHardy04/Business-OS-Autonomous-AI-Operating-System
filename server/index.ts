@@ -115,6 +115,7 @@ import agentWorkspaceRoutes from './routes/agent-workspace';
 import agentHealthRoutes from './routes/agent-health';
 import agentArenaRoutes from './routes/agent-arena';
 import akariDmRoutes from './routes/akari-dm';
+import nocoBuilderRoutes from './routes/nocobase-builder';
 import anomalyDetectionRoutes from './routes/anomaly-detection';
 import costAnalyticsRoutes from './routes/cost-analytics';
 import apiGatewayRoutes, { handleWsOpen, handleWsMessage, handleWsClose } from './routes/api-gateway';
@@ -126,6 +127,7 @@ import disasterRecoveryRoutes from './routes/disaster-recovery';
 import complianceRoutes from './routes/compliance';
 import quotaRoutes from './routes/quotas';
 import evolveRoutes from './routes/evolve';
+import multiChannelGatewayRoutes from './routes/multi-channel-gateway';
 
 initDataDir();
 initKeystore();
@@ -497,6 +499,7 @@ app.route('/api/agent-workspace', agentWorkspaceRoutes);
 app.route('/api/agent-health', agentHealthRoutes);
 app.route('/api/agent-arena', agentArenaRoutes);
 app.route('/api/akari-dm', akariDmRoutes);
+app.route('/api/nocobase-builder', nocoBuilderRoutes);
 app.route('/api/anomaly-detection', anomalyDetectionRoutes);
 app.route('/api/cost-analytics', costAnalyticsRoutes);
 app.route('/api/gateway', apiGatewayRoutes);
@@ -508,6 +511,7 @@ app.route('/api/disaster-recovery', disasterRecoveryRoutes);
 app.route('/api/compliance', complianceRoutes);
 app.route('/api/quotas', quotaRoutes);
 app.route('/api/evolve', evolveRoutes);
+app.route('/api/multi-channel-gateway', multiChannelGatewayRoutes);
 
 const port = env.PORT;
 
