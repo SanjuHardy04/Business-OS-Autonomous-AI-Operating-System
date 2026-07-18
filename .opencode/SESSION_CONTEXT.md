@@ -33,25 +33,36 @@
 
 **Next:** Fix 2 bugs + wire agent runtime auto-recording, or start next system from build order.
 
-## 2026-07-18 (Session 11 — build-10 loop)
+## 2026-07-18 (Session 12 — build-10 loop)
 
-**Session:** #93 Anomaly Detection System — Agent Runtime Behavior Monitoring
+**Session:** #95 G5 Multi-Framework Agent Adapters
 
 **Work completed:**
-- **#93 Anomaly Detection** — Built AnomalyEngine with 5 detectors (costSpike, errorSurge, latencyJump, toolCallDrift, volumeDrop) at `server/agents/infra/anomaly-detection.ts`. In-memory event store, per-agent config, cooldowns, critical alert integration via fireAlert(). 11 Hono REST endpoints. Barrel exports + server mount. 26 tests all passing.
+- **G5. Multi-Framework Agent Adapters** — Full adapter system wrapping LangChain, AutoGen, CrewAI, and Agno as native AethOS agents. `BaseFrameworkAdapter` abstract class with stats/health tracking and error handling. `wrapAsAethosAgent()` runtime wrapper creating `AethosAgentProxy` instances. `AdapterRegistry` with lifecycle events, max-cap enforcement, agent creation/removal. 4 concrete adapters (langchain, agno, crewai, autogen). Added `'langchain'` to cross-framework-bridge `FrameworkType`. REST routes at `/api/framework-adapters` (12 endpoints). Built-in registration via `registerBuiltinAdapters()`. **103 tests (54 + 49), all pass.**
 
 **Files created:**
-- `server/agents/infra/anomaly-detection.ts` — Core engine
-- `server/agents/infra/__tests__/anomaly-detection.test.ts` — 26 tests
-- `server/routes/anomaly-detection.ts` — 11 Hono endpoints
+- `server/agents/advanced/framework-adapters/types.ts` — Shared types + Zod schemas
+- `server/agents/advanced/framework-adapters/adapter.ts` — BaseFrameworkAdapter + wrapAsAethosAgent
+- `server/agents/advanced/framework-adapters/agno-adapter.ts`
+- `server/agents/advanced/framework-adapters/crewai-adapter.ts`
+- `server/agents/advanced/framework-adapters/autogen-adapter.ts`
+- `server/agents/advanced/framework-adapters/langchain-adapter.ts`
+- `server/agents/advanced/framework-adapters/registry.ts` — AdapterRegistry + singleton
+- `server/agents/advanced/framework-adapters/register-builtins.ts`
+- `server/agents/advanced/framework-adapters/index.ts` — Barrel exports
+- `server/agents/advanced/framework-adapters/__tests__/framework-adapters.test.ts` — 54 tests
+- `server/routes/framework-adapters.ts` — 12 Hono endpoints
 
 **Files modified:**
-- `server/agents/index.ts` — barrel exports
-- `server/index.ts` — route mount at `/api/anomaly-detection`
+- `server/agents/advanced/cross-framework-bridge.ts` — Added `'langchain'` to FrameworkType
+- `server/agents/advanced/__tests__/cross-framework-bridge.test.ts` — Updated schema tests for langchain
+- `server/agents/index.ts` — Barrel exports for framework-adapters
+- `server/index.ts` — Route mount at `/api/framework-adapters`
+- `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` — G5 marked [x]
 
-**State:** Agent Runtime pipeline **82/136** complete. Build-10: 1/10 done.
+**State:** Agent Runtime pipeline **95/136** complete. G5 built.
 
-**Next:** Continue build-10 loop — next item from AGENT_RUNTIME_BUILD_TODO.md.
+**Next:** G6. Self-Evolving Agent Engine (EvoAgentX) or next build item.
 
 **Environment:** Windows 11 native, Bun 1.3, TypeScript. Uncommitted changes by request.
 

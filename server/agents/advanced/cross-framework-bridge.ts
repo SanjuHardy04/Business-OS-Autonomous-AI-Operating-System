@@ -1,9 +1,9 @@
 import { randomUUID } from 'crypto';
 import { z } from 'zod';
 
-export type FrameworkType = 'agno' | 'crewai' | 'autogen';
+export type FrameworkType = 'agno' | 'crewai' | 'autogen' | 'langchain';
 
-export const FrameworkTypeSchema = z.enum(['agno', 'crewai', 'autogen']);
+export const FrameworkTypeSchema = z.enum(['agno', 'crewai', 'autogen', 'langchain']);
 
 export const DelegateTaskSchema = z.object({
   id: z.string().min(1),

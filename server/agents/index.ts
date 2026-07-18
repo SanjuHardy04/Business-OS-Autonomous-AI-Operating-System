@@ -126,6 +126,32 @@ export type {
   UiComponent, UiSession, UiStyle, UiAction, ActionType,
   ComponentType, UiSessionStatus, UiStreamEvent, UiStreamEventType,
 } from './advanced/generative-ui-types';
+export { RagPatternRegistry, ragPatternRegistry, NotImplementedError } from './advanced/rag-patterns';
+export type {
+  RagPatternCategory, RagContext, RagResult,
+  HydeOptions, QueryTranslationOptions, MultiHopOptions,
+  AgenticRagOptions, SelfRagOptions, CorrectiveRagOptions,
+  FlareOptions, IterativeRagOptions, EnsembleRetrieverOptions,
+  ParentDocumentOptions, MultiRepresentationOptions, KnowledgeGraphRagOptions,
+  TimeWeightedRagOptions, MetadataFilteringOptions, ContextualCompressionOptions,
+  LlmGraderOptions, AdaptiveRagOptions, FrameworkAdapterOptions,
+  PatternConfig, RagRegistryStats, RagRegistryHealth,
+  RagPattern, RagEngine,
+} from './advanced/rag-patterns';
+export {
+  BaseFrameworkAdapter, wrapAsAethosAgent,
+  AdapterRegistry, adapterRegistry,
+  agnoAdapter, crewAiAdapter, autogenAdapter, langChainAdapter,
+} from './advanced/framework-adapters';
+export type {
+  FrameworkAdapter, AethosAgentProxy, AdapterFramework, AdapterTask,
+  AdapterResult, AdapterInfo, AdapterHealth, AdapterStats,
+  AdapterEvent, AdapterCallback, AdapterRegistryConfig,
+} from './advanced/framework-adapters';
+export {
+  AdapterFrameworkSchema, ADAPTER_FRAMEWORK_DISPLAY_NAMES,
+  AdapterRegistryConfigSchema, DEFAULT_ADAPTER_REGISTRY_CONFIG,
+} from './advanced/framework-adapters';
 export { AnomalyEngine, anomalyEngine } from './infra/anomaly-detection';
 export type {
   AnomalyEvent, DetectorConfig, PerAgentConfig, AnomalyEngineConfig,

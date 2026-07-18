@@ -627,9 +627,9 @@
   - **Total: 130 tests, 239 expects, all passing**
   - **Priority:** P4 (needs streaming protocol #2 + advanced UX)
 
-- [ ] **G3. Advanced RAG Patterns (20+)** — HyDE, multi-hop RAG, agentic RAG, self-RAG, Corrective RAG, FLARE, Iterative RAG, contextual compression, parent-document retriever, ensemble retriever, LLM-grader, query translation, Cohere RAG, LLamaIndex RAG, LangChain RAG, Knowledge Graph RAG, time-weighted RAG, multi-representation RAG, metadata filtering, adaptive RAG.
-  - `server/agents/advanced/rag-patterns.ts` — registry of all patterns
-  - **Priority:** P4 (builds on existing Knowledge System #20 in MISSING_FEATURES)
+- [x] **G3. Advanced RAG Patterns (20+)** — HyDE, multi-hop RAG, agentic RAG, self-RAG, Corrective RAG, FLARE, Iterative RAG, contextual compression, parent-document retriever, ensemble retriever, LLM-grader, query translation, Cohere RAG, LLamaIndex RAG, LangChain RAG, Knowledge Graph RAG, time-weighted RAG, multi-representation RAG, metadata filtering, adaptive RAG.
+  - `server/agents/advanced/rag-patterns.ts` — types, Zod schemas, all 20 pattern implementations, `RagPatternRegistry` class + `ragPatternRegistry` singleton. 20 patterns across 6 categories: query-construction, iterative, post-retrieval, adaptive, framework-adapter, ensemble-hybrid. **~80 tests, all pass**
+  - **Priority:** P4 — **Built**
 
 - [x] **G4. Fine-Tuning Workflows** — Automated LoRA/QLoRA fine-tuning pipelines for agents. Upload training data → trigger fine-tune job → evaluate → deploy fine-tuned model. Provider-specific adapters (OpenAI fine-tuning, local fine-tuning). Full lifecycle: `FtMemoryStore` (CRUD), `FtProviderAdapter` interface, `OpenAiFineTuneAdapter` (real API), `LocalFineTuneAdapter` (simulated), `FineTunePipeline` orchestrator (`createJob` → `startJob` → `runFullPipeline` → `cancelJob`). Singleton `ftPipeline` via pipeline. Routes at `POST/GET /api/fine-tune/*`. 22 tests all passing.
   - `server/fine-tune/types.ts` — FtJob, FtJobConfig, FtJobMetrics, FtTrainingExample, provider/method/status types
@@ -641,9 +641,9 @@
   - `server/fine-tune/__tests__/pipeline.test.ts` — 22 tests all passing
   - **Priority:** P4 (advanced capability, post-production) — **Built ahead of schedule**
 
-- [ ] **G5. Multi-Framework Agent Adapters** — Adapters that let AethOS wrap/use agents built in LangChain, AutoGen, CrewAI, Agno as native AethOS agents. Standard runtime wraps external agent as if native.
-  - `server/agents/advanced/framework-adapters/` — one adapter per framework
-  - **Priority:** P4 (builds on cross-framework bridge #69)
+- [x] **G5. Multi-Framework Agent Adapters** — Adapters that let AethOS wrap/use agents built in LangChain, AutoGen, CrewAI, Agno as native AethOS agents. Standard runtime wraps external agent as if native.
+  - `server/agents/advanced/framework-adapters/` — `types.ts`, `adapter.ts` (BaseFrameworkAdapter + wrapAsAethosAgent), `agno-adapter.ts`, `crewai-adapter.ts`, `autogen-adapter.ts`, `langchain-adapter.ts`, `registry.ts`, `register-builtins.ts`, `index.ts`. Routes at `server/routes/framework-adapters.ts`. Barrel exports in `server/agents/index.ts`. Wire-up in `server/index.ts`. Added `'langchain'` to FrameworkType in cross-framework-bridge. **103 tests across 2 files, all pass.**
+  - **Priority:** P4 — **Built**
 
 - [ ] **G6. Self-Evolving Agent Engine (EvoAgentX)** — Agents auto-improve prompts, tools, and strategies over time via evolutionary optimization. Track performance → mutate config → evaluate → deploy if better. Continual self-improvement without human intervention.
   - `server/agents/advanced/self-evolving.ts`

@@ -418,10 +418,12 @@ describe('Zod schemas', () => {
     expect(FrameworkTypeSchema.parse('agno')).toBe('agno');
     expect(FrameworkTypeSchema.parse('crewai')).toBe('crewai');
     expect(FrameworkTypeSchema.parse('autogen')).toBe('autogen');
+    expect(FrameworkTypeSchema.parse('langchain')).toBe('langchain');
   });
 
   it('FrameworkTypeSchema rejects invalid frameworks', () => {
-    expect(() => FrameworkTypeSchema.parse('langchain')).toThrow();
+    expect(() => FrameworkTypeSchema.parse('invalid')).toThrow();
+    expect(() => FrameworkTypeSchema.parse('')).toThrow();
   });
 
   it('DelegateResultSchema validates a result', () => {
