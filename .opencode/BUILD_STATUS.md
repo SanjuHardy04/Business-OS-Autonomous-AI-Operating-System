@@ -43,6 +43,30 @@
 
 ---
 
+## 2026-07-18 — System #96: Agent Service Registry — All 22 Tests Passing
+
+**System:** #96 — Agent Service Registry (Phase 5, Service Infrastructure)
+
+**Files created:**
+- `server/agents/infra/service-registry.ts` — Engine: ServiceRegistry class, Zod schemas, register/deregister/get/list/search/update/updateHeartbeat/getStats/health/export/import
+- `server/agents/infra/__tests__/service-registry.test.ts` — 22 tests (all passing)
+- `server/routes/service-registry.ts` — 8 Hono endpoints: POST /register, DELETE /deregister/:id, GET /services/:id, GET /services, PATCH /services/:id, POST /heartbeat/:id, GET /stats, GET /health
+
+**Files modified:**
+- `server/agents/index.ts` — barrel exports (ServiceRegistry + types)
+- `server/index.ts` — import + route mount at `/api/service-registry`
+
+**Key features:**
+- Service registration with auto-generated IDs (`svc_` prefix)
+- Query by capability, status, department, agentId (single or combined)
+- Heartbeat tracking with stale-service detection (60s threshold)
+- Status lifecycle: active → inactive/degraded/maintenance
+- Stats by status + department breakdown + capability count
+- Health endpoint: healthy/degraded based on stale ratio
+- Export/import for state transfer, snapshot, or warm-start
+
+**Test stats:** 22 tests · 0 failures · 56 expect() calls
+
 ## 2026-07-17 — System #80: Human-in-the-Loop Dashboard — All 51 Tests Passing
 
 **System:** #80 — Human-in-the-Loop Dashboard (Phase 4, Agent Runtime)
@@ -125,8 +149,8 @@
 - **Phase 15:** 1/4 complete (#131 Business OS Bible)
 - **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis — #133 OTel, #136 MCP, #141 Browser now built
 - **Addendum 2:** 11 systems (#146-#156) from 22-repo analysis — #150 (GitHub MCP) + #151 (Vercel MCP) added
-- **Agent Runtime (#1-#82):** 82/136 features built (P0: 11/11 ✅, P1: 19/22 ✅, P2: 20/21 ✅, P3: 9/9 ✅, P4: 23/33 ✅ — #60-#82 done) | **#80: Human-in-the-Loop Dashboard — ✅ SHIPPED (51 tests)** — **#81: Team Templates — ✅ SHIPPED (35 tests)** — **#82: AB Testing — ✅ SHIPPED (40 tests)** |
-- **Overall progress:** 37/156 systems shipped (23.7%)
+- **Agent Runtime (#1-#136):** 83/136 features built (P0: 11/11 ✅, P1: 19/22 ✅, P2: 20/21 ✅, P3: 9/9 ✅, P4: 23/33 ✅, P5: 2/19 ✅ — #60-#82 done, #95, #96) | **#80: Human-in-the-Loop Dashboard — ✅ SHIPPED (51 tests)** — **#81: Team Templates — ✅ SHIPPED (35 tests)** — **#82: AB Testing — ✅ SHIPPED (40 tests)** — **#95: Agent API Gateway — ✅ SHIPPED (8 tests)** — **#96: Agent Service Registry — ✅ SHIPPED (22 tests)** |
+- **Overall progress:** 38/156 systems shipped (24.4%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
 - **Test coverage:** ~1587+ tests across all suites, all passing on Windows
@@ -812,3 +836,86 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 - Single-process MVP — external message broker needed for multi-process scaling
 
 **Result:** 33/33 tests pass. All scaling scenarios covered. P5: 3/18. Total: 81/136.
+
+---
+
+## 2026-07-18 — System #93: Anomaly Detection — Agent Runtime Behavior Monitoring
+
+**System:** #93 — Anomaly Detection (Phase 5, P5-B: Monitoring & Observability)
+
+**Files created:**
+- `server/agents/infra/anomaly-detection.ts` — AnomalyEngine class, 5 detectors (costSpike, errorSurge, latencyJump, toolCallDrift, volumeDrop), Zod schemas, in-memory event store, per-agent config, cooldowns, alert integration via fireAlert(), export/import
+- `server/agents/infra/__tests__/anomaly-detection.test.ts` — 26 tests across 11 suites
+- `server/routes/anomaly-detection.ts` — 11 Hono endpoints (GET /, /stats, /health, POST /check, /:id/acknowledge, GET/POST/DELETE /config/:agentId, POST /export, /import, /clear)
+
+**Files modified:**
+- `server/agents/index.ts` — barrel exports (AnomalyEngine, anomalyEngine + types)
+- `server/index.ts` — import + route mount at `/api/anomaly-detection`
+
+**Key features:**
+- 5 detectors: cost spike, error surge, latency jump, tool call drift, volume drop
+- Per-agent config with sensitivity, window size, threshold multiplier, cooldown
+- Critical events fire alerts via observability system
+- Event lifecycle: create, acknowledge, filter (agentId/severity/limit/since), clear resolved
+- Export/import for state transfer across restarts
+- Full stats and health endpoints
+
+**Test stats:** 26 tests · 0 failures · P5: 4/18. Total: 82/136.
+
+---
+
+## 2026-07-18 — System #94: Cost Analytics Dashboard — All 19 Tests Passing
+
+**System:** #94 — Cost Analytics Dashboard (Phase 5, Agent Runtime)
+
+**Files created:**
+- `server/agents/infra/cost-analytics.ts` — CostAnalyticsEngine singleton, 4 data sources (CostManager, Governance budgets, Observability cost logs, Dashboard snapshots), aggregation methods: getOverview, getPeriodBreakdown, getAgentBreakdown, getModelBreakdown, getTrend, getForecast (7-day trailing linear projection), getTopCostAgents, getBudgetAlerts, exportCSV/JSON, 60s TTL cache, stats/health endpoints
+- `server/agents/infra/__tests__/cost-analytics.test.ts` — 19 tests across 12 suites covering all engine methods
+- `server/routes/cost-analytics.ts` — 11 Hono endpoints (GET /, /breakdown, /agent-breakdown, /model-breakdown, /trend, /forecast, /top-agents, /budget-alerts, /export, /stats, /health)
+- `src/components/CostAnalytics.tsx` — React page: 5-tabbed UI (Overview → Breakdown → Forecast → Budgets → Export), KPI stat cards, 30-day cost trend bar chart, model/agent breakdown bars, 30-day forecast chart, per-agent budget bars with color-coded status, CSV/JSON export with date range picker, loading/error/empty states, dark-mode compatible
+
+**Files modified:**
+- `server/agents/index.ts` — barrel exports (CostAnalyticsEngine, costAnalyticsEngine + types)
+- `server/index.ts` — import + route mount at `/api/cost-analytics`
+- `src/api/client.ts` — 11 API methods under `api.costAnalytics.*`
+- `src/App.tsx` — registered `cost-analytics` activeView
+- `src/components/Sidebar.tsx` — added Cost Analytics nav entry
+
+**Key features:**
+- Multi-dimensional breakdowns: per-agent, per-model, per-time-period
+- 30-day cost trend visualization
+- 30-day linear projection forecast with actual vs projected overlay
+- Per-agent budget tracking with color-coded alerts (ok/warning/critical)
+- CSV and JSON export with configurable date range
+- 60-second TTL cache with manual refresh
+- Loads from 4 data sources: CostManager (in-memory), Governance budgets (JSON), cost logs (JSONL)
+
+**Test stats:** 19 tests · 0 failures · P5: 5/18. Total: 83/136.
+
+---
+
+## 2026-07-18 — System #95: Agent API Gateway — All 8 Tests Passing
+
+**System:** #95 — Agent API Gateway (Phase 5, P5-C: API & Service Infrastructure)
+
+**Files created:**
+- `server/agents/infra/api-gateway.ts` — `GatewayEngine` class: `runAgentStream()` (task registry, agent runtime dispatch, `AbortController`-based cancellation via steering `STOP` signal), `getTask()`, `cancelTask()`, `getStats()`. In-memory task registry with status lifecycle, duration tracking, error capture.
+- `server/routes/api-gateway.ts` — 4 Hono route handlers: `POST /api/gateway/run` (SSE streaming via `text/event-stream`), `GET /api/gateway/status/:runId`, `DELETE /api/gateway/runs/:runId`, `GET /api/gateway/stats`. WebSocket handlers exported: `handleWsOpen`, `handleWsMessage`, `handleWsClose` for `WS /api/gateway/ws/:agentId` via `Bun.serve` native websocket + `hono/ws`.
+- `server/agents/infra/__tests__/api-gateway.test.ts` — 8 tests: run agent SSE (success), run agent error, get status, cancel task, get stats (empty/after run), concurrent runs, edge cases (unknown ID, not found, empty stats).
+
+**Files modified:**
+- `server/agents/index.ts` — barrel exports (GatewayEngine, gatewayEngine + types + routes + ws handlers)
+- `server/index.ts` — route mount + `Bun.serve` websocket config (`handleWsOpen/Message/Close` for `/api/gateway/ws/:agentId`)
+- `src/api/client.ts` — `gateway.status()`, `gateway.cancel()`, `gateway.stats()` methods
+- `src/components/GatewayDashboard.tsx` — React component: stats cards (active/completed/failed tasks), task lookup by runId, status badge
+- `src/components/Sidebar.tsx` — "API Gateway" entry with `Terminal` icon under operations section
+- `src/App.tsx` — `gateway-dashboard` activeView wired
+
+**Key features:**
+- SSE streaming: events `{type: 'status', runId, status, ...data}` + `{type: 'error', runId, error}` + `{type: 'done', runId}`
+- WebSocket: connect to `/api/gateway/ws/:agentId`, send `{action: 'run', task: '...'}`, receive SSE-style events over WS
+- Cancellation: AbortController-based, sends steering STOP signal to agent runtime
+- Task registry: in-memory Map with status lifecycle (pending/running/completed/failed), duration, error capture
+- Stats: active count, completed count, failed count, total tasks
+
+**Test stats:** 8 tests · 0 failures · P5: 9/19. Agent Runtime: 95/136.

@@ -1,0 +1,35 @@
+{
+  "title": "Alerts",
+  "uid": "alerts",
+  "version": 1,
+  "schemaVersion": 36,
+  "tags": ["business-os", "alerts"],
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "title": "Active Alerts",
+      "type": "table",
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "alert_active_total", "legendFormat": "Active" }],
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 6 }
+    },
+    {
+      "title": "Alert Severity Breakdown",
+      "type": "piechart",
+      "datasource": "Prometheus",
+      "targets": [
+        { "expr": "alert_critical_total", "legendFormat": "Critical" },
+        { "expr": "alert_warning_total", "legendFormat": "Warning" },
+        { "expr": "alert_info_total", "legendFormat": "Info" }
+      ],
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 6 }
+    },
+    {
+      "title": "Alert History",
+      "type": "graph",
+      "datasource": "Prometheus",
+      "targets": [{ "expr": "rate(alert_fired_total[1h])", "legendFormat": "Alerts/hour" }],
+      "gridPos": { "x": 0, "y": 6, "w": 24, "h": 8 }
+    }
+  ]
+}

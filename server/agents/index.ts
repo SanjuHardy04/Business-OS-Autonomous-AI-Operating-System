@@ -120,3 +120,40 @@ export type {
   Workspace, WorkspaceConfig, WorkspaceFile, FileVersion,
   WorkspaceStats, WorkspaceHealth, CreateFileInput, UpdateFileInput,
 } from './advanced/agent-workspace';
+export { GenerativeUiEngine, generativeUiEngine } from './advanced/generative-ui';
+export { GenerativeUiRenderer } from './advanced/generative-ui-renderer';
+export type {
+  UiComponent, UiSession, UiStyle, UiAction, ActionType,
+  ComponentType, UiSessionStatus, UiStreamEvent, UiStreamEventType,
+} from './advanced/generative-ui-types';
+export { AnomalyEngine, anomalyEngine } from './infra/anomaly-detection';
+export type {
+  AnomalyEvent, DetectorConfig, PerAgentConfig, AnomalyEngineConfig,
+  EngineStats, EngineHealth, DetectorInput, DetectorWindow,
+} from './infra/anomaly-detection';
+export { CostAnalyticsEngine, costAnalyticsEngine } from './infra/cost-analytics';
+export { GatewayEngine, gatewayEngine } from './infra/api-gateway';
+export type { TaskRecord, RunInput, RunHandle } from './infra/api-gateway';
+export { ServiceRegistry, serviceRegistry } from './infra/service-registry';
+export { DisasterRecovery, disasterRecovery } from './infra/disaster-recovery';
+export type { DRSnapshot, DRStore, DRStats, DRHealth } from './infra/disaster-recovery';
+export { ComplianceEngine, complianceEngine } from './infra/compliance';
+export type {
+  ComplianceConfig, ComplianceReport, ComplianceControlResult,
+  ComplianceStatus, ComplianceStats, ComplianceHealth,
+  RetentionCategory,
+} from './infra/compliance';
+export { QuotaEngine, quotaEngine } from './infra/quotas';
+export type {
+  QuotaLimit, QuotaTier, QuotaUsage, QuotaCheckResult, ConsumeResult,
+  QuotaConfig, QuotaStats, QuotaHealth, QuotaSession,
+} from './infra/quotas';
+export type {
+  ServiceRecord, RegisterServiceInput, UpdateServiceInput,
+  ServiceRegistryStats, ServiceRegistryHealth,
+} from './infra/service-registry';
+export type {
+  OverviewSummary, TrendPoint, ForecastPoint, TopAgentRow,
+  BudgetAlert, AgentBreakdownRow, ModelBreakdownRow, ExportRow,
+  EngineStats as CostAnalyticsStats, PeriodOption,
+} from './infra/cost-analytics';

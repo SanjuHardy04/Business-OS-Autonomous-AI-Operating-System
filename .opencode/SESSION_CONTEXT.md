@@ -33,6 +33,26 @@
 
 **Next:** Fix 2 bugs + wire agent runtime auto-recording, or start next system from build order.
 
+## 2026-07-18 (Session 11 — build-10 loop)
+
+**Session:** #93 Anomaly Detection System — Agent Runtime Behavior Monitoring
+
+**Work completed:**
+- **#93 Anomaly Detection** — Built AnomalyEngine with 5 detectors (costSpike, errorSurge, latencyJump, toolCallDrift, volumeDrop) at `server/agents/infra/anomaly-detection.ts`. In-memory event store, per-agent config, cooldowns, critical alert integration via fireAlert(). 11 Hono REST endpoints. Barrel exports + server mount. 26 tests all passing.
+
+**Files created:**
+- `server/agents/infra/anomaly-detection.ts` — Core engine
+- `server/agents/infra/__tests__/anomaly-detection.test.ts` — 26 tests
+- `server/routes/anomaly-detection.ts` — 11 Hono endpoints
+
+**Files modified:**
+- `server/agents/index.ts` — barrel exports
+- `server/index.ts` — route mount at `/api/anomaly-detection`
+
+**State:** Agent Runtime pipeline **82/136** complete. Build-10: 1/10 done.
+
+**Next:** Continue build-10 loop — next item from AGENT_RUNTIME_BUILD_TODO.md.
+
 **Environment:** Windows 11 native, Bun 1.3, TypeScript. Uncommitted changes by request.
 
 **Pre-existing LSP noise (NOT from this session, do not fix without approval):** `router.ts`/`agent-runtime.ts` arg-count mismatches from earlier phases.

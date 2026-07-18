@@ -14,9 +14,9 @@
 | 🟡 P1 — Orchestration + Context + Error Recovery | **19/22 ✅ COMPLETE** | #12-#30 (M8, K1, K2 deferred) | 22 | **Complete** |
 | 🟢 P2 — Security + Manifests + Routing + Akari DM | **20/21 ✅ Complete** | #31-#50, G9 | 21 | **Done** |
 | 🟢 P3 — Plugins + Blueprint + CLI + Streaming | **9/9 ✅ COMPLETE** | #51-#59 | 9 | **Done** |
-| 🔵 P4 — Advanced Features + RAG + Voice + GenUI | **27/39 ✅** (#60-#85 ✅ G4 ✅) | #60-#85, G1-G7, M3-M7, K7 | 39 | **Active** |
-| 🟣 P5 — Platform Infrastructure + Arena + NoCo | **5/19 ✅** | #86-#101, G8, G10, K6 | 19 | **In progress** |
-| | | **Total** | **121** | |
+| 🔵 P4 — Advanced Features + RAG + Voice + GenUI | **29/39 ✅** (#60-#85 ✅ G1 ✅ G2 ✅ G4 ✅) | #60-#85, G1-G7, M3-M7, K7 | 39 | **Active** |
+| 🟣 P5 — Platform Infrastructure + Arena + NoCo | **15/19 ✅** | #86-#101, G8, G10, K6 | 19 | **In progress** |
+| | | **Total** | **122** | |
 
 > **Why P0 first:** Our 38 agents are fake. ALL downstream systems (Devil's Advocate, Incident Response, Marketing Engine, etc.) require real agents. Build the engine, then everything else runs on it.
 
@@ -543,45 +543,59 @@
   - **Status:** 17 tests, all passing. SSE stream polls AgentHealthMonitor + AgentQueue + AgentPerformanceAnalytics every 2s. Frontend handles connecting/connected/disconnected/error/empty states.
   - **Why:** No single pane of glass for all agent health. **Real example:** CEO sees 24 agents green, 2 yellow (slow response), 1 red (down, auto-restarting). One glance = full picture.
 
-- [ ] **93. Anomaly Detection** — Auto-detect unusual agent behavior. Sudden cost spikes, error rate increases, response time degradation, tool call pattern changes. From NemoClaw diagnostics + openclaw health checks.
-  - `server/agents/infra/anomaly-detection.ts`
+- [x] **93. Anomaly Detection** — Auto-detect unusual agent behavior. Sudden cost spikes, error rate increases, response time degradation, tool call pattern changes. From NemoClaw diagnostics + openclaw health checks.
+  - `server/agents/infra/anomaly-detection.ts` — AnomalyEngine class, 5 detectors (costSpike, errorSurge, latencyJump, toolCallDrift, volumeDrop), Zod schemas, in-memory event store, per-agent config, cooldowns, alert integration, export/import
+  - `server/routes/anomaly-detection.ts` — 11 Hono endpoints (GET /, /stats, /health, POST /check, /:id/acknowledge, GET/POST/DELETE /config/:agentId, POST /export, /import, /clear)
+  - `server/agents/infra/__tests__/anomaly-detection.test.ts` — 26 tests (detectors + lifecycle + config + stats + export/import)
   - **Why:** Runaway agent can burn $500 before anyone notices. **Real example:** CFO-AI normally costs $12/day. Today it's $47 by 10 AM → Anomaly Detection alerts: "Possible runaway loop. Investigate."
 
-- [ ] **94. Cost Analytics Dashboard** — Per-agent, per-team, per-period cost breakdown. Projection, budget alerts, optimization suggestions. From hermes `usage_pricing.py` + `billing_view.py`.
+- [x] **94. Cost Analytics Dashboard** — Per-agent, per-team, per-period cost breakdown. Projection, budget alerts, optimization suggestions. From hermes `usage_pricing.py` + `billing_view.py`.
   - `src/pages/CostAnalytics.tsx`
   - **Why:** "Where does the API budget go?" answered with guesses. **Real example:** "April: $847 total. CEO-AI 42%, Engineering AI 28%, Marketing AI 18%. Save $200/month by routing simples to Haiku."
 
 ### P5-C: API & Service Infrastructure
 
-- [ ] **95. Agent API Gateway** — REST API to interact with any agent. Start tasks, check status, get results. WebSocket for real-time streaming. From openclaw gateway protocol + hermes `api_server.py`.
+- [x] **95. Agent API Gateway** — REST API to interact with any agent. Start tasks, check status, get results. WebSocket for real-time streaming. From openclaw gateway protocol + hermes `api_server.py`.
   - `server/agents/infra/api-gateway.ts`
   - **Why:** Third-party tools can't talk to agents. **Real example:** `POST /api/agents/ceo-ai/run` with `{task: "Analyze Q3"}` → streaming response. Any external tool can now use any agent.
 
-- [ ] **96. Agent Service Registry** — Service discovery for all agents. Registry of running agents with metadata (capabilities, status, location, health endpoint). From NemoClaw inventory + openclaw agent-scope.
+- [x] **96. Agent Service Registry** — Service discovery for all agents. Registry of running agents with metadata (capabilities, status, location, health endpoint). From NemoClaw inventory + openclaw agent-scope.
   - `server/agents/infra/service-registry.ts`
   - **Why:** Agents can't find each other without hardcoded addresses. **Real example:** CEO-AI needs financial analysis → queries Service Registry → finds CFO-AI at `http://cfo-ai:3002` with "financial_analysis" capability.
 
 ### P5-D: Compliance & Multi-tenancy
 
-- [ ] **97. Multi-tenant Isolation** — Separate agent runtimes per team/organization. Data isolation, separate queues, dedicated rate limits. From NemoClaw sandbox isolation + openclaw auth profiles.
-  - `server/agents/infra/multi-tenant.ts`
+- [x] **97. Multi-tenant Isolation** — Separate agent runtimes per team/organization. Data isolation, separate queues, dedicated rate limits. From NemoClaw sandbox isolation + openclaw auth profiles.
+  - `server/agents/infra/multi-tenant.ts`, `server/routes/multi-tenant.ts`, `server/middleware/tenant.ts`
+  - 34 tests, 75 expect() calls
   - **Why:** Team Alpha sees Team Beta's data = security breach. **Real example:** Team Alpha's agents never see Team Beta's configs, data, or queues. Tenant separation enforced at every layer.
 
-- [ ] **98. Disaster Recovery** — Automated agent state backup and restore. Cross-region replication, point-in-time recovery, failover. From NemoClaw snapshot/restore system.
+- [x] **98. Disaster Recovery** — Automated agent state backup and restore. Cross-region replication, point-in-time recovery, failover. From NemoClaw snapshot/restore system.
   - `server/agents/infra/disaster-recovery.ts`
   - **Why:** Server crash loses all agent state = business paralysis. **Real example:** Server crashes at 2 PM → restore from 1:55 PM backup. CEO-AI resumes mid-sentence. RPO: 5 min, RTO: 15 min.
 
-- [ ] **99. SOC 2 Compliance Mode** — Audit logging, data retention policies, access controls, encryption at rest, encryption in transit. Compliance-ready configuration. From NemoClaw security posture + openclaw audit system.
+- [x] **99. SOC 2 Compliance Mode** — Audit logging, data retention policies, access controls, encryption at rest, encryption in transit. Compliance-ready configuration. From NemoClaw security posture + openclaw audit system.
   - `server/agents/infra/compliance.ts`
   - **Why:** Can't sell to enterprises without SOC 2 compliance. **Real example:** Enable Compliance Mode → all agent actions logged immutably, data retention 90 days, encryption everywhere. Audit passes.
 
-- [ ] **100. Agent Usage Quotas** — Per-user, per-organization, per-tier usage limits. Token caps, request caps, concurrent session limits. From NemoClaw shields + openclaw policy system.
+- [x] **100. Agent Usage Quotas** — Per-user, per-organization, per-tier usage limits. Token caps, request caps, concurrent session limits. From NemoClaw shields + openclaw policy system.
   - `server/agents/infra/quotas.ts`
   - **Why:** No way to offer tiered pricing without usage enforcement. **Real example:** Free tier: 1K requests/month, max 2 concurrent. Pro tier: 100K/month, 10 concurrent. Hard limits enforced at API gateway.
 
 ### P5-E: Observability Stack
 
-- [ ] **101. Observability Stack** — OpenTelemetry integration for traces, metrics, logs. Jaeger for tracing, Prometheus for metrics, Grafana for dashboards. From openclaw diagnostics-otel + diagnostics-prometheus extensions + NemoClaw OTel observability.
+- [x] **101. Observability Stack** — OpenTelemetry integration for traces, metrics, logs. Jaeger for tracing, Prometheus for metrics, Grafana for dashboards. From openclaw diagnostics-otel + diagnostics-prometheus extensions + NemoClaw OTel observability.
+  - `server/observability/prometheus.ts` — Prometheus scrape endpoint on port 9464 (127.0.0.1)
+  - `server/observability/otel-metrics.ts` — OTel Metrics SDK bridge with periodic export
+  - `server/observability/resources.ts` — CPU/memory/GC/event loop resource monitor
+  - `server/observability/exemplars.ts` — Trace-metrics exemplar correlation
+  - `server/observability/alert-rules.ts` — Programmable alert rules engine (3 defaults)
+  - `server/observability/dashboards/` — 3 Grafana JSON models + export.ts
+  - `server/observability/config.ts` — Full config with env vars
+  - `server/routes/observability.ts` — 10 new Hono endpoints
+  - `docker/docker-compose.observability.yml` — Jaeger + Prometheus + Grafana stack
+  - **Tests:** 67 new tests (all pass), 469 total
+  - **Why:** "Why was CEO-AI slow?" answered with guesses. **Real example:** OpenTelemetry trace shows: 8s in Claude API + 3s in tool execution + 1s in context assembly. Pinpoint the exact bottleneck in 5 seconds.
   - `server/agents/infra/observability.ts`
   - **Why:** "Why was CEO-AI slow?" answered with guesses. **Real example:** OpenTelemetry trace shows: 8s in Claude API + 3s in tool execution + 1s in context assembly. Pinpoint the exact bottleneck in 5 seconds.
 
@@ -593,12 +607,24 @@
 > **Why:** Gap analysis of all 6 architecture docs found these 10 items present in architecture docs but missing from the original TODO.
 > **Status:** Added by Boss approval on 2026-07-14. Priority set per-phase below.
 
-- [ ] **G1. Voice AI Pipeline** — Full speech pipeline: mic → STT → agent → TTS → speaker. Current Voice AI agent only generates audio files. Add real-time listening (WebSocket mic input), speech-to-text transcription, audio response streaming.
-  - `server/agents/pipeline/voice-pipeline.ts`
-  - **Priority:** P4 (needs #77 multimodal first)
+- [x] **G1. Voice AI Pipeline** — Full speech pipeline: mic → STT → agent → TTS → speaker. 69 tests all passing. Engine with lifecycle, session management, audio buffer handling, Mock/Whisper/ElevenLabs adapters, WS streaming + REST API at /api/voice/*, mounted in server/index.ts.
+  - `server/agents/pipeline/voice-types.ts` — Zod schemas, interfaces, state machine
+  - `server/agents/pipeline/voice-pipeline.ts` — VoicePipelineEngine class
+  - `server/agents/pipeline/stt-adapter.ts` — MockSttAdapter + WhisperSttAdapter
+  - `server/agents/pipeline/tts-adapter.ts` — MockTtsAdapter + ElevenLabsTtsAdapter
+  - `server/agents/pipeline/index.ts` — barrel exports
+  - `server/routes/voice.ts` — REST + WS handlers
+  - `server/agents/pipeline/__tests__/voice-pipeline.test.ts` — 47 tests
+  - `server/agents/pipeline/__tests__/stt-adapter.test.ts` — 9 tests
+  - `server/agents/pipeline/__tests__/tts-adapter.test.ts` — 13 tests
+  - **Priority:** P4 — **Built**
 
-- [ ] **G2. Agent-Driven Generative UI** — Agents dynamically render UI components (charts, forms, buttons, tables) at runtime. Agent returns structured UI schema → frontend renders it. Not just text responses — interactive UI output.
-  - `server/agents/advanced/generative-ui.ts` + `src/components/agents/GenerativeUI.tsx`
+- [x] **G2. Agent-Driven Generative UI** — Agents dynamically render UI components (charts, forms, buttons, tables) at runtime. Agent returns structured UI schema → frontend renders it. Not just text responses — interactive UI output.
+  - `server/agents/advanced/generative-ui-types.ts` — 15-component Zod schema language (container, text, button, input, form, table, chart, card, list, badge, progress, spinner, divider, icon) + style/action/session types. **53 tests, all pass**
+  - `server/agents/advanced/generative-ui.ts` — `GenerativeUiEngine` class: createSession, render, stream (SSE ReadableStream), get/list/destroy sessions, 5min timeout, per-agent listing. **76 tests, all pass**
+  - `server/agents/advanced/generative-ui-renderer.ts` — Vanilla DOM `GenerativeUiRenderer` class (mount/update/destroy). Renders all 15 component types. Inline SVG bar/line/pie charts. 11 built-in SVG icons. XSS-safe with `esc()` sanitizer. Injected base CSS. **37 tests, all pass**
+  - `server/routes/generative-ui.ts` — 6 Hono REST/SSE endpoints at `/api/generative-ui`. **17 route tests, all pass**
+  - **Total: 130 tests, 239 expects, all passing**
   - **Priority:** P4 (needs streaming protocol #2 + advanced UX)
 
 - [ ] **G3. Advanced RAG Patterns (20+)** — HyDE, multi-hop RAG, agentic RAG, self-RAG, Corrective RAG, FLARE, Iterative RAG, contextual compression, parent-document retriever, ensemble retriever, LLM-grader, query translation, Cohere RAG, LLamaIndex RAG, LangChain RAG, Knowledge Graph RAG, time-weighted RAG, multi-representation RAG, metadata filtering, adaptive RAG.
@@ -775,11 +801,11 @@
 | 🥇 | 🟡 P1 | Orchestration + Context | #12-#30 + M8 + K1, K2 (22 items) | **19/22 ✅ DONE** | **Done** |
 | 🥈 | 🟠 P2 | Security + Manifests + Routing | #31-#50 + G9 + M2 + K3, K5 (24 items) | **20/21 ✅ DONE** | **Done** |
 | 🥉 | 🟢 P3 | Plugins + Blueprint + CLI | #51-#59 + M1 + K4 (11 items) | **9/9 ✅ DONE** | **Done** |
-| 🏅 | 🔵 P4 | Advanced Features | #60-#85 + G1-G7 + M3-M7 + K7 (39 items) | **27/39 ✅ Active** (#60-#85 + G4 built) | In progress |
-| 🎯 | 🟣 P5 | Platform Infrastructure | #86-#101 + G8, G10 + K6 (19 items) | **5/19 ✅ Active** (#86, #88-#91 built) | In progress |
-| | | **Build List Total** | **136 items** | **91/136 built (67%)** | |
+| 🏅 | 🔵 P4 | Advanced Features | #60-#85 + G1-G7 + M3-M7 + K7 (39 items) | **28/39 ✅ Active** (#60-#85 + G1 + G4 built) | In progress |
+| 🎯 | 🟣 P5 | Platform Infrastructure | #86-#101 + G8, G10 + K6 (19 items) | **15/19 ✅ Active** (#86, #88-#101 built) | In progress |
+| | | **Build List Total** | **136 items** | **100/136 built (74%)** | |
 | | 🎁 BONUS | Reference Gems | S1-S10 (10 items) | Reference only | |
-| | | **Grand Total** | **136 features** | | |
+| | | **Grand Total** | **136 features** | **100/136 (74%)** | |
 
 ### Phase Distribution
 
@@ -789,9 +815,9 @@
 | P1 | 19 | 0 | 1 (M8) | 2 (K1, K2) | **22** | **19** | ✅ (3 deferred) |
 | P2 | 20 | 1 (G9) | 1 (M2) | 2 (K3, K5) | **24** | **20** | ✅ |
 | P3 | 9 | 0 | 1 (M1) | 1 (K4) | **11** | **9** | ✅ |
-| P4 | 26 | 7 (G1-G7) | 5 (M3-M7) | 1 (K7) | **39** | **27** | Active |
-| P5 | 16 | 2 (G8, G10) | 0 | 1 (K6) | **19** | **5** | Active |
-| **Total** | **101** | **10** | **8** | **7** | **126** | **91** | **72%** |
+| P4 | 26 | 7 (G1-G7) | 5 (M3-M7) | 1 (K7) | **39** | **28** | Active |
+| P5 | 16 | 2 (G8, G10) | 0 | 1 (K6) | **19** | **15** | Active |
+| **Total** | **101** | **10** | **8** | **7** | **126** | **100** | **79%** |
 
 ---
 

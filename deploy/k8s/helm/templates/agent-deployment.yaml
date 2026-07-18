@@ -1,0 +1,122 @@
+{{- range $dept, $config := $.Values.agents.departments }}
+{{- if $config.enabled }}
+{{- $sa := $config.sa }}
+{{- range $name, $agent := $config.agents }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Values.global.namespace }}
+  labels:
+    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/component: agent
+    aethos.ai/department: {{ $dept }}
+    aethos.ai/agent-tier: {{ $agent.tier }}
+    {{- include "business-os.labels" $ | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ $name }}
+        app.kubernetes.io/component: agent
+        aethos.ai/department: {{ $dept }}
+        aethos.ai/agent-tier: {{ $agent.tier }}
+        {{- include "business-os.labels" $ | nindent 8 }}
+    spec:
+      serviceAccountName: {{ $sa }}
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: agent
+          image: "{{ $.Values.agents.image.repository }}:{{ $.Values.agents.image.tag }}"
+          imagePullPolicy: {{ $.Values.agents.image.pullPolicy }}
+          ports:
+            - containerPort: 3001
+              protocol: TCP
+              name: http
+          envFrom:
+            - configMapRef:
+                name: {{ $.Values.configMap.name }}
+            - secretRef:
+                name: {{ $.Values.secrets.name }}
+          env:
+            - name: AGENT_ID
+              value: {{ $name }}
+          volumeMounts:
+            - name: data
+              mountPath: /root/.business-os
+          resources:
+{{ toYaml $agent.resources | indent 12 }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3001
+            initialDelaySeconds: 40
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3001
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ $.Values.pvc.name }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Values.global.namespace }}
+  labels:
+    app.kubernetes.io/name: {{ $name }}
+    {{- include "business-os.labels" $ | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - port: 3001
+      targetPort: 3001
+      protocol: TCP
+      name: http
+  selector:
+    app.kubernetes.io/name: {{ $name }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Values.global.namespace }}
+  labels:
+    app.kubernetes.io/name: {{ $name }}
+    {{- include "business-os.labels" $ | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ $name }}
+  minReplicas: 1
+  maxReplicas: {{ $agent.maxReplicas | default 2 }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ $agent.cpuTarget | default 70 }}
+{{- end }}
+{{- end }}
+{{- end }}

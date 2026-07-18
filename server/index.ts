@@ -85,7 +85,7 @@ import { startMetricsCollection as startObsMetrics, stopMetricsCollection as sto
 import { observabilityConfig } from './observability/config';
 import { rehydrateFromDisk, startRetentionScheduler, updateTraceConfig } from './observability/tracing';
 import { initOtel, shutdownOtel, configureOtel } from './observability/otel';
-import { initCentralLogging, shutdownCentralLogging } from './observability/index';
+import { initCentralLogging, shutdownCentralLogging, startPrometheusServer, stopPrometheusServer, startResourceMonitor, stopResourceMonitor, initOtelMetrics, startOtelMetricsExport, stopOtelMetrics, startAlertRuleEngine, stopAlertRuleEngine } from './observability/index';
 import psycheEngineRoutes from './routes/psyche-engine';
 import acquisitionRoutes from './routes/acquisition';
 import resilienceRoutes from './routes/resilience';
@@ -111,6 +111,16 @@ import agentAnalyticsRoutes from './routes/agent-analytics';
 import taskDecompositionRoutes from './routes/task-decomposition';
 import agentWorkspaceRoutes from './routes/agent-workspace';
 import agentHealthRoutes from './routes/agent-health';
+import anomalyDetectionRoutes from './routes/anomaly-detection';
+import costAnalyticsRoutes from './routes/cost-analytics';
+import apiGatewayRoutes, { handleWsOpen, handleWsMessage, handleWsClose } from './routes/api-gateway';
+import voiceRoutes, { handleVoiceWsOpen, handleVoiceWsMessage, handleVoiceWsClose } from './routes/voice';
+import generativeUiRoutes from './routes/generative-ui';
+import serviceRegistryRoutes from './routes/service-registry';
+import multiTenantRoutes from './routes/multi-tenant';
+import disasterRecoveryRoutes from './routes/disaster-recovery';
+import complianceRoutes from './routes/compliance';
+import quotaRoutes from './routes/quotas';
 
 initDataDir();
 initKeystore();
@@ -159,6 +169,31 @@ if (observabilityConfig.OBSERVABILITY_ENABLED) {
     }
   } catch (e: any) {
     logger.error('[OTEL] Init failed:', e?.message || e);
+  }
+
+  // Start Prometheus metrics endpoint
+  if (observabilityConfig.METRICS_PROMETHEUS) {
+    startPrometheusServer().catch(e => logger.error('[PROMETHEUS] Failed to start:', e?.message || e));
+  }
+
+  // Start resource monitor
+  if (observabilityConfig.METRICS_ENABLE_RESOURCE_MONITOR) {
+    startResourceMonitor(observabilityConfig.METRICS_RESOURCE_INTERVAL_MS);
+    logger.info('RESOURCES', `Monitor started (interval: ${observabilityConfig.METRICS_RESOURCE_INTERVAL_MS}ms)`);
+  }
+
+  // Initialize OTel Metrics SDK bridge and periodic export
+  if (observabilityConfig.OTEL_ENABLED && observabilityConfig.OTEL_METRICS_ENABLED) {
+    if (initOtelMetrics()) {
+      startOtelMetricsExport(observabilityConfig.OTEL_METRICS_EXPORT_INTERVAL_MS);
+      logger.info('OTEL-METRICS', 'Metrics bridge started');
+    }
+  }
+
+  // Start alert rule engine
+  if (observabilityConfig.METRICS_ENABLE_ALERT_RULES) {
+    startAlertRuleEngine(observabilityConfig.ALERT_RULES_EVAL_INTERVAL_MS);
+    logger.info('ALERT-RULES', `Engine started (eval: ${observabilityConfig.ALERT_RULES_EVAL_INTERVAL_MS}ms)`);
   }
 
   logger.info('OBSERVABILITY', 'System initialized');
@@ -309,6 +344,10 @@ export function shutdown(): void {
     clearInterval(timer);
   }
   _appTimers.clear();
+  stopPrometheusServer().catch(() => {});
+  stopResourceMonitor();
+  stopOtelMetrics();
+  stopAlertRuleEngine();
   stopObsMetrics();
   shutdownOtel().catch(e => logger.warn('[INDEX] shutdownOtel failed', (e as Error)?.message));
   shutdownBrowserSystem();
@@ -449,6 +488,16 @@ app.route('/api/agent-analytics', agentAnalyticsRoutes);
 app.route('/api/task-decomposition', taskDecompositionRoutes);
 app.route('/api/agent-workspace', agentWorkspaceRoutes);
 app.route('/api/agent-health', agentHealthRoutes);
+app.route('/api/anomaly-detection', anomalyDetectionRoutes);
+app.route('/api/cost-analytics', costAnalyticsRoutes);
+app.route('/api/gateway', apiGatewayRoutes);
+app.route('/api/voice', voiceRoutes);
+app.route('/api/generative-ui', generativeUiRoutes);
+app.route('/api/service-registry', serviceRegistryRoutes);
+app.route('/api/multi-tenant', multiTenantRoutes);
+app.route('/api/disaster-recovery', disasterRecoveryRoutes);
+app.route('/api/compliance', complianceRoutes);
+app.route('/api/quotas', quotaRoutes);
 
 const port = env.PORT;
 
@@ -472,7 +521,38 @@ import('./dashboard/aggregator').then(({ buildDashboardSummary }) => {
 function startServer(): void {
   const bind = (p: number) => {
     if (typeof Bun !== 'undefined') {
-      Bun.serve({ fetch: app.fetch, port: p, development: false });
+      (Bun as any).serve({
+        fetch(req: Request, server: any) {
+          const url = new URL(req.url);
+          const wsMatch = url.pathname.match(/^\/api\/gateway\/ws\/(.+)$/);
+          if (wsMatch) {
+            const agentId = wsMatch[1];
+            if (server.upgrade(req, { data: { agentId, kind: 'gateway' } })) return new Response();
+          }
+          const voiceWsMatch = url.pathname.match(/^\/api\/voice\/ws\/(.+)$/);
+          if (voiceWsMatch) {
+            const agentId = voiceWsMatch[1];
+            if (server.upgrade(req, { data: { agentId, kind: 'voice' } })) return new Response();
+          }
+          return app.fetch(req);
+        },
+        websocket: {
+          open(ws: any) {
+            if (ws.data?.kind === 'voice') handleVoiceWsOpen(ws);
+            else handleWsOpen(ws);
+          },
+          message(ws: any, message: any) {
+            if (ws.data?.kind === 'voice') handleVoiceWsMessage(ws, message);
+            else handleWsMessage(ws, message);
+          },
+          close(ws: any) {
+            if (ws.data?.kind === 'voice') handleVoiceWsClose(ws);
+            else handleWsClose(ws);
+          },
+        },
+        port: p,
+        development: false,
+      });
     } else {
       serve({ fetch: app.fetch, port: p });
     }

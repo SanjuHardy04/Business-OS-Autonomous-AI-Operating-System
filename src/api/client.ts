@@ -987,4 +987,46 @@ export const api = {
     get: (agentId: string) =>
       request<import('../../server/agents/advanced/health-score').HealthScoreResult>(`/agent-health/${agentId}`),
   },
+  costAnalytics: {
+    overview: () =>
+      request<import('../../server/agents/infra/cost-analytics').OverviewSummary>('/cost-analytics'),
+    breakdown: (params?: { startDate?: string; endDate?: string; period?: string }) => {
+      const p = new URLSearchParams();
+      if (params?.startDate) p.set('startDate', params.startDate);
+      if (params?.endDate) p.set('endDate', params.endDate);
+      if (params?.period) p.set('period', params.period);
+      return request<import('../../server/agents/infra/cost-analytics').TrendPoint[]>(`/cost-analytics/breakdown${p.toString() ? `?${p}` : ''}`);
+    },
+    agentBreakdown: (limit?: number) =>
+      request<import('../../server/agents/infra/cost-analytics').AgentBreakdownRow[]>(`/cost-analytics/agent-breakdown${limit ? `?limit=${limit}` : ''}`),
+    modelBreakdown: (limit?: number) =>
+      request<import('../../server/agents/infra/cost-analytics').ModelBreakdownRow[]>(`/cost-analytics/model-breakdown${limit ? `?limit=${limit}` : ''}`),
+    trend: (days?: number) =>
+      request<import('../../server/agents/infra/cost-analytics').TrendPoint[]>(`/cost-analytics/trend${days ? `?days=${days}` : ''}`),
+    forecast: () =>
+      request<import('../../server/agents/infra/cost-analytics').ForecastPoint[]>('/cost-analytics/forecast'),
+    topAgents: (limit?: number) =>
+      request<import('../../server/agents/infra/cost-analytics').TopAgentRow[]>(`/cost-analytics/top-agents${limit ? `?limit=${limit}` : ''}`),
+    budgetAlerts: () =>
+      request<import('../../server/agents/infra/cost-analytics').BudgetAlert[]>('/cost-analytics/budget-alerts'),
+    exportData: (params?: { format?: string; startDate?: string; endDate?: string }) => {
+      const p = new URLSearchParams();
+      if (params?.format) p.set('format', params.format);
+      if (params?.startDate) p.set('startDate', params.startDate);
+      if (params?.endDate) p.set('endDate', params.endDate);
+      return request<string>(`/cost-analytics/export${p.toString() ? `?${p}` : ''}`);
+    },
+    stats: () =>
+      request<import('../../server/agents/infra/cost-analytics').EngineStats>('/cost-analytics/stats'),
+    health: () =>
+      request<{ status: string; uptimeHours: number; cacheSize: number }>('/cost-analytics/health'),
+    },
+    gateway: {
+      status: (runId: string) =>
+        request<import('../../server/agents/infra/api-gateway').TaskRecord>(`/gateway/status/${runId}`),
+      cancel: (runId: string) =>
+        request<{ runId: string; status: string }>(`/gateway/runs/${runId}`, { method: 'DELETE' }),
+      stats: () =>
+        request<{ totalTasks: number; activeTasks: number; completedTasks: number; failedTasks: number; cancelledTasks: number }>('/gateway/stats'),
+    },
 };

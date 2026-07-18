@@ -71,3 +71,12 @@ export { LogAggregator } from './log-aggregator';
 export { LogSchemaRegistry, shouldValidateSchema } from './log-schema';
 export { filterEntry, matchesSample, LogStreamBuffer } from './log-stream';
 export type { StreamFilter, StreamOptions } from './log-stream';
+
+// #101 Observability Stack — new subsystem exports
+export { startPrometheusServer, stopPrometheusServer, getPrometheusStatus, getCombinedMetrics } from './prometheus';
+export { initOtelMetrics, startOtelMetricsExport, stopOtelMetrics, getOtelMetricsStatus, forceExport } from './otel-metrics';
+export { startResourceMonitor, stopResourceMonitor, getResourceMonitorRunning, collectResourceSample, getResourceMetrics } from './resources';
+export { getExemplars, getExemplarStats, recordExemplar, formatExemplarForPrometheus, resetExemplars } from './exemplars';
+export type { ExemplarData } from './exemplars';
+export { createAlertRule, updateAlertRule, deleteAlertRule, getAlertRule, getAlertRules, evaluateAlertRules, startAlertRuleEngine, stopAlertRuleEngine, isAlertRuleEngineRunning, resetAlertRules } from './alert-rules';
+export type { AlertRule, AlertRuleInput, AlertRuleEvalResult } from './alert-rules';

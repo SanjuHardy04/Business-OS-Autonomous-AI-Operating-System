@@ -15,7 +15,8 @@ import { join } from 'path';
 import { getSubDir } from '../config';
 import { searchIndex } from '../observability/log-index';
 import { filterEntry, matchesSample, LogStreamBuffer } from '../observability/log-stream';
-import { getGlobalAggregator, getGlobalSchemaRegistry } from '../observability/index';
+import { getGlobalAggregator, getGlobalSchemaRegistry, collectResourceSample, getExemplars, getExemplarStats, createAlertRule, updateAlertRule, deleteAlertRule, getAlertRule, getAlertRules, evaluateAlertRules, getPrometheusStatus, getOtelMetricsStatus, getResourceMonitorRunning, isAlertRuleEngineRunning, getCombinedMetrics } from '../observability/index';
+import type { AlertRuleInput, AlertRuleEvalResult } from '../observability/index';
 
 const LOG_DIR = observabilityConfig.LOG_DIR || getSubDir('logs');
 
@@ -681,6 +682,191 @@ app.get('/logs/stream', (c) => {
   });
 
   return c.newResponse(stream, { headers });
+});
+
+// ----- Resource Monitoring -----
+app.get('/resources', async (c) => {
+  const trackStart = Date.now();
+  const sample = collectResourceSample();
+  trackRequest('observability', Date.now() - trackStart);
+  return c.json({
+    sample,
+    monitorRunning: getResourceMonitorRunning(),
+  });
+});
+
+// ----- Exemplars -----
+const ExemplarQuerySchema = z.object({
+  metricName: z.string().optional(),
+  since: z.coerce.number().optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
+
+app.get('/exemplars', async (c) => {
+  const trackStart = Date.now();
+  const query = ExemplarQuerySchema.safeParse({
+    metricName: c.req.query('metricName') || undefined,
+    since: c.req.query('since') ? Number(c.req.query('since')) : undefined,
+    limit: c.req.query('limit') ? Number(c.req.query('limit')) : undefined,
+  });
+
+  if (!query.success) {
+    trackRequest('observability', Date.now() - trackStart, true);
+    return c.json(errorResponse('Invalid exemplar query', query.error.issues, 'INVALID_EXEMPLAR_QUERY'), 400);
+  }
+
+  const exemplars = getExemplars(query.data);
+  const stats = getExemplarStats();
+  trackRequest('observability', Date.now() - trackStart);
+
+  return c.json({ exemplars, count: exemplars.length, stats });
+});
+
+// ----- Alert Rules -----
+const CreateAlertRuleSchema = z.object({
+  name: z.string().min(1).max(200),
+  description: z.string().min(1).max(1000),
+  condition: z.string().min(1).max(500),
+  severity: z.enum(['critical', 'warning', 'info']),
+  intervalMs: z.number().int().min(1000).max(86400000),
+  enabled: z.boolean().optional(),
+  actions: z.array(z.string()).optional(),
+});
+
+const UpdateAlertRuleSchema = CreateAlertRuleSchema.partial();
+
+app.get('/alert-rules', async (c) => {
+  const trackStart = Date.now();
+  const rules = getAlertRules();
+  trackRequest('observability', Date.now() - trackStart);
+  return c.json({ rules, count: rules.length, engineRunning: isAlertRuleEngineRunning() });
+});
+
+app.post('/alert-rules', async (c) => {
+  const trackStart = Date.now();
+
+  if (!rateLimitGuard(c, 30)) {
+    trackRequest('observability', Date.now() - trackStart, true);
+    return c.json(errorResponse('Rate limit exceeded — max 30 requests/minute', null, 'RATE_LIMITED'), 429);
+  }
+
+  const body = await c.req.json().catch(() => ({}));
+  const parsed = CreateAlertRuleSchema.safeParse(body);
+
+  if (!parsed.success) {
+    trackRequest('observability', Date.now() - trackStart, true);
+    return c.json(errorResponse('Invalid alert rule', parsed.error.issues, 'INVALID_ALERT_RULE'), 400);
+  }
+
+  const rule = createAlertRule(parsed.data);
+  trackRequest('observability', Date.now() - trackStart);
+  return c.json({ success: true, rule }, 201);
+});
+
+app.get('/alert-rules/:id', async (c) => {
+  const trackStart = Date.now();
+  const id = c.req.param('id');
+  const rule = getAlertRule(id);
+
+  if (!rule) {
+    trackRequest('observability', Date.now() - trackStart, true);
+    return c.json(errorResponse(`Alert rule '${id}' not found`, null, 'RULE_NOT_FOUND'), 404);
+  }
+
+  trackRequest('observability', Date.now() - trackStart);
+  return c.json({ rule });
+});
+
+app.put('/alert-rules/:id', async (c) => {
+  const trackStart = Date.now();
+
+  if (!rateLimitGuard(c, 30)) {
+    trackRequest('observability', Date.now() - trackStart, true);
+    return c.json(errorResponse('Rate limit exceeded — max 30 requests/minute', null, 'RATE_LIMITED'), 429);
+  }
+
+  const id = c.req.param('id');
+  const body = await c.req.json().catch(() => ({}));
+  const parsed = UpdateAlertRuleSchema.safeParse(body);
+
+  if (!parsed.success) {
+    trackRequest('observability', Date.now() - trackStart, true);
+    return c.json(errorResponse('Invalid alert rule update', parsed.error.issues, 'INVALID_ALERT_RULE_UPDATE'), 400);
+  }
+
+  const rule = updateAlertRule(id, parsed.data);
+  if (!rule) {
+    trackRequest('observability', Date.now() - trackStart, true);
+    return c.json(errorResponse(`Alert rule '${id}' not found`, null, 'RULE_NOT_FOUND'), 404);
+  }
+
+  trackRequest('observability', Date.now() - trackStart);
+  return c.json({ success: true, rule });
+});
+
+app.delete('/alert-rules/:id', async (c) => {
+  const trackStart = Date.now();
+  const id = c.req.param('id');
+  const deleted = deleteAlertRule(id);
+
+  if (!deleted) {
+    trackRequest('observability', Date.now() - trackStart, true);
+    return c.json(errorResponse(`Alert rule '${id}' not found`, null, 'RULE_NOT_FOUND'), 404);
+  }
+
+  trackRequest('observability', Date.now() - trackStart);
+  return c.json({ success: true, ruleId: id });
+});
+
+app.post('/alert-rules/evaluate', async (c) => {
+  const trackStart = Date.now();
+
+  if (!rateLimitGuard(c, 10)) {
+    trackRequest('observability', Date.now() - trackStart, true);
+    return c.json(errorResponse('Rate limit exceeded — max 10 requests/minute', null, 'RATE_LIMITED'), 429);
+  }
+
+  const body = await c.req.json().catch(() => ({}));
+  const evalContext = body && typeof body === 'object' ? body : {};
+  const results = evaluateAlertRules(evalContext as Record<string, number>);
+  trackRequest('observability', Date.now() - trackStart);
+
+  return c.json({ results, fired: results.filter(r => r.fired).length });
+});
+
+// ----- Observability Subsystem Status -----
+app.get('/status', async (c) => {
+  const trackStart = Date.now();
+  const promStatus = getPrometheusStatus();
+  const otelMetricsStatus = getOtelMetricsStatus();
+  const resMonitorRunning = getResourceMonitorRunning();
+  const alertEngineRunning = isAlertRuleEngineRunning();
+
+  const subsystemStatus: Record<string, { enabled: boolean; running: boolean; details?: unknown }> = {
+    prometheus: {
+      enabled: observabilityConfig.METRICS_PROMETHEUS,
+      running: promStatus.running,
+      details: promStatus,
+    },
+    resourceMonitor: {
+      enabled: observabilityConfig.METRICS_ENABLE_RESOURCE_MONITOR,
+      running: resMonitorRunning,
+      details: { intervalMs: observabilityConfig.METRICS_RESOURCE_INTERVAL_MS },
+    },
+    otelMetrics: {
+      enabled: observabilityConfig.OTEL_ENABLED && observabilityConfig.OTEL_METRICS_ENABLED,
+      running: otelMetricsStatus.running,
+      details: otelMetricsStatus,
+    },
+    alertRules: {
+      enabled: observabilityConfig.METRICS_ENABLE_ALERT_RULES,
+      running: alertEngineRunning,
+      details: { evalIntervalMs: observabilityConfig.ALERT_RULES_EVAL_INTERVAL_MS, rulesCount: getAlertRules().length },
+    },
+  };
+
+  trackRequest('observability', Date.now() - trackStart);
+  return c.json({ status: subsystemStatus });
 });
 
 export default app;

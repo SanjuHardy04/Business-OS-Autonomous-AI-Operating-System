@@ -12,6 +12,8 @@ import { SecurityCenter } from './components/SecurityCenter';
 import { AuditLogs } from './components/AuditLogs';
 import { ModelEvaluation } from './components/ModelEvaluation';
 import { FinOpsOverview } from './components/FinOpsOverview';
+import CostAnalytics from './components/CostAnalytics';
+import GatewayDashboard from './components/GatewayDashboard';
 import { SOPList } from './components/SOPList';
 import { GovernanceDashboard } from './components/GovernanceDashboard';
 import { PriorityDashboard } from './components/PriorityDashboard';
@@ -421,6 +423,18 @@ function AppContent() {
         {activeView === 'finops' && (
           <ErrorBoundary>
             <FinOpsOverview departments={departments} onUpdateBudget={handleUpdateBudget} />
+          </ErrorBoundary>
+        )}
+
+        {activeView === 'cost-analytics' && (
+          <ErrorBoundary>
+            <CostAnalytics />
+          </ErrorBoundary>
+        )}
+
+        {activeView === 'gateway' && (
+          <ErrorBoundary>
+            <GatewayDashboard />
           </ErrorBoundary>
         )}
 

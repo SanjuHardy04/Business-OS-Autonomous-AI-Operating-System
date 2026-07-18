@@ -52,6 +52,8 @@ const NAV_SECTIONS = [
       { id: 'events', label: 'Event Feed', icon: Radio },
       { id: 'kill-switches', label: 'Emergency Controls', icon: Power, isCritical: true },
       { id: 'finops', label: 'Costs & Budgets', icon: CreditCard },
+      { id: 'cost-analytics', label: 'Cost Analytics', icon: BarChart3 },
+      { id: 'gateway', label: 'API Gateway', icon: Terminal },
     ]
   },
   {

@@ -1,0 +1,19 @@
+apiVersion: v2
+name: business-os
+description: Aethos Business OS — Autonomous AI Operating System for the enterprise
+type: application
+version: 0.1.0
+appVersion: 1.0.0
+kubeVersion: ">=1.28.0"
+keywords:
+  - ai
+  - autonomous
+  - operating-system
+  - business
+  - agents
+home: https://aethos.ai
+sources:
+  - https://github.com/aethos/business-os
+maintainers:
+  - name: Aethos Team
+    email: dev@aethos.ai

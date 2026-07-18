@@ -14,3 +14,16 @@ resources:
   - hpa.yaml
   - pdb.yaml
   - ingress.yaml
+  - base/rbac.yaml
+  - base/network-policy.yaml
+  - base/resource-quota.yaml
+  - agents/master-orchestrator/deployment.yaml
+  - agents/master-orchestrator/service.yaml
+  - agents/master-orchestrator/hpa.yaml
+  - agents/execops/deployment-head.yaml
+  - agents/execops/deployment-ceo.yaml
+  - agents/execops/deployment-cfo.yaml
+  - agents/secrisk/deployment-head.yaml
+  - agents/engineering/deployment-head.yaml
+  - agents/marketing/deployment-head.yaml
+  - agents/sales/deployment-head.yaml
