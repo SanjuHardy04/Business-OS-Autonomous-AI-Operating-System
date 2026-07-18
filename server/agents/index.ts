@@ -235,3 +235,9 @@ export type {
   MultiChannelGatewayConfig, UpdateChannelInput, SendChannelMessageInput,
   Platform, OutgoingMessage, SendResult, ConnectionStatus,
 } from './gateway/channel-engine';
+
+export { TokenCompressor, tokenCompressor, compressPromptIfEnabled, setCompressionEnabled, isCompressionEnabled, estimateTokens } from './advanced/token-compression';
+export type { CompressionConfig, CompressionResult, CompressionStats, CompressionHealth, CompressionStrategy, StrategySaving } from './advanced/token-compression';
+
+export { FusionEngine, fusionEngine, fuseIfEnabled, fuseAnswerIfEnabled, isFusionEnabled, scoreConfidence, FusionStrategySchema, ALL_STRATEGIES } from './advanced/provider-fusion';
+export type { FusionConfig, FusionResult, FusionContribution, FusionProviderSpec, FusionStats, FusionHealth } from './advanced/provider-fusion';

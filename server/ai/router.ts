@@ -18,6 +18,8 @@ import { checkBudget } from './budget-enforcer';
 import { runPipeline } from '../hallucination/engine';
 import { getAgentModelOverride } from './agent-models';
 import { tracedLlmCall } from '../observability/openinference';
+import { compressPromptIfEnabled } from '../agents/advanced/token-compression';
+import { fuseAnswerIfEnabled } from '../agents/advanced/provider-fusion';
 import { trackAgentRun, trackAgentRunEnd, trackAgentRunDuration, trackAgentError, trackTokenUsage, trackAgentCost, trackLlmLatency } from '../observability/agent-metrics';
 import { getW3cTraceId, getW3cSpanId } from '../middleware/trace';
 import type { Context } from 'hono';
@@ -106,6 +108,18 @@ export function invalidateProvider(name: string) {
 
 export function getRegisteredProviders(): string[] {
   return [...new Set([...Object.keys(customProviderInstances), ...Object.keys(builtinProviderInstances)])];
+}
+
+export function getProvider(name: string): AIProvider | null {
+  if (customProviderInstances[name]) return customProviderInstances[name];
+  if (builtinProviderInstances[name]) return builtinProviderInstances[name];
+  try {
+    const p = buildBuiltinProvider(name);
+    if (p) builtinProviderInstances[name] = p;
+    return p;
+  } catch {
+    return null;
+  }
 }
 
 export function getActiveProvider(): AIProvider | null {
@@ -197,6 +211,14 @@ export async function generate(
 
   recordRequest(agentId);
 
+  // Multi-provider fusion gate (config-gated via FusionConfig.enabled, default OFF).
+  const fused = await fuseAnswerIfEnabled({ prompt, system, resolveProvider: (n) => getProvider(n) });
+  if (fused) {
+    trackAgentRun(agentId, metricLabels);
+    trackAgentRunEnd(agentId, metricLabels);
+    return { content: fused, model: 'fusion', usage: { input: 0, output: 0 } };
+  }
+
   if (!model) {
     const override = getAgentModelOverride(agentId);
     if (override) model = override;
@@ -209,7 +231,7 @@ export async function generate(
     trackAgentRun(agentId, metricLabels);
     const { response } = await tracedLlmCall(
       { providerName, model, agentId, taskType, prompt, system },
-      () => provider.generate(prompt, system, model, options),
+      () => provider.generate(compressPromptIfEnabled(prompt), system ? compressPromptIfEnabled(system) : system, model, options),
     );
     const truncated = response.truncated || false;
     if (truncated) {

@@ -9,6 +9,7 @@
 | # | Feature | Phase | Est Tokens | Actual Tokens | Delta | Date |
 |---|---|---|---|---|---|---|
 | — | (Loop infra) | Init | — | — | — | 2026-07-15 |
+| M2 | RTK Token Compression | Build+Verify+Update | ~350k | ~180k (est) | -170k | 2026-07-18 |
 
 ---
 
@@ -43,3 +44,4 @@
 2. After every 5 features, recalculate averages
 3. Adjust future estimates to match real averages
 4. If actuals exceed estimates by >20% for 3 consecutive features -> flag for review
+| M3 | Multi-Provider Fusion | ~75m est | 34 tests pass | engine ~446 LOC, route ~75 LOC | config-gated default OFF; no token cost unless enabled+providers set |

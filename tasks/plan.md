@@ -1,69 +1,42 @@
-# Implementation Plan: G10 — Visual Business App Builder (NocoBase)
+# Implementation Plan: M3 Multi-Provider Fusion Strategy
 
 ## Overview
-No-code CRUD UI builder where agents auto-create data tables, forms, charts, and dashboards based on business requirements. Drag-and-drop interface builder for non-technical users. Agents can generate entire apps from natural language descriptions.
+Build a fusion engine that, for high-stakes prompts, dispatches the same prompt to N configured AI providers **in parallel**, scores each response with a transparent confidence heuristic, and merges them into one synthesized answer via a selectable strategy. Distinct from `debate.ts` (sequential rounds + judge picks winner): fusion = parallel generation + merge.
 
 ## Architecture Decisions
-
-1. **Singleton engine pattern** — Follow existing Arena/G6 pattern: class + exported singleton (`NocoBaseBuilder` + `nocobaseBuilder`), in-memory Map stores
-2. **Co-located Zod schemas** — All types defined alongside the engine, not in a global types file
-3. **Hono REST routes** — 18 endpoints at `/api/nocobase/*`, route file follows existing patterns
-4. **React page component** — Self-contained tab-based UI matching AgentArena.tsx pattern
-5. **Frontend types import from server** — Direct type imports via `../../server/agents/advanced/nocobase-builder`
-6. **Auto-generation via template mapping** — Description keywords map to predefined table/form/chart templates (no LLM call needed for MVP)
-7. **Drag-and-drop via native HTML5 DnD** — No external library dependency for the MVP
+- Reuse `AIProvider` interface (`server/ai/provider.ts`) and `getRegisteredProviders`/`getActiveProvider` from `server/ai/router.ts` — no new provider abstraction.
+- Confidence is a **transparent heuristic** (not ML): detects an optional `{"confidence": 0.x}` JSON marker in output, normalizes response length vs peers, and applies provider-health multiplier. Documented as approximation.
+- Per-provider **timeout + error isolation**: one provider failing/timeout does not abort fusion; its result is marked `error` and excluded from the vote, but still reported.
+- Fusion is **config-gated** (`enabled` flag, default OFF) and requires an explicit provider list. Never silently reroutes. AI-router hook `fuseIfEnabled()` mirrors M2's `compressPromptIfEnabled()`.
+- 4 merge strategies: `weightedVote` (pick highest-confidence response, adjusted by length), `majority` (most common leading answer / longest shared), `longest` (most detailed), `llmSynthesize` (active provider condenses the set into one answer).
 
 ## Task List
+### Phase A: Engine foundation
+- [ ] Task 1: Zod schemas + types (FusionConfig, FusionProviderSpec, FusionResult, per-provider FusionContribution, confidence types)
+- [ ] Task 2: Confidence scoring (`scoreConfidence`) — marker parse, length norm, health mult
+- [ ] Task 3: Parallel dispatch (`dispatchToProviders`) — Promise.allSettled + per-provider timeout + error isolation
+- [ ] Task 4: Merge strategies (`mergeResults`) — weightedVote / majority / longest / llmSynthesize
+- [ ] Task 5: `FusionEngine` class — fuse(), config, stats, health, reset, export/import, singleton `fusionEngine` + `fuseIfEnabled`
 
-### Phase 1: Foundation — Engine Types + CRUD
-- [x] Task 1: Define all Zod schemas (AppDef, TableDef, FormDef, ChartDef, DashboardDef, WidgetDef, ColumnType enum, etc.)
-- [x] Task 2: Implement NocoBaseBuilder engine class with full CRUD for all entities
-- [x] Task 3: Implement stats, health, export/import methods
-- [x] Task 4: Write engine tests (types validation, CRUD operations, export/import, edge cases)
+### Phase B: Routes + integration
+- [ ] Task 6: `server/routes/provider-fusion.ts` — 8 Hono endpoints at `/api/provider-fusion`
+- [ ] Task 7: Barrel export in `server/agents/index.ts` + mount in `server/index.ts` + config-gated hook in `server/ai/router.ts`
 
-### Checkpoint: Foundation
-- [x] Engine tests pass, build clean
+### Phase C: Tests
+- [ ] Task 8: Engine tests (parallel, confidence, all 4 strategies, edge cases: 0/1/all-fail/partial/timeout/llmSynthesize)
+- [ ] Task 9: Route tests (8 endpoints, validation, import-state defensive)
 
-### Phase 2: Auto-generation + Routes
-- [x] Task 5: Implement `generateFromDescription()` with keyword-to-template mapping
-- [x] Task 6: Create Hono route file with 18 endpoints at `/api/nocobase/*`
-- [x] Task 7: Wire routes into server/index.ts + barrel exports in server/agents/index.ts
-- [x] Task 8: Write route unit tests
-
-### Checkpoint: Backend
-- [x] All backend tests pass (engine + routes)
-
-### Phase 3: Frontend + Full Integration
-- [x] Task 9: Implement React AppBuilder page with tabs (Apps, Builder, Preview)
-- [x] Task 10: Implement drag-and-drop canvas (component palette + grid layout + property panel)
-- [x] Task 11: Wire sidebar nav + App.tsx route + API client methods
-- [x] Task 12: Frontend validation + error states + empty states
-
-### Checkpoint: Complete
-- [x] All acceptance criteria met
-- [x] All tests pass (zero regressions)
-- [x] Frontend renders without errors
-
-## Risks and Mitigations
-
+## Risks & Mitigations
 | Risk | Impact | Mitigation |
 |------|--------|------------|
-| DnD implementation complexity | Medium | Use native HTML5 API, keep MVP simple (grid snap, no resize handles) |
-| Too many endpoints to test | Low | Use parametrized tests, focus on CRUD patterns |
-| Frontend-server type mismatch | Medium | Import types directly from server module |
+| Real network in tests | Flaky | Mock AIProvider objects only |
+| llmSynthesize recursion/loop | Cost | Cap to active provider single call, no re-fusion |
+| One slow provider blocks | Latency | Per-provider timeout (configurable, default 15s) |
+| Confidence gaming | Wrong merge | Heuristic only; document; weightedVote falls back to longest on ties |
 
-## Files Touched
-
-### New Files:
-- `server/agents/advanced/nocobase-builder.ts` (~500 lines: types + engine)
-- `server/routes/nocobase.ts` (~250 lines: 18 endpoints)
-- `src/components/AppBuilder.tsx` (~450 lines: React component)
-- `server/agents/advanced/__tests__/nocobase-builder.test.ts` (~250 lines: engine tests)
-- `server/routes/__tests__/nocobase.test.ts` (~150 lines: route tests)
-
-### Modified Files:
-- `server/agents/index.ts` — barrel export
-- `server/index.ts` — route mount
-- `src/api/client.ts` — API methods
-- `src/components/Sidebar.tsx` — nav item
-- `src/App.tsx` — view registration
+## Success Criteria
+- `fuse()` returns `{ answer, strategy, contributions[], weights, stats }`
+- All 4 strategies produce deterministic output on fixed inputs
+- Partial failure → fusion still returns answer + records error contributions
+- Routes 8 endpoints, Zod-validated, 400 on bad input
+- 100% new tests pass, zero regressions

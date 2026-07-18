@@ -714,15 +714,19 @@
   - **Tests:** 52 ✅
   - **Source:** MEGA blueprint channel system
 
-- [ ] **M2. RTK Token Compression** — Lossy token compression that reduces prompt size ~40% before sending to API. Analyzes prompt, removes redundant tokens, compresses verbose sections. Pure cost-savings — no cache needed. From 9Router #151.
-  - `server/agents/routing/token-compression.ts`
+- [x] **M2. RTK Token Compression** — Lossy token compression that reduces prompt size ~40% before sending to API. Analyzes prompt, removes redundant tokens, compresses verbose sections. Pure cost-savings — no cache needed. From 9Router #151.
+  - `server/agents/advanced/token-compression.ts` — TokenCompressor (4 strategies: normalizeWhitespace, dedupeRepeatedBlocks, trimVerboseLists, redundantPhraseFold), Zod config, stats/health/export/import/reset, config-gated enable (`compressPromptIfEnabled`, default OFF)
+  - `server/routes/token-compression.ts` — REST API at `/api/token-compression` (compress, analyze, config get/put, stats, health, reset, export, import)
+  - `server/ai/router.ts` — wired into AI router via `compressPromptIfEnabled` at primary generate call (config-gated)
   - **Priority:** P2 (alongside #48 Model Cost Tracker)
+  - **Tests:** 23 engine + 5 route = 28 ✅
   - **Source:** PHASE_3_GAP_ANALYSIS.md #151
 
-- [ ] **M3. Multi-Provider Fusion Strategy** — For critical/high-stakes decisions, send the same prompt to multiple providers simultaneously, then fuse the outputs into a single synthesized answer. Different from Debate Engine (#61) which uses a judge — fusion merges by confidence-weighted voting. From OmniRoute #152.
-  - `server/agents/advanced/fusion-strategy.ts`
+- [x] **M3. Multi-Provider Fusion Strategy** — For critical/high-stakes decisions, send the same prompt to multiple providers simultaneously, then fuse the outputs into a single synthesized answer. Different from Debate Engine (#61) which uses a judge — fusion merges by confidence-weighted voting. From OmniRoute #152.
+  - `server/agents/advanced/provider-fusion.ts` (engine), `server/routes/provider-fusion.ts` (8 endpoints @ /api/provider-fusion), wired into `server/ai/router.ts` generate() via `fuseAnswerIfEnabled` (config-gated, default OFF), barrel export in `server/agents/index.ts`, singleton configured in `server/index.ts`.
   - **Priority:** P4 (alongside #61 Agent Debate Engine)
   - **Source:** PHASE_3_GAP_ANALYSIS.md #152
+  - **Status:** BUILT — 34/34 tests pass (25 engine + 9 route). ADR-005 written. Phase 4 review APPROVED. 
 
 - [ ] **M4. Codebase Knowledge Graph** (Graphify) — Auto-build a queryable knowledge graph from codebase. `git commit` hook re-indexes changed files. Agents can query code structure (classes, functions, dependencies) as a graph instead of reading files. Different from vector RAG — structured relationships.
   - `server/knowledge/graphify/` — codebase indexer + graph query API

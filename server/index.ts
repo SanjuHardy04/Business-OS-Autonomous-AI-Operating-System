@@ -103,6 +103,24 @@ import agentMeshRoutes from './routes/agent-mesh';
 import agentVersionRoutes from './routes/agent-version';
 import agentPersonalityRoutes from './routes/agent-personality';
 import multiModalRoutes from './routes/multimodal';
+import tokenCompressionRoutes from './routes/token-compression';
+import providerFusionRoutes from './routes/provider-fusion';
+import { fusionEngine } from './agents/advanced/provider-fusion';
+import { getProvider, getActiveProvider } from './ai/router';
+
+// Wire the fusion engine singleton to real providers (config-gated at runtime via FusionConfig.enabled).
+fusionEngine.configure({
+  resolveProvider: (name: string) => getProvider(name),
+  synthesize: async (_prompt: string, parts: string[], system?: string) => {
+    const active = getActiveProvider();
+    if (!active) return parts.join('\n\n');
+    const resp = await active.generate(
+      `Synthesize these provider responses into one concise answer:\n\n${parts.join('\n\n')}`,
+      system,
+    );
+    return resp?.content ?? parts.join('\n\n');
+  },
+});
 import cronSchedulerRoutes from './routes/cron-scheduler';
 import alwaysOnRoutes from './routes/always-on';
 import eventTriggersRoutes from './routes/event-triggers';
@@ -487,6 +505,8 @@ app.route('/api/agent-mesh', agentMeshRoutes);
 app.route('/api/agent-version', agentVersionRoutes);
 app.route('/api/agent-personality', agentPersonalityRoutes);
 app.route('/api/multimodal', multiModalRoutes);
+app.route('/api/token-compression', tokenCompressionRoutes);
+app.route('/api/provider-fusion', providerFusionRoutes);
 app.route('/api/cron-scheduler', cronSchedulerRoutes);
 app.route('/api/always-on', alwaysOnRoutes);
 app.route('/api/event-triggers', eventTriggersRoutes);

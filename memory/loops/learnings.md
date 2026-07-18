@@ -40,3 +40,20 @@ Previous builds (items #1-#6, #10) were built before the loop existed.
 13. **Zod `positive()` rejects 0.** `z.number().int().positive()` only accepts values > 0. For testing expired channels (ttl=0), use `.nonnegative()` instead. This allows legitimate 0 values while still rejecting negatives.
 
 14. **Test timing for `since` filters.** When testing `getMessages(..., { since: timestamp })`, the timestamp precision means the message and the `since` value may share the same millisecond. A 50ms `setTimeout` between messages ensures reliable filtering. A 10ms gap is too tight on fast runtimes.
+
+---
+
+## M2 RTK Token Compression Learnings (2026-07-18)
+
+15. **Config-gated cost-saving features default OFF.** Any feature that mutates prompts/context before they reach a provider (compression, truncation, rewriting) must be behind an explicit config flag that defaults to OFF. A bug in such a feature would silently degrade every LLM call. Wire it via a single `compressPromptIfEnabled(prompt, config)` guard at the provider call site; the AI router only invokes the transform when `config.compressionEnabled === true`.
+
+16. **Whitespace normalization must preserve newlines.** Naive `/\s+/g -> ' '` collapses line breaks, destroying markdown/code structure and breaking downstream parsing. Strip only horizontal whitespace runs (tabs/multiple spaces) and leading/trailing per-line trim, never touch `\n`.
+
+17. **Token estimators are approximations.** Use a cheap heuristic (`chars/4`) for stats display, but never let the estimator gate real behavior — gate on the config flag. Don't block compression on an estimated token threshold; let the strategy run and report savings.
+
+18. **Route `importState` must be defensive.** When accepting arbitrary JSON for state restore (`POST /import`), wrap `JSON.parse` + schema parse in try/catch and return 400 with a clear message — never let a malformed payload crash the route or bubble an unhandled exception.
+19. **FusionConfigSchema.providers must not use .min(1) with .default([]).** A default empty array fails a min(1) constraint on parse. Drop the min when default is empty; gate emptiness at runtime via fuseIfEnabled (returns null when providers.length === 0).
+20. **Health error-rate denominator is totalContributions, not totalFusions.** A single fusion calls N providers; partial failures (1 of N) should register as a degraded (not healthy) signal. Compute lastErrorRate = totalErrors / totalContributions.
+21. **Shared singletons leak state across test files.** The fusionEngine singleton is mutated by route-test beforeEach (updateConfig) and can contaminate engine-test 'defaults' assertions. Use a fresh 
+ew FusionEngine() in tests that assert default config rather than reading the shared singleton.
+22. **fuseIfEnabled returns a FusionResult, not a string.** Add a fuseAnswerIfEnabled wrapper that returns string|null for the router short-circuit, so the generate() gate stays clean without type casts.
