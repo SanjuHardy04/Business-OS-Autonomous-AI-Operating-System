@@ -987,6 +987,49 @@ export const api = {
     get: (agentId: string) =>
       request<import('../../server/agents/advanced/health-score').HealthScoreResult>(`/agent-health/${agentId}`),
   },
+  arena: {
+    list: (params?: { status?: string; mode?: string }) => {
+      const p = new URLSearchParams();
+      if (params?.status) p.set('status', params.status);
+      if (params?.mode) p.set('mode', params.mode);
+      return request<import('../../server/agents/advanced/arena').ArenaListResponse>(`/agent-arena${p.toString() ? `?${p}` : ''}`);
+    },
+    get: (id: string) => request<import('../../server/agents/advanced/arena').Arena>(`/agent-arena/${id}`),
+    create: (data: import('../../server/agents/advanced/arena').CreateArenaRequest) =>
+      request<import('../../server/agents/advanced/arena').Arena>('/agent-arena', { method: 'POST', body: JSON.stringify(data) }),
+    delete: (id: string) => request<{ success: boolean }>(`/agent-arena/${id}`, { method: 'DELETE' }),
+    start: (id: string) => request<{ success: boolean }>(`/agent-arena/${id}/start`, { method: 'POST' }),
+    end: (id: string) => request<{ success: boolean }>(`/agent-arena/${id}/end`, { method: 'POST' }),
+    reset: (id: string) => request<{ success: boolean }>(`/agent-arena/${id}/reset`, { method: 'POST' }),
+    addParticipant: (arenaId: string, data: import('../../server/agents/advanced/arena').AddParticipantRequest) =>
+      request<import('../../server/agents/advanced/arena').Participant>(`/agent-arena/${arenaId}/participants`, { method: 'POST', body: JSON.stringify(data) }),
+    removeParticipant: (arenaId: string, participantId: string) =>
+      request<{ success: boolean }>(`/agent-arena/${arenaId}/participants/${participantId}`, { method: 'DELETE' }),
+    listMatches: (arenaId: string) =>
+      request<import('../../server/agents/advanced/arena').MatchListResponse>(`/agent-arena/${arenaId}/matches`),
+    getMatch: (arenaId: string, matchId: string) =>
+      request<import('../../server/agents/advanced/arena').Match>(`/agent-arena/${arenaId}/matches/${matchId}`),
+    addTranscript: (arenaId: string, matchId: string, data: { participantId: string; content: string; metadata?: Record<string, unknown> }) =>
+      request<{ success: boolean }>(`/agent-arena/${arenaId}/matches/${matchId}/transcript`, { method: 'POST', body: JSON.stringify(data) }),
+    judgeMatch: (arenaId: string, matchId: string, data: import('../../server/agents/advanced/arena').JudgeScoreRequest) =>
+      request<{ success: boolean }>(`/agent-arena/${arenaId}/matches/${matchId}/judge`, { method: 'POST', body: JSON.stringify(data) }),
+    leaderboard: (arenaId: string) =>
+      request<import('../../server/agents/advanced/arena').LeaderboardResponse>(`/agent-arena/${arenaId}/leaderboard`),
+    globalLeaderboard: () =>
+      request<import('../../server/agents/advanced/arena').LeaderboardResponse>('/agent-arena/leaderboard/global'),
+    agentStats: (agentId: string) =>
+      request<import('../../server/agents/advanced/arena').LeaderboardEntry>(`/agent-arena/leaderboard/agent/${agentId}`),
+    listScenarios: (mode?: string) => {
+      const p = mode ? `?mode=${mode}` : '';
+      return request<{ scenarios: import('../../server/agents/advanced/arena').Scenario[]; total: number }>(`/agent-arena/scenarios${p}`);
+    },
+    createScenario: (data: import('../../server/agents/advanced/arena').CreateScenarioRequest) =>
+      request<import('../../server/agents/advanced/arena').Scenario>('/agent-arena/scenarios', { method: 'POST', body: JSON.stringify(data) }),
+    getScenario: (id: string) =>
+      request<import('../../server/agents/advanced/arena').Scenario>(`/agent-arena/scenarios/${id}`),
+    deleteScenario: (id: string) =>
+      request<{ success: boolean }>(`/agent-arena/scenarios/${id}`, { method: 'DELETE' }),
+  },
   costAnalytics: {
     overview: () =>
       request<import('../../server/agents/infra/cost-analytics').OverviewSummary>('/cost-analytics'),

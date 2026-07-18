@@ -86,6 +86,12 @@ export type {
   CronTaskSpec, CronTaskRecord, CronSchedulerConfig,
   CronSchedulerStats, CronSchedulerHealth,
 } from './advanced/cron-scheduler';
+export { AlwaysOnAgentManager, alwaysOnManager } from './advanced/always-on';
+export type {
+  AlwaysOnAgentSpec, AlwaysOnAgentRecord, AlwaysOnConfig,
+  AlwaysOnStats, AlwaysOnHealth,
+  WatcherCondition, PollCondition, EventCondition, OutputCondition,
+} from './advanced/always-on';
 export { EventTriggerEngine, eventTriggerEngine } from './advanced/event-triggers';
 export type {
   EventTriggerSpec, EventTriggerRecord, EventTriggerMatch,
@@ -107,10 +113,43 @@ export type {
   VariantConfig, TestCase, TestRun, Experiment,
   ScoringWeights, WinnerResult, ABTestStats, ABTestHealth,
 } from './advanced/ab-testing';
+export { EvolutionEngine } from './advanced/self-evolving';
+export type {
+  EvolutionRun, EvolutionConfig, EvolutionStats,
+  GenotypeConfig, Genotype,
+} from './advanced/evolution-types';
+export {
+  genotypeConfigFromAgentConfig, createGenotype, cloneGenotype,
+  serializeGenotype, deserializeGenotype, genotypeConfigDiff,
+} from './advanced/genotype';
+export {
+  mutateModel, mutateSystemPrompt, mutatePersonality, mutateTools,
+  mutateAutonomy, mutateBudget, applyRandomMutation, MUTATION_OPERATORS,
+} from './advanced/mutation';
+export { singlePointCrossover, uniformCrossover } from './advanced/crossover';
+export { eliteSelection, tournamentSelection } from './advanced/selection';
+export { FitnessEvaluator } from './advanced/fitness';
 export { AgentPerformanceAnalytics, agentPerformanceAnalytics } from './advanced/analytics';
 export type {
   PerfRecord, CreatePerfRecordInput, MetricWindow, AgentMetrics, AnalyticsStats, AnalyticsHealth,
 } from './advanced/analytics';
+export { AkariDm, akariDm } from './advanced/akari-dm';
+export type {
+  DirectChannel, ChannelMessage, ChannelKey,
+  AkariDmConfig, AkariDmStats, AkariDmHealth,
+  CreateChannelInput, SendMessageInput,
+} from './advanced/akari-dm';
+export { ArenaManager, arenaManager } from './advanced/arena';
+export { ScenarioManager, scenarioManager } from './advanced/arena';
+export type {
+  Arena, ArenaConfig, ArenaMode, ArenaStatus,
+  Match, MatchStatus, MatchType,
+  Participant, Score, TranscriptEntry,
+  LeaderboardEntry, LeaderboardResponse,
+  Scenario,
+  CreateArenaRequest, CreateScenarioRequest, AddParticipantRequest, JudgeScoreRequest,
+  ArenaListResponse, MatchListResponse,
+} from './advanced/arena';
 export { TaskDecompositionEngine, taskDecompositionEngine } from './advanced/task-decomposition';
 export type {
   TaskNode, DecompositionConfig, DecompositionPlan, DecompositionStats, DecompositionHealth,

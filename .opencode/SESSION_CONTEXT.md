@@ -60,9 +60,9 @@
 - `server/index.ts` — Route mount at `/api/framework-adapters`
 - `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` — G5 marked [x]
 
-**State:** Agent Runtime pipeline **95/136** complete. G5 built.
+**State:** Agent Runtime pipeline **96/136** complete. G6 built.
 
-**Next:** G6. Self-Evolving Agent Engine (EvoAgentX) or next build item.
+**Next:** Next build item from Agent Runtime pipeline.
 
 **Environment:** Windows 11 native, Bun 1.3, TypeScript. Uncommitted changes by request.
 

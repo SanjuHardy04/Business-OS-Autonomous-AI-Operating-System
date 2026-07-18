@@ -1,101 +1,139 @@
-# Task List: G2 — Agent-Driven Generative UI
+# G10 — Visual Business App Builder (NocoBase) — Task List
 
-## Phase 1: Types + Engine
+## Phase 1: Foundation — Engine Types + CRUD
 
-- [ ] Task 1: UI Schema Types (`server/agents/advanced/generative-ui-types.ts`)
-  - Zod schemas for 15 component types: container, text, button, input, form, table, chart (bar/line/pie), card, list, badge, progress, spinner, divider, icon
-  - Style props system (width, height, color, bgColor, fontSize, fontWeight, borderRadius, border, margin, padding, className)
-  - Action system (type: emit/navigate/agent-request + payload)
-  - UiSession schema (id, agentId, schema, status, createdAt, updatedAt)
-  - UiSessionStatus enum (active, closed, error)
-  - Acceptance: All schemas validate valid data and reject invalid
-  - Verify: `bun test server/agents/advanced/__tests__/generative-ui.test.ts`
-  - Files: `server/agents/advanced/generative-ui-types.ts`
+- [ ] **Task 1: Define Zod schemas**
+  - ColumnType (string/text/number/boolean/date/select/relation), TableColumnDef, TableDef, FormFieldDef, FormDef, ChartType (bar/line/pie/area/metric/table), ChartDef, WidgetDef, DashboardDef, AppDef, Create/Update request types, NocoBaseConfig
+  - Acceptance: All schemas validate correctly, default config produces valid config, invalid data rejected
+  - Verify: `bun test server/agents/advanced/__tests__/nocobase-builder.test.ts --grep "schema"`
+  - Files: `server/agents/advanced/nocobase-builder.ts`
 
-- [ ] Task 2: Generative UI Engine (`server/agents/advanced/generative-ui.ts`)
-  - `GenerativeUiEngine` class with: `createSession(agentId)`, `render(sessionId, schema)`, `getSession(sessionId)`, `listSessions()`, `destroySession(sessionId)`
-  - `stream(sessionId)` — returns `ReadableStream` for SSE
-  - In-memory `Map<string, UiSession>` storage
-  - Session timeout/cleanup (auto-close after 5min inactivity)
-  - Zod validation of schema on `render()`
-  - Acceptance: Full session lifecycle (create → render → stream → destroy)
-  - Verify: `bun test server/agents/advanced/__tests__/generative-ui.test.ts`
-  - Files: `server/agents/advanced/generative-ui.ts`
+- [ ] **Task 2: NocoBaseBuilder CRUD engine**
+  - Table CRUD (createTable, getTable, listTables, updateTable, deleteTable)
+  - Form CRUD, Chart CRUD, Dashboard CRUD, Widget CRUD (add/remove/move/resize)
+  - App CRUD (createApp, getApp, listApps, updateApp, deleteApp)
+  - ID generation with prefix pattern
+  - All operations validated against Zod schemas
+  - Acceptance: Full CRUD for all 6 entity types
+  - Verify: `bun test --grep "CRUD"`
+  - Files: `server/agents/advanced/nocobase-builder.ts`
 
-### Checkpoint 1
-- [ ] All 15 component types defined and validated
-- [ ] Engine creates/renders/streams/destroys sessions
+- [ ] **Task 3: Stats, health, export/import**
+  - getStats(): total apps/tables/forms/charts/dashboards/widgets
+  - getHealth(): components count, status
+  - exportApp(id): full JSON export
+  - importApp(data): full JSON import with ID reassignment
+  - _reset() for testing
+  - Acceptance: Export/import roundtrips successfully, stats track all entities
+  - Verify: `bun test --grep "export|import|stats|health"`
+  - Files: `server/agents/advanced/nocobase-builder.ts`
+
+- [ ] **Task 4: Engine tests**
+  - Schema validation (valid/invalid/edge cases)
+  - CRUD operations (all 6 entities, create/list/get/update/delete)
+  - Export/import roundtrip
+  - Health + stats
+  - Edge cases: duplicate names, missing app ID, empty lists, concurrent operations
+  - Acceptance: 30+ tests, all passing
+  - Verify: `bun test server/agents/advanced/__tests__/nocobase-builder.test.ts`
+
+## ⏸ Checkpoint 1: Foundation Complete
 - [ ] All engine tests pass
+- [ ] Build succeeds (no LSP errors in engine)
 
-## Phase 2: Hono Routes
+## Phase 2: Auto-generation + Routes
 
-- [ ] Task 3: SSE + REST Endpoints (`server/routes/generative-ui.ts`)
-  - `GET /api/generative-ui/sessions` — list all sessions
-  - `POST /api/generative-ui/sessions` — create session (body: `{ agentId: string }`)
-  - `GET /api/generative-ui/sessions/:id` — get session detail with current schema
-  - `PUT /api/generative-ui/sessions/:id` — push schema update (body: `UiComponent`)
-  - `DELETE /api/generative-ui/sessions/:id` — destroy session
-  - `GET /api/generative-ui/sessions/:id/stream` — SSE stream of schema updates
-  - Error handling: 404 for unknown session, 400 for invalid schema, 409 for closed session
-  - Acceptance: All endpoints respond correctly with proper status codes
-  - Verify: `bun test server/routes/__tests__/generative-ui.test.ts`
-  - Files: `server/routes/generative-ui.ts`
+- [ ] **Task 5: Auto-generation from description**
+  - `generateFromDescription(description: string): AppDef`
+  - Keyword detection (CRM, inventory, project management, HR, sales, support, custom)
+  - Template mapping: predefined table/form/chart templates per domain
+  - Creates full app with tables, forms, charts, dashboards in one call
+  - Acceptance: "Build a CRM" generates app with contacts/leads tables, forms, charts, dashboard
+  - Verify: `bun test --grep "generate|auto"`
+  - Files: `server/agents/advanced/nocobase-builder.ts`
 
-- [ ] Task 4: Wire into server + barrel exports
-  - Add to `server/agents/index.ts`:
-    - `export { GenerativeUiEngine, generativeUiEngine }` from types/engine
-    - `export type { UiComponent, UiSession, ... }`
-  - Add to `server/index.ts`:
-    - `import generativeUiRoutes from './routes/generative-ui'`
-    - `app.route('/api/generative-ui', generativeUiRoutes)`
-  - Acceptance: Module resolves at import time, route accessible at `/api/generative-ui/*`
-  - Verify: `npx tsc --noEmit` passes (excluding pre-existing errors)
+- [ ] **Task 6: Hono routes**
+  - GET/POST /api/nocobase/apps (list/create)
+  - GET/PUT/DELETE /api/nocobase/apps/:id
+  - GET/POST /api/nocobase/apps/:id/tables (list/create table per app)
+  - GET/PUT/DELETE /api/nocobase/apps/:id/tables/:tid
+  - GET/POST /api/nocobase/apps/:id/forms
+  - GET/PUT/DELETE /api/nocobase/apps/:id/forms/:fid
+  - GET/POST /api/nocobase/apps/:id/charts
+  - GET/PUT/DELETE /api/nocobase/apps/:id/charts/:cid
+  - GET/POST /api/nocobase/apps/:id/dashboards
+  - GET/PUT/DELETE /api/nocobase/apps/:id/dashboards/:did
+  - POST /api/nocobase/apps/:id/dashboards/:did/widgets (add widget)
+  - DELETE /api/nocobase/apps/:id/dashboards/:did/widgets/:wid (remove widget)
+  - POST /api/nocobase/generate (auto-generate from description)
+  - GET /api/nocobase/apps/:id/export (export app)
+  - POST /api/nocobase/apps/import (import app)
+  - GET/POST /api/nocobase/stats + /api/nocobase/health
+  - Acceptance: 18 endpoints respond correctly
+  - Verify: `bun test server/routes/__tests__/nocobase.test.ts`
+  - Files: `server/routes/nocobase.ts`
+
+- [ ] **Task 7: Wire-up (barrel + mount + index)**
+  - server/agents/index.ts: export NocoBaseBuilder + nocobaseBuilder + types
+  - server/index.ts: import + app.route('/api/nocobase', nocobaseRoutes)
+  - Acceptance: Server starts, /api/nocobase/health returns 200
+  - Verify: Manual check server output
   - Files: `server/agents/index.ts`, `server/index.ts`
 
-### Checkpoint 2
-- [ ] All REST endpoints respond correctly (200/201/400/404/409)
-- [ ] SSE stream delivers schema updates to connected clients
-- [ ] Route tests pass
+- [ ] **Task 8: Route tests**
+  - Test all 18 endpoints with valid/invalid payloads
+  - Test 404 for missing resources
+  - Test generate endpoint with various descriptions
+  - Test export/import flow
+  - Acceptance: 25+ route tests, all passing
+  - Verify: `bun test server/routes/__tests__/nocobase.test.ts`
+  - Files: `server/routes/__tests__/nocobase.test.ts`
 
-## Phase 3: DOM Renderer
+## ⏸ Checkpoint 2: Backend Complete
+- [ ] All engine tests pass
+- [ ] All route tests pass
+- [ ] Server starts without errors
 
-- [ ] Task 5: Generative UI Renderer (`server/agents/advanced/generative-ui-renderer.ts`)
-  - `GenerativeUiRenderer` class: `mount(rootElement, schema?)`, `update(schema)`, `destroy()`
-  - Render functions for all 15 component types creating correct DOM elements
-  - Event handler wiring:
-    - `button` → `onclick` dispatches `action.emit` or `action.navigate`
-    - `form` → `onsubmit` collects field values, dispatches action with values
-    - `input` → `onchange` for live value tracking
-  - Injected stylesheet with base styles for all components (CSS-in-JS via `<style>` tag)
-  - Accessibility: proper ARIA roles, labels on inputs, button roles
-  - Acceptance: Each component type renders correct DOM; buttons wire click handlers; forms wire submit handlers
-  - Verify: `bun test server/agents/advanced/__tests__/generative-ui-renderer.test.ts`
-  - Files: `server/agents/advanced/generative-ui-renderer.ts`
+## Phase 3: Frontend + Full Integration
 
-- [ ] Task 6: Renderer tests (`server/agents/advanced/__tests__/generative-ui-renderer.test.ts`)
-  - DOM structure assertions for each component type
-  - Event handler attachment and dispatch verification
-  - Schema update re-render (update changes content)
-  - Edge cases: empty schema, deeply nested containers, missing optional props
-  - Acceptance: All component types render correctly; events wire up; updates work
-  - Verify: `bun test server/agents/advanced/__tests__/generative-ui-renderer.test.ts`
-  - Files: `server/agents/advanced/__tests__/generative-ui-renderer.test.ts`
+- [ ] **Task 9: React AppBuilder page**
+  - 3-tab layout: Apps list (view/manage apps), Builder (design canvas), Preview (run app)
+  - Apps tab: list all apps, create new (with name + description), delete, select for editing
+  - Builder tab: shows canvas + component palette
+  - Preview tab: renders app in read-only mode
+  - Acceptance: All 3 tabs render, apps list loads from API, create/delete works
+  - Verify: Manual render check
+  - Files: `src/components/AppBuilder.tsx`
 
-### Checkpoint 3
-- [ ] All 15 component types render correct DOM
-- [ ] Event handlers wire up and dispatch actions
-- [ ] Schema update replaces content
+- [ ] **Task 10: DnD Canvas + Palette + Property Panel**
+  - Left panel: component palette (Table, Form, Chart, Text, Container, Button)
+  - Center: grid-based canvas (widgets placed on grid cells)
+  - Right panel: property editor for selected widget
+  - Drag from palette to canvas to add component
+  - Click widget to select, edit properties
+  - Acceptance: Drag component, see it on canvas, edit properties, preview
+  - Verify: Manual interaction check
+  - Files: `src/components/AppBuilder.tsx`
 
-## Phase 4: Verification + Finalize
+- [ ] **Task 11: Integration wiring**
+  - src/api/client.ts: 18 `api.nocobase.*` methods
+  - src/components/Sidebar.tsx: nav item in INTELLIGENCE section
+  - src/App.tsx: `activeView === 'app-builder'` with ErrorBoundary
+  - Acceptance: Nav item visible, click opens builder, API calls succeed
+  - Verify: `bun test --bundle` (if applicable)
+  - Files: `src/api/client.ts`, `src/components/Sidebar.tsx`, `src/App.tsx`
 
-- [ ] Task 7: Integration verification + state update
-  - Run all engine tests: `bun test server/agents/advanced/__tests__/generative-ui.test.ts`
-  - Run all renderer tests: `bun test server/agents/advanced/__tests__/generative-ui-renderer.test.ts`
-  - Run all route tests: `bun test server/routes/__tests__/generative-ui.test.ts`
-  - Verify 0 pre-existing regressions: `bun test`
-  - Update `memory/loops/STATE.md` — mark G2 done, update P4 count
-  - Update `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` — mark G2 [x]
-  - Update `memory/loops/loop-run-log.md` — append completion entry
-  - Acceptance: All tests pass, state files updated, no regressions
-  - Verify: Full test suite green
-  - Files: multiple (state files)
+- [ ] **Task 12: Error + empty + loading states**
+  - Loading spinner on data fetch
+  - Empty state: "No apps yet. Create your first app or ask an agent to generate one."
+  - Error banner on API failure
+  - Action feedback messages (3s auto-dismiss)
+  - Acceptance: All states render correctly without crash
+  - Verify: Manual check with mock error/empty scenarios
+  - Files: `src/components/AppBuilder.tsx`
+
+## ⏸ Checkpoint 3: Complete
+- [ ] All tests pass (engine + routes)
+- [ ] Frontend renders without errors
+- [ ] All acceptance criteria met
+- [ ] Sidebar nav works, view switches correctly

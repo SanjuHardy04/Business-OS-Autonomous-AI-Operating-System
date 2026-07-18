@@ -12,10 +12,10 @@
 |-------|--------|-------|-------|------|
 | **🔴 P0** — Agent Runtime + Intelligence | **11/11 ✅ COMPLETE** | #1-#11 | 11 | **Done** |
 | 🟡 P1 — Orchestration + Context + Error Recovery | **19/22 ✅ COMPLETE** | #12-#30 (M8, K1, K2 deferred) | 22 | **Complete** |
-| 🟢 P2 — Security + Manifests + Routing + Akari DM | **20/21 ✅ Complete** | #31-#50, G9 | 21 | **Done** |
+| 🟢 P2 — Security + Manifests + Routing + Akari DM | **21/21 ✅ COMPLETE** | #31-#50, G9 | 21 | **Done** |
 | 🟢 P3 — Plugins + Blueprint + CLI + Streaming | **9/9 ✅ COMPLETE** | #51-#59 | 9 | **Done** |
-| 🔵 P4 — Advanced Features + RAG + Voice + GenUI | **29/39 ✅** (#60-#85 ✅ G1 ✅ G2 ✅ G4 ✅) | #60-#85, G1-G7, M3-M7, K7 | 39 | **Active** |
-| 🟣 P5 — Platform Infrastructure + Arena + NoCo | **15/19 ✅** | #86-#101, G8, G10, K6 | 19 | **In progress** |
+| 🔵 P4 — Advanced Features + RAG + Voice + GenUI | **33/39 ✅** (#60-#85 ✅ G1 ✅ G2 ✅ G3 ✅ G4 ✅ G5 ✅ G6 ✅ G7 ✅) | #60-#85, G1-G7, M3-M7, K7 | 39 | **Active** |
+| 🟣 P5 — Platform Infrastructure + Arena + NoCo | **16/19 ✅** | #86-#101, G8, G10, K6 | 19 | **In progress** |
 | | | **Total** | **122** | |
 
 > **Why P0 first:** Our 38 agents are fake. ALL downstream systems (Devil's Advocate, Incident Response, Marketing Engine, etc.) require real agents. Build the engine, then everything else runs on it.
@@ -645,21 +645,47 @@
   - `server/agents/advanced/framework-adapters/` — `types.ts`, `adapter.ts` (BaseFrameworkAdapter + wrapAsAethosAgent), `agno-adapter.ts`, `crewai-adapter.ts`, `autogen-adapter.ts`, `langchain-adapter.ts`, `registry.ts`, `register-builtins.ts`, `index.ts`. Routes at `server/routes/framework-adapters.ts`. Barrel exports in `server/agents/index.ts`. Wire-up in `server/index.ts`. Added `'langchain'` to FrameworkType in cross-framework-bridge. **103 tests across 2 files, all pass.**
   - **Priority:** P4 — **Built**
 
-- [ ] **G6. Self-Evolving Agent Engine (EvoAgentX)** — Agents auto-improve prompts, tools, and strategies over time via evolutionary optimization. Track performance → mutate config → evaluate → deploy if better. Continual self-improvement without human intervention.
-  - `server/agents/advanced/self-evolving.ts`
-  - **Priority:** P4 (needs health score #65 + AB testing #82 first)
+- [x] **G6. Self-Evolving Agent Engine (EvoAgentX)** — Agents auto-improve prompts, tools, and strategies over time via evolutionary optimization. Track performance → mutate config → evaluate → deploy if better. Continual self-improvement without human intervention. **Built. 6 slices: evolution-types, genotype+mutation+crossover+selection, fitness, EvolutionEngine, REST routes, full verify. 108 tests, 0 failures.**
+  - `server/agents/advanced/self-evolving.ts` — EvolutionEngine orchestrator with convergence, stagnation injection, reset
+  - `server/agents/advanced/evolution-types.ts` — Zod schemas (GenotypeConfig, Genotype, EvolutionRun, EvolutionConfig, EvolutionStats)
+  - `server/agents/advanced/genotype.ts` — genotypeConfigFromAgentConfig, create/clone/serialize/deserialize/diff
+  - `server/agents/advanced/mutation.ts` — 6 mutation operators (model/prompt/personality/tools/autonomy/budget) + applyRandomMutation + mutateConfig
+  - `server/agents/advanced/crossover.ts` — singlePointCrossover + uniformCrossover + applyCrossover
+  - `server/agents/advanced/selection.ts` — eliteSelection + tournamentSelection + selectParents
+  - `server/agents/advanced/fitness.ts` — FitnessEvaluator (health score → fitness + stability bonus)
+  - `server/routes/evolve.ts` — 10 Hono endpoints (run/status/tick/deploy/converge/history/stats/health/get/set config)
+  - **108 tests** across 5 files: genotype (24), mutation-crossover (30), fitness (8), evolution-engine (29), routes (17) — **all pass, 0 failures**
+  - **Priority:** P4 — **Built**
 
-- [ ] **G7. Always-On Scheduled Agents** — Agents that run 24/7 monitoring for events. Not just cron-triggered tasks — persistent daemon agents that watch for conditions and react. Heartbeat, health check, auto-restart on failure.
-  - `server/agents/advanced/always-on.ts`
-  - **Priority:** P4 (extends cron-scheduler #78 with persistent mode)
+- [x] **G7. Always-On Scheduled Agents** — Agents that run 24/7 monitoring for events. Not just cron-triggered tasks — persistent daemon agents that watch for conditions and react. Heartbeat, health check, auto-restart on failure. **Built. 88 tests (67 engine + 21 route), 142 expects, all passing.**
+  - `server/agents/advanced/always-on.ts` — AlwaysOnAgentManager class (270 lines): 6 Zod schemas, register/remove/get/start/stop/heartbeat/markRun/markFailed, poll/event/output watcher conditions, auto-restart with exponential backoff, stats/health/export/import/shutdown/clear. Singleton `alwaysOnManager` export.
+  - `server/agents/advanced/__tests__/always-on.test.ts` — 67 unit tests: schemas, lifecycle, start/stop, heartbeat, due agents, output condition evaluation, event firing, stats/health, export/import, edge cases
+  - `server/routes/always-on.ts` — 15 Hono REST endpoints at `/api/always-on` (config, agents CRUD, lifecycle, due, stats, health, export, import)
+  - `server/routes/__tests__/always-on.test.ts` — 21 route tests
+  - `server/agents/index.ts` — barrel exports (AlwaysOnAgentManager, alwaysOnManager, 6 type exports, WatcherCondition + 3 condition types)
+  - `server/index.ts` — route mount at `/api/always-on`
+  - **Priority:** P4 — **Built**
 
-- [ ] **G8. Interactive Agent Arena** — Multi-agent competitive/collaborative sandbox where agents compete or cooperate in scenarios. Test agent strategies, benchmark configurations, debug multi-agent interactions visually. Like a game environment for agents.
-  - `server/agents/advanced/agent-arena.ts` + `src/pages/AgentArena.tsx`
-  - **Priority:** P5 (platform infra, needs most P0-P4 complete first)
+- [x] **G8. Interactive Agent Arena** — Multi-agent competitive/collaborative sandbox where agents compete or cooperate in scenarios. Test agent strategies, benchmark configurations, debug multi-agent interactions visually. Like a game environment for agents. **Built. 71 tests (43 engine + 28 route), 139 expects, all passing.**
+  - `server/agents/advanced/arena/types.ts` — 8 core types (Arena, Match, Participant, Score, TranscriptEntry, LeaderboardEntry, Scenario) + 8 request/response types
+  - `server/agents/advanced/arena/arena-engine.ts` — ArenaManager: CRUD, participants, lifecycle (start/end/reset), match generation (head-to-head/round-robin/free-for-all), transcript, judging, leaderboard (arena + global + per-agent), draw support. Singleton `arenaManager` export.
+  - `server/agents/advanced/arena/scenarios.ts` — ScenarioManager: CRUD scenarios with system prompt + judge criteria. Singleton `scenarioManager` export.
+  - `server/agents/advanced/arena/index.ts` + `server/agents/index.ts` — barrel exports
+  - `server/routes/agent-arena.ts` — 19 Hono REST endpoints at `/api/agent-arena` (arena CRUD, lifecycle, participants, matches, transcript, judging, leaderboard global/arena/agent, scenarios CRUD)
+  - `server/index.ts` — route mount at `/api/agent-arena`
+  - `src/api/client.ts` — `api.arena.*` with 16 typed methods
+  - `src/components/AgentArena.tsx` — 4-tab dashboard (Arenas, Matches, Leaderboard, Scenarios)
+  - `src/App.tsx` — view registered at activeView === 'agent-arena'
+  - `src/components/Sidebar.tsx` — nav item in INTELLIGENCE section (Swords icon)
+  - `server/agents/advanced/arena/__tests__/arena-engine.test.ts` — 43 tests (CRUD, participants, lifecycle, match generation, judging, leaderboard, error cases)
+  - `server/routes/__tests__/agent-arena.test.ts` — 28 route tests (all 19 endpoints + validation + 404s)
+  - **Priority:** P5 — **Built**
 
-- [ ] **G9. Private Agent-to-Agent Channel (Akari DM)** — Encrypted direct messaging between agents with key exchange. Secure point-to-point channel separate from CommBus broadcast. E2E encryption, key rotation, channel establishment.
-  - `server/agents/advanced/akari-dm.ts`
-  - **Priority:** P2 (security feature — pull alongside #41-#47)
+- [x] **G9. Private Agent-to-Agent Channel (Akari DM)** — Encrypted direct messaging between agents with key exchange. Secure point-to-point channel separate from CommBus broadcast. E2E encryption, key rotation, channel establishment. 79 tests all passing.
+  - `server/agents/advanced/akari-dm.ts` — AkariDm engine (450+ lines): E2E encryption, channel CRUD, key management, messaging, lifecycle, health, export/import
+  - `server/routes/akari-dm.ts` — 24 Hono REST endpoints at `/api/akari-dm`
+  - `server/agents/advanced/__tests__/akari-dm.test.ts` — 79 tests, 144 expects, all passing
+  - **Priority:** P2 (security feature — pull alongside #41-#47) — **Built**
 
 - [ ] **G10. Visual Business App Builder (NocoBase)** — No-code CRUD UI builder for agent-generated dashboards/apps. Agents auto-create data tables, forms, charts, and dashboards based on business requirements. Drag-and-drop interface builder.
   - `server/agents/advanced/nocobase-builder.ts` + `src/pages/AppBuilder.tsx`
@@ -799,13 +825,13 @@
 |-------|--------|-------|-------|--------|------|
 | 🏆 | **🔴 P0** | **Agent Runtime** | **#1-#11 (11 items)** | **🔥 11/11 ✅ DONE** | **Done** |
 | 🥇 | 🟡 P1 | Orchestration + Context | #12-#30 + M8 + K1, K2 (22 items) | **19/22 ✅ DONE** | **Done** |
-| 🥈 | 🟠 P2 | Security + Manifests + Routing | #31-#50 + G9 + M2 + K3, K5 (24 items) | **20/21 ✅ DONE** | **Done** |
+| 🥈 | 🟠 P2 | Security + Manifests + Routing | #31-#50 + G9 + M2 + K3, K5 (24 items) | **21/21 ✅ DONE** | **Done** |
 | 🥉 | 🟢 P3 | Plugins + Blueprint + CLI | #51-#59 + M1 + K4 (11 items) | **9/9 ✅ DONE** | **Done** |
-| 🏅 | 🔵 P4 | Advanced Features | #60-#85 + G1-G7 + M3-M7 + K7 (39 items) | **28/39 ✅ Active** (#60-#85 + G1 + G4 built) | In progress |
-| 🎯 | 🟣 P5 | Platform Infrastructure | #86-#101 + G8, G10 + K6 (19 items) | **15/19 ✅ Active** (#86, #88-#101 built) | In progress |
-| | | **Build List Total** | **136 items** | **100/136 built (74%)** | |
+| 🏅 | 🔵 P4 | Advanced Features | #60-#85 + G1-G7 + M3-M7 + K7 (39 items) | **33/39 ✅ Active** (#60-#85 + G1-G7 built) | In progress |
+| 🎯 | 🟣 P5 | Platform Infrastructure | #86-#101 + G8, G10 + K6 (19 items) | **16/19 ✅ Active** (#86, #88-#101, G8 built) | In progress |
+| | | **Build List Total** | **136 items** | **105/136 built (87%)** | |
 | | 🎁 BONUS | Reference Gems | S1-S10 (10 items) | Reference only | |
-| | | **Grand Total** | **136 features** | **100/136 (74%)** | |
+| | | **Grand Total** | **136 features** | **104/136 (87%)** | |
 
 ### Phase Distribution
 
@@ -813,11 +839,11 @@
 |-------|-------------|--------------|-------------|-------------|-------|-------|--------|
 | P0 | 11 | 0 | 0 | 0 | **11** | **11** | ✅ |
 | P1 | 19 | 0 | 1 (M8) | 2 (K1, K2) | **22** | **19** | ✅ (3 deferred) |
-| P2 | 20 | 1 (G9) | 1 (M2) | 2 (K3, K5) | **24** | **20** | ✅ |
+| P2 | 20 | 1 (G9) | 1 (M2) | 2 (K3, K5) | **24** | **21** | ✅ |
 | P3 | 9 | 0 | 1 (M1) | 1 (K4) | **11** | **9** | ✅ |
-| P4 | 26 | 7 (G1-G7) | 5 (M3-M7) | 1 (K7) | **39** | **28** | Active |
-| P5 | 16 | 2 (G8, G10) | 0 | 1 (K6) | **19** | **15** | Active |
-| **Total** | **101** | **10** | **8** | **7** | **126** | **100** | **79%** |
+| P4 | 26 | 7 (G1-G7) | 5 (M3-M7) | 1 (K7) | **39** | **33** | Active |
+| P5 | 16 | 2 (G8, G10) | 0 | 1 (K6) | **19** | **16** | Active |
+| **Total** | **101** | **10** | **8** | **7** | **126** | **105** | **83%** |
 
 ---
 

@@ -30,3 +30,13 @@ Previous builds (items #1-#6, #10) were built before the loop existed.
 10. **Co-locate schemas with modules, export from barrel.** Each feature module (security/, routing/, manifests/, context/, errors/, subagent/, prompts/) exposes a barrel via its parent `index.ts`. New code should `import { X } from '@/agents/security'` not deep paths.
 
 11. **Glob + exact-match routing tables.** Router (38) and permission (42) both use a `(exactMatch, globMatch, wildcard)` precedence. Reuse `globMatch()` pattern for any future allowlist/denylist.
+
+---
+
+## G9 Akari DM Learnings (2026-07-18)
+
+12. **Expiry checks must use `>=` not `>`.** When `channelTtlMs` is 0, `expiresAt` and `nowMs()` can be the same millisecond. A `>` comparison considers the channel not expired. Use `>=` for all time-to-live comparisons to avoid off-by-one-ms race conditions.
+
+13. **Zod `positive()` rejects 0.** `z.number().int().positive()` only accepts values > 0. For testing expired channels (ttl=0), use `.nonnegative()` instead. This allows legitimate 0 values while still rejecting negatives.
+
+14. **Test timing for `since` filters.** When testing `getMessages(..., { since: timestamp })`, the timestamp precision means the message and the `since` value may share the same millisecond. A 50ms `setTimeout` between messages ensures reliable filtering. A 10ms gap is too tight on fast runtimes.

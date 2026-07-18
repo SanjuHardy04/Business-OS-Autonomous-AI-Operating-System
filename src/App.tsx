@@ -35,6 +35,7 @@ import { AIInfluencerCreator } from './components/AIInfluencerCreator';
 import KnowledgeSystem from './components/KnowledgeSystem';
 import { SandboxLab } from './components/SandboxLab';
 import { MemorySystem } from './components/MemorySystem';
+import { AgentArena } from './components/AgentArena';
 import { ObservabilityDashboard } from './components/ObservabilityDashboard';
 import { HallucinationDashboard } from './components/HallucinationDashboard';
 import { ModelLab } from './components/ModelLab';
@@ -471,6 +472,11 @@ function AppContent() {
         {activeView === 'sandbox-lab' && (
           <ErrorBoundary>
             <SandboxLab />
+          </ErrorBoundary>
+        )}
+        {activeView === 'agent-arena' && (
+          <ErrorBoundary>
+            <AgentArena />
           </ErrorBoundary>
         )}
         {activeView === 'hallucination' && (

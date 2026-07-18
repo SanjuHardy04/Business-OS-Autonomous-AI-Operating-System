@@ -919,3 +919,43 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 - Stats: active count, completed count, failed count, total tasks
 
 **Test stats:** 8 tests · 0 failures · P5: 9/19. Agent Runtime: 95/136.
+
+---
+
+## 2026-07-18 — G6: Self-Evolving Agent Engine (EvoAgentX) — All 108 Tests Passing
+
+**System:** G6 — Self-Evolving Agent Engine (Agent Runtime pipeline, G6/136)
+
+**Files created:**
+- `server/agents/advanced/evolution-types.ts` — Zod schemas + types: GenotypeConfig (6 mutable fields), Genotype, EvolutionRun, EvolutionConfig (populationSize, mutationRate, crossoverRate, tournamentSize, eliteCount, maxGenerations, minFitnessImprovement, stagnationLimit, convergenceThreshold), EvolutionStats, EvolutionHealth, MutationOperator
+- `server/agents/advanced/genotype.ts` — GenotypeFactory: `genotypeConfigFromAgentConfig()`, `createGenotype()`, `cloneGenotype()`, `serialize/deserializeGenotype()`, `genotypeConfigDiff()`, `isValidGenotypeConfig()`
+- `server/agents/advanced/mutation.ts` — 6 mutation operators (model, systemPrompt, personality, tools, autonomy, budget), `applyRandomMutation()` (rate-gated), `mutateConfig()` (bulk)
+- `server/agents/advanced/crossover.ts` — `singlePointCrossover()` + `uniformCrossover()`, `applyCrossover()` dispatcher
+- `server/agents/advanced/selection.ts` — `eliteSelection()` + `tournamentSelection()` + `selectParents()`
+- `server/agents/advanced/fitness.ts` — `FitnessEvaluator`: wraps `AgentHealthMonitor.recordRun()` → combined score (runScore×0.6 + stabilityBonus×0.4)
+- `server/agents/advanced/self-evolving.ts` — `EvolutionEngine`: `startEvolution()` (generates initial population via mutation), `tick()` (evaluate → converge check → diversity injection → crossover/mutation → next gen), `deploy()`/`deployBest()`, `getStatus()`/`getHistory()`, `converge()`, `getConfig()`/`updateConfig()`, `getStats()`/`getHealth()`, `export/importData()`, `reset()`
+- `server/routes/evolve.ts` — 10 Hono endpoints at `/api/evolve` (POST /:agentId/run, GET /:agentId/status, POST /:agentId/tick, POST /:agentId/deploy, POST /:agentId/converge, GET /history, GET /stats, GET /health, GET /config, PUT /config)
+
+**Files modified:**
+- `server/agents/index.ts` — barrel exports (EvolutionEngine, Genotype, genotype helpers, mutation operators, crossover, selection, FitnessEvaluator)
+- `server/index.ts` — import + route mount at `/api/evolve`
+
+**Test files:**
+- `server/agents/advanced/__tests__/genotype.test.ts` — 24 tests
+- `server/agents/advanced/__tests__/mutation-crossover.test.ts` — 30 tests
+- `server/agents/advanced/__tests__/fitness.test.ts` — 8 tests
+- `server/agents/advanced/__tests__/evolution-engine.test.ts` — 29 tests
+- `server/routes/__tests__/evolve.test.ts` — 17 tests
+
+**Key features:**
+- 6 mutation operators (model, prompt, personality, tools, autonomy, budget) with candidate pools
+- Single-point + uniform crossover
+- Elite + tournament selection
+- Fitness = health score × 0.6 + stability bonus × 0.4
+- Automatic convergence detection (bestFitness >= threshold)
+- Stagnation detection → 30% diversity injection
+- Configurable population/gen/mutation/crossover/convergence params
+- Full REST API with 10 endpoints
+- Deploy callback for AB test integration
+
+**Test stats:** 108 tests (91 unit + 17 route) · 0 failures · Agent Runtime: 96/136.
