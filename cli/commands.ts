@@ -3,6 +3,7 @@ import { agentConfigStore } from '../server/agents/agent-config-store';
 import { blueprintSystem } from '../server/agents/blueprint';
 import { petEngine } from '../server/agents/pet/pet-engine';
 import { trajectoryEngine } from '../server/agents/advanced/trajectory-engine';
+import { catalogEngine } from '../server/agents/blueprint-catalog/blueprint-catalog-engine';
 import { readFileSync, existsSync } from 'fs';
 import { renderHelp, completions } from './completion';
 
@@ -270,11 +271,72 @@ const trajectoryHealthCmd: CliCommand = {
   },
 };
 
+const blueprintListCmd: CliCommand = {
+  name: 'blueprint-list',
+  description: 'List available agent blueprints from the catalog',
+  usage: 'aethos blueprint-list [--category name]',
+  args: [],
+  run: async (_args, flags) => {
+    const category = typeof flags.category === 'string' ? flags.category : undefined;
+    const entries = catalogEngine.list(category);
+    if (entries.length === 0) return { code: 0, output: 'No blueprints found.' };
+    const lines = entries.map(e => `  ${e.id.padEnd(30)} ${e.name.padEnd(22)} ${e.description.slice(0, 50)}`);
+    return { code: 0, output: `Blueprints (${entries.length}):\n${lines.join('\n')}` };
+  },
+};
+
+const blueprintSearchCmd: CliCommand = {
+  name: 'blueprint-search',
+  description: 'Search blueprints by keyword',
+  usage: 'aethos blueprint-search <query> [--category name] [--tag name]',
+  args: [{ name: 'query', required: true, description: 'Search keyword' }],
+  run: async (args, flags) => {
+    const result = catalogEngine.search({
+      query: args.query,
+      category: typeof flags.category === 'string' ? flags.category : undefined,
+      tag: typeof flags.tag === 'string' ? flags.tag : undefined,
+    });
+    if (result.total === 0) return { code: 0, output: 'No blueprints match your search.' };
+    const lines = result.items.map(e => `  ${e.id.padEnd(30)} ${e.name.padEnd(22)} ${e.description.slice(0, 50)}`);
+    return { code: 0, output: `Found ${result.total} blueprint(s):\n${lines.join('\n')}` };
+  },
+};
+
+const blueprintDeployCmd: CliCommand = {
+  name: 'blueprint-deploy',
+  description: 'Deploy an agent from a catalog blueprint',
+  usage: 'aethos blueprint-deploy <name> [--agentId id]',
+  args: [{ name: 'name', required: true, description: 'Blueprint name or id' }],
+  run: async (args, flags) => {
+    const name = args.name;
+    const agentId = typeof flags.agentId === 'string' ? flags.agentId : undefined;
+    const result = catalogEngine.deploy({ name, agentId: agentId || undefined });
+    if (result.status === 'deployed') {
+      return { code: 0, output: `Deployed "${result.name}" as agent "${result.agentId}"` };
+    }
+    return { code: 1, output: `Deploy failed: ${result.warnings.join(', ')}` };
+  },
+};
+
+const blueprintRecommendCmd: CliCommand = {
+  name: 'blueprint-recommend',
+  description: 'Get blueprint recommendations for a task description',
+  usage: 'aethos blueprint-recommend <task> [--limit n]',
+  args: [{ name: 'task', required: true, description: 'Task description' }],
+  run: async (args, flags) => {
+    const limit = typeof flags.limit === 'string' ? parseInt(flags.limit, 10) : 3;
+    const recs = catalogEngine.recommend(args.task, Math.min(limit, 10));
+    if (recs.length === 0) return { code: 0, output: 'No recommendations available.' };
+    const lines = recs.map(r => `  ${r.blueprintId.padEnd(30)} ${(r.confidence * 100).toFixed(0).padStart(3)}%  ${r.reason.slice(0, 55)}`);
+    return { code: 0, output: `Recommendations:\n${lines.join('\n')}` };
+  },
+};
+
 let registryRef: CliRegistry = cliRegistry;
 
 export function registerAgentCommands(registry: CliRegistry = cliRegistry): void {
   registryRef = registry;
-  for (const cmd of [agentsCmd, startCmd, statusCmd, deployCmd, snapshotCmd, gcCmd, helpCmd, completeCmd, petExportCmd, petImportCmd, trajectoryListCmd, trajectoryGetCmd, trajectoryReplayCmd, trajectoryExportCmd, trajectoryDeleteCmd, trajectoryHealthCmd]) {
+  for (const cmd of [agentsCmd, startCmd, statusCmd, deployCmd, snapshotCmd, gcCmd, helpCmd, completeCmd, petExportCmd, petImportCmd, trajectoryListCmd, trajectoryGetCmd, trajectoryReplayCmd, trajectoryExportCmd, trajectoryDeleteCmd, trajectoryHealthCmd, blueprintListCmd, blueprintSearchCmd, blueprintDeployCmd, blueprintRecommendCmd]) {
     registry.register(cmd);
   }
 }

@@ -164,6 +164,23 @@ Full itemized list lives in `memory/plans/AGENT_RUNTIME_BUILD_TODO.md`. Summary 
 
 ---
 
+## S-SERIES BONUS GEMS (post-P5, optional high-value extras)
+
+| # | Item | Tests | Status |
+|---|---|---|---|
+| S1 | Personal Agent Templates (PET) | ✅ | ✅ P2-built |
+| S2 | Trajectory Replay | ✅ | ✅ P4-built (36/36) |
+| S3 | Blueprints Catalog (one-command deploy) | 43 ✅ | ✅ THIS SESSION — 4 files + 4 CLI cmds + route mounted |
+| S4 | Skills System | — | pending |
+| S5 | Workflow Visual Composer | — | pending |
+| S6 | Sandbox Isolation | — | pending |
+| S7 | SSH Tunnel Management | — | pending |
+| S8 | Agent Learning Graph | — | pending |
+| S9 | MCP Bridge Architecture | — | pending |
+| S10 | Shields/Security Sealing | — | pending |
+
+---
+
 ## TOKEN ACCOUNTING (Session)
 
 | Phase | Est Tokens | Actual Tokens | Delta |

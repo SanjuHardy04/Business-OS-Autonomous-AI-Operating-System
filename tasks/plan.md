@@ -1,85 +1,72 @@
-# Implementation Plan: S1 — Personal Agent Templates (PET)
+# Implementation Plan: S3 — Blueprints Catalog
 
 ## Overview
 
-Build a portable agent template system (PET) that lets users export any running agent's full configuration as a single `.pet.json` file, and import/deploy it in seconds. PET bundles manifest + personality + tool policy + metadata into a portable, validated file format.
+Build a curated catalog of one-command deployable agent blueprints. User types `aethos blueprint deploy customer-support-standard` and gets a fully deployed, running agent in seconds. The catalog wraps the existing BlueprintSystem (#53) + BlueprintMarketplace (#73) + Manifest system with a curated seed set, CLI subcommands, discovery API, and a deployment pipeline.
 
 ## Architecture Decisions
 
-- **File format**: JSON (not YAML) — browser-downloadable, no parser dependency, standard across all tools
-- **Storage location**: PET files are ephemeral (import/export in-memory, stored only if user saves to disk). No dedicated PET store needed — import feeds directly into `AgentConfigStore`
-- **Export target**: Any agent from `AgentConfigStore` (not templates) — export the live config
-- **Import target**: `AgentConfigStore.save()` + `buildAgent()` — same path as any new agent
-- **Personality/Tool policy**: Inlined in PET by default (self-contained); referenced by ID if not customized
-- **API prefix**: `/api/pet` matching the existing Hono route convention
-- **CLI**: `aethos pet export <agentId>` and `aethos pet import <file.json>` matching existing `CliCommand` pattern
-
-## Commands
-
-- Build: `bun run build` (from project root)
-- Test: `bun test` (in project root)
-- Single test: `bun test server/agents/pet/__tests__/pet.test.ts`
-- Dev: `bun run dev` (from project root)
-
-## Project Structure (new files only)
-
-```
-server/agents/pet/
-├── pet-types.ts          → Zod schema for PET format (PetSchema, PetMetadata, etc.)
-├── pet-engine.ts         → PetEngine class (exportAgent, importPet, deployFromPet, validatePet)
-└── __tests__/
-    └── pet.test.ts       → Unit tests for format, engine, edge cases
-server/routes/pet.ts      → Hono REST routes: GET /export/:agentId, POST /import, POST /deploy
-cli/commands.ts           → Add `pet export` and `pet import` CLI commands (in registerAgentCommands)
-```
+1. **Wraps existing systems, doesn't replace them** — BlueprintMarketplace already has publish/search/install. S3 adds a curated "standard" catalog layer on top with seeds + one-command deployment.
+2. **Standard blueprints as in-memory seeds** — Pre-defined blueprint entries for common agent roles (customer-support, data-analyst, code-reviewer, meeting-scribe, etc.) shipped as a seed module.
+3. **`aethos blueprint` subcommand group** — Uses existing CliCommand pattern but as a namespace: `blueprint list`, `blueprint search <q>`, `blueprint deploy <name>`, `blueprint recommend <task>`.
+4. **Deploy pipeline** — CatalogEngine.deploy() creates a config from the blueprint manifest, saves it to AgentConfigStore, transitions lifecycle through 'onboard' → 'deploy', and returns the agentId.
+5. **Co-located types and tests** — Follows existing pattern: types + engine in `server/agents/blueprint-catalog/`, routes in `server/routes/`, tests in `__tests__/`.
 
 ## Task List
 
 ### Phase 1: Foundation
+- [ ] Task 1: `blueprint-catalog-types.ts` — CatalogEntry, CatalogQuery, DeployResult, BlueprintRecommendation schemas
+- [ ] Task 2: `blueprint-catalog-seeds.ts` — 5-8 standard blueprint definitions (customer-support, data-analyst, code-reviewer, scheduler, meeting-scribe, monitor, researcher)
+- [ ] Task 3: `blueprint-catalog-engine.ts` — CatalogEngine class with list/search/deploy/recommend/get methods
 
-- [x] **Exploration complete** — all existing infrastructure analyzed (templates, manifests, blueprints, export/import patterns, CLI, routes)
-
-- [ ] **Task 1: PET file format (pet-types.ts)**
-  - **Acceptance**: Full Zod schema for `.pet.json` format covering manifest + personality + toolPolicy + metadata + version
-  - **Verify**: `bun test server/agents/pet/__tests__/pet.test.ts --grep "schema|format|PetSchema"` — all pass
-  - **Files**: `server/agents/pet/pet-types.ts`, `server/agents/pet/__tests__/pet.test.ts`
-
-- [ ] **Task 2: PET engine (pet-engine.ts)**
-  - **Acceptance**: PetEngine class with `exportAgent(agentId)`, `importPet(petData)`, `deployFromPet(petData, overrides?)`, `validatePet(petData)` — all working with error handling
-  - **Verify**: `bun test server/agents/pet/__tests__/pet.test.ts --grep "engine|PetEngine"` — all pass
-  - **Files**: `server/agents/pet/pet-engine.ts`, `server/agents/pet/__tests__/pet.test.ts`
-  - **Dependencies**: Task 1
+### Checkpoint: Foundation
+- [ ] Engine unit tests pass, all schemas valid, seeds parse correctly
 
 ### Phase 2: API + CLI
+- [ ] Task 4: `routes/blueprint-catalog.ts` — Hono routes (GET /list, GET /search, POST /deploy, GET /recommend)
+- [ ] Task 5: `cli/commands.ts` — Add `blueprint` subcommands (list, search, deploy, recommend)
 
-- [ ] **Task 3: PET API routes (routes/pet.ts)**
-  - **Acceptance**: `GET /api/pet/export/:agentId`, `POST /api/pet/import`, `POST /api/pet/deploy`, `GET /api/pet/validate` — all return proper JSON with error handling
-  - **Verify**: `bun test server/routes/__tests__/pet.test.ts` or integration test — all pass
-  - **Files**: `server/routes/pet.ts`, `server/index.ts` (mount route)
-  - **Dependencies**: Task 2
-
-- [ ] **Task 4: PET CLI commands**
-  - **Acceptance**: `aethos pet export <agentId>` outputs JSON to stdout / file, `aethos pet import <path.json>` imports and creates agent
-  - **Verify**: `bun test cli/__tests__/commands.test.ts --grep "pet"` — all pass
-  - **Files**: `cli/commands.ts`
-  - **Dependencies**: Task 2
-
-### Checkpoint: S1 Complete
-- [ ] All tests pass (100%, zero regressions)
-- [ ] Export flow: AgentConfigStore → PET JSON file
-- [ ] Import flow: PET JSON file → validate → AgentConfigStore.save() → buildAgent()
-- [ ] API routes respond correctly at `/api/pet/*`
+### Checkpoint: Integration
+- [ ] Routes respond correctly at /api/blueprint-catalog/*
 - [ ] CLI commands parse and execute correctly
+
+### Phase 3: Verification
+- [ ] Task 6: Engine tests — full coverage for all CatalogEngine methods
+- [ ] Task 7: Route tests — full coverage for all endpoints
+
+### Checkpoint: Complete
+- [ ] All tests pass (100%, zero regressions)
+- [ ] git diff shows no deletions
+- [ ] Build tracking files updated
+
+## Files Touched
+
+| File | Action |
+|------|--------|
+| `server/agents/blueprint-catalog/blueprint-catalog-types.ts` | CREATE |
+| `server/agents/blueprint-catalog/blueprint-catalog-seeds.ts` | CREATE |
+| `server/agents/blueprint-catalog/blueprint-catalog-engine.ts` | CREATE |
+| `server/agents/blueprint-catalog/__tests__/blueprint-catalog.test.ts` | CREATE |
+| `server/routes/blueprint-catalog.ts` | CREATE |
+| `server/routes/__tests__/blueprint-catalog.test.ts` | CREATE |
+| `cli/commands.ts` | EDIT (add blueprint commands) |
+| `server/index.ts` | EDIT (mount route) |
+| `tasks/plan.md` | CREATE (this file) |
+| `tasks/todo.md` | CREATE |
+| `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` | EDIT (mark S3 done) |
+| `memory/loops/loop-run-log.md` | EDIT (append entry) |
+| `memory/loops/learnings.md` | EDIT (append learnings) |
+| `memory/loops/STATE.md` | EDIT (update state) |
 
 ## Risks and Mitigations
 
 | Risk | Impact | Mitigation |
 |------|--------|------------|
-| Circular dependency between PET and ManifestStore | Low | PET engine accepts `AgentManifest` objects directly; no circular import |
-| Large personality/tool policy objects blow up PET size | Low | Inlined as JSON; PET is ephemeral (transit only), not stored long-term |
-| Agent config changes after export but before import | Low | Import always creates a **new** agent (different ID) — no overwrite. User re-exports if stale. |
+| Existing BlueprintMarketplace vs S3 catalog overlap | Med | Clear separation: S3 catalog = curated standard entries; Marketplace = user-published. Document distinction. |
+| BlueprintSystem lifecycle transitions are complex | Low | Wrapping deploy() to handle onboard→deploy sequence safely. Handle edge cases (already deployed, invalid state). |
+| Seeds may need updating as agent system evolves | Low | Seeds are just default configs — can be updated independently. No tight coupling. |
 
 ## Open Questions
 
-- Should `pet export` write to stdout or to a file by default? → **Stdout by default, `--output` flag for file** (matching Unix convention)
-- Should `pet import` accept a URL as well as a file path? → **V1: file path only. V2: URL**.
+1. Should catalog entries reference manifest files on disk or inline config? → Using inline config (simpler, self-contained, follows PET pattern).
+2. How to handle blueprint versioning in the catalog? → Each entry has a version field; deploy uses latest by default.

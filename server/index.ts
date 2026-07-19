@@ -549,9 +549,11 @@ app.route('/api/pipelines/dag', dagRoutes);
 import saasBridgeRoutes from './routes/saas-bridge';
 import petRoutes from './routes/pet';
 import trajectoryRoutes from './routes/trajectory';
+import blueprintCatalogRoutes from './routes/blueprint-catalog';
 app.route('/api/saas-bridge', saasBridgeRoutes);
 app.route('/api/pet', petRoutes);
 app.route('/api/trajectory', trajectoryRoutes);
+app.route('/api/blueprint-catalog', blueprintCatalogRoutes);
 
 const port = env.PORT;
 
