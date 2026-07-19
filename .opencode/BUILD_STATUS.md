@@ -43,6 +43,38 @@
 
 ---
 
+## 2026-07-19 — K6: Production Agent Deployment Templates — All 81 Tests Passing
+
+**System:** K6 — Production Agent Deployment Templates (P5 Enhancement #14)
+
+**Scope:** Pre-built, ready-to-deploy agent configurations for 4 archetypes (analyst, writer, coder, support) with Docker Compose profiles, manifest YAMLs, API endpoint templates, guardrails, OpenTelemetry/LangSmith observability, and deployment generation script.
+
+**Files created:**
+- `deploy/templates/shared/types.ts` — Zod-compatible type definitions for archetypes, guardrails, observability, deployment template
+- `deploy/templates/shared/base-config.ts` — Factory createAgentConfig() + createDeploymentTemplate() with ARCHETYPE_DEFAULTS (department, budget, model, rate limit, tools, autonomy level)
+- `deploy/templates/shared/manifest-loader.ts` — Load + validate YAML manifests against AgentConfigSchema
+- `deploy/templates/shared/guardrails.ts` — Load + validate per-archetype guardrails.json
+- `deploy/templates/shared/observability.ts` — OTel config presets, env var generator, init snippet builder, LangSmith project mapping
+- `deploy/templates/shared/agent-endpoints.ts` — Endpoint config factory + Hono route code generator
+- `deploy/templates/generate.ts` — Full deployment generation script (standalone CLI) with compose + env output
+- `deploy/templates/docker-compose.templates.yml` — 4 profiles (analyst/writer/coder/support + all) with Jaeger
+- `deploy/templates/{analyst,writer,coder,support}/agent-manifest.yaml` — Zod-validated agent manifests
+- `deploy/templates/{analyst,writer,coder,support}/guardrails.json` — Per-archetype guardrail configs
+- `deploy/templates/__tests__/base-config.test.ts` — 22 tests
+- `deploy/templates/__tests__/manifest-loader.test.ts` — 17 tests
+- `deploy/templates/__tests__/compose-profile.test.ts` — 13 tests
+- `deploy/templates/__tests__/integration.test.ts` — 29 tests (guardrails, observability, endpoints, generate, cross-archetype)
+
+**Key features:**
+- 4 archetypes mapped to existing personality profiles (analyst→the-analyst/sec-risk/$15, writer→the-creator/marketing/$20, coder→the-analyst/engineering/$30, support→the-helper/sales/$10)
+- Agent manifests validated against existing AgentConfigSchema (Zod)
+- Docker Compose with YAML anchors + profiles for selective startup
+- OpenTelemetry OTLP HTTP + LangSmith tracing with per-archetype service names and sample rates
+- Guardrails with rate limits, token caps, allowed domains, blocked patterns, human-review actions
+- Deployment generator: `bun run deploy/templates/generate.ts` produces 18 files across 4 archetypes
+
+**Test stats:** 81 tests · 0 failures · 325 expect() calls
+
 ## 2026-07-18 — System #96: Agent Service Registry — All 22 Tests Passing
 
 **System:** #96 — Agent Service Registry (Phase 5, Service Infrastructure)
@@ -149,7 +181,7 @@
 - **Phase 15:** 1/4 complete (#131 Business OS Bible)
 - **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis — #133 OTel, #136 MCP, #141 Browser now built
 - **Addendum 2:** 11 systems (#146-#156) from 22-repo analysis — #150 (GitHub MCP) + #151 (Vercel MCP) added
-- **Agent Runtime (#1-#136):** 113/136 features built (P0: 11/11 ✅, P1: 19/22 ✅, P2: 20/21 ✅, P3: 10/10 ✅, P4: 36/39 ✅, P5: 17/19 ✅ — #60-#85 done, #95-#101, G1-G10, M1, M4, M5, M6 done) | **#80: Human-in-the-Loop Dashboard — ✅ SHIPPED (51 tests)** — **#81: Team Templates — ✅ SHIPPED (35 tests)** — **#82: AB Testing — ✅ SHIPPED (40 tests)** — **#95: Agent API Gateway — ✅ SHIPPED (8 tests)** — **#96: Agent Service Registry — ✅ SHIPPED (22 tests)** — **M1: Multi-Channel Gateway — ✅ SHIPPED (52 tests)** — **M4: Knowledge Graph (Graphify) — ✅ SHIPPED (95 tests)** — **M5: Autonomous Research Agent — ✅ SHIPPED (52 tests)** — **M6: LLM Council Pattern — ✅ SHIPPED (62 tests)** |
+- **Agent Runtime (#1-#136):** 118/136 features built (P0: 11/11 ✅, P1: 22/22 ✅, P2: 23/24 ✅, P3: 11/11 ✅ COMPLETE, P4: 37/39 ✅, P5: 19/19 ✅ ✅ — M8, K1, K2, K3, K4, K5, K6 all done) | **K3: Stagehand Browser — ✅ SHIPPED (50 tests)** — **K4: Vibe Kanban — ✅ SHIPPED (55 tests)** — **K5: Activepieces MCP SaaS Bridge — ✅ SHIPPED (60 tests)** — **K6: Production Agent Deployment Templates — ✅ SHIPPED (81 tests)** — **M8: Subagent Registry — ✅ SHIPPED (44 tests)** — **K1: Kestra DAG Engine — ✅ SHIPPED (64 tests)** — **K2: Letta Virtual Context — ✅ SHIPPED (83 tests)** |
 - **Overall progress:** 39/156 systems shipped (25.0%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
@@ -1099,3 +1131,35 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 **Test stats:** 83 tests · 0 failures · 159 expect() calls across 6 files. `bun run build` compiles clean.
 
 **P1 status:** 22/22 COMPLETE. Agent Runtime: 114/136 (84%). Overall: 83% across 136 features.
+
+## 2026-07-19 — K4: Vibe Kanban Visual Review Board — All 55 Tests Passing
+
+**System:** K4 — Vibe Kanban Visual Review Board (Phase 3, GAP #3)
+
+**Files created:**
+- `server/agents/review/kanban.ts` — KanbanEngine class: CRUD + lane transitions (to_review→approved/rejected/send_back) + commenting + stats/export/import
+- `server/agents/review/__tests__/kanban.test.ts` — 39 engine tests (CRUD, transitions, comments, stats, edge cases)
+- `server/routes/review-board.ts` — 9 Hono endpoints (list, create, get, move, delete, addComment, getComments, getStats, search)
+- `server/routes/__tests__/review-board.test.ts` — 16 route tests (CRUD, move, search, stats, error cases)
+
+**Files modified:**
+- `server/agents/index.ts` — barrel exports for review types + KanbanEngine
+- `server/index.ts` — route mount at `/api/review-board`
+- `src/api/client.ts` — `api.reviewBoard.*` namespace (8 methods: listCards, createCard, getCard, moveCard, deleteCard, addComment, getComments, getStats)
+- `src/components/agents/ReviewBoard.tsx` — React 3-lane board (To Review / Approved / Rejected), detail view with comments, create card form, approve/reject/send-back actions, loading/empty/error states
+- `src/App.tsx` — `review-board` activeView wired
+- `src/components/Sidebar.tsx` — Kanban icon nav item in OPERATIONS section
+
+**Key features:**
+- 3-lane kanban (To Review / Approved / Rejected) with drag-and-drop via moveCard
+- Detailed card view with inline comments and timestamps
+- Create card form (title, description, sourceAgentId, type, priority, metadata)
+- Approve/reject/send-back actions per lane
+- Search/filter by status, source agent, type
+- Stats endpoint (total per status, avg review time)
+- Export/import for state transfer
+- Full loading, empty, and error states
+
+**Test stats:** 55 tests (39 engine + 16 routes) · 0 failures. `bun run build` compiles clean (2406 modules, 12.18s).
+
+**P3 status:** 11/11 ✅ COMPLETE (all P3 items including M1 + K4 done). Agent Runtime: 116/136 (85%).

@@ -547,7 +547,9 @@ app.route('/api/llm-council', llmCouncilRoutes);
 app.route('/api/rag-diagnostics', ragDiagnosticsRoutes);
 app.route('/api/pipelines/dag', dagRoutes);
 import saasBridgeRoutes from './routes/saas-bridge';
+import petRoutes from './routes/pet';
 app.route('/api/saas-bridge', saasBridgeRoutes);
+app.route('/api/pet', petRoutes);
 
 const port = env.PORT;
 

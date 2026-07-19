@@ -187,3 +187,42 @@
 **Remaining:** K2 (deferred), K3, K4, K5, K6, K7.
 
 **Next:** Boss's direction.
+
+## 2026-07-19 (Session 18 — K5 Activepieces MCP SaaS Bridge Complete)
+
+**Session:** K5 — Activepieces MCP SaaS Bridge
+
+**Work completed:**
+- **K5. Activepieces MCP SaaS Bridge** — Full SaaS bridge engine with adapter pattern for connecting agents to external SaaS APIs through standardized MCP tools.
+- **Types + Zod schemas** (`server/saas-bridge/types.ts`): SaaSAuthConfig discriminated union (oauth2/apikey/none), RateLimitConfig, SaaSConnector/Create/Update with `CreateSaaSConnectorInput` via `z.input` for partial defaults.
+- **SaaSGateway engine** (`server/saas-bridge/engine.ts`): SaaSAdapter interface, SaaSGateway class with connector/adapter/tool CRUD, SlidingWindowRateLimiter (per-SaaS per-user sliding window), OAuth2TokenManager (issue/refresh/revoke), singleton `saasGateway` export.
+- **REST routes** (`server/routes/saas-bridge.ts`): 7 endpoint groups (stats, health, adapters, connectors, connector tools, tools, connect/disconnect) — **28 tests pass.**
+- **3 seed adapters** with auto-registration via `registerSeedAdapters()`:
+  - `SlackAdapter`: send_message, list_channels (2), get_channel_history
+  - `GitHubAdapter`: list_repos, get_repo, create_issue, list_issues
+  - `GmailAdapter`: send_email, list_threads, get_thread
+- **Bug fixes**: `createConnector` parameter uses `CreateSaaSConnectorInput` (`z.input`) so partial inputs with defaults pass type checking. `enabled` defaults to `true` (was `undefined` causing disabled connectors). Route tests updated for 4 adapters/12 tools (accounts for seed auto-registration on import).
+- **Engine tests**: 32 tests all passing (schemas, AuthConfig discriminated union, SaaSGateway CRUD, rate limiter, OAuth2 token manager, stats/health/export/import).
+- **60 total tests (32 engine + 28 routes), all pass.**
+
+**Files created:**
+- `server/saas-bridge/types.ts` — all Zod schemas
+- `server/saas-bridge/engine.ts` — SaaSAdapter interface, SaaSGateway class, SlidingWindowRateLimiter, OAuth2TokenManager, singleton
+- `server/saas-bridge/index.ts` — barrel export + seed adapter auto-registration
+- `server/saas-bridge/adapters/slack.ts` — SlackAdapter (3 tools)
+- `server/saas-bridge/adapters/github.ts` — GitHubAdapter (4 tools)
+- `server/saas-bridge/adapters/gmail.ts` — GmailAdapter (3 tools)
+- `server/saas-bridge/adapters/index.ts` — registerSeedAdapters()
+- `server/saas-bridge/__tests__/engine.test.ts` — 32 tests
+- `server/routes/saas-bridge.ts` — 7 endpoint groups
+- `server/routes/__tests__/saas-bridge.test.ts` — 28 tests
+
+**Files modified:**
+- `server/agents/index.ts` — barrel exports
+- `server/index.ts` — route mount at `/api/saas-bridge`
+- `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` — K5 [x], P2: 23/24, total: 117/136
+- `.opencode/BUILD_STATUS.md` — P2: 23/24, 117/136
+
+**State:** K5 shipped. Agent Runtime: **117/136 (86%)**. P2: 23/24. Bug count: 66.
+
+**Next:** K6 or Boss's direction.

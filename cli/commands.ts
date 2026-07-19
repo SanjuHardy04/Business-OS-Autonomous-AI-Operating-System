@@ -1,6 +1,8 @@
 import { CliRegistry, cliRegistry, type CliCommand } from './registry';
 import { agentConfigStore } from '../server/agents/agent-config-store';
 import { blueprintSystem } from '../server/agents/blueprint';
+import { petEngine } from '../server/agents/pet/pet-engine';
+import { readFileSync, existsSync } from 'fs';
 import { renderHelp, completions } from './completion';
 
 function agentRows(): string {
@@ -116,11 +118,58 @@ const completeCmd: CliCommand = {
   },
 };
 
+const petExportCmd: CliCommand = {
+  name: 'pet-export',
+  description: 'Export an agent as a portable PET JSON file',
+  usage: 'aethos pet-export <agentId> [--output file.json]',
+  args: [{ name: 'agentId', required: true, description: 'Agent id to export' }],
+  run: async (args, flags) => {
+    const agentId = args.agentId;
+    try {
+      const bundle = petEngine.exportAgent(agentId);
+      const output = JSON.stringify(bundle, null, 2);
+      const filePath = typeof flags.output === 'string' ? flags.output : '';
+      if (filePath) {
+        const { writeFileSync } = await import('fs');
+        writeFileSync(filePath, output, 'utf-8');
+        return { code: 0, output: `PET exported to ${filePath}` };
+      }
+      return { code: 0, output };
+    } catch (e: any) {
+      return { code: 1, output: `Export failed: ${e.message}` };
+    }
+  },
+};
+
+const petImportCmd: CliCommand = {
+  name: 'pet-import',
+  description: 'Import a PET JSON file and create an agent',
+  usage: 'aethos pet-import <file.json> [--id agentId] [--name "Agent Name"]',
+  args: [{ name: 'file', required: true, description: 'Path to PET JSON file' }],
+  run: async (args, flags) => {
+    const filePath = args.file;
+    if (!existsSync(filePath)) {
+      return { code: 1, output: `File not found: ${filePath}` };
+    }
+    try {
+      const raw = readFileSync(filePath, 'utf-8');
+      const data = JSON.parse(raw);
+      const overrides: { id?: string; name?: string } = {};
+      if (typeof flags.id === 'string') overrides.id = flags.id;
+      if (typeof flags.name === 'string') overrides.name = flags.name;
+      const result = petEngine.importPet(data, overrides);
+      return { code: 0, output: `Imported agent "${result.agentId}" from PET` };
+    } catch (e: any) {
+      return { code: 1, output: `Import failed: ${e.message}` };
+    }
+  },
+};
+
 let registryRef: CliRegistry = cliRegistry;
 
 export function registerAgentCommands(registry: CliRegistry = cliRegistry): void {
   registryRef = registry;
-  for (const cmd of [agentsCmd, startCmd, statusCmd, deployCmd, snapshotCmd, gcCmd, helpCmd, completeCmd]) {
+  for (const cmd of [agentsCmd, startCmd, statusCmd, deployCmd, snapshotCmd, gcCmd, helpCmd, completeCmd, petExportCmd, petImportCmd]) {
     registry.register(cmd);
   }
 }
