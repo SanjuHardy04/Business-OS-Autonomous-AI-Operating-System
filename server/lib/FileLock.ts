@@ -19,28 +19,49 @@ export async function withFileLock<T>(filePath: string, fn: () => T): Promise<T>
   }
 }
 
-export function withFileLockSync<T>(filePath: string, fn: () => T): T {
-  // Synchronous acquisition - spin until available (for short JSONL appends)
-  const { writeFileSync, unlinkSync, existsSync, mkdirSync } = require('fs');
+export function withFileLockSync<T>(filePath: string, fn: () => T, maxSpinMs = 30000): T {
+  const { writeFileSync, unlinkSync, existsSync, mkdirSync, statSync } = require('fs');
   const { dirname } = require('path');
   const lockPath = filePath + '.lock';
   const dir = dirname(filePath);
   
-  // Ensure directory exists
   try { mkdirSync(dir, { recursive: true }); } catch {}
-  
-  while (true) {
-    try {
-      if (!existsSync(lockPath)) {
+
+  const start = Date.now();
+  let locked = false;
+
+  while (!locked) {
+    if (!existsSync(lockPath)) {
+      try {
         writeFileSync(lockPath, String(process.pid), 'utf-8');
+        locked = true;
         break;
-      }
-    } catch {
-      // Lock exists or race, wait a bit
+      } catch { /* race, retry */ }
     }
-    // Spin briefly
+
+    // Stale lock detection — if lock file is older than 10s, remove it
+    if (existsSync(lockPath)) {
+      try {
+        const age = Date.now() - statSync(lockPath).mtimeMs;
+        if (age > 10_000) {
+          try { unlinkSync(lockPath); } catch {}
+        }
+      } catch { /* race */ }
+    }
+
+    if (Date.now() - start > maxSpinMs) {
+      // Hard timeout — break the lock and proceed
+      try { unlinkSync(lockPath); } catch {}
+      try {
+        writeFileSync(lockPath, String(process.pid), 'utf-8');
+        locked = true;
+        break;
+      } catch { throw new Error(`Could not acquire lock for ${filePath} after ${maxSpinMs}ms`); }
+    }
+
     for (let i = 0; i < 10000; i++) {}
   }
+
   try {
     return fn();
   } finally {

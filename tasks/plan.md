@@ -1,42 +1,85 @@
-# Implementation Plan: M3 Multi-Provider Fusion Strategy
+# Spec: M7 — RAG Failure Diagnostics
 
-## Overview
-Build a fusion engine that, for high-stakes prompts, dispatches the same prompt to N configured AI providers **in parallel**, scores each response with a transparent confidence heuristic, and merges them into one synthesized answer via a selectable strategy. Distinct from `debate.ts` (sequential rounds + judge picks winner): fusion = parallel generation + merge.
+## Objective
+
+Monitoring layer over G3 Advanced RAG that detects when retrieval is failing and diagnoses why: dead chunks, low similarity, zero-recall queries, query drift, routing errors, high latency, convergence failure. Auto-switches retrieval strategy when failure is detected.
+
+**Files:**
+- `server/agents/advanced/rag-diagnostics.ts` — engine (singleton `ragDiagnostics`)
+- `server/routes/rag-diagnostics.ts` — Hono routes at `/api/rag-diagnostics`
+- `server/agents/index.ts` — barrel export + types
+- `server/index.ts` — route mount
+- `server/agents/advanced/__tests__/rag-diagnostics.test.ts` — tests
 
 ## Architecture Decisions
-- Reuse `AIProvider` interface (`server/ai/provider.ts`) and `getRegisteredProviders`/`getActiveProvider` from `server/ai/router.ts` — no new provider abstraction.
-- Confidence is a **transparent heuristic** (not ML): detects an optional `{"confidence": 0.x}` JSON marker in output, normalizes response length vs peers, and applies provider-health multiplier. Documented as approximation.
-- Per-provider **timeout + error isolation**: one provider failing/timeout does not abort fusion; its result is marked `error` and excluded from the vote, but still reported.
-- Fusion is **config-gated** (`enabled` flag, default OFF) and requires an explicit provider list. Never silently reroutes. AI-router hook `fuseIfEnabled()` mirrors M2's `compressPromptIfEnabled()`.
-- 4 merge strategies: `weightedVote` (pick highest-confidence response, adjusted by length), `majority` (most common leading answer / longest shared), `longest` (most detailed), `llmSynthesize` (active provider condenses the set into one answer).
+
+1. **Hook-based monitoring** — Engine provides a `monitor()` method that wraps a RAG execution: calls `ragPatternRegistry.apply()`, records diagnostics, and returns the result. No modification to `ragPatternRegistry` itself.
+2. **Event-driven** — Each detection creates a `DiagnosticEvent` with severity (`critical | warning | info`), following the anomaly-detection pattern exactly.
+3. **Config-gated** — `RagDiagnosticsConfig` has `enabled: false` default (P4 pattern). All `monitor()` calls are no-ops when disabled.
+4. **7 failure modes** — Each is a dedicated detector method, all called from `check()` similar to `AnomalyEngine.check()`.
+5. **Vertical slice** — Types → Engine → Routes → Tests, one complete layer at a time.
+
+## Failure Mode Detectors
+
+| Detector | Trigger | Severity |
+|----------|---------|----------|
+| Zero Recall | `result.totalResults === 0` | critical |
+| Low Similarity | avg similarity < `lowScoreThreshold` (0.3) | warning |
+| Quality Degradation | rolling avg score dropped > 40% vs baseline | critical |
+| High Latency | `queryTimeMs` > `latencyThreshold` (5000ms) | warning |
+| Routing Error | pattern returns 0 results where another pattern returns >0 | info |
+| Convergence Failure | iterations >= expected but relevance < threshold | warning |
+| Dead Chunks | chunk in KB never retrieved by any pattern | info |
+
+## Routes
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/` | List diagnostic events (with `?patternName=`, `?severity=`, `?limit=`, `?since=` filters) |
+| GET | `/stats` | Engine stats |
+| GET | `/health` | Engine health |
+| POST | `/export` | Export all events + configs |
+| POST | `/import` | Import events + configs |
+| POST | `/clear` | Clear acknowledged events |
+| POST | `/monitor` | Run single RAG execution with diagnostics |
+| POST | `/remediate` | Auto-select best alternative pattern |
+| GET | `/pattern-stats` | Per-pattern diagnostic summary |
+| GET | `/:id` | Get single event |
+| POST | `/:id/acknowledge` | Acknowledge event |
 
 ## Task List
-### Phase A: Engine foundation
-- [ ] Task 1: Zod schemas + types (FusionConfig, FusionProviderSpec, FusionResult, per-provider FusionContribution, confidence types)
-- [ ] Task 2: Confidence scoring (`scoreConfidence`) — marker parse, length norm, health mult
-- [ ] Task 3: Parallel dispatch (`dispatchToProviders`) — Promise.allSettled + per-provider timeout + error isolation
-- [ ] Task 4: Merge strategies (`mergeResults`) — weightedVote / majority / longest / llmSynthesize
-- [ ] Task 5: `FusionEngine` class — fuse(), config, stats, health, reset, export/import, singleton `fusionEngine` + `fuseIfEnabled`
 
-### Phase B: Routes + integration
-- [ ] Task 6: `server/routes/provider-fusion.ts` — 8 Hono endpoints at `/api/provider-fusion`
-- [ ] Task 7: Barrel export in `server/agents/index.ts` + mount in `server/index.ts` + config-gated hook in `server/ai/router.ts`
+### Phase 1: Foundation (Types + Engine)
+- [ ] **Task 1: Write Zod schemas and types** — `RagDiagnosticsConfig`, `DiagnosticEvent`, `DiagnosticsStats`, `DiagnosticsHealth`, `FailureType` enum, monitor input/output types
+- [ ] **Task 2: Write engine class** — `RagDiagnosticsEngine` with all 7 detectors, CRUD for events/configs, `monitor()`, `check()`, `autoRemediate()`, stats/health, export/import
+- [ ] **Task 3: Barrel exports** — Wire `ragDiagnostics` and all types into `server/agents/index.ts`
 
-### Phase C: Tests
-- [ ] Task 8: Engine tests (parallel, confidence, all 4 strategies, edge cases: 0/1/all-fail/partial/timeout/llmSynthesize)
-- [ ] Task 9: Route tests (8 endpoints, validation, import-state defensive)
+### Checkpoint: Engine
+- [ ] `bun test` passes, `ragDiagnostics` exports cleanly
 
-## Risks & Mitigations
+### Phase 2: Routes
+- [ ] **Task 4: Write Hono routes** — All 11 endpoints in `server/routes/rag-diagnostics.ts`
+- [ ] **Task 5: Mount routes** — Wire `app.route('/api/rag-diagnostics', ...)` in `server/index.ts`
+
+### Checkpoint: Routes
+- [ ] Server starts without errors
+
+### Phase 3: Tests
+- [ ] **Task 6: Write tests** — Schema tests, engine tests (all 7 detectors, CRUD, stats/health, export/import), route tests, edge cases
+
+### Checkpoint: Complete
+- [ ] All tests pass: `bun test`
+- [ ] `git diff` reviewed
+
+## Verification
+
+- `bun test` — all existing + new tests pass
+- `bun run dev` — server starts cleanly
+
+## Risks
+
 | Risk | Impact | Mitigation |
 |------|--------|------------|
-| Real network in tests | Flaky | Mock AIProvider objects only |
-| llmSynthesize recursion/loop | Cost | Cap to active provider single call, no re-fusion |
-| One slow provider blocks | Latency | Per-provider timeout (configurable, default 15s) |
-| Confidence gaming | Wrong merge | Heuristic only; document; weightedVote falls back to longest on ties |
-
-## Success Criteria
-- `fuse()` returns `{ answer, strategy, contributions[], weights, stats }`
-- All 4 strategies produce deterministic output on fixed inputs
-- Partial failure → fusion still returns answer + records error contributions
-- Routes 8 endpoints, Zod-validated, 400 on bad input
-- 100% new tests pass, zero regressions
+| `ragPatternRegistry` execution mutating internal state | Med | `monitor()` wraps via try/finally, snapshots stats before/after |
+| Auto-remediation creating infinite loops | High | Cooldown + max-remediation-attempts per query |
+| Event memory growth | Med | Hard `maxEvents` cap with circular buffer |

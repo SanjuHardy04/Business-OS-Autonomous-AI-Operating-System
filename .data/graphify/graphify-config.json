@@ -1,0 +1,14 @@
+{
+  "reindexOnStartup": true,
+  "includePaths": [
+    "server",
+    "src"
+  ],
+  "excludePatterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/__tests__/**",
+    "**/*.d.ts"
+  ],
+  "maxFileSize": 100000
+}

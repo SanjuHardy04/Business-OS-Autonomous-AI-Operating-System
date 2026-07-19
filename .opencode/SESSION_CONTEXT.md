@@ -96,3 +96,78 @@
 **Environment:** Windows 11 native, Bun 1.3, TypeScript. Uncommitted changes by request.
 
 **Pre-existing LSP noise (NOT from this session, do not fix without approval):** `router.ts`/`agent-runtime.ts` arg-count mismatches from earlier phases.
+
+## 2026-07-19 (Session 14 — FileLock Stale Lock Fix + M4 Complete)
+
+**Session:** Fixed reindex hang in graphify `index.test.ts` + M4 marked as complete + tracking files synced
+
+**Work completed:**
+- **Root cause diagnosis** — `index.test.ts` reindex hung because `logger.error` → `writeToFile` → `withFileLockSync` hit a stale `errors.jsonl.lock` file (from a prior killed process). The spin loop at `FileLock.ts:32` had no stale detection — it spun forever.
+- **Fix:** Added 10-second age-based stale lock detection + 30-second hard timeout fallback to `withFileLockSync()`. Stale `.lock` files are now removed automatically.
+- **M4 Codebase Knowledge Graph (Graphify) marked complete** — 7 files (types.ts, parser.ts, builder.ts, store.ts, query.ts, index.ts, routes/graphify.ts), 95 tests, 247 expect() calls, all passing. Mounted at `/api/graphify` in `server/index.ts`. Fixed reindex hang (see above).
+- **All tracking files updated:** `AGENT_RUNTIME_BUILD_TODO.md` (P4: 34/39, total: 123/136), `.opencode/BUILD_STATUS.md` (108/136, 39/156 shipped), `SESSION_CONTEXT.md`, `loop-run-log.md`.
+
+**Files modified:**
+- `server/lib/FileLock.ts` — Added stale lock detection + hard timeout
+- `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` — M4 [x], P4 33→34, total 122→123
+- `.opencode/BUILD_STATUS.md` — P4 33→34, 107→108, 38→39 shipped
+- `.opencode/SESSION_CONTEXT.md` — Updated with M4 completion
+- `memory/loop-run-log.md` — Appended M4 entry
+
+**State:** M4 shipped (39/156, 25.0%). Agent Runtime: 108/136 (79%). Bug count: 66.
+
+**Next:** Resume build plan from Agent Runtime pipeline or Boss's direction.
+
+## 2026-07-19 (Session 15 — M5 Autonomous Research Agent Complete)
+
+**Session:** M5 — Autonomous Research Agent (autoresearch)
+
+**Work completed:**
+- **M5. Autonomous Research Agent** — Full self-experimentation loop agent that designs experiments, writes configs, runs A/B tests, analyzes results, and converges on optimal parameters without human intervention. 528-line `ResearchAgentEngine` class with program/config/run/experiment CRUD, 4 search strategies (grid/random/bayesian/evolutionary), parameter configs (float/integer/categorical), constraints, experiment lifecycle (designed→running→completed→failed→aborted), convergence detection, Bayesian optimization (GP-based acquisition), evolution (tournament selection + crossover + mutation + elitism), config & run CRUD, leaderboard, results/analysis/stats/health/export/import. Zod schemas for all types. Singleton `researchAgentEngine` export.
+- **12 Hono endpoints** at `/api/research-agent` — programs, configs, runs, experiments, leaderboard, analyze, stats, health, export, import.
+- **52 tests, all passing** across all engine features (search strategies, lifecycle, convergence, stats, edge cases).
+
+**Files created:**
+- `server/agents/advanced/research-agent.ts` — ResearchAgentEngine class
+- `server/agents/advanced/__tests__/research-agent.test.ts` — 52 tests
+- `server/routes/research-agent.ts` — 12 Hono endpoints
+
+**Files modified:**
+- `server/agents/index.ts` — barrel exports (ResearchAgentEngine, researchAgentEngine + all types)
+- `server/index.ts` — route mount at `/api/research-agent`
+- `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` — M5 [x], P4: 35/39, total: 108/136
+- `.opencode/BUILD_STATUS.md` — P4: 35/39, M5 entry in Agent Runtime line
+- `.opencode/SESSION_CONTEXT.md` — This entry
+
+**State:** M5 shipped. Agent Runtime: 108/136 (79%). P4: 35/39. P5: 17/19. Bug count: 66.
+
+**Next:** P4 remaining: M7 Agent Self-Healing, K7 Orchestrator Knowledge Connector. Or Boss's direction.
+
+## 2026-07-19 (Session 16 — M6 LLM Council Pattern Complete)
+
+**Session:** M6 — LLM Council Pattern
+
+**Work completed:**
+- **M6. LLM Council Pattern** — 3-stage multi-model ensemble: (1) independent parallel generation from all members, (2) cross-review with heuristic + LLM-generated scoring, (3) chairman synthesis with consensus detection. Full pipeline with session CRUD, analysis, leaderboard, stats/health, export/import.
+- **Engine** (`server/agents/advanced/llm-council.ts`, 597 lines): CouncilEngine class with `run()` (creates new session) and `runSession(id)` (updates in-place) — the latter used by routes for proper REST semantics.
+- **Routes** (`server/routes/llm-council.ts`): 10+ Hono endpoints with route ordering fix (literal paths before `/:id`).
+- **Integration:** barrel exports (`server/agents/index.ts`) + route mount at `/api/llm-council` (`server/index.ts`).
+- **Tests** (62 tests, 126 expect calls): schemas, CRUD, config, full pipeline (3-member, single-member, all-timeout, all-error, partial failures), consensus detection (majority/split), analysis/leaderboard, stats/health, export/import, all 19 route endpoints with mocked generate. All pass.
+
+**Fixes during build:**
+- Route ordering: `/leaderboard` `/stats` `/health` etc. must come BEFORE `/:id` in Hono
+- In-place `runSession()` method added — `run()` created a new session, so original session's id was orphaned
+- Mock call counting: vi.fn resolves `mockResolvedValueOnce` before `mockResolvedValue`, so every generate call must have an explicit once value
+
+**Files created:**
+- `server/agents/advanced/llm-council.ts` — CouncilEngine
+- `server/routes/llm-council.ts` — 10+ Hono endpoints
+- `server/agents/advanced/__tests__/llm-council.test.ts` — 62 tests
+
+**Files modified:**
+- `server/agents/index.ts` — barrel exports
+- `server/index.ts` — route mount
+
+**State:** M6 shipped. Agent Runtime: 109/136 (80%). P4: 36/39. P5: 17/19.
+
+**Next:** P4 remaining: M7 Agent Self-Healing, K7 Orchestrator Knowledge Connector. Or Boss's direction.

@@ -241,3 +241,13 @@ export type { CompressionConfig, CompressionResult, CompressionStats, Compressio
 
 export { FusionEngine, fusionEngine, fuseIfEnabled, fuseAnswerIfEnabled, isFusionEnabled, scoreConfidence, FusionStrategySchema, ALL_STRATEGIES } from './advanced/provider-fusion';
 export type { FusionConfig, FusionResult, FusionContribution, FusionProviderSpec, FusionStats, FusionHealth } from './advanced/provider-fusion';
+export { ResearchAgentEngine, generateConfigs, ResearchProgramSchema, ExperimentConfigSchema, ResearchRunSchema, ConvergenceStateSchema, ResearchAgentConfigSchema, ResearchABTestResultSchema, ResearchAgentStatsSchema, ResearchAgentHealthSchema, DEFAULT_RESEARCH_AGENT_CONFIG } from './advanced/research-agent';
+export type { ResearchProgram, ExperimentConfig, ResearchRun, ConvergenceState, ResearchAgentConfig, ResearchABTestResult, ResearchAgentStats, ResearchAgentHealth, ParameterConfig, CreateResearchProgramInput } from './advanced/research-agent';
+export { councilEngine } from './advanced/llm-council';
+export type { CouncilMember, CouncilQuery, MemberAnswer, CouncilReview, CouncilVerdict, CouncilSession, CouncilStats, CouncilHealth } from './advanced/llm-council';
+export { RagDiagnosticsEngine, ragDiagnostics } from './advanced/rag-diagnostics';
+export type {
+  FailureType, Severity, RagDiagnosticsConfig, DiagnosticEvent,
+  DiagnosticsStats, DiagnosticsHealth, PatternStats,
+  MonitorInput, MonitorOutput, RemediateInput, RemediateOutput,
+} from './advanced/rag-diagnostics';

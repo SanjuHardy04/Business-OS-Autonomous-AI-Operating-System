@@ -56,6 +56,7 @@ import { seedProfiles as seedAccountability } from './accountability/store';
 import { seedAccountabilityProfiles as accountabilitySeedData } from './accountability/seeds';
 import { startScheduler as startAccountabilityScheduler } from './accountability/subscriber';
 import knowledgeRoutes from './routes/knowledge';
+import graphifyRoutes from './routes/graphify';
 import memoryRoutes from './routes/memory';
 import aiCostRoutes from './routes/ai-cost';
 import sandboxRoutes from './routes/sandbox';
@@ -146,6 +147,9 @@ import complianceRoutes from './routes/compliance';
 import quotaRoutes from './routes/quotas';
 import evolveRoutes from './routes/evolve';
 import multiChannelGatewayRoutes from './routes/multi-channel-gateway';
+import researchAgentRoutes from './routes/research-agent';
+import llmCouncilRoutes from './routes/llm-council';
+import ragDiagnosticsRoutes from './routes/rag-diagnostics';
 
 initDataDir();
 initKeystore();
@@ -449,6 +453,7 @@ app.route('/api/trust-customer', trustCustomerRoutes);
 app.route('/api/psyche-engine', psycheEngineRoutes);
 app.route('/api/acquisition', acquisitionRoutes);
 app.route('/api/knowledge', knowledgeRoutes);
+app.route('/api/graphify', graphifyRoutes);
 app.route('/api/ai-cost', aiCostRoutes);
 app.route('/api/memory', memoryRoutes);
 app.route('/api/sandbox', sandboxRoutes);
@@ -532,6 +537,9 @@ app.route('/api/compliance', complianceRoutes);
 app.route('/api/quotas', quotaRoutes);
 app.route('/api/evolve', evolveRoutes);
 app.route('/api/multi-channel-gateway', multiChannelGatewayRoutes);
+app.route('/api/research-agent', researchAgentRoutes);
+app.route('/api/llm-council', llmCouncilRoutes);
+app.route('/api/rag-diagnostics', ragDiagnosticsRoutes);
 
 const port = env.PORT;
 

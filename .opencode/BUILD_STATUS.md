@@ -149,12 +149,12 @@
 - **Phase 15:** 1/4 complete (#131 Business OS Bible)
 - **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis — #133 OTel, #136 MCP, #141 Browser now built
 - **Addendum 2:** 11 systems (#146-#156) from 22-repo analysis — #150 (GitHub MCP) + #151 (Vercel MCP) added
-- **Agent Runtime (#1-#136):** 107/136 features built (P0: 11/11 ✅, P1: 19/22 ✅, P2: 20/21 ✅, P3: 10/10 ✅, P4: 33/39 ✅, P5: 17/19 ✅ — #60-#85 done, #95-#101, G1-G10, M1 done) | **#80: Human-in-the-Loop Dashboard — ✅ SHIPPED (51 tests)** — **#81: Team Templates — ✅ SHIPPED (35 tests)** — **#82: AB Testing — ✅ SHIPPED (40 tests)** — **#95: Agent API Gateway — ✅ SHIPPED (8 tests)** — **#96: Agent Service Registry — ✅ SHIPPED (22 tests)** — **M1: Multi-Channel Gateway — ✅ SHIPPED (52 tests)** |
-- **Overall progress:** 38/156 systems shipped (24.4%)
+- **Agent Runtime (#1-#136):** 109/136 features built (P0: 11/11 ✅, P1: 19/22 ✅, P2: 20/21 ✅, P3: 10/10 ✅, P4: 36/39 ✅, P5: 17/19 ✅ — #60-#85 done, #95-#101, G1-G10, M1, M4, M5, M6 done) | **#80: Human-in-the-Loop Dashboard — ✅ SHIPPED (51 tests)** — **#81: Team Templates — ✅ SHIPPED (35 tests)** — **#82: AB Testing — ✅ SHIPPED (40 tests)** — **#95: Agent API Gateway — ✅ SHIPPED (8 tests)** — **#96: Agent Service Registry — ✅ SHIPPED (22 tests)** — **M1: Multi-Channel Gateway — ✅ SHIPPED (52 tests)** — **M4: Knowledge Graph (Graphify) — ✅ SHIPPED (95 tests)** — **M5: Autonomous Research Agent — ✅ SHIPPED (52 tests)** — **M6: LLM Council Pattern — ✅ SHIPPED (62 tests)** |
+- **Overall progress:** 39/156 systems shipped (25.0%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
 - **Test coverage:** ~1587+ tests across all suites, all passing on Windows
-- **Production bugs caught/fixed:** 65 total (14 prior [10 original + 4 Windows-specific: path separator, fallback mutation, EPERM fsync, renameSync guard] + 13 P0-C [10 audit crashes + 3 same-class ESM `require('fs')`] + 9 P0-D [security & secrets] + 10 P0-E [business logic: 8 fixed + 2 stale verified safe] + 10 P1 [high-priority: secrets/memory, cache invalidation, timer leaks, promise rejections, OAuth2 header] + 9 P2/P3 [JSONL locking, events poller, PromptStore, Fortress body, Governance setBudget, AI-cost nokey+rollback, benchmark/tracing timeouts])
+- **Production bugs caught/fixed:** 66 total (14 prior + 13 P0-C + 9 P0-D + 10 P0-E + 10 P1 + 9 P2/P3 + 1 P0: stale lock file `errors.jsonl.lock` from killed process → `withFileLockSync` infinite spin → added stale lock detection + hard timeout in `FileLock.ts`)
 - **Tier 0 priorities:** #142 Self-Evolution, #144 Production Runtime, #151 AI Router, #153 Knowledge Graph
 - **Next phase:** MONTH 1 plan locked — see `memory/MONTH1_BUILD_PLAN.md` (1 app + 18 core + 6 optional, 11/25 built — Phase A 5/5 ✅, Phase B 6/7 ✅ (#33 built, #26 remaining)).
 
@@ -744,9 +744,9 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 | P1 — Orchestration + Context + Error Recovery | ✅ 19/22 | #12-#30 (M8/K1/K2 deferred) | 22 |
 | P2 — Security + Manifests + Routing + Akari DM | ✅ 21/21 | #31-#50, G9 | 21 |
 | P3 — Plugins + Blueprint + CLI + Streaming + Gateway | ✅ 10/10 | #51-#59, M1, K4 | 11 |
-| P4 — Advanced Features + RAG + Voice + GenUI | ✅ 33/39 | #60-#85, G1-G7, M3-M7, K7 | 39 |
+| P4 — Advanced Features + RAG + Voice + GenUI | ✅ 34/39 | #60-#85, G1-G7, M3-M7, K7 | 39 |
 | P5 — Platform Infrastructure + Arena + NoCo | 🚀 17/19 | #86-#101, G8, G10 | 19 |
-| **Total** | **107/136** | | **136** |
+| **Total** | **108/136** | | **136** |
 
 **Next:** P5-K8s (#87), P4-#79, or Boss's direction.
 
@@ -991,7 +991,7 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 
 **Bug fixed during build:** Zod v4 changed `z.record()` signature — now requires `z.record(keyType, valueType)`. `z.record(z.unknown())` → `z.record(z.string(), z.unknown())` across all schema usages.
 
-**Test stats:** 52 tests · 0 failures · 85 expect() calls · P3: 10/10 COMPLETE. Agent Runtime: 107/136 (79%).
+**Test stats:** 52 tests · 0 failures · 85 expect() calls · P3: 10/10 COMPLETE. Agent Runtime: 108/136 (79%).
 
 ---
 
@@ -1007,3 +1007,57 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 - All 4 tracking files updated (AGENT_RUNTIME_BUILD_TODO.md, STATE.md, BUILD_STATUS.md, SESSION_CONTEXT.md, loop-run-log.md)
 
 **Tests:** `bun test` → 52/52 pass. `tsc --noEmit` → only pre-existing errors (k8s/cli/test files), zero new errors from M1 code.
+
+---
+
+## 2026-07-19 — FileLock Stale Lock Detection Fix
+
+**System:** FileLock (`server/lib/FileLock.ts`)
+
+**Root cause:** `withFileLockSync()` had a bare `while(true)` spin loop — when a `.lock` file existed (from a prior killed process), it spun forever. The stale `C:\Users\ELCOT\.business-os\logs\errors.jsonl.lock` file from a terminated session caused all logger error-level writes to hang permanently, which blocked the graphify reindex test.
+
+**Fix applied (`server/lib/FileLock.ts`):**
+1. **Stale lock detection** — Checks lock file `mtime`. If older than 10 seconds, removes it as stale and retries.
+2. **Hard timeout** — After `maxSpinMs` (default 30s) of spinning, force-breaks the lock and proceeds.
+3. `maxSpinMs` parameter (default 30s) for callers to tune.
+
+**Result:** All 95 graphify tests pass across 7 files (types, parser, builder, store, query, index, routes). 0 failures. 247 expect() calls.
+
+---
+
+## 2026-07-19 — M6: LLM Council Pattern — All 62 Tests Passing
+
+**System:** M6 — LLM Council Pattern (Phase 4, Agent Runtime pipeline)
+
+**What was built:** 3-stage multi-model ensemble (independent generation → cross-review → chairman synthesis) with Zod schemas for all types (CouncilMember, CouncilQuery, MemberAnswer, CouncilReview, CouncilVerdict, CouncilSession, CouncilStats, CouncilHealth). 597-line `CouncilEngine` class — singleton `councilEngine` export.
+
+**Files created:**
+- `server/agents/advanced/llm-council.ts` — CouncilEngine with session CRUD, 3-stage pipeline, analysis, leaderboard, stats/health, export/import, runSession (in-place update)
+- `server/routes/llm-council.ts` — 10+ Hono endpoints at `/api/llm-council` (sessions CRUD, run, result, leaderboard, analyze, stats, health, export, import)
+- `server/agents/advanced/__tests__/llm-council.test.ts` — 62 tests (schemas, CRUD, config, run pipeline with mocked generate, analysis/leaderboard, stats/health, export/import, routes)
+
+**Files modified:**
+- `server/agents/index.ts` — barrel exports (councilEngine + all types)
+- `server/index.ts` — route mount at `/api/llm-council`
+
+**Key features:**
+- Stage 1: Parallel dispatch to all members via `generate()` with per-member timeout + fallback model
+- Stage 2: Cross-review scoring (heuristic + LLM-generated reviews with SCORE/CRITIQUE parsing)
+- Stage 3: Chairman synthesis with consensus detection (consensus/majority/split/unknown)
+- Consensus logic: unique answer count vs ceil(n/2) (consensus), n×0.75 (majority), else split
+- Session CRUD with oldest-completed eviction at maxSessions
+- Leaderboard (avg score + wins per member)
+- `runSession(id)` method for in-place session updates (route uses this)
+- Route ordering fix: `/leaderboard` `/stats` `/health` before `/:id`
+
+**Edge cases:**
+- Empty council (0 sessions → stats/leaderboard return defaults)
+- All members timeout (AbortError caught per-member)
+- All members error (Promise.allSettled catches individual failures)
+- Single-member council (skips cross-review stage)
+- Partial failures (remaining ok members still produce verdict)
+- Session eviction when at capacity
+- Duplicate import guard + invalid session rejection
+- 409 conflict when running a non-created session
+
+**Test stats:** 62 tests · 0 failures · 126 expect() calls · P4: 36/39. Agent Runtime: 109/136.

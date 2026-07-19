@@ -6,7 +6,7 @@
 > **Core loop (~20 lines):** `LLM → tool call → execute → feed back → repeat`
 > **Total scope: 126 build items (P0-P5 + G1-G10 + M1-M8 + K1-K7) + 10 bonus gems (S1-S10) = 136 features`
 
-## 🔥 BUILD STATUS — Current Phase: P5 (Items #86-#101, G8, G10 ✅, K6)
+## 🔥 BUILD STATUS — Current Phase: P5 (Items #86-#101, G8, G10 ✅, K6, M6 ✅, M7 ✅)
 
 | Phase | Status | Items | Count | When |
 |-------|--------|-------|-------|------|
@@ -14,9 +14,9 @@
 | 🟡 P1 — Orchestration + Context + Error Recovery | **19/22 ✅ COMPLETE** | #12-#30 (M8, K1, K2 deferred) | 22 | **Complete** |
 | 🟢 P2 — Security + Manifests + Routing + Akari DM | **21/21 ✅ COMPLETE** | #31-#50, G9 | 21 | **Done** |
 | 🟢 P3 — Plugins + Blueprint + CLI + Streaming | **9/9 ✅ COMPLETE** | #51-#59 | 9 | **Done** |
-| 🔵 P4 — Advanced Features + RAG + Voice + GenUI | **33/39 ✅** (#60-#85 ✅ G1 ✅ G2 ✅ G3 ✅ G4 ✅ G5 ✅ G6 ✅ G7 ✅) | #60-#85, G1-G7, M3-M7, K7 | 39 | **Active** |
-| 🟣 P5 — Platform Infrastructure + Arena + NoCo | **17/19 ✅** | #86-#101, G8, G10, K6 | 19 | **In progress** |
-| | | **Total** | **122** | |
+| 🔵 P4 — Advanced Features + RAG + Voice + GenUI | **37/39 ✅** (#60-#85 ✅ G1 ✅ G2 ✅ G3 ✅ G4 ✅ G5 ✅ G6 ✅ G7 ✅ M4 ✅ M5 ✅ M6 ✅ M7 ✅) | #60-#85, G1-G7, M3-M7, K7 | 39 | **Active** |
+| 🟣 P5 — Platform Infrastructure + Arena + NoCo | **17/19 ✅** | #86-#101, G8, G10, K6 | 19 | **Active** |
+| | | **Total** | **123** | |
 
 > **Why P0 first:** Our 38 agents are fake. ALL downstream systems (Devil's Advocate, Incident Response, Marketing Engine, etc.) require real agents. Build the engine, then everything else runs on it.
 
@@ -728,23 +728,34 @@
   - **Source:** PHASE_3_GAP_ANALYSIS.md #152
   - **Status:** BUILT — 34/34 tests pass (25 engine + 9 route). ADR-005 written. Phase 4 review APPROVED. 
 
-- [ ] **M4. Codebase Knowledge Graph** (Graphify) — Auto-build a queryable knowledge graph from codebase. `git commit` hook re-indexes changed files. Agents can query code structure (classes, functions, dependencies) as a graph instead of reading files. Different from vector RAG — structured relationships.
-  - `server/knowledge/graphify/` — codebase indexer + graph query API
+- [x] **M4. Codebase Knowledge Graph** (Graphify) — Auto-build a queryable knowledge graph from codebase. `git commit` hook re-indexes changed files. Agents can query code structure (classes, functions, dependencies) as a graph instead of reading files. Different from vector RAG — structured relationships.
+  - `server/knowledge/graphify/` — types.ts, parser.ts, builder.ts, store.ts, query.ts, index.ts, routes/graphify.ts. 95 tests, 247 expect(), all passing.
   - **Priority:** P4 (builds on existing Knowledge System)
   - **Source:** PHASE_3_GAP_ANALYSIS.md #153
+  - **2026-07-19 fix:** Fixed reindex hang — stale lock file caused `withFileLockSync` infinite spin. Added stale lock detection (10s age-based) + hard timeout (30s) to `server/lib/FileLock.ts`.
 
-- [ ] **M5. Autonomous Research Agent** (autoresearch) — Agent that designs experiments, writes configs, runs A/B tests, analyzes results, and converges on optimal parameters — all without human intervention. Beyond #82 A/B Testing (which compares two configs) — this is full self-experimentation loop.
-  - `server/agents/advanced/research-agent.ts`
-  - **Priority:** P4 (needs #82 A/B Testing as foundation)
+- [x] **M5. Autonomous Research Agent** (autoresearch) — Agent that designs experiments, writes configs, runs A/B tests, analyzes results, and converges on optimal parameters — all without human intervention. Beyond #82 A/B Testing (which compares two configs) — this is full self-experimentation loop.
+  - `server/agents/advanced/research-agent.ts` — 528-line engine: `ResearchAgentEngine` class with program/config/run/experiment CRUD, 4 search strategies (grid/random/bayesian/evolutionary), parameter configs (float/integer/categorical), constraints, experiment lifecycle (designed→running→completed→failed→aborted), convergence detection, Bayesian optimization (GP-based acquisition), evolution (tournament selection + crossover + mutation + elitism), config & run CRUD, leaderboard, results/analysis/stats/health/export/import. Zod schemas for all types. Singleton `researchAgentEngine` export.
+  - `server/routes/research-agent.ts` — 12 Hono endpoints at `/api/research-agent` (programs, configs, runs, experiments, leaderboard, analyze, stats, health, export, import)
+  - `server/agents/index.ts` — barrel export (ResearchAgentEngine + 104 type exports)
+  - `server/index.ts` — route mount at `/api/research-agent`
+  - `server/agents/advanced/__tests__/research-agent.test.ts` — 52 tests all passing
+  - **Priority:** P4 (needs #82 A/B Testing as foundation) — **Built**
   - **Source:** PHASE_3_GAP_ANALYSIS.md #154
 
-- [ ] **M6. LLM Council Pattern** — 3-stage multi-model ensemble: Stage 1 (all models generate independently) → Stage 2 (agents cross-review each other's answers) → Stage 3 (chairman model synthesizes final verdict). Different from #61 Debate (judge picks winner) — council produces consensus through cross-review.
-  - `server/agents/advanced/llm-council.ts`
+- [x] **M6. LLM Council Pattern** — 3-stage multi-model ensemble: Stage 1 (all models generate independently) → Stage 2 (agents cross-review each other's answers) → Stage 3 (chairman model synthesizes final verdict). Different from #61 Debate (judge picks winner) — council produces consensus through cross-review.
+  - `server/agents/advanced/llm-council.ts` — CouncilEngine (597 lines), 3-stage pipeline, session CRUD, runSession in-place, analysis, leaderboard, stats/health, export/import. Zod schemas for all types.
+  - `server/routes/llm-council.ts` — 10+ Hono endpoints at `/api/llm-council`
+  - `server/agents/index.ts` — barrel export (councilEngine + all types)
+  - `server/index.ts` — route mount at `/api/llm-council`
+  - `server/agents/advanced/__tests__/llm-council.test.ts` — 62 tests, 126 expects, all passing
   - **Priority:** P4 (alongside #61 Agent Debate Engine)
   - **Source:** PHASE_3_GAP_ANALYSIS.md (#151/#152 references)
 
-- [ ] **M7. RAG Failure Diagnostics** — Monitoring layer over G3 Advanced RAG that detects when retrieval is failing and diagnoses why: bad chunks, low similarity, wrong database selected, query drift. Auto-switches retrieval strategy when failure detected.
-  - `server/agents/advanced/rag-diagnostics.ts`
+- [x] **M7. RAG Failure Diagnostics** — Monitoring layer over G3 Advanced RAG that detects when retrieval is failing and diagnoses why: bad chunks, low similarity, wrong database selected, query drift. Auto-switches retrieval strategy when failure detected.
+  - `server/agents/advanced/rag-diagnostics.ts` — RagDiagnosticsEngine + 7 detectors (zero_recall, low_similarity, quality_degradation, high_latency, routing_error, convergence_failure, dead_chunk) + CRUD + stats/health + export/import + auto-remediation + singleton
+  - `server/routes/rag-diagnostics.ts` — 11 Hono REST endpoints at `/api/rag-diagnostics`
+  - `server/agents/advanced/__tests__/rag-diagnostics.test.ts` — 61 tests, 0 failures, all passing
   - **Priority:** P4 (alongside G3 Advanced RAG Patterns)
   - **Source:** AWESOME doc System C sub-pattern
 
@@ -842,11 +853,11 @@
 | 🥇 | 🟡 P1 | Orchestration + Context | #12-#30 + M8 + K1, K2 (22 items) | **19/22 ✅ DONE** | **Done** |
 | 🥈 | 🟠 P2 | Security + Manifests + Routing | #31-#50 + G9 + M2 + K3, K5 (24 items) | **21/21 ✅ DONE** | **Done** |
 | 🥉 | 🟢 P3 | Plugins + Blueprint + CLI | #51-#59 + M1 + K4 (11 items) | **10/10 ✅ DONE** | **Done** |
-| 🏅 | 🔵 P4 | Advanced Features | #60-#85 + G1-G7 + M3-M7 + K7 (39 items) | **33/39 ✅ Active** (#60-#85 + G1-G7 built) | In progress |
+| 🏅 | 🔵 P4 | Advanced Features | #60-#85 + G1-G7 + M3-M7 + K7 (39 items) | **36/39 ✅ Active** (#60-#85 + G1-G7 + M4 + M5 + M6 built) | In progress |
 | 🎯 | 🟣 P5 | Platform Infrastructure | #86-#101 + G8, G10 + K6 (19 items) | **17/19 ✅ Active** (#86, #88-#101, G8, G10 built) | In progress |
-| | | **Build List Total** | **136 items** | **107/136 built (79%)** | |
+| | | **Build List Total** | **136 items** | **109/136 built (80%)** | |
 | | 🎁 BONUS | Reference Gems | S1-S10 (10 items) | Reference only | |
-| | | **Grand Total** | **136 features** | **107/136 (79%)** | |
+| | | **Grand Total** | **136 features** | **109/136 (80%)** | |
 
 ### Phase Distribution
 
@@ -856,9 +867,9 @@
 | P1 | 19 | 0 | 1 (M8) | 2 (K1, K2) | **22** | **19** | ✅ (3 deferred) |
 | P2 | 20 | 1 (G9) | 1 (M2) | 2 (K3, K5) | **24** | **21** | ✅ |
 | P3 | 9 | 0 | 1 (M1) | 1 (K4) | **11** | **10** | ✅ |
-| P4 | 26 | 7 (G1-G7) | 5 (M3-M7) | 1 (K7) | **39** | **33** | Active |
+| P4 | 26 | 7 (G1-G7) | 5 (M3-M7) | 1 (K7) | **39** | **35** | Active |
 | P5 | 16 | 2 (G8, G10) | 0 | 1 (K6) | **19** | **17** | Active |
-| **Total** | **101** | **10** | **8** | **7** | **126** | **107** | **85%** |
+| **Total** | **101** | **10** | **8** | **7** | **126** | **109** | **87%** |
 
 ---
 
