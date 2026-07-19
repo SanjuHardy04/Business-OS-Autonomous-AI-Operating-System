@@ -3,8 +3,8 @@ import {
   Home, DollarSign, LayoutGrid, Cpu, CheckSquare,
   Power, CreditCard, BarChart3, ShieldAlert, FlaskConical,
   Shield, FileText, AlertTriangle, Plus, Settings as SettingsIcon, X, LogOut, ChevronRight,
-  ChevronLeft, PanelLeftOpen, Scale, Gavel, Radio, LayoutDashboard, GitBranch, ScrollText, UserCheck,
-  TrendingUp, Brain, Beaker, Microscope, Activity, Terminal, Plug, BookOpen, Swords, MessageSquare,
+  ChevronLeft, PanelLeftOpen, Scale, Gavel, Radio,   LayoutDashboard, GitBranch, ScrollText, UserCheck,
+  TrendingUp, Brain, Beaker, Microscope, Activity, Terminal, Plug, BookOpen, Swords, MessageSquare, Kanban,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -42,6 +42,7 @@ const NAV_SECTIONS = [
     items: [
       { id: 'approvals', label: 'Approval System', icon: UserCheck },
       { id: 'approval-dashboard', label: 'Approval Dashboard', icon: ShieldAlert },
+      { id: 'review-board', label: 'Review Board', icon: Kanban },
       { id: 'sops', label: 'SOP Engine', icon: FileText },
       { id: 'governance', label: 'Governance', icon: Shield },
       { id: 'priority', label: 'Priority System', icon: Gavel },

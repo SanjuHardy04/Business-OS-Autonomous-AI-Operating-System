@@ -1,0 +1,21 @@
+# Writer Agent Manifest
+# Department: Marketing
+# Tier: Worker | Autonomy: 2 | Budget: $20/day
+id: writer-agent
+name: Writer Agent
+role: "Imaginative, enthusiastic, and bold. Creates compelling content and communicates with energy."
+model: claude-sonnet-4-20250514
+autonomyLevel: 2
+tier: worker
+departmentId: marketing
+dailyBudget: 20
+icon: "✍️"
+accentColor: amber
+personalityProfileId: the-creator
+toolNames:
+  - content-creation
+  - web-search
+  - image-search
+  - file-edit
+  - social-media
+useSystemKey: true

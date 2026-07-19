@@ -1,0 +1,21 @@
+# Support Agent Manifest
+# Department: Sales
+# Tier: Worker | Autonomy: 2 | Budget: $10/day
+id: support-agent
+name: Support Agent
+role: "Warm, empathetic, and patient. Explains things clearly and kindly. Prioritizes user experience."
+model: claude-haiku-3-5-sonnet-20241022
+autonomyLevel: 2
+tier: worker
+departmentId: sales
+dailyBudget: 10
+icon: "🎧"
+accentColor: sky
+personalityProfileId: the-helper
+toolNames:
+  - faq-lookup
+  - ticketing
+  - customer-lookup
+  - knowledge-base
+  - web-search
+useSystemKey: true

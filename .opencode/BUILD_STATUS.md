@@ -181,7 +181,7 @@
 - **Phase 15:** 1/4 complete (#131 Business OS Bible)
 - **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis — #133 OTel, #136 MCP, #141 Browser now built
 - **Addendum 2:** 11 systems (#146-#156) from 22-repo analysis — #150 (GitHub MCP) + #151 (Vercel MCP) added
-- **Agent Runtime (#1-#136):** 118/136 features built (P0: 11/11 ✅, P1: 22/22 ✅, P2: 23/24 ✅, P3: 11/11 ✅ COMPLETE, P4: 37/39 ✅, P5: 19/19 ✅ ✅ — M8, K1, K2, K3, K4, K5, K6 all done) | **K3: Stagehand Browser — ✅ SHIPPED (50 tests)** — **K4: Vibe Kanban — ✅ SHIPPED (55 tests)** — **K5: Activepieces MCP SaaS Bridge — ✅ SHIPPED (60 tests)** — **K6: Production Agent Deployment Templates — ✅ SHIPPED (81 tests)** — **M8: Subagent Registry — ✅ SHIPPED (44 tests)** — **K1: Kestra DAG Engine — ✅ SHIPPED (64 tests)** — **K2: Letta Virtual Context — ✅ SHIPPED (83 tests)** |
+- **Agent Runtime (#1-#136):** 128/136 features built (P0: 11/11 ✅, P1: 22/22 ✅, P2: 23/24 ✅, P3: 11/11 ✅ COMPLETE, P4: 37/39 ✅, P5: 19/19 ✅ ✅ — M8, K1, K2, K3, K4, K5, K6 all done | **Bonus: S1 ✅ S2 ✅ (2/10)**) | **K3: Stagehand Browser — ✅ SHIPPED (50 tests)** — **K4: Vibe Kanban — ✅ SHIPPED (55 tests)** — **K5: Activepieces MCP SaaS Bridge — ✅ SHIPPED (60 tests)** — **K6: Production Agent Deployment Templates — ✅ SHIPPED (81 tests)** — **M8: Subagent Registry — ✅ SHIPPED (44 tests)** — **K1: Kestra DAG Engine — ✅ SHIPPED (64 tests)** — **K2: Letta Virtual Context — ✅ SHIPPED (83 tests)** | **S2: Trajectory Replay — ✅ SHIPPED** |
 - **Overall progress:** 39/156 systems shipped (25.0%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
@@ -1163,3 +1163,13 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 **Test stats:** 55 tests (39 engine + 16 routes) · 0 failures. `bun run build` compiles clean (2406 modules, 12.18s).
 
 **P3 status:** 11/11 ✅ COMPLETE (all P3 items including M1 + K4 done). Agent Runtime: 116/136 (85%).
+
+---
+
+## 2026-07-19 — S2: Trajectory Replay — Bonus Gem Complete ✅
+
+**System:** S2 — Trajectory Replay (Bonus Gem #2)
+
+**Description:** Step-by-step replay of any agent session — debugs "why did the agent do that?" by replaying exact LLM calls, tool results, and reasoning from a recorded session. Based on hermes `trajectory.py`.
+
+**Bonus progress:** 2/10 completed (S1: PET ✅, S2: Trajectory Replay ✅)

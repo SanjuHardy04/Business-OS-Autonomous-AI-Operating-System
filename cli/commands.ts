@@ -2,6 +2,7 @@ import { CliRegistry, cliRegistry, type CliCommand } from './registry';
 import { agentConfigStore } from '../server/agents/agent-config-store';
 import { blueprintSystem } from '../server/agents/blueprint';
 import { petEngine } from '../server/agents/pet/pet-engine';
+import { trajectoryEngine } from '../server/agents/advanced/trajectory-engine';
 import { readFileSync, existsSync } from 'fs';
 import { renderHelp, completions } from './completion';
 
@@ -165,11 +166,115 @@ const petImportCmd: CliCommand = {
   },
 };
 
+const trajectoryListCmd: CliCommand = {
+  name: 'trajectory-list',
+  description: 'List recorded agent trajectories',
+  usage: 'aethos trajectory-list [--agentId id] [--limit n] [--text search]',
+  args: [],
+  run: async (_args, flags) => {
+    const result = trajectoryEngine.listTrajectories({
+      agentId: typeof flags.agentId === 'string' ? flags.agentId : undefined,
+      text: typeof flags.text === 'string' ? flags.text : undefined,
+      limit: typeof flags.limit === 'string' ? parseInt(flags.limit, 10) : 20,
+      offset: typeof flags.offset === 'string' ? parseInt(flags.offset, 10) : 0,
+    });
+    if (result.total === 0) return { code: 0, output: 'No trajectories recorded.' };
+    const lines = result.trajectories.map(t =>
+      `  ${t.id.slice(0, 8)}  ${t.agentId.padEnd(16)} ${t.stats.totalEvents.toString().padStart(3)} events  ${t.task.slice(0, 40)}`
+    );
+    return { code: 0, output: `Trajectories (${result.total}):\n${lines.join('\n')}` };
+  },
+};
+
+const trajectoryGetCmd: CliCommand = {
+  name: 'trajectory-get',
+  description: 'Show a single trajectory by id',
+  usage: 'aethos trajectory-get <id>',
+  args: [{ name: 'id', required: true, description: 'Trajectory id' }],
+  run: async args => {
+    const t = trajectoryEngine.getTrajectory(args.id);
+    if (!t) return { code: 1, output: `Trajectory "${args.id}" not found` };
+    return { code: 0, output: JSON.stringify(t, null, 2) };
+  },
+};
+
+const trajectoryReplayCmd: CliCommand = {
+  name: 'trajectory-replay',
+  description: 'Replay a trajectory step by step',
+  usage: 'aethos trajectory-replay <id> [--auto] [--speed n]',
+  args: [{ name: 'id', required: true, description: 'Trajectory id' }],
+  run: async (args, flags) => {
+    const t = trajectoryEngine.getTrajectory(args.id);
+    if (!t) return { code: 1, output: `Trajectory "${args.id}" not found` };
+
+    const mode = flags.auto === true ? 'auto' : 'step';
+    const speed = typeof flags.speed === 'string' ? parseFloat(flags.speed) : 1;
+    const result = trajectoryEngine.createReplaySession(args.id, mode, speed);
+    if (!result) return { code: 1, output: 'Failed to create replay session' };
+
+    const { session } = result;
+    let outputLines = [`Replaying trajectory ${args.id.slice(0, 8)} — ${t.events.length} events (${mode} mode)\n`];
+    const allSteps = trajectoryEngine.replayAuto(session.id) ?? [];
+    for (const step of allSteps) {
+      const label = `[${step.currentPosition}/${step.totalEvents}] ${step.event.type}`;
+      const detail = JSON.stringify(step.event.data).slice(0, 120);
+      outputLines.push(`  ${label.padEnd(30)} ${detail}`);
+    }
+    outputLines.push(`\n✓ Replay complete`);
+    return { code: 0, output: outputLines.join('\n') };
+  },
+};
+
+const trajectoryExportCmd: CliCommand = {
+  name: 'trajectory-export',
+  description: 'Export a trajectory as JSON to a file',
+  usage: 'aethos trajectory-export <id> [--output file.json]',
+  args: [{ name: 'id', required: true, description: 'Trajectory id' }],
+  run: async (args, flags) => {
+    const t = trajectoryEngine.getTrajectory(args.id);
+    if (!t) return { code: 1, output: `Trajectory "${args.id}" not found` };
+    const json = JSON.stringify(t, null, 2);
+    if (typeof flags.output === 'string' && flags.output) {
+      const { writeFileSync } = await import('fs');
+      writeFileSync(flags.output, json, 'utf-8');
+      return { code: 0, output: `Trajectory exported to ${flags.output}` };
+    }
+    return { code: 0, output: json };
+  },
+};
+
+const trajectoryDeleteCmd: CliCommand = {
+  name: 'trajectory-delete',
+  description: 'Delete a trajectory by id',
+  usage: 'aethos trajectory-delete <id>',
+  args: [{ name: 'id', required: true, description: 'Trajectory id' }],
+  run: async args => {
+    const deleted = trajectoryEngine.deleteTrajectory(args.id);
+    if (!deleted) return { code: 1, output: `Trajectory "${args.id}" not found` };
+    return { code: 0, output: `Trajectory ${args.id.slice(0, 8)} deleted` };
+  },
+};
+
+const trajectoryHealthCmd: CliCommand = {
+  name: 'trajectory-health',
+  description: 'Show trajectory engine health',
+  usage: 'aethos trajectory-health',
+  args: [],
+  run: () => {
+    const h = trajectoryEngine.getHealth();
+    return { code: 0, output: `Trajectory Engine: ${h.status}
+  Trajectories: ${h.trajectoryCount}
+  Total events: ${h.totalEvents}
+  Oldest:      ${h.oldestTrajectory ? h.oldestTrajectory.slice(0, 8) : 'N/A'}
+  Newest:      ${h.newestTrajectory ? h.newestTrajectory.slice(0, 8) : 'N/A'}` };
+  },
+};
+
 let registryRef: CliRegistry = cliRegistry;
 
 export function registerAgentCommands(registry: CliRegistry = cliRegistry): void {
   registryRef = registry;
-  for (const cmd of [agentsCmd, startCmd, statusCmd, deployCmd, snapshotCmd, gcCmd, helpCmd, completeCmd, petExportCmd, petImportCmd]) {
+  for (const cmd of [agentsCmd, startCmd, statusCmd, deployCmd, snapshotCmd, gcCmd, helpCmd, completeCmd, petExportCmd, petImportCmd, trajectoryListCmd, trajectoryGetCmd, trajectoryReplayCmd, trajectoryExportCmd, trajectoryDeleteCmd, trajectoryHealthCmd]) {
     registry.register(cmd);
   }
 }

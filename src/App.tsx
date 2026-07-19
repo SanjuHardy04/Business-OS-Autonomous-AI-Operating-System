@@ -47,6 +47,7 @@ import { OrchestratorPage } from './components/OrchestratorPage';
 import { DepartmentInstructions } from './components/DepartmentInstructions';
 import { ApprovalDashboard } from './components/agents/ApprovalDashboard';
 import { AgentHealthDashboard } from './components/AgentHealthDashboard';
+import { ReviewBoard } from './components/agents/ReviewBoard';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ShieldCheck, Bell, X } from 'lucide-react';
@@ -536,6 +537,12 @@ function AppContent() {
         {activeView === 'approval-dashboard' && (
           <ErrorBoundary>
             <ApprovalDashboard />
+          </ErrorBoundary>
+        )}
+
+        {activeView === 'review-board' && (
+          <ErrorBoundary>
+            <ReviewBoard />
           </ErrorBoundary>
         )}
 

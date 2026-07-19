@@ -1,0 +1,13 @@
+{
+  "archetype": "support",
+  "rateLimit": 60,
+  "maxTokensPerRequest": 2048,
+  "maxConcurrentRequests": 10,
+  "allowedDomains": ["*"],
+  "blockedPatterns": [],
+  "requireApproval": false,
+  "maxContextWindow": 128000,
+  "requestTimeoutMs": 30000,
+  "allowExternalData": true,
+  "requireHumanReviewForActions": ["refund", "delete-account", "modify-pii", "escalate"]
+}

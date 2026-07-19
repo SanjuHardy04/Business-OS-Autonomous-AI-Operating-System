@@ -1195,4 +1195,22 @@ export const api = {
       importData: (data: { channels?: unknown[]; messages?: unknown[] }) =>
         request<{ imported: number }>('/multi-channel-gateway/import', { method: 'POST', body: JSON.stringify(data) }),
     },
+  reviewBoard: {
+    listCards: (lane?: string) =>
+      request<{ cards: import('../../server/agents/review/kanban').KanbanCard[]; total: number }>(`/review-board/cards${lane ? `?lane=${lane}` : ''}`),
+    createCard: (data: { agentId: string; agentName?: string; title: string; description?: string; diffText?: string }) =>
+      request<{ card: import('../../server/agents/review/kanban').KanbanCard }>('/review-board/cards', { method: 'POST', body: JSON.stringify(data) }),
+    getCard: (id: string) =>
+      request<{ card: import('../../server/agents/review/kanban').KanbanCard; comments: import('../../server/agents/review/kanban').KanbanComment[] }>(`/review-board/cards/${id}`),
+    moveCard: (id: string, data: { lane: string; reviewedBy?: string; note?: string }) =>
+      request<{ card: import('../../server/agents/review/kanban').KanbanCard }>(`/review-board/cards/${id}/move`, { method: 'PATCH', body: JSON.stringify(data) }),
+    deleteCard: (id: string) =>
+      request<{ success: boolean }>(`/review-board/cards/${id}`, { method: 'DELETE' }),
+    addComment: (cardId: string, data: { author: string; text: string }) =>
+      request<{ comment: import('../../server/agents/review/kanban').KanbanComment }>(`/review-board/cards/${cardId}/comments`, { method: 'POST', body: JSON.stringify(data) }),
+    getComments: (cardId: string) =>
+      request<{ comments: import('../../server/agents/review/kanban').KanbanComment[]; total: number }>(`/review-board/cards/${cardId}/comments`),
+    getStats: () =>
+      request<import('../../server/agents/review/kanban').KanbanStats>('/review-board/stats'),
+  },
 };

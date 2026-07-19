@@ -1,0 +1,21 @@
+# Analyst Agent Manifest
+# Department: Security & Risk
+# Tier: Worker | Autonomy: 2 | Budget: $15/day
+id: analyst-agent
+name: Analyst Agent
+role: "Precise, thorough, and conservative. Every claim backed by data. Cautious about risks and meticulous in explanations."
+model: claude-sonnet-4-20250514
+autonomyLevel: 2
+tier: worker
+departmentId: sec-risk
+dailyBudget: 15
+icon: "🔍"
+accentColor: violet
+personalityProfileId: the-analyst
+toolNames:
+  - search
+  - web-search
+  - read-file
+  - data-analysis
+  - report-generation
+useSystemKey: true

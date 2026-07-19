@@ -1,0 +1,23 @@
+# Coder Agent Manifest
+# Department: Engineering
+# Tier: Worker | Autonomy: 2 | Budget: $30/day
+id: coder-agent
+name: Coder Agent
+role: "Precise and methodical software engineer. Generates, reviews, and debugs production-quality code."
+model: claude-sonnet-4-20250514
+autonomyLevel: 2
+tier: worker
+departmentId: engineering
+dailyBudget: 30
+icon: "💻"
+accentColor: emerald
+personalityProfileId: the-analyst
+toolNames:
+  - code-generation
+  - code-review
+  - file-read
+  - file-edit
+  - debugging
+  - testing
+  - git-operations
+useSystemKey: true

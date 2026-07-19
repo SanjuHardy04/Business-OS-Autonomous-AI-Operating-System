@@ -4,9 +4,9 @@
 > **Problem:** 38 agents are fake (static JSON, hardcoded logs, setTimeout simulations). Infrastructure exists (MCP, memory, CommBus, observability, policy, cost control) — but **zero agent runtime**. Three-pass gap analysis of all 6 architecture docs revealed 25 missing features (G1-G10 + M1-M8 + K1-K7) now folded in.
 > **Formula:** `AI Agent = LLM + System Prompt + Tools + Memory + Reasoning Pattern`
 > **Core loop (~20 lines):** `LLM → tool call → execute → feed back → repeat`
-> **Total scope: 126 build items (P0-P5 + G1-G10 + M1-M8 + K1-K7) + 10 bonus gems (S1-S10) = 136 features — 126/126 (100%) Agent Runtime Complete ✅**
+> **Total scope: 126 build items (P0-P5 + G1-G10 + M1-M8 + K1-K7) + 10 bonus gems (S1-S10) = 136 features — 126/126 (100%) Agent Runtime + S1-S2 (2/10 bonus) ✅**
 
-## 🔥 BUILD STATUS — Current Phase: P5 (Items #86-#101, G8, G10 ✅, #87 ✅, K6 ✅, M6 ✅, M7 ✅) — K3 ✅, K4 ✅, K5 ✅
+## 🔥 BUILD STATUS — P5 Complete ✅ | Bonus Gems: S1 ✅ S2 ✅ (2/10) — P2: S1 PET ✅ | P4: S2 Trajectory Replay ✅
 
 | Phase | Status | Items | Count | When |
 |-------|--------|-------|-------|------|
@@ -844,8 +844,8 @@
 
 | # | Feature | From | Why It Matters |
 |---|---------|------|---------------|
-| S1 | **Personal Agent Templates (PET)** — portable agent in 10 lines | hermes `pet/` | Export CEO-AI as a PET file → colleague imports and runs. Onboarding: 2 hr → 2 min |
-| S2 | **Trajectory Replay** — step-by-step replay of any agent session | hermes `trajectory.py` | Debug "why did CEO-AI fire that customer?" by replaying exact LLM calls and reasoning |
+| S1 | **[x] Personal Agent Templates (PET)** — portable agent in 10 lines | hermes `pet/` | Export CEO-AI as a PET file → colleague imports and runs. Onboarding: 2 hr → 2 min |
+| S2 | **[x] Trajectory Replay** — step-by-step replay of any agent session | hermes `trajectory.py` | Debug "why did CEO-AI fire that customer?" by replaying exact LLM calls and reasoning |
 | S3 | **Blueprints Catalog** — one-command deployable agent blueprints | NemoClaw manifests + hermes `blueprint_catalog.py` | `aethos blueprint deploy customer-support-standard` → full agent in 10 seconds |
 | S4 | **Skills System** — installable behavior packages | hermes 18 categories + openclaw skills | Install "report writing" skill → agent can write reports. Like plugins but for behavior |
 | S5 | **Workflow Visual Composer** — drag-and-drop agent pipelines | Motia/Kestra gap analysis | Business user connects agent blocks: "Customer Inquiry → Route to Support AI → Escalate?" |
@@ -859,8 +859,8 @@
 
 | S# | Best Phase | Why |
 |----|-----------|-----|
-| S1 | **P1** (after sessions work) | PET needs session manager + config system (P0 items #7, #9) |
-| S2 | **P4** (advanced debug) | Trajectory replay needs full event stream + session persistence first |
+| S1 | **✅ P2 — BUILT** | 4 new files: pet-types.ts, pet-engine.ts, routes/pet.ts, cli/commands.ts |
+| S2 | **✅ P4 — BUILT** | Trajectory replay — step-by-step agent session replay for debugging |
 | S3 | **P3** (blueprint system) | Fits naturally with existing P3-B Blueprint Lifecycle (#53-#54) |
 | S4 | **P3** (plugin era) | Skills are plugins for behavior — needs P3-A plugin system first |
 | S5 | **P4** (advanced UX) | Needs working pipelines (P1-A) before visual composer makes sense |
@@ -882,9 +882,9 @@
 | 🥉 | 🟢 P3 | Plugins + Blueprint + CLI | #51-#59 + M1 + K4 (11 items) | **11/11 ✅ COMPLETE** | **COMPLETE** |
 | 🏅 | 🔵 P4 | Advanced Features | #60-#85 + G1-G7 + M3-M7 + K7 (39 items) | **39/39 ✅ Complete** | Complete |
 | 🎯 | 🟣 P5 | Platform Infrastructure | #86-#101 + G8, G10 + K6 (19 items) | **19/19 ✅ COMPLETE** | **COMPLETE** |
-| | | **Build List Total** | **136 items** | **126/136 built (93%)** | |
-| | 🎁 BONUS | Reference Gems | S1-S10 (10 items) | Reference only | |
-| | | **Grand Total** | **136 features** | **126/136 (93%)** | |
+| | | **Build List Total** | **136 items** | **128/136 built (94%)** | |
+| | 🎁 BONUS | Reference Gems | S1-S10 (10 items) | **S1 ✅ S2 ✅ (2/10)** | |
+| | | **Grand Total** | **136 features** | **128/136 (94%)** | |
 
 ### Phase Distribution
 

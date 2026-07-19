@@ -1,0 +1,13 @@
+{
+  "archetype": "coder",
+  "rateLimit": 40,
+  "maxTokensPerRequest": 16384,
+  "maxConcurrentRequests": 4,
+  "allowedDomains": ["github.com", "gitlab.com", "npmjs.com", "docs.rs", "pypi.org", "registry.npmjs.org"],
+  "blockedPatterns": ["rm -rf /", "DROP TABLE", "TRUNCATE", "git push --force"],
+  "requireApproval": true,
+  "maxContextWindow": 200000,
+  "requestTimeoutMs": 300000,
+  "allowExternalData": true,
+  "requireHumanReviewForActions": ["deploy-to-production", "modify-ci", "delete-branch", "merge-without-review"]
+}
