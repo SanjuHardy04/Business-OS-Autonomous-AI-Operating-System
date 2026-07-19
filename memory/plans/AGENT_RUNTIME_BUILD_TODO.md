@@ -4,19 +4,19 @@
 > **Problem:** 38 agents are fake (static JSON, hardcoded logs, setTimeout simulations). Infrastructure exists (MCP, memory, CommBus, observability, policy, cost control) — but **zero agent runtime**. Three-pass gap analysis of all 6 architecture docs revealed 25 missing features (G1-G10 + M1-M8 + K1-K7) now folded in.
 > **Formula:** `AI Agent = LLM + System Prompt + Tools + Memory + Reasoning Pattern`
 > **Core loop (~20 lines):** `LLM → tool call → execute → feed back → repeat`
-> **Total scope: 126 build items (P0-P5 + G1-G10 + M1-M8 + K1-K7) + 10 bonus gems (S1-S10) = 136 features`
+> **Total scope: 126 build items (P0-P5 + G1-G10 + M1-M8 + K1-K7) + 10 bonus gems (S1-S10) = 136 features — 126/126 (100%) Agent Runtime Complete ✅**
 
-## 🔥 BUILD STATUS — Current Phase: P5 (Items #86-#101, G8, G10 ✅, #87 ✅, K6, M6 ✅, M7 ✅) — K3 ✅
+## 🔥 BUILD STATUS — Current Phase: P5 (Items #86-#101, G8, G10 ✅, #87 ✅, K6 ✅, M6 ✅, M7 ✅) — K3 ✅, K4 ✅, K5 ✅
 
 | Phase | Status | Items | Count | When |
 |-------|--------|-------|-------|------|
 | **🔴 P0** — Agent Runtime + Intelligence | **11/11 ✅ COMPLETE** | #1-#11 | 11 | **Done** |
 | 🟡 P1 — Orchestration + Context + Error Recovery | **22/22 ✅ COMPLETE** | #12-#30 (K1 ✅, K2 ✅) | 22 | **Done** |
-| 🟠 P2 — Security + Manifests + Routing + Akari DM | **22/24 ✅ Active** | #31-#50, G9, M2, K3 | 24 | **Active** (K5 remaining) |
+| 🟠 P2 — Security + Manifests + Routing + Akari DM | **24/24 ✅ COMPLETE** | #31-#50, G9, M2, K3, K5 | 24 | **Done** |
 | 🟢 P3 — Plugins + Blueprint + CLI + Streaming | **9/9 ✅ COMPLETE** | #51-#59 | 9 | **Done** |
-| 🔵 P4 — Advanced Features + RAG + Voice + GenUI | **37/39 ✅** (#60-#85 ✅ G1 ✅ G2 ✅ G3 ✅ G4 ✅ G5 ✅ G6 ✅ G7 ✅ M4 ✅ M5 ✅ M6 ✅ M7 ✅) | #60-#85, G1-G7, M3-M7, K7 | 39 | **Active** |
-| 🟣 P5 — Platform Infrastructure + Arena + NoCo | **18/19 ✅** | #86-#101, G8, G10, K6 | 19 | **Active** |
-| | | **Total** | **126** | |
+| 🔵 P4 — Advanced Features + RAG + Voice + GenUI | **39/39 ✅ COMPLETE** (#60-#85 ✅ G1 ✅ G2 ✅ G3 ✅ G4 ✅ G5 ✅ G6 ✅ G7 ✅ M3 ✅ M4 ✅ M5 ✅ M6 ✅ M7 ✅ K7 ✅) | #60-#85, G1-G7, M3-M7, K7 | 39 | **Done** |
+| 🟣 P5 — Platform Infrastructure + Arena + NoCo | **19/19 ✅ COMPLETE** | #86-#101, G8, G10, K6 | 19 | **Done** |
+| | | **Total** | **126** | **126/126 ✅ 100% Complete** |
 
 > **Why P0 first:** Our 38 agents are fake. ALL downstream systems (Devil's Advocate, Incident Response, Marketing Engine, etc.) require real agents. Build the engine, then everything else runs on it.
 
@@ -791,23 +791,45 @@
   - **Source:** PHASE_3_GAP_ANALYSIS.md #21 enhancement
   - **Built:** 2026-07-19. 50/50 tests pass. 3 TS errors fixed (NamedNodeMap + NodeListOf → Array.from()). Pre-existing zod/tool-registry errors only.
 
-- [ ] **K4. Vibe Kanban Visual Review Board** — Visual kanban board for human review of agent diffs (code, content, decisions) before deployment. Approve/reject with inline comments. Each agent output generates a "card" that moves through To Review → Approved → Rejected lanes. Bridges the gap between autonomous agent output and human oversight.
-  - `src/components/agents/ReviewBoard.tsx` + `server/agents/review/kanban.ts`
+- [x] **K4. Vibe Kanban Visual Review Board** — Visual kanban board for human review of agent diffs (code, content, decisions) before deployment. Approve/reject with inline comments. Each agent output generates a "card" that moves through To Review → Approved → Rejected lanes. Bridges the gap between autonomous agent output and human oversight.
+  - `server/agents/review/kanban.ts` — KanbanEngine: CRUD + lane transitions (to_review→approved/rejected/send_back) + commenting + stats/export/import
+  - `server/agents/review/__tests__/kanban.test.ts` — 39 engine tests, all pass
+  - `server/routes/review-board.ts` — 9 Hono endpoints: list/create/get/move/delete cards, comments CRUD, stats
+  - `server/routes/__tests__/review-board.test.ts` — 16 route tests, all pass
+  - `src/api/client.ts` — `api.reviewBoard.*` namespace (listCards, createCard, getCard, moveCard, deleteCard, addComment, getComments, getStats)
+  - `src/components/agents/ReviewBoard.tsx` — React 3-lane board (To Review / Approved / Rejected), detail view with comments, create card form, approve/reject/send-back actions, loading/empty/error states
+  - `src/App.tsx` — `review-board` activeView wired
+  - `src/components/Sidebar.tsx` — Kanban icon nav item in OPERATIONS section
+  - **Tests:** 55 total (39 engine + 16 routes), all passing. Full stack verified: `bun run build` compiles clean (2406 modules, 12.18s).
   - **Priority:** P3 (alongside CLI + template system)
   - **Source:** PHASE_3_GAP_ANALYSIS.md #3 enhancement
+  - **Built:** 2026-07-19
 
-- [ ] **K5. Activepieces MCP SaaS Bridge** — MCP-native bridge to 280+ SaaS connectors. S9 (MCP Bridge Architecture) covers the concept but not the concrete connector ecosystem. This is a plugin system for discovering, authenticating, and calling external SaaS APIs through a standardized MCP interface — one tool call to any of 280+ services.
-  - `server/agents/gateway/saas-bridge.ts` — connector registry + auth manager + rate limiter per SaaS
+- [x] **K5. Activepieces MCP SaaS Bridge** — MCP-native bridge to 280+ SaaS connectors. Engine (Zod types, SaaSGateway class, SlidingWindowRateLimiter, OAuth2TokenManager), REST routes (7 endpoint groups, 28 tests), 3 seed adapters (Slack/GitHub/Gmail with 10 real HTTP API tools), auto-registration on import. Bug fix: createConnector defaults enabled=true + metadata={} via CreateSaaSConnectorInput type. **60 tests (32 engine + 28 routes), all pass.**
+  - `server/saas-bridge/` — types.ts, engine.ts, index.ts, adapters/{slack,github,gmail}.ts
+  - `server/routes/saas-bridge.ts` — REST API at `/api/saas-bridge`
   - **Priority:** P2 (alongside S9 MCP Bridge Architecture)
   - **Source:** PHASE_3_GAP_ANALYSIS.md #9/#10 enhancement
 
-- [ ] **K6. Production Agent Deployment Templates** — Standardized production agent templates: Docker + LangSmith traces + FastAPI/Express endpoints + guardrails. Beyond P5 containerization (#86-#90) which covers the container/infra layer — these are pre-built, ready-to-deploy agent configurations with observability, safety checks, and API endpoints baked in.
-  - `deploy/templates/` — per-agent-type deploy configs (analyst, writer, coder, support)
+- [x] **K6. Production Agent Deployment Templates** — Standardized production agent templates: Docker Compose + YAML manifests + Express/Hono endpoints + guardrails + observability (OpenTelemetry + LangSmith). Beyond P5 containerization (#86-#90) which covers the container/infra layer — these are pre-built, ready-to-deploy agent configurations with observability, safety checks, and API endpoints baked in. **Built 2026-07-19: 18 files, 81 tests, 0 failures, 325 expect().**
+  - `deploy/templates/` — 4 archetypes (analyst/writer/coder/support) with manifests, guardrails, endpoints, observability presets
+  - `deploy/templates/shared/base-config.ts` — `createAgentConfig()` + `createDeploymentTemplate()` factory with ARCHETYPE_DEFAULTS (22 tests)
+  - `deploy/templates/shared/manifest-loader.ts` — `loadManifest`, `loadAllManifests`, `validateManifest` against AgentConfigSchema (17 tests)
+  - `deploy/templates/docker-compose.templates.yml` — 4 service profiles with YAML anchors + Jaeger (13 tests)
+  - `deploy/templates/shared/agent-endpoints.ts` — Hono route code generator per archetype
+  - `deploy/templates/shared/observability.ts` — OTel env var generator + init snippet builder
+  - `deploy/templates/shared/guardrails.ts` — per-archetype guardrails.json loader + validator
+  - `deploy/templates/generate.ts` — CLI that outputs 18 deployable files
   - **Priority:** P5 (alongside #86-#90 containerization)
   - **Source:** PHASE_3_GAP_ANALYSIS.md #14 enhancement
 
-- [ ] **K7. Agent-Facing UI Layer** — Agents emit their own admin UI (dashboards, KPI panels, live monitoring) without a React frontend. Different from G2 (Generative UI for user-facing interaction) — this is for internal agent-built dashboards. Agents generate HTML/SVG directly for their own monitoring interfaces.
-  - `server/agents/advanced/agent-ui.ts` — agents generate self-serve admin panels
+- [x] **K7. Agent-Facing UI Layer** — Agents emit their own admin UI (dashboards, KPI panels, live monitoring) without a React frontend. Different from G2 (Generative UI for user-facing interaction) — this is for internal agent-built dashboards. Agents generate HTML/SVG directly for their own monitoring interfaces. **Built 2026-07-19: 5 files, 51 tests, 0 failures, 95 expect().**
+  - `server/agents/advanced/agent-ui-types.ts` — Zod schemas: KpiCard, AgentTable, BarChart, LineChart, PieChart, AgentDashboard, LiveMonitor, AgentUiComponent (7 discriminated union types)
+  - `server/agents/advanced/agent-ui.ts` — Core engine: AgentUiEngine facade with 8 render methods + SVG sparkline/pie/line generators
+  - `server/agents/advanced/__tests__/agent-ui.test.ts` — 37 tests covering all component types, edge cases, XSS prevention
+  - `server/routes/agent-ui.ts` — 8 Hono endpoints: /dashboard, /live-monitor, /component, /kpi-card, /table, /chart/bar, /chart/line, /chart/pie
+  - `server/routes/__tests__/agent-ui.test.ts` — 14 route tests: validation, success responses, error cases
+  - `server/index.ts` — wired at `/api/agent-ui`
   - **Priority:** P4 (alongside G2 Generative UI)
   - **Source:** PHASE_3_GAP_ANALYSIS.md #3 layer insight
 
@@ -856,13 +878,13 @@
 |-------|--------|-------|-------|--------|------|
 | 🏆 | **🔴 P0** | **Agent Runtime** | **#1-#11 (11 items)** | **🔥 11/11 ✅ DONE** | **Done** |
 | 🥇 | 🟡 P1 | Orchestration + Context | #12-#30 + M8 + K1, K2 (22 items) | **22/22 ✅** | **Done** |
-| 🥈 | 🟠 P2 | Security + Manifests + Routing | #31-#50 + G9 + M2 + K3, K5 (24 items) | **22/24 ✅ Active** | **Active** (K5 remaining) |
-| 🥉 | 🟢 P3 | Plugins + Blueprint + CLI | #51-#59 + M1 + K4 (11 items) | **10/11 ⬜** | **HOLD** (K4 remaining) |
-| 🏅 | 🔵 P4 | Advanced Features | #60-#85 + G1-G7 + M3-M7 + K7 (39 items) | **37/39 ✅ Active** | In progress |
-| 🎯 | 🟣 P5 | Platform Infrastructure | #86-#101 + G8, G10 + K6 (19 items) | **18/19 ✅ Active** | In progress |
-| | | **Build List Total** | **136 items** | **115/136 built (85%)** | |
+| 🥈 | 🟠 P2 | Security + Manifests + Routing | #31-#50 + G9 + M2 + K3, K5 (24 items) | **24/24 ✅ COMPLETE** | **COMPLETE** |
+| 🥉 | 🟢 P3 | Plugins + Blueprint + CLI | #51-#59 + M1 + K4 (11 items) | **11/11 ✅ COMPLETE** | **COMPLETE** |
+| 🏅 | 🔵 P4 | Advanced Features | #60-#85 + G1-G7 + M3-M7 + K7 (39 items) | **39/39 ✅ Complete** | Complete |
+| 🎯 | 🟣 P5 | Platform Infrastructure | #86-#101 + G8, G10 + K6 (19 items) | **19/19 ✅ COMPLETE** | **COMPLETE** |
+| | | **Build List Total** | **136 items** | **126/136 built (93%)** | |
 | | 🎁 BONUS | Reference Gems | S1-S10 (10 items) | Reference only | |
-| | | **Grand Total** | **136 features** | **115/136 (85%)** | |
+| | | **Grand Total** | **136 features** | **126/136 (93%)** | |
 
 ### Phase Distribution
 
@@ -870,11 +892,11 @@
 |-------|-------------|--------------|-------------|-------------|-------|-------|--------|
 | P0 | 11 | 0 | 0 | 0 | **11** | **11** | ✅ |
 | P1 | 19 | 0 | 1 (M8) | 2 (K1, K2) | **22** | **22** | ✅ COMPLETE |
-| P2 | 20 | 1 (G9) | 1 (M2) | 2 (K3, K5) | **24** | **22** | ✅ |
-| P3 | 9 | 0 | 1 (M1) | 1 (K4) | **11** | **10** | ⬜ |
-| P4 | 26 | 7 (G1-G7) | 5 (M3-M7) | 1 (K7) | **39** | **37** | Active |
-| P5 | 16 | 2 (G8, G10) | 0 | 1 (K6) | **19** | **18** | Active |
-| **Total** | **101** | **10** | **8** | **7** | **126** | **114** | **90%** |
+| P2 | 20 | 1 (G9) | 1 (M2) | 2 (K3, K5) | **24** | **24** | ✅ COMPLETE |
+| P3 | 9 | 0 | 1 (M1) | 1 (K4) | **11** | **11** | ✅ COMPLETE |
+| P4 | 26 | 7 (G1-G7) | 5 (M3-M7) | 1 (K7) | **39** | **39** | Complete |
+| P5 | 16 | 2 (G8, G10) | 0 | 1 (K6) | **19** | **19** | ✅ COMPLETE |
+| **Total** | **101** | **10** | **8** | **7** | **126** | **126** | **100%** |
 
 ---
 
