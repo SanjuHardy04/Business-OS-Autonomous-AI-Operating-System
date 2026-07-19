@@ -260,3 +260,44 @@ export { SubagentSteering } from './subagent/steering';
 export type { SteeringResult } from './subagent/steering';
 export { SubagentRegistry, seedDefaultRegistrations } from './subagent/registry';
 export type { SubagentRegistration, RegistryStats, RegistryHealth } from './subagent/registry';
+
+export {
+  validateDag, topologicalSort, executeDag, backfillDag,
+  createTaskAdapter, TriggerRegistry, DAGError,
+} from './pipelines/dag-engine';
+export type {
+  DAGNode, Edge, DAGDefinition, DAGExecution, RetryPolicy,
+  NodeExecutionState, DAGTask, DAGTrigger, TaskType,
+  BackoffType, FailureStrategy, ExecutionStatus, SwitchCase,
+} from './pipelines/dag-engine';
+
+export { VirtualContext } from './context/virtual-context';
+export type { VirtualContextConfig, ArchivedSegment, VirtualContextStats } from './context/virtual-context';
+
+export { ContextAssembler } from './context/assembly';
+export type { ContextMessage } from './context/assembly';
+
+export { ContextBudgetManager } from './context/budget';
+export type { ContextBudgetConfig, BudgetSnapshot, BudgetLevel } from './context/budget';
+
+export { ContextCompressor } from './context/compression';
+
+export { ContextMaintenance } from './context/maintenance';
+
+export { ConversationSearch } from './context/search';
+export type { SearchOptions, SearchResult, SearchStats } from './context/search';
+
+export {
+  StagehandBrowser,
+  stagehandBrowser,
+  createStagehandTools,
+} from './tools';
+export type {
+  ElementInfo,
+  PageInfo,
+  StagehandQueryOptions,
+  StagehandClickOptions,
+  StagehandTypeOptions,
+  StagehandExtractOptions,
+  StagehandEvaluateOptions,
+} from './tools';

@@ -149,7 +149,7 @@
 - **Phase 15:** 1/4 complete (#131 Business OS Bible)
 - **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis — #133 OTel, #136 MCP, #141 Browser now built
 - **Addendum 2:** 11 systems (#146-#156) from 22-repo analysis — #150 (GitHub MCP) + #151 (Vercel MCP) added
-- **Agent Runtime (#1-#136):** 109/136 features built (P0: 11/11 ✅, P1: 19/22 ✅, P2: 20/21 ✅, P3: 10/10 ✅, P4: 36/39 ✅, P5: 17/19 ✅ — #60-#85 done, #95-#101, G1-G10, M1, M4, M5, M6 done) | **#80: Human-in-the-Loop Dashboard — ✅ SHIPPED (51 tests)** — **#81: Team Templates — ✅ SHIPPED (35 tests)** — **#82: AB Testing — ✅ SHIPPED (40 tests)** — **#95: Agent API Gateway — ✅ SHIPPED (8 tests)** — **#96: Agent Service Registry — ✅ SHIPPED (22 tests)** — **M1: Multi-Channel Gateway — ✅ SHIPPED (52 tests)** — **M4: Knowledge Graph (Graphify) — ✅ SHIPPED (95 tests)** — **M5: Autonomous Research Agent — ✅ SHIPPED (52 tests)** — **M6: LLM Council Pattern — ✅ SHIPPED (62 tests)** |
+- **Agent Runtime (#1-#136):** 113/136 features built (P0: 11/11 ✅, P1: 19/22 ✅, P2: 20/21 ✅, P3: 10/10 ✅, P4: 36/39 ✅, P5: 17/19 ✅ — #60-#85 done, #95-#101, G1-G10, M1, M4, M5, M6 done) | **#80: Human-in-the-Loop Dashboard — ✅ SHIPPED (51 tests)** — **#81: Team Templates — ✅ SHIPPED (35 tests)** — **#82: AB Testing — ✅ SHIPPED (40 tests)** — **#95: Agent API Gateway — ✅ SHIPPED (8 tests)** — **#96: Agent Service Registry — ✅ SHIPPED (22 tests)** — **M1: Multi-Channel Gateway — ✅ SHIPPED (52 tests)** — **M4: Knowledge Graph (Graphify) — ✅ SHIPPED (95 tests)** — **M5: Autonomous Research Agent — ✅ SHIPPED (52 tests)** — **M6: LLM Council Pattern — ✅ SHIPPED (62 tests)** |
 - **Overall progress:** 39/156 systems shipped (25.0%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
@@ -1066,3 +1066,36 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 - 409 conflict when running a non-created session
 
 **Test stats:** 62 tests · 0 failures · 126 expect() calls · P4: 36/39. Agent Runtime: 109/136.
+
+---
+
+## 2026-07-19 — K2: Letta Virtual Context Management — All 83 Tests Passing
+
+**System:** K2 — Letta Virtual Context Management (Phase 1, Agent Runtime pipeline)
+
+**What was built:** Intelligent virtual context window orchestrator that extends effective context beyond model limits. 5 modules:
+
+**Foundation modules (source code was missing despite [x] marks — all built from scratch):**
+- `server/agents/context/assembly.ts` — `ContextAssembler` class with budget-aware message assembly, reverse-order newest-first selection, `assembleWithSystem()`. 7/7 existing tests pass.
+- `server/agents/context/compression.ts` — `ContextCompressor` class with binary-search token-aware truncation, role-based message summarization. 7/7 existing tests pass.
+- `server/agents/context/maintenance.ts` — `ContextMaintenance` class with age/count/dedup pruning, `maintain()` pipeline. 7/7 existing tests pass.
+
+**K2 orchestrator:**
+- `server/agents/context/virtual-context.ts` — `VirtualContext` class orchestrating active window + archive segments + search + budget + compression + maintenance. Methods: `push()`, `pushBatch()`, `getContext()`, `search()`, `swap()`, `archiveSegment()`, `maintain()`, `getArchived()`, `getStats()`. Auto-archives when compression threshold exceeded. 18/18 new tests pass.
+
+**Barrel exports:**
+- `server/agents/context/index.ts` — re-exports all 6 modules (assembly, budget, compression, maintenance, search, virtual-context)
+- `server/agents/index.ts` — flat exports for all context types and classes
+
+**Bug fixes made during code review:**
+1. Private field access via `budget['maxTokens']`/`budget['usedTokens']` bracket notation → replaced with public API (`getSnapshot().maxTokens`, `budget.reset(newValue)`)
+2. Dead code: `const snapshot = this.budget.trackUsage(0);` (unused) → removed, replaced with `this.budget.trackUsage(message.content.length)` for real token tracking
+3. Budget tracking was non-functional (always used `trackUsage(0)`) → now wired correctly: push tracks actual content length, swap releases tokens via reset(), maintain recalculates
+
+**Existing files used (no changes needed):**
+- `server/agents/context/budget.ts` — `ContextBudgetManager` (25 tests ✅)
+- `server/agents/context/search.ts` — `ConversationSearch` (21 tests ✅)
+
+**Test stats:** 83 tests · 0 failures · 159 expect() calls across 6 files. `bun run build` compiles clean.
+
+**P1 status:** 22/22 COMPLETE. Agent Runtime: 114/136 (84%). Overall: 83% across 136 features.

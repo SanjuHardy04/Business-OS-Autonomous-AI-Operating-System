@@ -150,6 +150,7 @@ import multiChannelGatewayRoutes from './routes/multi-channel-gateway';
 import researchAgentRoutes from './routes/research-agent';
 import llmCouncilRoutes from './routes/llm-council';
 import ragDiagnosticsRoutes from './routes/rag-diagnostics';
+import dagRoutes from './agents/pipelines/dag-routes';
 
 initDataDir();
 initKeystore();
@@ -540,6 +541,7 @@ app.route('/api/multi-channel-gateway', multiChannelGatewayRoutes);
 app.route('/api/research-agent', researchAgentRoutes);
 app.route('/api/llm-council', llmCouncilRoutes);
 app.route('/api/rag-diagnostics', ragDiagnosticsRoutes);
+app.route('/api/pipelines/dag', dagRoutes);
 
 const port = env.PORT;
 

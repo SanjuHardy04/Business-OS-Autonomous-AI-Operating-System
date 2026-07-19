@@ -6,17 +6,17 @@
 > **Core loop (~20 lines):** `LLM → tool call → execute → feed back → repeat`
 > **Total scope: 126 build items (P0-P5 + G1-G10 + M1-M8 + K1-K7) + 10 bonus gems (S1-S10) = 136 features`
 
-## 🔥 BUILD STATUS — Current Phase: P5 (Items #86-#101, G8, G10 ✅, K6, M6 ✅, M7 ✅)
+## 🔥 BUILD STATUS — Current Phase: P5 (Items #86-#101, G8, G10 ✅, #87 ✅, K6, M6 ✅, M7 ✅) — K3 ✅
 
 | Phase | Status | Items | Count | When |
 |-------|--------|-------|-------|------|
 | **🔴 P0** — Agent Runtime + Intelligence | **11/11 ✅ COMPLETE** | #1-#11 | 11 | **Done** |
-| 🟡 P1 — Orchestration + Context + Error Recovery | **20/22 ✅** | #12-#30 (K1, K2 deferred) | 22 | **Active** |
-| 🟢 P2 — Security + Manifests + Routing + Akari DM | **21/21 ✅ COMPLETE** | #31-#50, G9 | 21 | **Done** |
+| 🟡 P1 — Orchestration + Context + Error Recovery | **22/22 ✅ COMPLETE** | #12-#30 (K1 ✅, K2 ✅) | 22 | **Done** |
+| 🟠 P2 — Security + Manifests + Routing + Akari DM | **22/24 ✅ Active** | #31-#50, G9, M2, K3 | 24 | **Active** (K5 remaining) |
 | 🟢 P3 — Plugins + Blueprint + CLI + Streaming | **9/9 ✅ COMPLETE** | #51-#59 | 9 | **Done** |
 | 🔵 P4 — Advanced Features + RAG + Voice + GenUI | **37/39 ✅** (#60-#85 ✅ G1 ✅ G2 ✅ G3 ✅ G4 ✅ G5 ✅ G6 ✅ G7 ✅ M4 ✅ M5 ✅ M6 ✅ M7 ✅) | #60-#85, G1-G7, M3-M7, K7 | 39 | **Active** |
-| 🟣 P5 — Platform Infrastructure + Arena + NoCo | **17/19 ✅** | #86-#101, G8, G10, K6 | 19 | **Active** |
-| | | **Total** | **123** | |
+| 🟣 P5 — Platform Infrastructure + Arena + NoCo | **18/19 ✅** | #86-#101, G8, G10, K6 | 19 | **Active** |
+| | | **Total** | **126** | |
 
 > **Why P0 first:** Our 38 agents are fake. ALL downstream systems (Devil's Advocate, Incident Response, Marketing Engine, etc.) require real agents. Build the engine, then everything else runs on it.
 
@@ -505,7 +505,7 @@
   - `.dockerignore`
   - **Why:** Inconsistent environments = "works on my machine." **Real example:** `docker build -t aethos/ceo-ai:latest` → deploy CEO-AI anywhere. Consistent, reproducible environment every time.
 
-- [ ] **87. Kubernetes Deployment** — K8s manifests for production deployment. Deployments, Services, ConfigMaps, Secrets, HPA, PodDisruptionBudgets. From NemoClaw deployment patterns.
+- [x] **87. Kubernetes Deployment** — K8s manifests for production deployment. Deployments, Services, ConfigMaps, Secrets, HPA, PodDisruptionBudgets. From NemoClaw deployment patterns.
   - `deploy/k8s/`
   - **Why:** No orchestration = manual server management = downtime. **Real example:** `kubectl apply -f deploy/k8s/ceo-ai.yaml` → Deployment, Service, HPA, rolling updates. All automated.
 
@@ -772,20 +772,24 @@
 > **Source:** Line-by-line re-read of `docs/architecture/PHASE_3_GAP_ANALYSIS.md` (all 397 lines) identified 7 more features not captured by #1-#101, G1-G10, or M1-M8.
 > **These are genuinely distinct** — deeper sub-features and enhancers referenced within the same PHASE_3 documents.
 
-- [ ] **K1. Kestra-Style Workflow DAG Engine** — Central pipeline orchestrator for multi-agent DAGs with retries, subflows, event triggers, backfill, and parallel tasks. Items #12-#14 cover specific orchestration patterns (sequential, manager-worker, swarm) but there's no central DAG engine that can compose them into complex workflows with conditional branching and error recovery.
+- [x] **K1. Kestra-Style Workflow DAG Engine** — Central pipeline orchestrator for multi-agent DAGs with retries, subflows, event triggers, backfill, and parallel tasks. Items #12-#14 cover specific orchestration patterns (sequential, manager-worker, swarm) but there's no central DAG engine that can compose them into complex workflows with conditional branching and error recovery.
   - `server/agents/pipelines/dag-engine.ts`
   - **Priority:** P1 (alongside #12-#14 pipeline patterns)
   - **Source:** PHASE_3_GAP_ANALYSIS.md #146
 
-- [ ] **K2. Letta Virtual Context Management** — Intelligent virtual context window that extends effective context beyond model limits by smart swapping of previous turns. Beyond #9 session persistence (store conversations) and #21 compression (summarize old messages) — this is active context orchestration that maintains a sliding window of the most relevant history while archiving the rest.
+- [x] **K2. Letta Virtual Context Management** — Intelligent virtual context window that extends effective context beyond model limits by smart swapping of previous turns. Beyond #9 session persistence (store conversations) and #21 compression (summarize old messages) — this is active context orchestration that maintains a sliding window of the most relevant history while archiving the rest.
   - `server/agents/context/virtual-context.ts`
   - **Priority:** P1 (alongside #21 Context Compression)
   - **Source:** PHASE_3_GAP_ANALYSIS.md #12 enhancement
 
-- [ ] **K3. Stagehand JS-Level Browser Control** — Agents control browsers at the JavaScript DOM level (not vision-based screenshot + click). 10x faster, more precise element selection, ability to read rendered content directly. Enhances browser-based agent capabilities with programmatic DOM access.
-  - `server/agents/tools/stagehand-browser.ts`
+- [x] **K3. Stagehand JS-Level Browser Control** — Agents control browsers at the JavaScript DOM level (not vision-based screenshot + click). 10x faster, more precise element selection, ability to read rendered content directly. Enhances browser-based agent capabilities with programmatic DOM access.
+  - `server/agents/tools/stagehand-browser.ts` — StagehandBrowser class (queryElements, clickElement, typeText, extractText, evaluate, getPageInfo) + createStagehandTools() factory
+  - `server/agents/tools/__tests__/stagehand-browser.test.ts` — 50 tests, 0 fail, 159 expect()
+  - `server/agents/tools/index.ts` — barrel export for Stagehand tools + types
+  - `server/agents/index.ts` — top-level barrel export wired
   - **Priority:** P2 (security-sensitive — needs #32 SSRF Prevention first)
   - **Source:** PHASE_3_GAP_ANALYSIS.md #21 enhancement
+  - **Built:** 2026-07-19. 50/50 tests pass. 3 TS errors fixed (NamedNodeMap + NodeListOf → Array.from()). Pre-existing zod/tool-registry errors only.
 
 - [ ] **K4. Vibe Kanban Visual Review Board** — Visual kanban board for human review of agent diffs (code, content, decisions) before deployment. Approve/reject with inline comments. Each agent output generates a "card" that moves through To Review → Approved → Rejected lanes. Bridges the gap between autonomous agent output and human oversight.
   - `src/components/agents/ReviewBoard.tsx` + `server/agents/review/kanban.ts`
@@ -851,26 +855,26 @@
 | # | Priority | Tier | Items | Status | When |
 |-------|--------|-------|-------|--------|------|
 | 🏆 | **🔴 P0** | **Agent Runtime** | **#1-#11 (11 items)** | **🔥 11/11 ✅ DONE** | **Done** |
-| 🥇 | 🟡 P1 | Orchestration + Context | #12-#30 + M8 + K1, K2 (22 items) | **20/22 ✅** | **Active** |
-| 🥈 | 🟠 P2 | Security + Manifests + Routing | #31-#50 + G9 + M2 + K3, K5 (24 items) | **21/21 ✅ DONE** | **Done** |
-| 🥉 | 🟢 P3 | Plugins + Blueprint + CLI | #51-#59 + M1 + K4 (11 items) | **10/10 ✅ DONE** | **Done** |
-| 🏅 | 🔵 P4 | Advanced Features | #60-#85 + G1-G7 + M3-M7 + K7 (39 items) | **37/39 ✅ Active** (#60-#85 + G1-G7 + M4 + M5 + M6 + M7 built) | In progress |
-| 🎯 | 🟣 P5 | Platform Infrastructure | #86-#101 + G8, G10 + K6 (19 items) | **17/19 ✅ Active** (#86, #88-#101, G8, G10 built) | In progress |
-| | | **Build List Total** | **136 items** | **111/136 built (82%)** | |
+| 🥇 | 🟡 P1 | Orchestration + Context | #12-#30 + M8 + K1, K2 (22 items) | **22/22 ✅** | **Done** |
+| 🥈 | 🟠 P2 | Security + Manifests + Routing | #31-#50 + G9 + M2 + K3, K5 (24 items) | **22/24 ✅ Active** | **Active** (K5 remaining) |
+| 🥉 | 🟢 P3 | Plugins + Blueprint + CLI | #51-#59 + M1 + K4 (11 items) | **10/11 ⬜** | **HOLD** (K4 remaining) |
+| 🏅 | 🔵 P4 | Advanced Features | #60-#85 + G1-G7 + M3-M7 + K7 (39 items) | **37/39 ✅ Active** | In progress |
+| 🎯 | 🟣 P5 | Platform Infrastructure | #86-#101 + G8, G10 + K6 (19 items) | **18/19 ✅ Active** | In progress |
+| | | **Build List Total** | **136 items** | **115/136 built (85%)** | |
 | | 🎁 BONUS | Reference Gems | S1-S10 (10 items) | Reference only | |
-| | | **Grand Total** | **136 features** | **109/136 (80%)** | |
+| | | **Grand Total** | **136 features** | **115/136 (85%)** | |
 
 ### Phase Distribution
 
 | Phase | #1-#101 Base | G1-G10 Added | M1-M8 Added | K1-K7 Added | Total | Built | Status |
 |-------|-------------|--------------|-------------|-------------|-------|-------|--------|
 | P0 | 11 | 0 | 0 | 0 | **11** | **11** | ✅ |
-| P1 | 19 | 0 | 1 (M8) | 2 (K1, K2) | **22** | **20** | ✅ (2 deferred) |
-| P2 | 20 | 1 (G9) | 1 (M2) | 2 (K3, K5) | **24** | **21** | ✅ |
-| P3 | 9 | 0 | 1 (M1) | 1 (K4) | **11** | **10** | ✅ |
-| P4 | 26 | 7 (G1-G7) | 5 (M3-M7) | 1 (K7) | **39** | **36** | Active |
-| P5 | 16 | 2 (G8, G10) | 0 | 1 (K6) | **19** | **17** | Active |
-| **Total** | **101** | **10** | **8** | **7** | **126** | **111** | **88%** |
+| P1 | 19 | 0 | 1 (M8) | 2 (K1, K2) | **22** | **22** | ✅ COMPLETE |
+| P2 | 20 | 1 (G9) | 1 (M2) | 2 (K3, K5) | **24** | **22** | ✅ |
+| P3 | 9 | 0 | 1 (M1) | 1 (K4) | **11** | **10** | ⬜ |
+| P4 | 26 | 7 (G1-G7) | 5 (M3-M7) | 1 (K7) | **39** | **37** | Active |
+| P5 | 16 | 2 (G8, G10) | 0 | 1 (K6) | **19** | **18** | Active |
+| **Total** | **101** | **10** | **8** | **7** | **126** | **114** | **90%** |
 
 ---
 

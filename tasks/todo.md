@@ -1,37 +1,47 @@
-# M8 Subagent Registry — Task List
+# K2: Letta Virtual Context Management — Task List
 
-## Phase A: Missing Foundation (Prerequisite)
+## Phase 1A: Foundation Modules
 
-- [ ] **Task 1: config.ts** — SubagentConfig + resolveConfig() + 4 defaults (~25 lines)
-  - Files: `server/agents/subagent/config.ts`
-  - Tests: `server/agents/subagent/__tests__/config.test.ts` (3 tests)
-  - Verification: `bun test server/agents/subagent/__tests__/config.test.ts`
+- [ ] **Task 1: ContextAssembly (`assembly.ts`)**
+  - Build `ContextAssembler` class + `ContextMessage` type
+  - Verify: `bun test server/agents/context/__tests__/assembly.test.ts`
+  - Files: `server/agents/context/assembly.ts`
 
-- [ ] **Task 2: spawn.ts** — SubagentSpawner class + SubagentRecord/SpawnInput/RunResult (~150 lines)
-  - Files: `server/agents/subagent/spawn.ts`
-  - Tests: `server/agents/subagent/__tests__/spawn.test.ts` (13 tests)
-  - Verification: `bun test server/agents/subagent/__tests__/spawn.test.ts`
+- [ ] **Task 2: ContextCompressor (`compression.ts`)**
+  - Build `ContextCompressor` class (compress + summarize)
+  - Verify: `bun test server/agents/context/__tests__/compression.test.ts`
+  - Files: `server/agents/context/compression.ts`
 
-- [ ] **Task 3: steering.ts** — SubagentSteering + SteeringResult (~80 lines)
-  - Files: `server/agents/subagent/steering.ts`
-  - Tests: `server/agents/subagent/__tests__/steering.test.ts` (6 tests)
-  - Verification: `bun test server/agents/subagent/__tests__/steering.test.ts`
+- [ ] **Task 3: ContextMaintenance (`maintenance.ts`)**
+  - Build `ContextMaintenance` class (pruneByAge, pruneByCount, deduplicate, maintain)
+  - Verify: `bun test server/agents/context/__tests__/maintenance.test.ts`
+  - Files: `server/agents/context/maintenance.ts`
 
 ### Checkpoint: Foundation
-- [ ] All 22 existing tests pass
-- [ ] TypeScript compiles (`bun run build` or `npx tsc --noEmit`)
+- [ ] `bun test server/agents/context/__tests__/assembly.test.ts` ✅
+- [ ] `bun test server/agents/context/__tests__/compression.test.ts` ✅
+- [ ] `bun test server/agents/context/__tests__/maintenance.test.ts` ✅
+- [ ] All 3 suites green before proceeding
 
-## Phase B: M8 Registry
+## Phase 1B: K2 Orchestrator
 
-- [ ] **Task 4: registry.ts** — SubagentRegistry class (~100 lines)
-  - Files: `server/agents/subagent/registry.ts`, `server/agents/subagent/__tests__/registry.test.ts`
-  - Tests: 15+ tests
-  - Verification: `bun test server/agents/subagent/__tests__/registry.test.ts`
+- [ ] **Task 4: VirtualContext (`virtual-context.ts`)**
+  - Build `VirtualContext` class with Letta-style orchestration (push, getContext, search, swap, maintain, archive, stats)
+  - Write `virtual-context.test.ts` covering all public API methods + edge cases
+  - Verify: `bun test server/agents/context/`
 
-- [ ] **Task 5: barrel exports** — Add subagent exports to `server/agents/index.ts`
-  - Verification: imports work in test suite
+### Checkpoint: Orchestrator
+- [ ] `bun test server/agents/context/` — all 5 suites green
 
-### Checkpoint: Complete
-- [ ] All foundation + M8 tests pass (>37 total)
-- [ ] Build succeeds
-- [ ] Barrel exports verified
+## Phase 1C: Integration
+
+- [ ] **Task 5: Barrel Export (`index.ts`)**
+  - Create `server/agents/context/index.ts` re-exporting all 6 modules
+  - Wire `VirtualContext` into `server/agents/index.ts`
+  - Verify: `bun run build`
+
+### Final Checkpoint
+- [ ] `bun test server/agents/context/` ✅ (all 5 suites)
+- [ ] `bun run build` ✅
+- [ ] CODE_REVIEW.md written and reviewed
+- [ ] Tracking files updated (TODO.md, BUILD_STATUS.md, SESSION_CONTEXT.md)

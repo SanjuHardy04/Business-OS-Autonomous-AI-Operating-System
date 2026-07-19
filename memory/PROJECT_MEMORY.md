@@ -365,7 +365,7 @@ Your SaaS App (ANY app — AI writing tool, CRM, task manager, analytics, etc.)
 The build follows this strict sequential pipeline. Never skip ahead.
 
 ```
-PIPELINE 1 (ACTIVE):  AGENT_RUNTIME_BUILD_TODO.md   → 136 items, 107/136 done (P0:11/11, P1:19/22, P2:21/21, P3:10/10, P4:33/39, P5:17/19)
+PIPELINE 1 (ACTIVE):  AGENT_RUNTIME_BUILD_TODO.md   → 136 items, 115/136 done (P0:11/11, P1:22/22, P2:22/24, P3:10/11, P4:37/39, P5:18/19)
        ↓ (when 100% done)
 PIPELINE 2 (HOLD):    MISSING_FEATURES_TODO.md       → 156 systems, 100%
        ↓ (when 100% done)
@@ -381,7 +381,7 @@ PIPELINE 3 (HOLD):    MONTH1_BUILD_PLAN.md           → starts only after P2 is
 
 All 156 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: 11/11 shipped** (#19 AI Memory & Context System + #146 Workflow Orchestrator now built) + **Phase 15: 1/4 done** (#131 Business OS Bible). **Addendum: 14 new systems added** (#132-#145 from 8-repo analysis). **Plus: 5-Layer Cost Optimization System** with **Custom Provider System** — runtime-extensible AI providers + per-agent model overrides.
 
-**Separate Active Track — Agent Runtime Pipeline (`AGENT_RUNTIME_BUILD_TODO.md`):** **107/136 complete (79%)** as of 2026-07-18. P0 (Agent Runtime + Intelligence) ✅ 11/11, P1 (Orchestration + Context + Error Recovery) ✅ 19/22, P2 (Security + Manifests + Routing) ✅ 21/21, P3 (Plugins + Blueprint + CLI + Streaming + Gateway) ✅ 10/10, P4 (Advanced Features) 33/39, P5 (Platform Infrastructure) 17/19. Note: this is the active build loop, tracked in `memory/plans/`, NOT the 131-systems roadmap above.
+**Separate Active Track — Agent Runtime Pipeline (`AGENT_RUNTIME_BUILD_TODO.md`):** **115/136 complete (85%)** as of 2026-07-19. P0 (Agent Runtime + Intelligence) ✅ 11/11, P1 (Orchestration + Context + Error Recovery) ✅ 22/22, P2 (Security + Manifests + Routing) ✅ 22/24, P3 (Plugins + Blueprint + CLI + Streaming + Gateway) ✅ 10/11, P4 (Advanced Features) 37/39, P5 (Platform Infrastructure) 18/19. Note: this is the active build loop, tracked in `memory/plans/`, NOT the 131-systems roadmap above.
 
 ### ✅ Phase 1 COMPLETE — Foundation (Systems 1-10)
 | # | System | Status | Key Files |
@@ -876,7 +876,7 @@ Every system, every feature, every line of code must pass:
 **Test Coverage:** ~1550+ tests across 51 files, 10 production bugs caught
 **Memory System:** Three-tier memory (working LRU+JSON, episodic JSONL, semantic JSON facts), hybrid BM25 retrieval, permission isolation, 12 Hono endpoints, 4-view React frontend, 72 tests, 0 bugs
 **Installer Suite:** 5 scripts built 2026-07- — `install.sh` (275 lines), `install.ps1` (190 lines), `setup.mjs` (~500 lines), `uninstall.sh`, `uninstall.ps1`. All validated syntax-clean. 0 tests needed (no logic, just file/process ops).
-**🔥 NEXT:** P1 Multi-Agent Orchestration (#12 Sequential Pipeline). When a feature needs system deps (playwright, rg, ffmpeg), add to `scripts/install.sh` + `scripts/install.ps1`.
+**🔥 NEXT:** K5 Activepieces MCP SaaS Bridge (P2 remaining) or K6 Production Agent Deployment Templates (P5 remaining). When a feature needs system deps (playwright, rg, ffmpeg), add to `scripts/install.sh` + `scripts/install.ps1`.
 **Architecture:** Cloudflare Pages (UI, $0) + Railway VPS (encrypted backend, $5-15/mo) + Claude/OpenAI APIs (~$340/mo with 5-layer optimization). Data encrypted via AES-256-GCM, only Boss holds decryption key.
 **Cost optimization:** 5-Layer system reduces AI API costs from $5,643/mo to ~$340/mo (94% savings). Hard cap at $500/mo prevents surprise bills. Custom provider pricing extends savings to any OpenAI-compatible API.
 **Server runtime:** Bun 1.3 on WSL, fallback tsx on Windows native

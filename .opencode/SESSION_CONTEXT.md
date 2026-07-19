@@ -171,3 +171,19 @@
 **State:** M6 shipped. Agent Runtime: 109/136 (80%). P4: 36/39. P5: 17/19.
 
 **Next:** P4 remaining: M7 Agent Self-Healing, K7 Orchestrator Knowledge Connector. Or Boss's direction.
+
+## 2026-07-19 (Session 17 — #87 K8s Deployment synced)
+
+**Session:** #87 K8s Deployment checkmark — already built, just needed TODO sync.
+
+**Work completed:**
+- Verified `deploy/k8s/` is fully built: base/ (RBAC, NetPols, quotas), agents/ (6 agent deployments), helm/ (Chart.yaml + 7 templates + helpers), scripts (deploy/status/rollback), kustomization
+- **11/11 validation tests pass, 43 expect() calls**
+- Updated `AGENT_RUNTIME_BUILD_TODO.md`: #87 [x], P5: 18/19, total: 113/136 (83%)
+- Updated `BUILD_STATUS.md`: Agent Runtime 113/136
+
+**State:** Agent Runtime: 113/136 (83%). P4: 37/39. P5: 18/19.
+
+**Remaining:** K2 (deferred), K3, K4, K5, K6, K7.
+
+**Next:** Boss's direction.
