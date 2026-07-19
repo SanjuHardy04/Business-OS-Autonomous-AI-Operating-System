@@ -251,3 +251,12 @@ export type {
   DiagnosticsStats, DiagnosticsHealth, PatternStats,
   MonitorInput, MonitorOutput, RemediateInput, RemediateOutput,
 } from './advanced/rag-diagnostics';
+
+export { resolveConfig, DEFAULT_MAX_DEPTH, DEFAULT_SPAWN_TIMEOUT_MS, DEFAULT_ORPHAN_TTL_MS } from './subagent/config';
+export type { SubagentConfig } from './subagent/config';
+export { SubagentSpawner } from './subagent/spawn';
+export type { SubagentRecord, SpawnInput } from './subagent/spawn';
+export { SubagentSteering } from './subagent/steering';
+export type { SteeringResult } from './subagent/steering';
+export { SubagentRegistry, seedDefaultRegistrations } from './subagent/registry';
+export type { SubagentRegistration, RegistryStats, RegistryHealth } from './subagent/registry';

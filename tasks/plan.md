@@ -1,85 +1,133 @@
-# Spec: M7 — RAG Failure Diagnostics
+# Implementation Plan: M8 Subagent Registry (Build Missing Foundation + Registry)
 
-## Objective
+## Overview
 
-Monitoring layer over G3 Advanced RAG that detects when retrieval is failing and diagnoses why: dead chunks, low similarity, zero-recall queries, query drift, routing errors, high latency, convergence failure. Auto-switches retrieval strategy when failure is detected.
+Build 4 files to complete the subagent system:
+1. `config.ts` (#16 Depth Control) — pure defaults + merge, 25 lines
+2. `spawn.ts` (#15 Spawning + Orphan Recovery) — SubagentSpawner class, 150 lines
+3. `steering.ts` (#18 Subagent Steering) — evaluate() decision engine, 80 lines
+4. `registry.ts` (M8 Subagent Registry) — capability-based discovery, ~100 lines
 
-**Files:**
-- `server/agents/advanced/rag-diagnostics.ts` — engine (singleton `ragDiagnostics`)
-- `server/routes/rag-diagnostics.ts` — Hono routes at `/api/rag-diagnostics`
-- `server/agents/index.ts` — barrel export + types
-- `server/index.ts` — route mount
-- `server/agents/advanced/__tests__/rag-diagnostics.test.ts` — tests
+These 4 files form the complete subagent stack: Config → Spawner → Steering → Registry.
 
 ## Architecture Decisions
 
-1. **Hook-based monitoring** — Engine provides a `monitor()` method that wraps a RAG execution: calls `ragPatternRegistry.apply()`, records diagnostics, and returns the result. No modification to `ragPatternRegistry` itself.
-2. **Event-driven** — Each detection creates a `DiagnosticEvent` with severity (`critical | warning | info`), following the anomaly-detection pattern exactly.
-3. **Config-gated** — `RagDiagnosticsConfig` has `enabled: false` default (P4 pattern). All `monitor()` calls are no-ops when disabled.
-4. **7 failure modes** — Each is a dedicated detector method, all called from `check()` similar to `AnomalyEngine.check()`.
-5. **Vertical slice** — Types → Engine → Routes → Tests, one complete layer at a time.
-
-## Failure Mode Detectors
-
-| Detector | Trigger | Severity |
-|----------|---------|----------|
-| Zero Recall | `result.totalResults === 0` | critical |
-| Low Similarity | avg similarity < `lowScoreThreshold` (0.3) | warning |
-| Quality Degradation | rolling avg score dropped > 40% vs baseline | critical |
-| High Latency | `queryTimeMs` > `latencyThreshold` (5000ms) | warning |
-| Routing Error | pattern returns 0 results where another pattern returns >0 | info |
-| Convergence Failure | iterations >= expected but relevance < threshold | warning |
-| Dead Chunks | chunk in KB never retrieved by any pattern | info |
-
-## Routes
-
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/` | List diagnostic events (with `?patternName=`, `?severity=`, `?limit=`, `?since=` filters) |
-| GET | `/stats` | Engine stats |
-| GET | `/health` | Engine health |
-| POST | `/export` | Export all events + configs |
-| POST | `/import` | Import events + configs |
-| POST | `/clear` | Clear acknowledged events |
-| POST | `/monitor` | Run single RAG execution with diagnostics |
-| POST | `/remediate` | Auto-select best alternative pattern |
-| GET | `/pattern-stats` | Per-pattern diagnostic summary |
-| GET | `/:id` | Get single event |
-| POST | `/:id/acknowledge` | Acknowledge event |
+- **Config first** — spawn.ts and steering.ts both import from config.ts
+- **Spawn second** — defines SubagentRecord type that steering.ts imports
+- **Steering third** — depends only on SubagentRecord type from spawn.ts
+- **Registry last** — wraps SubagentSpawner with capability-based discovery
+- Follow exact interfaces defined by the existing 22 test files — zero new design divergence
+- Project conventions: Zod schemas, barrel exports, stats/health/export/import patterns
+- Barrel file `server/agents/index.ts` updated after all files build
 
 ## Task List
 
-### Phase 1: Foundation (Types + Engine)
-- [ ] **Task 1: Write Zod schemas and types** — `RagDiagnosticsConfig`, `DiagnosticEvent`, `DiagnosticsStats`, `DiagnosticsHealth`, `FailureType` enum, monitor input/output types
-- [ ] **Task 2: Write engine class** — `RagDiagnosticsEngine` with all 7 detectors, CRUD for events/configs, `monitor()`, `check()`, `autoRemediate()`, stats/health, export/import
-- [ ] **Task 3: Barrel exports** — Wire `ragDiagnostics` and all types into `server/agents/index.ts`
+### Phase A: Foundation
 
-### Checkpoint: Engine
-- [ ] `bun test` passes, `ragDiagnostics` exports cleanly
+- [ ] **Task 1: config.ts** — SubagentConfig interface + resolveConfig() + 4 defaults
+- [ ] **Task 2: spawn.ts** — SubagentSpawner class + SubagentRecord/SpawnInput/RunResult types
+- [ ] **Task 3: steering.ts** — SubagentSteering class + SteeringResult type
 
-### Phase 2: Routes
-- [ ] **Task 4: Write Hono routes** — All 11 endpoints in `server/routes/rag-diagnostics.ts`
-- [ ] **Task 5: Mount routes** — Wire `app.route('/api/rag-diagnostics', ...)` in `server/index.ts`
+### Checkpoint: Foundation
+- [ ] All 22 existing tests pass (config: 3, spawn: 13, steering: 6)
+- [ ] TypeScript compiles clean
 
-### Checkpoint: Routes
-- [ ] Server starts without errors
+### Phase B: M8 Registry
 
-### Phase 3: Tests
-- [ ] **Task 6: Write tests** — Schema tests, engine tests (all 7 detectors, CRUD, stats/health, export/import), route tests, edge cases
+- [ ] **Task 4: registry.ts** — SubagentRegistry class: register, findByCapability, get, getAll, remove, spawnFromRegistry, stats, health, export, import
+- [ ] **Task 5: barrel exports** — Add all 4 files to `server/agents/index.ts`
+- [ ] **Task 6: M8 tests** — Write tests for SubagentRegistry
 
 ### Checkpoint: Complete
-- [ ] All tests pass: `bun test`
-- [ ] `git diff` reviewed
+- [ ] All tests pass (foundation + M8)
+- [ ] Build succeeds (`bun run build` or `npx tsc --noEmit`)
+- [ ] Barrel exports working
 
-## Verification
+## Task Details
 
-- `bun test` — all existing + new tests pass
-- `bun run dev` — server starts cleanly
+### Task 1: config.ts (XS, ~25 lines)
 
-## Risks
+**Description:** Pure configuration module with defaults and merge. Zero dependencies.
+
+**Acceptance criteria:**
+- [ ] `DEFAULT_MAX_DEPTH = 5`
+- [ ] `DEFAULT_SPAWN_TIMEOUT_MS = 30_000`
+- [ ] `DEFAULT_ORPHAN_TTL_MS = 30_000`
+- [ ] `SubagentConfig` interface: `{ maxDepth, spawnTimeoutMs, orphanTtlMs, allowNestedSpawn }`
+- [ ] `resolveConfig()` with no args → full defaults (allowNestedSpawn: false)
+- [ ] `resolveConfig(partial)` → deep merge with defaults
+- [ ] All 3 existing config tests pass
+
+**Verification:** `bun test server/agents/subagent/__tests__/config.test.ts`
+
+### Task 2: spawn.ts (M, ~150 lines)
+
+**Description:** SubagentSpawner class — spawn subagents via runtime, track records, depth check, timeout, orphan reaper.
+
+**Acceptance criteria:**
+- [ ] `SubagentRecord` interface exported: `{ id, parentId, agentId, task, depth, status, result, startedAt, completedAt, error? }`
+- [ ] `SpawnInput` interface: `{ agentId, task, depth, parentId?, config?: { spawnTimeoutMs? } }`
+- [ ] `RunResult` interface matching test mock shape
+- [ ] `SubagentSpawner` class with all 11 methods from tests
+- [ ] Constructor accepts runtime with `{ run(config) }` method
+- [ ] `spawn()` creates record, calls runtime.run(), handles success/error/timeout
+- [ ] `spawnWithDepthCheck()` returns null if depth >= maxDepth
+- [ ] `startOrphanReaper()` periodic cleanup via setInterval
+- [ ] `cleanup()` stops reaper + clears
+- [ ] All 13 existing spawn tests pass
+
+**Verification:** `bun test server/agents/subagent/__tests__/spawn.test.ts`
+
+### Task 3: steering.ts (S, ~80 lines)
+
+**Description:** Evaluate subagent records and decide next action: continue/pause/stop/escalate.
+
+**Acceptance criteria:**
+- [ ] `SteeringResult` interface: `{ action, reason, escalateTo? }`
+- [ ] `SubagentSteering` class with evaluate(records) method
+- [ ] Constructor config: `{ maxConsecutiveFailures?, maxTotalFailures?, escalationAgentId? }`
+- [ ] All completed or empty → continue
+- [ ] Consecutive failures (failed + timed_out) exceed maxConsecutiveFailures → pause
+- [ ] Total failures exceed maxTotalFailures, no escalationAgentId → stop
+- [ ] Total failures exceed maxTotalFailures, has escalationAgentId → escalate
+- [ ] Orphans only → continue (with note in reason)
+- [ ] All 6 existing steering tests pass
+
+**Verification:** `bun test server/agents/subagent/__tests__/steering.test.ts`
+
+### Task 4: registry.ts (M, ~100 lines)
+
+**Description:** Capability-based subagent catalog for runtime discovery.
+
+**Acceptance criteria:**
+- [ ] `SubagentRegistration` interface: `{ id, name, description, capabilities[], createSpawnInput() }`
+- [ ] `SubagentRegistry` class:
+  - `register(spec)` — register subagent by capability tags
+  - `findByCapability(query)` — text match against name, description, capabilities
+  - `get(id)` / `getAll()` / `remove(id)` — CRUD
+  - `spawnFromRegistry(registryId, spawner, input)` — spawn registered agent via SubagentSpawner
+  - `getStats()` / `health()` — project convention
+  - `export()` / `import(data)` — project convention
+- [ ] Seed registrations: 3+ sample domain subagents (financial_analyst, security_auditor, qa_tester)
+- [ ] `findByCapability("financial")` returns matching registrations
+- [ ] `spawnFromRegistry("financial_analyst", spawner, { task: "Analyze Q3" })` spawns via SubagentSpawner
+
+**Verification:** Write and run `server/agents/subagent/__tests__/registry.test.ts` — 15+ tests
+
+## Implementation Order (dependency chain)
+
+```
+config.ts → spawn.ts → steering.ts → registry.ts
+```
+
+## Risks and Mitigations
 
 | Risk | Impact | Mitigation |
 |------|--------|------------|
-| `ragPatternRegistry` execution mutating internal state | Med | `monitor()` wraps via try/finally, snapshots stats before/after |
-| Auto-remediation creating infinite loops | High | Cooldown + max-remediation-attempts per query |
-| Event memory growth | Med | Hard `maxEvents` cap with circular buffer |
+| Test interface assumptions wrong | Med | Read tests twice before implementation; ask Boss if unclear |
+| Orphan reaper timing flakiness | Low | Use fake timers or generous timeouts in tests |
+| Registry capability matching too naive | Low | Start with simple string/fuzzy match; upgrade to semantic if needed |
+
+## Open Questions
+
+- Default values for `DEFAULT_MAX_DEPTH`, `DEFAULT_SPAWN_TIMEOUT_MS`, `DEFAULT_ORPHAN_TTL_MS` — tests reference them but don't assert specific values. What should they be? (Suggestion: 5, 30000, 30000 — matching config reference from THREE_REPOS_IMPRESSED_ME.md)

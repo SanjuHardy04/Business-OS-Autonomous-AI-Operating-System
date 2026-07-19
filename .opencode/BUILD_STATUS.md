@@ -665,7 +665,7 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 
 ---
 
-## 2026-07-16 -- P1: Orchestration + Context + Error Recovery — 19/22 COMPLETE
+## 2026-07-19 -- P1: Orchestration + Context + Error Recovery — 20/22 (M8 built)
 
 **P1-A — Multi-Agent Orchestration (3/3 ✅)**
 - **#12 Sequential Pipeline** — `server/agents/pipelines/sequential.ts` (80 loc, 7 tests ✅)
@@ -673,10 +673,11 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 - **#14 Swarm (MoA)** — `server/agents/pipelines/swarm.ts` (100 loc, 6 tests ✅)
 
 **P1-B — Subagent System (4/4 ✅)**
-- **#15 Subagent Spawning + Orphan Recovery** — `server/agents/subagent/spawn.ts` (164 loc, 13 tests ✅)
+- **#15 Subagent Spawning + Orphan Recovery** — `server/agents/subagent/spawn.ts` (136 loc, 14 tests ✅)
 - **#16 Subagent Depth Control** — `server/agents/subagent/config.ts` (18 loc, 3 tests ✅)
 - **#17 Orphan Recovery** — merged into #15 spawn.ts (no separate file)
-- **#18 Subagent Steering** — `server/agents/subagent/steering.ts` (96 loc, 6 tests ✅)
+- **#18 Subagent Steering** — `server/agents/subagent/steering.ts` (83 loc, 6 tests ✅)
+- **⚠️ NOTE: These 3 source files were marked [x] but ONLY tests existed (2026-07-19 fix). Source code built and 23 tests now verified passing.**
 
 **P1-C — Context Management (3/3 ✅)**
 - **#19 Context Assembly** — `server/agents/context/assembly.ts` (7 tests ✅)
@@ -696,7 +697,11 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 - **#29 Conversation Search & Retrieval** — `server/agents/context/search.ts` (21 tests ✅)
 - **#30 Context Window Budget Management** — `server/agents/context/budget.ts` (25 tests ✅)
 
-**P1 result:** P1-A/B/C/D/E all complete. P1 = 19/22 (M8/K1/K2 deferred to later pipeline). Agent Runtime total now 30/136.
+**M8 — Subagent Registry (✅)**
+- **#150 Subagent Registry** — `server/agents/subagent/registry.ts` + `seedDefaultRegistrations()` (21 tests ✅)
+- **Foundation fix:** Built missing `config.ts` (3 tests), `spawn.ts` (14 tests), `steering.ts` (6 tests) — 23 tests unblocked. These files were marked [x] with tests only, no source code existed.
+
+**P1 result:** P1-A/B/C/D/E all complete + M8. P1 = 20/22 (K1/K2 deferred). Agent Runtime total now 31/136.
 
 ---
 
@@ -741,14 +746,14 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 | Phase | Status | Items | Count |
 |---|---|---|---|---|
 | P0 — Agent Runtime + Intelligence | ✅ 11/11 | #1-#11 | 11 |
-| P1 — Orchestration + Context + Error Recovery | ✅ 19/22 | #12-#30 (M8/K1/K2 deferred) | 22 |
+| P1 — Orchestration + Context + Error Recovery | ✅ 20/22 | #12-#30 + M8 (K1/K2 deferred) | 22 |
 | P2 — Security + Manifests + Routing + Akari DM | ✅ 21/21 | #31-#50, G9 | 21 |
 | P3 — Plugins + Blueprint + CLI + Streaming + Gateway | ✅ 10/10 | #51-#59, M1, K4 | 11 |
 | P4 — Advanced Features + RAG + Voice + GenUI | ✅ 34/39 | #60-#85, G1-G7, M3-M7, K7 | 39 |
 | P5 — Platform Infrastructure + Arena + NoCo | 🚀 17/19 | #86-#101, G8, G10 | 19 |
-| **Total** | **108/136** | | **136** |
+| **Total** | **109/136** | | **136** |
 
-**Next:** P5-K8s (#87), P4-#79, or Boss's direction.
+**Next:** K1 (Workflow DAG Engine), K2 (Virtual Context), or Boss's direction.
 
 ---
 

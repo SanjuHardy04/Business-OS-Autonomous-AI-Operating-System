@@ -11,7 +11,7 @@
 | Phase | Status | Items | Count | When |
 |-------|--------|-------|-------|------|
 | **🔴 P0** — Agent Runtime + Intelligence | **11/11 ✅ COMPLETE** | #1-#11 | 11 | **Done** |
-| 🟡 P1 — Orchestration + Context + Error Recovery | **19/22 ✅ COMPLETE** | #12-#30 (M8, K1, K2 deferred) | 22 | **Complete** |
+| 🟡 P1 — Orchestration + Context + Error Recovery | **20/22 ✅** | #12-#30 (K1, K2 deferred) | 22 | **Active** |
 | 🟢 P2 — Security + Manifests + Routing + Akari DM | **21/21 ✅ COMPLETE** | #31-#50, G9 | 21 | **Done** |
 | 🟢 P3 — Plugins + Blueprint + CLI + Streaming | **9/9 ✅ COMPLETE** | #51-#59 | 9 | **Done** |
 | 🔵 P4 — Advanced Features + RAG + Voice + GenUI | **37/39 ✅** (#60-#85 ✅ G1 ✅ G2 ✅ G3 ✅ G4 ✅ G5 ✅ G6 ✅ G7 ✅ M4 ✅ M5 ✅ M6 ✅ M7 ✅) | #60-#85, G1-G7, M3-M7, K7 | 39 | **Active** |
@@ -759,10 +759,11 @@
   - **Priority:** P4 (alongside G3 Advanced RAG Patterns)
   - **Source:** AWESOME doc System C sub-pattern
 
-- [ ] **M8. Subagent Registry** (Discoverable Catalog) — Domain-specific child agent catalog where agents can discover available subagents by capability. Unlike #15 (which spawns from config), this allows runtime discovery: "find me a subagent that can analyze financial data."
-  - `server/agents/subagent/registry.ts`
+- [x] **M8. Subagent Registry** (Discoverable Catalog) — Domain-specific child agent catalog where agents can discover available subagents by capability. Unlike #15 (which spawns from config), this allows runtime discovery: "find me a subagent that can analyze financial data."
+  - `server/agents/subagent/registry.ts` — SubagentRegistry class + seedDefaultRegistrations + 21 tests
   - **Priority:** P1 (alongside #15 Subagent Spawning)
   - **Source:** PHASE_3_GAP_ANALYSIS.md #150
+  - **2026-07-19 fix:** Built missing foundation files (config.ts, spawn.ts, steering.ts — 23 tests) + M8 registry.ts (21 tests). Total 44 tests, 0 failures.
 
 ---
 
@@ -850,12 +851,12 @@
 | # | Priority | Tier | Items | Status | When |
 |-------|--------|-------|-------|--------|------|
 | 🏆 | **🔴 P0** | **Agent Runtime** | **#1-#11 (11 items)** | **🔥 11/11 ✅ DONE** | **Done** |
-| 🥇 | 🟡 P1 | Orchestration + Context | #12-#30 + M8 + K1, K2 (22 items) | **19/22 ✅ DONE** | **Done** |
+| 🥇 | 🟡 P1 | Orchestration + Context | #12-#30 + M8 + K1, K2 (22 items) | **20/22 ✅** | **Active** |
 | 🥈 | 🟠 P2 | Security + Manifests + Routing | #31-#50 + G9 + M2 + K3, K5 (24 items) | **21/21 ✅ DONE** | **Done** |
 | 🥉 | 🟢 P3 | Plugins + Blueprint + CLI | #51-#59 + M1 + K4 (11 items) | **10/10 ✅ DONE** | **Done** |
 | 🏅 | 🔵 P4 | Advanced Features | #60-#85 + G1-G7 + M3-M7 + K7 (39 items) | **37/39 ✅ Active** (#60-#85 + G1-G7 + M4 + M5 + M6 + M7 built) | In progress |
 | 🎯 | 🟣 P5 | Platform Infrastructure | #86-#101 + G8, G10 + K6 (19 items) | **17/19 ✅ Active** (#86, #88-#101, G8, G10 built) | In progress |
-| | | **Build List Total** | **136 items** | **110/136 built (81%)** | |
+| | | **Build List Total** | **136 items** | **111/136 built (82%)** | |
 | | 🎁 BONUS | Reference Gems | S1-S10 (10 items) | Reference only | |
 | | | **Grand Total** | **136 features** | **109/136 (80%)** | |
 
@@ -864,12 +865,12 @@
 | Phase | #1-#101 Base | G1-G10 Added | M1-M8 Added | K1-K7 Added | Total | Built | Status |
 |-------|-------------|--------------|-------------|-------------|-------|-------|--------|
 | P0 | 11 | 0 | 0 | 0 | **11** | **11** | ✅ |
-| P1 | 19 | 0 | 1 (M8) | 2 (K1, K2) | **22** | **19** | ✅ (3 deferred) |
+| P1 | 19 | 0 | 1 (M8) | 2 (K1, K2) | **22** | **20** | ✅ (2 deferred) |
 | P2 | 20 | 1 (G9) | 1 (M2) | 2 (K3, K5) | **24** | **21** | ✅ |
 | P3 | 9 | 0 | 1 (M1) | 1 (K4) | **11** | **10** | ✅ |
 | P4 | 26 | 7 (G1-G7) | 5 (M3-M7) | 1 (K7) | **39** | **36** | Active |
 | P5 | 16 | 2 (G8, G10) | 0 | 1 (K6) | **19** | **17** | Active |
-| **Total** | **101** | **10** | **8** | **7** | **126** | **110** | **87%** |
+| **Total** | **101** | **10** | **8** | **7** | **126** | **111** | **88%** |
 
 ---
 
