@@ -365,23 +365,22 @@ Your SaaS App (ANY app — AI writing tool, CRM, task manager, analytics, etc.)
 The build follows this strict sequential pipeline. Never skip ahead.
 
 ```
-PIPELINE 1 (ACTIVE):  AGENT_RUNTIME_BUILD_TODO.md   → 136 items, 117/136 done (P0:11/11, P1:22/22, P2:23/24, P3:11/11, P4:37/39, P5:18/19)
-       ↓ (when 100% done)
-PIPELINE 2 (HOLD):    MISSING_FEATURES_TODO.md       → 156 systems, 100%
+PIPELINE 1 (DONE):    AGENT_RUNTIME_BUILD_TODO.md   → 136/136 ✅ 100% COMPLETE
+       ↓ (moved to memory/plans/completed/)
+PIPELINE 2 (ACTIVE):  MISSING_FEATURES_TODO.md       → 40/156 shipped ✅, 116 remaining
        ↓ (when 100% done)
 PIPELINE 3 (HOLD):    MONTH1_BUILD_PLAN.md           → starts only after P2 is 100% done
 ```
 
-- **Only PIPELINE 1 is active.** Never build from PIPELINE 2 or 3 until upstream is done.
-- P3 waits for P2 (MISSING_FEATURES at 100%), not P1 directly. Transitively waits for both.
-- The auto-sync rule (every 10 features) only syncs files relevant to the active pipeline. Never touch files from inactive pipelines.
+- **Only PIPELINE 2 is active.** Never build from PIPELINE 3 until upstream is done.
+- P3 waits for P2 (MISSING_FEATURES at 100%).
 - These files are READ for context only (understanding architecture, dependencies) — never for building.
 
 ## 8. THE 131 SYSTEMS ROADMAP
 
-All 156 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: 11/11 shipped** (#19 AI Memory & Context System + #146 Workflow Orchestrator now built) + **Phase 15: 1/4 done** (#131 Business OS Bible). **Addendum: 14 new systems added** (#132-#145 from 8-repo analysis). **Plus: 5-Layer Cost Optimization System** with **Custom Provider System** — runtime-extensible AI providers + per-agent model overrides.
+All 156 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: 11/11 shipped** + **Phase 15: 1/4 done** (#131 Business OS Bible).
 
-**Separate Active Track — Agent Runtime Pipeline (`AGENT_RUNTIME_BUILD_TODO.md`):** **117/136 complete (86%)** as of 2026-07-19. P0 (Agent Runtime + Intelligence) ✅ 11/11, P1 (Orchestration + Context + Error Recovery) ✅ 22/22, P2 (Security + Manifests + Routing) ✅ 23/24, P3 (Plugins + Blueprint + CLI + Streaming + Gateway) ✅ 11/11, P4 (Advanced Features) 37/39, P5 (Platform Infrastructure) 18/19. Note: this is the active build loop, tracked in `memory/plans/`, NOT the 131-systems roadmap above.
+**Agent Runtime Pipeline (now COMPLETE):** ✅ **136/136 (100%)** built, tested, and shipped. All items P0-P5 + G/M/K/S bonus gems complete. File archived to `memory/plans/completed/AGENT_RUNTIME_BUILD_TODO.md`. The active build is now `memory/plans/MISSING_FEATURES_TODO.md`.
 
 ### ✅ Phase 1 COMPLETE — Foundation (Systems 1-10)
 | # | System | Status | Key Files |
@@ -586,8 +585,8 @@ All 156 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLET
 | `renameSync(tmp, dst)` fails on Windows when dst exists (missing `unlinkSync` guard) | #19 Memory | `if (existsSync(dst)) unlinkSync(dst)` before rename in 6 stores |
 | Memory benchmark ITERATIONS=500/BATCH_SIZE=70 too large for Windows | #19 Memory | Reduced ITERATIONS 500→100, BATCH_SIZE 70→30 (67s→3.59s) |
 
-### Agent Runtime Pipeline ✅ P0+P1+P2+P3 = 107/136 (2026-07-18) — `server/agents/`
-Source of truth: `memory/plans/AGENT_RUNTIME_BUILD_TODO.md`. Active build loop.
+### Agent Runtime Pipeline ✅ P0+P1+P2+P3+P4+P5+S = 136/136 (100%) 🎉 — `server/agents/`
+Source of truth: `memory/plans/completed/AGENT_RUNTIME_BUILD_TODO.md`. **FULLY COMPLETE.**
 
 | Module | Files | What it does |
 |---|---|---|
@@ -607,7 +606,7 @@ Source of truth: `memory/plans/AGENT_RUNTIME_BUILD_TODO.md`. Active build loop.
 
 **Verification:** Each module ships with its own `__tests__/*.test.ts` suite via `bun test`. Zero regressions across all combined suites.
 
-**Deferred (not part of active loop):** P1 M8 (autonomous agent memory), K1/K2 (agent marketplace); P2 G9 (Akari DM integration). P3-P5 (#51-#136) pending Boss direction.
+**All deferred items were completed during the Agent Runtime build.** See `memory/plans/completed/AGENT_RUNTIME_BUILD_TODO.md` for full details. The active build is now `memory/plans/MISSING_FEATURES_TODO.md`.
 
 
 ---
@@ -861,28 +860,28 @@ Every system, every feature, every line of code must pass:
 
 ---
 
-## CURRENT STATE — Installer Suite Built (5 scripts, 0 tests needed)
+## CURRENT STATE — AGENT RUNTIME 100% COMPLETE 🎉, NOW BUILDING MISSING FEATURES
 
 **Branch:** main (uncommitted: install/uninstall scripts, memory files, test suites)
 **Total Agents:** 38 (2 Orchestrators + 5 Department Heads + 31 Workers)
-**Systems Shipped:** 33/156 (21.2%)
+**Systems Shipped:** 40/156 (25.6%)
+**Agent Runtime Pipeline:** ✅ **136/136 (100%) COMPLETE** — P0(11) + P1(22) + P2(24) + P3(11) + P4(39) + P5(19) + G(10) + M(8) + K(7) + S(6) = 136 features built, tested, shipped. All tracking in `memory/plans/completed/AGENT_RUNTIME_BUILD_TODO.md`.
 **Phase 1 (Systems 1-10):** ✅ 100% complete — all with test suites (248 tests, 4 bugs caught)
-**Phase 2 (Systems 11-20):** ✅ 10/11 shipped — all with test suites (combined 455+ tests, 7 bugs caught)
-**P0 Agent Runtime (System #144):** ✅ 11/11 complete — all with test suites (246 agent tests)
-**Phase 3 (Systems 21-31):** ✅ 1/11 shipped (#21 Kill Switch)
+**Phase 2 (Systems 11-20):** ✅ 11/11 shipped — all with test suites (combined 455+ tests, 7 bugs caught)
+**Phase 3 (Systems 21-31):** ✅ 2/11 shipped (#21 Kill Switch, #24 FinOps)
 **Phase 4 (Growth):** ✅ 3/6 shipped (#37 Trust, #32 Psychology, #33 Acquisition)
 **Phase 6 (Department AI):** ✅ 2/2 shipped (#44/#134 + #45)
 **Phase 15 (Systems 128-131):** ✅ 1/4 complete (#131 Business OS Bible)
 **Test Coverage:** ~1550+ tests across 51 files, 10 production bugs caught
 **Memory System:** Three-tier memory (working LRU+JSON, episodic JSONL, semantic JSON facts), hybrid BM25 retrieval, permission isolation, 12 Hono endpoints, 4-view React frontend, 72 tests, 0 bugs
 **Installer Suite:** 5 scripts built 2026-07- — `install.sh` (275 lines), `install.ps1` (190 lines), `setup.mjs` (~500 lines), `uninstall.sh`, `uninstall.ps1`. All validated syntax-clean. 0 tests needed (no logic, just file/process ops).
-**🔥 NEXT:** K5 Activepieces MCP SaaS Bridge (P2 remaining) or K6 Production Agent Deployment Templates (P5 remaining). When a feature needs system deps (playwright, rg, ffmpeg), add to `scripts/install.sh` + `scripts/install.ps1`.
+**🔥 NEXT:** Build from `memory/plans/MISSING_FEATURES_TODO.md` starting at Phase 3, System #21.1 (Cron Scheduler & Job Definitions).
 **Architecture:** Cloudflare Pages (UI, $0) + Railway VPS (encrypted backend, $5-15/mo) + Claude/OpenAI APIs (~$340/mo with 5-layer optimization). Data encrypted via AES-256-GCM, only Boss holds decryption key.
 **Cost optimization:** 5-Layer system reduces AI API costs from $5,643/mo to ~$340/mo (94% savings). Hard cap at $500/mo prevents surprise bills. Custom provider pricing extends savings to any OpenAI-compatible API.
 **Server runtime:** Bun 1.3 on WSL, fallback tsx on Windows native
 **Dev scripts:** `scripts/dev-all.cjs` (health-check, cross-platform, HMR Code Live Log box), `dev:parallel` (concurrently), `start` (production)
 **Test runner:** `bun test` (Bun-native, all ~1208 tests pass)
-**Roadmap:** 156 total systems across 15 phases. 33 shipped (21.2%), all with tests.
+**Roadmap:** 156 total systems across 15 phases. 40 shipped (25.6%), all with tests.
 **Production bugs caught/fixed:** 65 total (14 prior [10 original + 4 Windows-specific: path separator, fallback mutation, EPERM fsync, renameSync guard] + 13 P0-C [10 audit crashes + 3 same-class ESM `require('fs')`] + 9 P0-D [security & secrets] + 10 P0-E [business logic: 8 fixed + 2 stale verified] + 10 P1 [high-priority: secrets/memory, cache invalidation, timer leaks, promise rejections, OAuth2 header] + 60 P2 [medium: dynamic imports, Windows paths, as any casts, empty catches, connection timeouts, performance] + 110 P3 [low: dead code, hardcoded paths, magic numbers, API URLs, emoji, console→logger, shallow clones] + 9 [#016-017: JSONL locking, events poller, PromptStore, Fortress body, Governance setBudget, AI-cost nokey+rollback, benchmark/tracing timeouts]). **All P0-P3 complete.**
 **Recent additions:**
 - **P0 #11: Agent Queue System (2026-07-15)** — Priority-based per-agent task queue (AgentQueue, P1-P5 per-agent FIFO, events: enqueued/started/completed/failed/cancelled/promoted, full stats). `server/agents/queue.ts`. 14 REST endpoints at `/api/agent-queue`. 49 tests all passing. P0 Agent Runtime: 11/11 COMPLETE.

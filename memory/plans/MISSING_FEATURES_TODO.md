@@ -1,9 +1,8 @@
    # MISSING FEATURES — AethOS Build Order
 
-> **🔴 HOLD — DO NOT BUILD.**
-> This file is ON HOLD until `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` is **100% complete** (all P0-P5 + G/M/K/S items marked `[x]`).
-> After that is done, this file becomes the active build.
-> See `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` for the CURRENT active build.
+> **🟢 ACTIVE BUILD — NOW BUILDING.**
+> AGENT_RUNTIME_BUILD_TODO.md is **100% complete** (136/136 — all P0-P5 + G/M/K/S).
+> This file is now the active build. Build one at a time, in order. No skipping.
 
 > One at a time. No skipping. Each approved before next.
 
@@ -668,5 +667,5 @@
 
 ---
 
-> Process: Build one → Update this file (mark [x]) → Ask approval for next → Move on.
+> Process: Build one → Update this file (mark [x]) → Update tracking files → Ask approval for next → Move on.
 > Founder approval required before each build.

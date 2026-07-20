@@ -11,16 +11,16 @@ TIME      YOU DO                                          LOOP DOES
 08:00     Wake up, coffee, open laptop                    — nothing yet —
 
 08:02     Open terminal, type:                             Read STATE.md
-         /wakeup jarvis today work                        Read AGENT_RUNTIME_BUILD_TODO.md
-                                                           Count done/remaining
-                                                           Report position
+         /wakeup jarvis today work                        Read MISSING_FEATURES_TODO.md
+                                                            Count done/remaining
+                                                            Report position
 
 08:03     Sees output:                                     PHASE 1: TRIAGE
          ┌─────────────────────────────────────┐           ├─ using-agent-skills
          │ BUILD REPORT                         │           │  (.agents/skills/using-agent-skills)
          │                                      │           ├─ planning-and-task-breakdown
-          │ Progress: 60/136 DONE                │           │  (.agents/skills/planning-and-task-breakdown)
-         │ Next: #7 Agent Configuration System  │           └─ explain-system (built-in)
+          │ Progress: 40/156 DONE                │           │  (.agents/skills/planning-and-task-breakdown)
+         │ Next: #21.1 Cron Scheduler           │           └─ explain-system (built-in)
          │                                      │
          │ Build it? [Y/n]: _                   │
          └─────────────────────────────────────┘
@@ -98,9 +98,9 @@ TIME      YOU DO                                          LOOP DOES
          │ Lines: +1,342, -0 deletions         │
          │ Tokens: 1.4M / 5M budget (28%)      │
          │                                     │
-          │ Progress: 60/136 DONE               │
-         │ Next tomorrow: #11 Agent            │
-         │   Communication Protocol            │
+│ Progress: 40/156 DONE               │
+│ Next tomorrow: #21.2 Agent Loop     │
+│   Workers                           │
          │                                     │
          │ See you tomorrow, Boss.             │
          └─────────────────────────────────────┘

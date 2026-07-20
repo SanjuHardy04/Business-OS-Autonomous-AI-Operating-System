@@ -1,7 +1,7 @@
 # LOOP.md — Agent Runtime Auto-Build Loop
 
-> **Purpose:** Auto-build `AGENT_RUNTIME_BUILD_TODO.md` features one at a time, in order, with full tests, edge cases, security, and zero unapproved changes.
-> **SINGLE FILE SCOPE:** This loop operates ONLY on `memory/plans/AGENT_RUNTIME_BUILD_TODO.md`. P2 (`MISSING_FEATURES_TODO.md`) and P3 (`MONTH1_BUILD_PLAN.md`) are never read, referenced, or built from. They are invisible to this loop.
+> **Purpose:** Auto-build `MISSING_FEATURES_TODO.md` features one at a time, in order, with full tests, edge cases, security, and zero unapproved changes.
+> **SINGLE FILE SCOPE:** This loop operates ONLY on `memory/plans/MISSING_FEATURES_TODO.md`. `MONTH1_BUILD_PLAN.md` is never read, referenced, or built from. It is invisible to this loop.
 
 ---
 
@@ -9,12 +9,12 @@
 
 | Field | Value |
 |---|---|
-| Loop Name | `agent-runtime-build-loop` |
-| Target File | `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` |
-| Total Features | 136 (P0-P5 + G1-G10 + M1-M8 + K1-K7 + S1-S10) |
-| Current Phase | P4 — Advanced Features + RAG + Voice + GenUI (1/33 in progress) |
-| Progress | **60/136 total** (P0: 11/11 ✅, P1: 19/22 ✅, P2: 20/21 ✅, P3: 9/9 ✅, P4: 1/33 ✅) |
-| Next Item | P4 — Advanced Features + RAG + Voice + GenUI (#61-#93, 32 remaining) |
+| Loop Name | `missing-features-build-loop` |
+| Target File | `memory/plans/MISSING_FEATURES_TODO.md` |
+| Total Features | 156 systems across 15 phases |
+| Current Phase | Phase 3 — Operations (2/11 shipped) |
+| Progress | **40/156 total (25.6%)** — AGENT RUNTIME ✅ archived. MISSING FEATURES is ACTIVE build. |
+| Next Item | **#21.1 — Cron Scheduler & Job Definitions** (Phase 3) |
 
 ---
 
@@ -22,10 +22,10 @@
 
 | Trigger | Command | Action |
 |---|---|---|
-| Manual | `/wakeup jarvis today work` | L1 triage: read `AGENT_RUNTIME_BUILD_TODO.md`, report status, show next feature. NO building. |
-| Manual | `/wakeup jarvis today work build-next` | L2 assisted: build 1 feature from `AGENT_RUNTIME_BUILD_TODO.md`, verify, update |
-| Manual | `/wakeup jarvis today work build-5` | Build up to 5 features in sequence from `AGENT_RUNTIME_BUILD_TODO.md` |
-| Manual | `/wakeup jarvis today work build-10` | Build up to 10 features in sequence from `AGENT_RUNTIME_BUILD_TODO.md` |
+| Manual | `/wakeup jarvis today work` | L1 triage: read `MISSING_FEATURES_TODO.md`, report status, show next feature. NO building. |
+| Manual | `/wakeup jarvis today work build-next` | L2 assisted: build 1 feature from `MISSING_FEATURES_TODO.md`, verify, update |
+| Manual | `/wakeup jarvis today work build-5` | Build up to 5 features in sequence from `MISSING_FEATURES_TODO.md` |
+| Manual | `/wakeup jarvis today work build-10` | Build up to 10 features in sequence from `MISSING_FEATURES_TODO.md` |
 
 Loop does NOT auto-trigger on cron. Only runs on your command.
 
@@ -35,7 +35,7 @@ Loop does NOT auto-trigger on cron. Only runs on your command.
 
 **RULE 11 (loop-constraints.md) applies.** All 6 phases MUST fire in order. No skipping. No merging. No reordering.
 
-1. Read `memory/plans/AGENT_RUNTIME_BUILD_TODO.md` — SOLE data source
+1. Read `memory/plans/MISSING_FEATURES_TODO.md` — SOLE data source
 2. Read `memory/loops/STATE.md` — current position, attempt count
 3. Check `memory/loops/STOP` — abort if present
 4. Read `memory/loops/loop-constraints.md` — ALL rules are binding (esp. Rules 11 & 12)
@@ -52,7 +52,7 @@ Loop does NOT auto-trigger on cron. Only runs on your command.
 
 6. After each feature: append to `memory/loops/loop-run-log.md`
 7. **3-attempt cap** — same feature fails 3x → STOP, escalate to Boss
-8. **P2/P3 files are NEVER accessed.** Zero references.
+8. **P3 files are NEVER accessed.** Zero references.
 
 ---
 
@@ -120,51 +120,22 @@ If ANY test fails in Phase 4 → `skill("debugging-and-error-recovery")` fires �
 
 ---
 
-## ACTIVE PROGRESS
+## ACTIVE PROGRESS — MISSING FEATURES BUILD
 
-**P0 — Agent Runtime + Intelligence ✅ 11/11 COMPLETE:**
-- [x] #1 AgentRuntime class
-- [x] #2 Streaming AI Provider
-- [x] #3 Tool Registry
-- [x] #4 Tool-Use Protocol (ReAct)
-- [x] #5 Tool Descriptor System
-- [x] #6 Wire Up Existing Infrastructure
-- [x] #7 Agent Configuration System
-- [x] #8 Lifecycle Management
-- [x] #9 Session Manager
-- [x] #10 Agent Event Emitter
-- [x] #11 Agent Queue System
-
-**P1-A: Multi-Agent Orchestration ✅ 3/3 COMPLETE:**
-- [x] #12 Sequential Pipeline
-- [x] #13 Manager-Worker
-- [x] #14 Swarm (Mixture of Agents)
-
-**P1-B: Subagent System ✅ 4/4 COMPLETE:**
-- [x] #15 Subagent Spawning
-- [x] #16 Subagent Depth Control
-- [x] #17 Orphan Recovery
-- [x] #18 Subagent Steering
-
-**P1-C: Context Management ✅ 3/3 COMPLETE:**
-- [x] #19 Context Assembly
-- [x] #20 Context Maintenance
-- [x] #21 Context Compression
-
-**P1-D: Error Recovery ✅ 6/6 COMPLETE:**
-- [x] #22 Unicode Error Recovery
-- [x] #23 Auth/Key Expiry Recovery
-- [x] #24 Bad JSON Recovery
-- [x] #25 Network Timeout Recovery
-- [x] #26 Provider Fallback Chain
-- [x] #27 Self-Healing Tool Calls
-
-**P1-E: Prompt & Context Utils ✅ 3/3 COMPLETE:**
-- [x] #28 Agent Prompt Templates
-- [x] #29 Conversation Search & Retrieval
-- [x] #30 Context Window Budget Management
-
-**P1+ (M8, K1, K2) — deferred to later pipeline**
-
-**P2 — Security + Manifests + Routing + Akari DM ✅ 20/21 COMPLETE:**
-- [x] #31-#50 all built with tests (see AGENT_RUNTIME_BUILD_TODO.md for detail)
+**Phase 3 — Operations (2/11 shipped):**
+- [x] #21 — Kill Switch System
+- [x] #24 — Financial Safety (FinOps Controls)
+- [ ] #21.1 — Cron Scheduler & Job Definitions ← **NEXT**
+- [ ] #21.2 — Agent Loop Workers
+- [ ] #21.3 — 24/7 Automation Integration Tests
+- [ ] #21.4 — schedules.json
+- [ ] #22 — Communications Hub (AI Inbox)
+- [ ] #23 — Task & Project Management
+- [ ] #25 — Unit Economics Engine
+- [ ] #26 — Devil's Advocate System
+- [ ] #27 — Irreversible Action Guard
+- [ ] #28 — Founder Insurance
+- [ ] #29 — Founder Absence Mode
+- [ ] #30 — Acquisition Readiness
+- [ ] #31 — Data Portability & Export
+- [ ] #135 — Multi-Channel Messaging Gateway
