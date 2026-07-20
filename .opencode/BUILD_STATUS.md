@@ -181,7 +181,7 @@
 - **Phase 15:** 1/4 complete (#131 Business OS Bible)
 - **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis — #133 OTel, #136 MCP, #141 Browser now built
 - **Addendum 2:** 11 systems (#146-#156) from 22-repo analysis — #150 (GitHub MCP) + #151 (Vercel MCP) added
-- **Agent Runtime (#1-#136):** 128/136 features built (P0: 11/11 ✅, P1: 22/22 ✅, P2: 23/24 ✅, P3: 11/11 ✅ COMPLETE, P4: 37/39 ✅, P5: 19/19 ✅ ✅ — M8, K1, K2, K3, K4, K5, K6 all done | **Bonus: S1 ✅ S2 ✅ (2/10)**) | **K3: Stagehand Browser — ✅ SHIPPED (50 tests)** — **K4: Vibe Kanban — ✅ SHIPPED (55 tests)** — **K5: Activepieces MCP SaaS Bridge — ✅ SHIPPED (60 tests)** — **K6: Production Agent Deployment Templates — ✅ SHIPPED (81 tests)** — **M8: Subagent Registry — ✅ SHIPPED (44 tests)** — **K1: Kestra DAG Engine — ✅ SHIPPED (64 tests)** — **K2: Letta Virtual Context — ✅ SHIPPED (83 tests)** | **S2: Trajectory Replay — ✅ SHIPPED** |
+- **Agent Runtime (#1-#136):** 128/136 features built (P0: 11/11 ✅, P1: 22/22 ✅, P2: 23/24 ✅, P3: 11/11 ✅ COMPLETE, P4: 37/39 ✅, P5: 19/19 ✅ ✅ — M8, K1, K2, K3, K4, K5, K6 all done | **Bonus: S1 ✅ S2 ✅ S3 ✅ S4 ✅ S5 ✅ S7 ✅ (6/10)**) | **K3: Stagehand Browser — ✅ SHIPPED (50 tests)** — **K4: Vibe Kanban — ✅ SHIPPED (55 tests)** — **K5: Activepieces MCP SaaS Bridge — ✅ SHIPPED (60 tests)** — **K6: Production Agent Deployment Templates — ✅ SHIPPED (81 tests)** — **M8: Subagent Registry — ✅ SHIPPED (44 tests)** — **K1: Kestra DAG Engine — ✅ SHIPPED (64 tests)** — **K2: Letta Virtual Context — ✅ SHIPPED (83 tests)** | **S2: Trajectory Replay — ✅ SHIPPED** |
 - **Overall progress:** 39/156 systems shipped (25.0%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
@@ -1172,4 +1172,42 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 
 **Description:** Step-by-step replay of any agent session — debugs "why did the agent do that?" by replaying exact LLM calls, tool results, and reasoning from a recorded session. Based on hermes `trajectory.py`.
 
-**Bonus progress:** 2/10 completed (S1: PET ✅, S2: Trajectory Replay ✅)
+---
+
+## 2026-07-20 — S7: SSH Tunnel Management — Bonus Gem Complete ✅
+
+**System:** S7 — SSH Tunnel Management (Bonus Gem #6)
+
+**Description:** Secure agent dashboard access via `aethos tunnel <agentId> --port <port>`. Spawns SSH local port-forward processes — no open firewall ports, no VPN required. Built with TDD (77 tests, 0 failures).
+
+**Architecture:**
+- `tunnel-types.ts`: Zod schemas (TunnelConfig, TunnelRecord, TunnelStats) with input/output type separation
+- `tunnel-store.ts`: In-memory `Map<agentId, TunnelRecord>` with full CRUD + stats
+- `tunnel-engine.ts`: DI-friendly class — injectable `spawn`, `createConnection`, `which` for testability. Spawns `ssh -N -L` with ServerAliveInterval=15, monitors exit via `on('exit')`, exponential backoff reconnect (1s→2s→4s→8s→max 30s, up to 5 retries). Port conflict detection via TCP probe before spawning
+- `routes/tunnel.ts`: Hono REST — `/health`, `/list`, `/open`, `/close/:agentId`, `/:agentId`, `/reconnect/:agentId`
+- `cli/commands.ts`: `tunnelCmd` registered in `registerAgentCommands` — `aethos tunnel <agentId> [--port n] [--key path]`
+
+**Key features:**
+- Cross-platform Windows/Linux SSH via OpenSSH Client (built into Win10+/Win11)
+- One tunnel per agent (second open replaces old tunnel gracefully)
+- Auto-reconnect with exponential backoff for transient failures
+- Port conflict detection before spawning
+- DI for 0-dependency testing (mock spawn, mock net connections)
+- No new npm dependencies — uses native `child_process.spawn`
+
+**Files created:**
+- `server/tunnel/tunnel-types.ts` — Zod schemas + TS types
+- `server/tunnel/tunnel-store.ts` — In-memory CRUD store
+- `server/tunnel/tunnel-engine.ts` — SSH spawn + keepalive + reconnection
+- `server/tunnel/index.ts` — Barrel exports
+- `server/tunnel/__tests__/tunnel-types.test.ts` — 17 tests
+- `server/tunnel/__tests__/tunnel-store.test.ts` — 13 tests
+- `server/tunnel/__tests__/tunnel-engine.test.ts` — 16 tests
+- `server/routes/tunnel.ts` — Hono REST endpoints
+- `server/routes/__tests__/tunnel.test.ts` — 11 tests
+- CLI tunnel command in `cli/commands.ts` + 5 tests
+- `tasks/plan-s7-ssh-tunnel.md`, `tasks/spec-s7-ssh-tunnel.md`, `tasks/todo-s7-ssh-tunnel.md`
+
+**Test stats:** 62 dedicated tests + 15 pre-existing CLI tests = 77 total · 0 failures. Zero regressions in pre-existing blueprint (43), skills (62), sandbox security, CLI (86 total), or any other suite.
+
+**Bonus progress:** 6/10 completed (S1: PET ✅, S2: Trajectory Replay ✅, S3: Blueprints Catalog ✅, S4: Skills System ✅, S5: Workflow Visual Composer ✅, S7: SSH Tunnel Management ✅)

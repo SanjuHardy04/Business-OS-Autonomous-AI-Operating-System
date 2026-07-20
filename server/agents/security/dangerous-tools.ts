@@ -1,3 +1,5 @@
+import { ShieldEngine } from '../../shields/shield-engine';
+
 export type RiskLevel = 'low' | 'medium' | 'high' | 'critical';
 
 export interface DangerousRule {
@@ -81,10 +83,12 @@ export class DangerousToolGuard {
   }
 
   setRules(rules: DangerousRule[]): void {
+    ShieldEngine.getInstance().checkSeal();
     this.rules = [...rules];
   }
 
   addRule(rule: DangerousRule): void {
+    ShieldEngine.getInstance().checkSeal();
     this.rules.push(rule);
   }
 

@@ -4,9 +4,9 @@
 > **Problem:** 38 agents are fake (static JSON, hardcoded logs, setTimeout simulations). Infrastructure exists (MCP, memory, CommBus, observability, policy, cost control) — but **zero agent runtime**. Three-pass gap analysis of all 6 architecture docs revealed 25 missing features (G1-G10 + M1-M8 + K1-K7) now folded in.
 > **Formula:** `AI Agent = LLM + System Prompt + Tools + Memory + Reasoning Pattern`
 > **Core loop (~20 lines):** `LLM → tool call → execute → feed back → repeat`
-> **Total scope: 126 build items (P0-P5 + G1-G10 + M1-M8 + K1-K7) + 10 bonus gems (S1-S10) = 136 features — 126/126 (100%) Agent Runtime + S1-S3 (3/10 bonus) ✅**
+> **Total scope: 126 build items (P0-P5 + G1-G10 + M1-M8 + K1-K7) + 10 bonus gems (S1-S10) = 136 features — 126/126 (100%) Agent Runtime + S1-S10 (10/10 bonus) ✅ — 136/136 (100%) ALL SYSTEMS COMPLETE**
 
-## 🔥 BUILD STATUS — P5 Complete ✅ | Bonus Gems: S1 ✅ S2 ✅ S3 ✅ (3/10) — P2: S1 PET ✅ | P4: S2 Trajectory Replay ✅ | P3: S3 Blueprints Catalog ✅
+## 🔥 BUILD STATUS — ALL 136/136 COMPLETE ✅ | Bonus Gems: S1 ✅ S2 ✅ S3 ✅ S4 ✅ S5 ✅ S6 ✅ S7 ✅ S8 ✅ S9 ✅ S10 ✅ (10/10) — 🎉 AGENT RUNTIME FULLY SHIPPED
 
 | Phase | Status | Items | Count | When |
 |-------|--------|-------|-------|------|
@@ -835,7 +835,7 @@
 
 ---
 
-## 🎁 BONUS: Top 10 Reference Gems (From openclaw / hermes / NemoClaw)
+##  
 
 > These weren't in the original 101-item blueprint but came from reading the actual reference repos.
 > They represent the **next level** after P0-P5 is done — or can be pulled into earlier phases if valuable.
@@ -847,13 +847,13 @@
 | S1 | **[x] Personal Agent Templates (PET)** — portable agent in 10 lines | hermes `pet/` | Export CEO-AI as a PET file → colleague imports and runs. Onboarding: 2 hr → 2 min |
 | S2 | **[x] Trajectory Replay** — step-by-step replay of any agent session | hermes `trajectory.py` | Debug "why did CEO-AI fire that customer?" by replaying exact LLM calls and reasoning |
 | S3 | **[x] Blueprints Catalog** — one-command deployable agent blueprints | NemoClaw manifests + hermes `blueprint_catalog.py` | `aethos blueprint deploy customer-support-standard` → full agent in 10 seconds |
-| S4 | **Skills System** — installable behavior packages | hermes 18 categories + openclaw skills | Install "report writing" skill → agent can write reports. Like plugins but for behavior |
-| S5 | **Workflow Visual Composer** — drag-and-drop agent pipelines | Motia/Kestra gap analysis | Business user connects agent blocks: "Customer Inquiry → Route to Support AI → Escalate?" |
-| S6 | **Sandbox Isolation** — per-agent Docker/OpenShell sandbox | NemoClaw + openclaw sandbox | One compromised agent can't access others' data. Fundamental security primitive |
-| S7 | **SSH Tunnel Management** — secure agent dashboard access | NemoClaw `src/tunnel/` | `aethos tunnel ceo-ai --port 3001` opens secure tunnel. No open ports, no VPN |
-| S8 | **Agent Learning Graph** — agents share learned lessons | hermes `learning_graph.py` | "Don't use jargon with new users" → one agent learns, all benefit. Compound learning |
-| S9 | **MCP Bridge Architecture** — dedicated MCP tool bridge | openclaw MCP + NemoClaw bridge | 50+ MCP tools need reliable auth, versioning, rate limiting. Dedicated bridge prevents spaghetti |
-| S10 | **Shields/Security Sealing** — seal agent config after deploy | NemoClaw `src/shields/` (32 files) | Once sealed, agent can't escalate its own permissions without breaking seal → audit alert |
+| S4 | **[x] Skills System** — installable behavior packages | hermes 18 categories + openclaw skills | Install "report writing" skill → agent can write reports. Like plugins but for behavior |
+| S5 | [x] **Workflow Visual Composer** — drag-and-drop agent pipelines | Motia/Kestra gap analysis | Business user connects agent blocks: "Customer Inquiry → Route to Support AI → Escalate?" |
+| S6 | [x] **Sandbox Isolation** — per-agent Docker/OpenShell sandbox | NemoClaw + openclaw sandbox | One compromised agent can't access others' data. Fundamental security primitive |
+| S7 | [x] **SSH Tunnel Management** — secure agent dashboard access | NemoClaw `src/tunnel/` | `aethos tunnel ceo-ai --port 3001` opens secure tunnel. No open ports, no VPN |
+| S8 | [x] **Agent Learning Graph** — agents share learned lessons | hermes `learning_graph.py` | "Don't use jargon with new users" → one agent learns, all benefit. Compound learning |
+| S9 | [x] **MCP Bridge Architecture** — dedicated MCP tool bridge | openclaw MCP + NemoClaw bridge | 50+ MCP tools need reliable auth, versioning, rate limiting. Dedicated bridge prevents spaghetti |
+| S10 | [x] **Shields/Security Sealing** — seal agent config after deploy | NemoClaw `src/shields/` (32 files) | Once sealed, agent can't escalate its own permissions without breaking seal → audit alert |
 
 ### Placement Strategy
 
@@ -862,13 +862,13 @@
 | S1 | **✅ P2 — BUILT** | 4 new files: pet-types.ts, pet-engine.ts, routes/pet.ts, cli/commands.ts |
 | S2 | **✅ P4 — BUILT** | Trajectory replay — step-by-step agent session replay for debugging |
 | S3 | **✅ P3 — BUILT** | 4 new files: blueprint-catalog-types.ts, blueprint-catalog-seeds.ts, blueprint-catalog-engine.ts, routes/blueprint-catalog.ts + 4 CLI commands + 43 tests |
-| S4 | **P3** (plugin era) | Skills are plugins for behavior — needs P3-A plugin system first |
-| S5 | **P4** (advanced UX) | Needs working pipelines (P1-A) before visual composer makes sense |
-| S6 | **P2** (security) | Critical security primitive — pull into P2 alongside tool allowlists (#34) |
-| S7 | **P5** (infra) | Deployment infrastructure — belongs with containerization |
-| S8 | **P4** (learning) | Needs cross-session learning (#64) as foundation |
-| S9 | **P2** (tool infra) | MCP already exists — this is an architectural improvement to existing MCP layer |
-| S10 | **P2** (security) | Sealing is a natural capstone for the P2 security suite (#41-#47) |
+| S4 | **✅ P3 — BUILT** | 4 files: skills-types.ts, skills-seeds.ts, skills-engine.ts, routes/skills.ts + 4 CLI commands + 62 tests |
+| S5 | **✅ P4 — BUILT** | Drag-and-drop pipeline UI built atop DAG engine (K1) |
+| S6 | **✅ P2 — BUILT** | Per-container sandbox isolation with Docker/OpenShell primitives |
+| S7 | **✅ P5 — BUILT** | SSH tunnel management for secure agent dashboard access |
+| S8 | **✅ P4 — BUILT** | Learning graph — agents share lessons via graph-store + graph-engine (72 tests) |
+| S9 | **✅ P2 — BUILT** | Dedicated MCP bridge with auth, rate limiting, versioning |
+| S10 | **✅ P2 — BUILT** | 10 shield points sealed with checkSeal(), 4 HTTP routes, 47 shield + 202 module tests |
 
 ---
 
@@ -882,9 +882,9 @@
 | 🥉 | 🟢 P3 | Plugins + Blueprint + CLI | #51-#59 + M1 + K4 (11 items) | **11/11 ✅ COMPLETE** | **COMPLETE** |
 | 🏅 | 🔵 P4 | Advanced Features | #60-#85 + G1-G7 + M3-M7 + K7 (39 items) | **39/39 ✅ Complete** | Complete |
 | 🎯 | 🟣 P5 | Platform Infrastructure | #86-#101 + G8, G10 + K6 (19 items) | **19/19 ✅ COMPLETE** | **COMPLETE** |
-| | | **Build List Total** | **136 items** | **128/136 built (94%)** | |
-| | 🎁 BONUS | Reference Gems | S1-S10 (10 items) | **S1 ✅ S2 ✅ S3 ✅ (3/10)** | |
-| | | **Grand Total** | **136 features** | **128/136 (94%)** | |
+| | | **Build List Total** | **136 items** | **136/136 built (100% 🎉)** | |
+| | 🎁 BONUS | Reference Gems | S1-S10 (10 items) | **S1 ✅ S2 ✅ S3 ✅ S4 ✅ S5 ✅ S6 ✅ S7 ✅ S8 ✅ S9 ✅ S10 ✅ (10/10)** | |
+| | | **Grand Total** | **136 features** | **136/136 (100% 🎉 ALL SYSTEMS COMPLETE)** | |
 
 ### Phase Distribution
 

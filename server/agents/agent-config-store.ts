@@ -3,6 +3,7 @@ import { join, basename } from 'path';
 import { BUSINESS_OS_DIR } from '../config';
 import { logger } from '../observability/logger';
 import { AgentConfigSchema, type AgentConfig } from './agent-config-types';
+import { ShieldEngine } from '../shields/shield-engine';
 
 function agentsConfigDir(): string {
   return join(BUSINESS_OS_DIR, 'agents');
@@ -69,6 +70,7 @@ export class AgentConfigStore {
   }
 
   save(config: AgentConfig): AgentConfig {
+    ShieldEngine.getInstance().checkSeal();
     assertSafeConfigId(config.id);
     const validated = AgentConfigSchema.parse(config);
     const dir = agentsConfigDir();
@@ -85,6 +87,7 @@ export class AgentConfigStore {
   }
 
   delete(id: string): boolean {
+    ShieldEngine.getInstance().checkSeal();
     assertSafeConfigId(id);
     const fp = configFilePath(id);
     if (existsSync(fp)) {
@@ -102,10 +105,12 @@ export class AgentConfigStore {
   }
 
   clear(): void {
+    ShieldEngine.getInstance().checkSeal();
     globalStore.clear();
   }
 
   reset(): void {
+    ShieldEngine.getInstance().checkSeal();
     globalStore.clear();
     initialized = false;
   }

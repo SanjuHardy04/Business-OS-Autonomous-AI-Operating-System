@@ -1,7 +1,6 @@
 import { logger } from '../observability/logger';
 import type { McpTool, McpResource } from './types';
 import { getConnectedServers, callTool as clientCallTool } from './client';
-import { checkToolAllowed } from './permissions';
 
 const registeredLocalTools: McpTool[] = [];
 const registeredLocalResources: McpResource[] = [];
@@ -44,24 +43,14 @@ export async function executeToolCall(args: {
   toolName: string;
   toolArgs: Record<string, unknown>;
 }): Promise<{ success: boolean; content?: unknown; error?: string }> {
-  const permCheck = checkToolAllowed(args);
-  if (!permCheck.allowed) {
-    return { success: false, error: permCheck.reason };
-  }
-
-  if (args.serverId === '_local') {
-    const tool = registeredLocalTools.find(t => t.name === args.toolName);
-    if (!tool) {
-      return { success: false, error: `Local tool '${args.toolName}' not found` };
-    }
-    const handler = localToolHandlers.get(args.toolName);
-    if (handler) {
-      return handler(args.toolArgs);
-    }
-    return { success: true, content: { message: `Tool '${args.toolName}' executed locally`, tool: args.toolName } };
-  }
-
-  return clientCallTool(args.serverId, args.toolName, args.toolArgs);
+  const { execute: bridgeExecute } = await import('./bridge');
+  const result = await bridgeExecute({
+    agentId: args.agentId,
+    serverId: args.serverId,
+    toolName: args.toolName,
+    toolArgs: args.toolArgs,
+  });
+  return { success: result.success, content: result.content, error: result.error };
 }
 
 export function registerToolHandler(

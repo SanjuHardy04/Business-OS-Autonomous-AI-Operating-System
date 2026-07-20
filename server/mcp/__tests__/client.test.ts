@@ -1,5 +1,6 @@
 import { describe, test, expect, afterAll } from 'bun:test';
-import { isConnected, getConnectedServers, getConnectionCount, disconnectAll } from '../client';
+import { isConnected, getConnectedServers, getConnectionCount, disconnectAll, connectToServer } from '../client';
+import type { McpRegisteredServer } from '../types';
 
 describe('MCP Client', () => {
   afterAll(async () => {
@@ -29,5 +30,22 @@ describe('MCP Client', () => {
       await disconnectAll();
       expect(getConnectionCount()).toBe(0);
     });
+  });
+
+  describe('stdio transport', () => {
+    test('throws when no command configured', async () => {
+      const server: McpRegisteredServer = {
+        id: 'stdio-no-cmd',
+        transport: { type: 'stdio', timeoutMs: 1000, retryCount: 0 },
+        status: 'disconnected',
+        tools: [],
+        resources: [],
+        prompts: [],
+        enabled: true,
+      };
+      expect(connectToServer(server)).rejects.toThrow('No command configured');
+    });
+
+  
   });
 });

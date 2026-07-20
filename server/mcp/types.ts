@@ -20,6 +20,7 @@ export const McpToolSchema = z.object({
   name: z.string().min(1),
   description: z.string().default(''),
   inputSchema: z.any().default({}),
+  toolVersion: z.string().optional(),
 });
 export type McpTool = z.infer<typeof McpToolSchema>;
 
@@ -84,11 +85,17 @@ export type McpConfig = z.infer<typeof McpConfigSchema>;
 export const MCP_CONFIG_FILE = 'mcp-servers.json';
 export const MCP_PERMISSIONS_FILE = 'mcp-permissions.json';
 
+export const RISK_LEVEL_VALUES = ['low', 'medium', 'high', 'critical'] as const;
+export type RiskLevel = typeof RISK_LEVEL_VALUES[number];
+
 export const AgentPermissionSchema = z.object({
   agentId: z.string().min(1),
   allowedTools: z.array(z.string()).default([]),
   blockedTools: z.array(z.string()).default([]),
   allowedServers: z.array(z.string()).default([]),
+  allowedCategories: z.array(z.string()).default([]),
+  blockedCategories: z.array(z.string()).default([]),
+  allowedRiskLevels: z.array(z.enum(RISK_LEVEL_VALUES)).default([]),
   maxCallsPerMinute: z.number().int().min(1).max(1000).default(60),
 });
 export type AgentPermission = z.infer<typeof AgentPermissionSchema>;

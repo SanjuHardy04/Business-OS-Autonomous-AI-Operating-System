@@ -30,6 +30,7 @@ export interface Tool {
 import type { ToolPlanContext } from '../tools/descriptor-types';
 
 import type { ToolRegistry } from './tool-registry';
+import type { SandboxConfig } from './security/sandbox-types';
 
 export interface RunConfig {
   agentId: string;
@@ -42,6 +43,7 @@ export interface RunConfig {
   toolRegistry?: ToolRegistry;
   planContext?: ToolPlanContext;
   onEvent?: StreamCallback;
+  sandbox?: SandboxConfig;
 }
 
 export interface RunResult {

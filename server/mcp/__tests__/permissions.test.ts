@@ -2,7 +2,7 @@ import { describe, test, expect, beforeEach } from 'bun:test';
 import {
   setPermissionsConfig, getPermissionsConfig, getAgentPermission,
   setAgentPermission, removeAgentPermission, checkToolAllowed,
-  getAuditLog, clearAuditLog, getPermissionsHealth,
+  getAuditLog, clearAuditLog, getPermissionsHealth, resetRateLimitWindows,
 } from '../permissions';
 import type { McpPermissionsConfig } from '../types';
 
@@ -24,7 +24,7 @@ describe('MCP Permissions', () => {
   describe('setPermissionsConfig / getPermissionsConfig', () => {
     test('stores and retrieves config', () => {
       const config: McpPermissionsConfig = {
-        permissions: [{ agentId: 'a1', allowedTools: ['calc'], blockedTools: [], allowedServers: [], maxCallsPerMinute: 10 }],
+        permissions: [{ agentId: 'a1', allowedTools: ['calc'], blockedTools: [], allowedServers: [], allowedCategories: [], blockedCategories: [], allowedRiskLevels: [], maxCallsPerMinute: 10 }],
         defaultMaxCallsPerMinute: 50,
         auditLogEnabled: false,
       };
@@ -175,6 +175,47 @@ describe('MCP Permissions', () => {
       expect(health).toHaveProperty('auditLogSize');
       expect(health).toHaveProperty('auditLogEnabled');
       expect(health).toHaveProperty('defaultMaxCalls');
+    });
+  });
+
+  describe('rate limiting', () => {
+    beforeEach(() => {
+      resetRateLimitWindows();
+    });
+
+    test('allows calls within rate limit', () => {
+      setAgentPermission('rl-agent', { maxCallsPerMinute: 5 });
+      for (let i = 0; i < 5; i++) {
+        const result = checkToolAllowed({ agentId: 'rl-agent', serverId: 's1', toolName: 'calc', toolArgs: {} });
+        expect(result.allowed).toBe(true);
+      }
+    });
+
+    test('blocks calls exceeding rate limit', () => {
+      setAgentPermission('rl-agent', { maxCallsPerMinute: 3 });
+      for (let i = 0; i < 3; i++) {
+        checkToolAllowed({ agentId: 'rl-agent', serverId: 's1', toolName: 'calc', toolArgs: {} });
+      }
+      const result = checkToolAllowed({ agentId: 'rl-agent', serverId: 's1', toolName: 'calc', toolArgs: {} });
+      expect(result.allowed).toBe(false);
+      expect(result.reason).toContain('rate limit');
+    });
+
+    test('rate limit resets after window reset', () => {
+      setAgentPermission('rl-agent', { maxCallsPerMinute: 2 });
+      checkToolAllowed({ agentId: 'rl-agent', serverId: 's1', toolName: 'calc', toolArgs: {} });
+      checkToolAllowed({ agentId: 'rl-agent', serverId: 's1', toolName: 'calc', toolArgs: {} });
+      expect(checkToolAllowed({ agentId: 'rl-agent', serverId: 's1', toolName: 'calc', toolArgs: {} }).allowed).toBe(false);
+
+      resetRateLimitWindows();
+      expect(checkToolAllowed({ agentId: 'rl-agent', serverId: 's1', toolName: 'calc', toolArgs: {} }).allowed).toBe(true);
+    });
+
+    test('rate limit does not apply when agentId is missing', () => {
+      for (let i = 0; i < 100; i++) {
+        const result = checkToolAllowed({ serverId: 's1', toolName: 'calc', toolArgs: {} });
+        expect(result.allowed).toBe(true);
+      }
     });
   });
 });

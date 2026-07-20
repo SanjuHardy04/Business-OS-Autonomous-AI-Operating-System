@@ -1,4 +1,5 @@
 import * as crypto from 'crypto';
+import { ShieldEngine } from '../../shields/shield-engine';
 
 export type AuditEventType =
   | 'tool_call'
@@ -191,6 +192,7 @@ export class AuditTrail {
   }
 
   clear(): void {
+    ShieldEngine.getInstance().checkSeal();
     this.chain = [];
   }
 
@@ -199,6 +201,7 @@ export class AuditTrail {
   }
 
   importChain(entries: AuditEntry[]): void {
+    ShieldEngine.getInstance().checkSeal();
     this.chain = entries.map(e => ({ ...e }));
   }
 

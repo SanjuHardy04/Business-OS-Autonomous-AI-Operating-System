@@ -1,3 +1,5 @@
+import { ShieldEngine } from '../../shields/shield-engine';
+
 export type PoolStrategy = 'round-robin' | 'priority' | 'random';
 
 export interface CredentialEntry {
@@ -72,10 +74,12 @@ export class CredentialManager {
   private roundRobinCounters = new Map<string, number>();
 
   constructor(encryptionKey?: string) {
+    ShieldEngine.getInstance().checkSeal();
     this.encryptionKey = encryptionKey || 'bos-default-encryption-key-2026';
   }
 
   addCredential(provider: string, apiKey: string, options?: AddCredentialOptions): CredentialEntry {
+    ShieldEngine.getInstance().checkSeal();
     let pool = this.pools.get(provider);
     if (!pool) {
       pool = {
@@ -105,6 +109,7 @@ export class CredentialManager {
   }
 
   removeCredential(provider: string, id: string): boolean {
+    ShieldEngine.getInstance().checkSeal();
     const pool = this.pools.get(provider);
     if (!pool) return false;
     const idx = pool.entries.findIndex(e => e.id === id);
@@ -157,6 +162,7 @@ export class CredentialManager {
   }
 
   setPoolStrategy(provider: string, strategy: PoolStrategy): boolean {
+    ShieldEngine.getInstance().checkSeal();
     const pool = this.pools.get(provider);
     if (!pool) return false;
     pool.strategy = strategy;
@@ -176,6 +182,7 @@ export class CredentialManager {
   }
 
   rotateCredential(provider: string, id: string, newApiKey: string): boolean {
+    ShieldEngine.getInstance().checkSeal();
     const pool = this.pools.get(provider);
     if (!pool) return false;
     const entry = pool.entries.find(e => e.id === id);
@@ -188,6 +195,7 @@ export class CredentialManager {
   }
 
   markExpired(provider: string, id: string): boolean {
+    ShieldEngine.getInstance().checkSeal();
     const pool = this.pools.get(provider);
     if (!pool) return false;
     const entry = pool.entries.find(e => e.id === id);
@@ -258,6 +266,7 @@ export class CredentialManager {
     provider: string,
     fn: (apiKey: string, refreshToken?: string) => string | null,
   ): void {
+    ShieldEngine.getInstance().checkSeal();
     const pool = this.pools.get(provider);
     if (!pool) return;
     const prototype = Object.getPrototypeOf(this);

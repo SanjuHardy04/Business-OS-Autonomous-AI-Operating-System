@@ -56,6 +56,7 @@ const NAV_SECTIONS = [
       { id: 'cost-analytics', label: 'Cost Analytics', icon: BarChart3 },
       { id: 'gateway', label: 'API Gateway', icon: Terminal },
       { id: 'multi-channel-gateway', label: 'Multi-Channel Gateway', icon: MessageSquare },
+      { id: 'workflow-composer', label: 'Workflow Composer', icon: GitBranch },
     ]
   },
   {

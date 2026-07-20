@@ -93,7 +93,7 @@ describe('MCP Store', () => {
     test('persists permission entries', () => {
       const config = permissionsStore.get()!;
       config.permissions.push({
-        agentId: 'agent-1', allowedTools: ['calc'], blockedTools: [], allowedServers: [], maxCallsPerMinute: 60,
+        agentId: 'agent-1', allowedTools: ['calc'], blockedTools: [], allowedServers: [], allowedCategories: [], blockedCategories: [], allowedRiskLevels: [], maxCallsPerMinute: 60,
       });
       permissionsStore.doAtomicWrite(config);
       permissionsStore.invalidateCache();

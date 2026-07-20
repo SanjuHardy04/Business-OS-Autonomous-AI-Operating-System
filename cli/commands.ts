@@ -4,6 +4,8 @@ import { blueprintSystem } from '../server/agents/blueprint';
 import { petEngine } from '../server/agents/pet/pet-engine';
 import { trajectoryEngine } from '../server/agents/advanced/trajectory-engine';
 import { catalogEngine } from '../server/agents/blueprint-catalog/blueprint-catalog-engine';
+import { skillsEngine } from '../server/agents/skills/skills-engine';
+import { tunnelEngine } from '../server/tunnel/tunnel-engine';
 import { readFileSync, existsSync } from 'fs';
 import { renderHelp, completions } from './completion';
 
@@ -332,11 +334,104 @@ const blueprintRecommendCmd: CliCommand = {
   },
 };
 
+const skillListCmd: CliCommand = {
+  name: 'skill-list',
+  description: 'List available skills from the skills catalog',
+  usage: 'aethos skill-list [--category name]',
+  args: [],
+  run: async (_args, flags) => {
+    const category = typeof flags.category === 'string' ? flags.category : undefined;
+    const skills = skillsEngine.list(category);
+    if (skills.length === 0) return { code: 0, output: 'No skills found.' };
+    const lines = skills.map(s => `  ${s.manifest.id.padEnd(28)} ${s.manifest.name.padEnd(20)} ${s.manifest.description.slice(0, 50)}`);
+    return { code: 0, output: `Skills (${skills.length}):\n${lines.join('\n')}` };
+  },
+};
+
+const skillSearchCmd: CliCommand = {
+  name: 'skill-search',
+  description: 'Search skills by keyword',
+  usage: 'aethos skill-search <query> [--category name] [--tag name]',
+  args: [{ name: 'query', required: true, description: 'Search keyword' }],
+  run: async (args, flags) => {
+    const result = skillsEngine.search({
+      query: args.query,
+      category: typeof flags.category === 'string' ? flags.category : undefined,
+      tag: typeof flags.tag === 'string' ? flags.tag : undefined,
+    });
+    if (result.total === 0) return { code: 0, output: 'No skills match your search.' };
+    const lines = result.items.map(s => `  ${s.manifest.id.padEnd(28)} ${s.manifest.name.padEnd(20)} ${s.manifest.description.slice(0, 50)}`);
+    return { code: 0, output: `Found ${result.total} skill(s):\n${lines.join('\n')}` };
+  },
+};
+
+const skillInstallCmd: CliCommand = {
+  name: 'skill-install',
+  description: 'Install a skill on an agent',
+  usage: 'aethos skill-install <skillId> --agentId <agentId>',
+  args: [{ name: 'skillId', required: true, description: 'Skill id' }],
+  run: async (args, flags) => {
+    const agentId = typeof flags.agentId === 'string' ? flags.agentId : '';
+    if (!agentId) return { code: 2, output: 'Missing required flag: --agentId <id>\nUsage: aethos skill-install <skillId> --agentId <agentId>' };
+    const result = skillsEngine.install(agentId, args.skillId);
+    if (result.status === 'installed') {
+      return { code: 0, output: `Installed "${result.skillName}" on agent "${result.agentId}" (${result.installedTools.length} tools added)` };
+    }
+    return { code: 1, output: `Install failed: ${result.warnings.join(', ')}` };
+  },
+};
+
+const skillUninstallCmd: CliCommand = {
+  name: 'skill-uninstall',
+  description: 'Uninstall a skill from an agent',
+  usage: 'aethos skill-uninstall <skillId> --agentId <agentId>',
+  args: [{ name: 'skillId', required: true, description: 'Skill id' }],
+  run: async (args, flags) => {
+    const agentId = typeof flags.agentId === 'string' ? flags.agentId : '';
+    if (!agentId) return { code: 2, output: 'Missing required flag: --agentId <id>\nUsage: aethos skill-uninstall <skillId> --agentId <agentId>' };
+    const result = skillsEngine.uninstall(agentId, args.skillId);
+    if (result.status === 'uninstalled') {
+      return { code: 0, output: `Uninstalled "${result.skillName}" from agent "${result.agentId}"` };
+    }
+    return { code: 1, output: `Uninstall failed: ${result.warnings.join(', ')}` };
+  },
+};
+
+const tunnelCmd: CliCommand = {
+  name: 'tunnel',
+  description: 'Open an SSH tunnel to an agent dashboard',
+  usage: 'aethos tunnel <agentId> [--port n] [--key path]',
+  args: [{ name: 'agentId', required: false, description: 'Agent id' }],
+  run: async (args, flags) => {
+    if (flags.help === true || !args.agentId) {
+      return { code: 0, output: `Usage: aethos tunnel <agentId> [--port n] [--key path]\n\nOpen an SSH tunnel to an agent dashboard.` };
+    }
+
+    const agentId = args.agentId;
+    const port = typeof flags.port === 'string' ? parseInt(flags.port, 10) : undefined;
+    const keyPath = typeof flags.key === 'string' ? flags.key : undefined;
+
+    if (port !== undefined && (isNaN(port) || port < 1024 || port > 65535)) {
+      return { code: 1, output: `Invalid port: ${flags.port}. Must be between 1024-65535.` };
+    }
+
+    const config: any = { agentId };
+    if (port) config.port = port;
+    if (keyPath) config.keyPath = keyPath;
+
+    const record = await tunnelEngine.startTunnel(agentId, config);
+    const status = record.status;
+    const portInfo = record.port ? ` on port ${record.port}` : '';
+    const msg = `Tunnel for "${agentId}": ${status}${portInfo}${record.pid ? ` (PID ${record.pid})` : ''}${record.errorMessage ? `\nError: ${record.errorMessage}` : ''}`;
+    return { code: status === 'error' ? 1 : 0, output: msg };
+  },
+};
+
 let registryRef: CliRegistry = cliRegistry;
 
 export function registerAgentCommands(registry: CliRegistry = cliRegistry): void {
   registryRef = registry;
-  for (const cmd of [agentsCmd, startCmd, statusCmd, deployCmd, snapshotCmd, gcCmd, helpCmd, completeCmd, petExportCmd, petImportCmd, trajectoryListCmd, trajectoryGetCmd, trajectoryReplayCmd, trajectoryExportCmd, trajectoryDeleteCmd, trajectoryHealthCmd, blueprintListCmd, blueprintSearchCmd, blueprintDeployCmd, blueprintRecommendCmd]) {
+  for (const cmd of [agentsCmd, startCmd, statusCmd, deployCmd, snapshotCmd, gcCmd, helpCmd, completeCmd, petExportCmd, petImportCmd, trajectoryListCmd, trajectoryGetCmd, trajectoryReplayCmd, trajectoryExportCmd, trajectoryDeleteCmd, trajectoryHealthCmd, blueprintListCmd, blueprintSearchCmd, blueprintDeployCmd, blueprintRecommendCmd, skillListCmd, skillSearchCmd, skillInstallCmd, skillUninstallCmd, tunnelCmd]) {
     registry.register(cmd);
   }
 }

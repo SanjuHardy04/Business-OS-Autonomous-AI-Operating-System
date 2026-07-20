@@ -40,6 +40,16 @@ describe('McpTypes', () => {
     expect(() => McpToolSchema.parse({ name: '' })).toThrow();
   });
 
+  test('McpTool accepts optional toolVersion', () => {
+    const result = McpToolSchema.parse({ name: 'calc', toolVersion: '1.0.0' });
+    expect(result.toolVersion).toBe('1.0.0');
+  });
+
+  test('McpTool toolVersion is optional', () => {
+    const result = McpToolSchema.parse({ name: 'calc' });
+    expect(result.toolVersion).toBeUndefined();
+  });
+
   test('McpResource defaults', () => {
     const result = McpResourceSchema.parse({ uri: 'test://uri', name: 'Test Resource' });
     expect(result.name).toBe('Test Resource');

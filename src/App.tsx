@@ -48,6 +48,7 @@ import { DepartmentInstructions } from './components/DepartmentInstructions';
 import { ApprovalDashboard } from './components/agents/ApprovalDashboard';
 import { AgentHealthDashboard } from './components/AgentHealthDashboard';
 import { ReviewBoard } from './components/agents/ReviewBoard';
+import { WorkflowComposer } from './components/WorkflowComposer';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ShieldCheck, Bell, X } from 'lucide-react';
@@ -555,6 +556,11 @@ function AppContent() {
         {activeView === 'multi-channel-gateway' && (
           <ErrorBoundary>
             <ChannelGateway />
+          </ErrorBoundary>
+        )}
+        {activeView === 'workflow-composer' && (
+          <ErrorBoundary>
+            <WorkflowComposer />
           </ErrorBoundary>
         )}
 

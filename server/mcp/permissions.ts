@@ -1,6 +1,7 @@
 import { logger } from '../observability/logger';
 import type { McpPermissionsConfig, AgentPermission, McpAuditLog } from './types';
 import { isBlockedToolName, matchesBlockedPattern, validateToolArgs } from './security';
+import { ShieldEngine } from '../shields/shield-engine';
 
 let permissionsConfig: McpPermissionsConfig = {
   permissions: [],
@@ -11,7 +12,28 @@ let permissionsConfig: McpPermissionsConfig = {
 const auditLog: McpAuditLog[] = [];
 const MAX_AUDIT_LOG = 1000;
 
+const rateLimitWindows = new Map<string, { count: number; windowStart: number }>();
+
+function checkRateLimit(agentId: string, maxPerMinute: number): boolean {
+  if (maxPerMinute <= 0) return false;
+  const now = Date.now();
+  const key = `mcp-rate:${agentId}`;
+  let bucket = rateLimitWindows.get(key);
+  if (!bucket || now - bucket.windowStart > 60000) {
+    bucket = { count: 0, windowStart: now };
+    rateLimitWindows.set(key, bucket);
+  }
+  bucket.count++;
+  return bucket.count <= maxPerMinute;
+}
+
+export function resetRateLimitWindows(): void {
+  ShieldEngine.getInstance().checkSeal();
+  rateLimitWindows.clear();
+}
+
 export function setPermissionsConfig(config: McpPermissionsConfig): void {
+  ShieldEngine.getInstance().checkSeal();
   permissionsConfig = config;
 }
 
@@ -27,6 +49,9 @@ export function getAgentPermission(agentId: string): AgentPermission {
     allowedTools: [],
     blockedTools: [],
     allowedServers: [],
+    allowedCategories: [],
+    blockedCategories: [],
+    allowedRiskLevels: [],
     maxCallsPerMinute: permissionsConfig.defaultMaxCallsPerMinute,
   };
   permissionsConfig.permissions.push(defaultPerm);
@@ -34,6 +59,7 @@ export function getAgentPermission(agentId: string): AgentPermission {
 }
 
 export function setAgentPermission(agentId: string, perm: Partial<AgentPermission>): AgentPermission {
+  ShieldEngine.getInstance().checkSeal();
   const existing = permissionsConfig.permissions.find(p => p.agentId === agentId);
   if (existing) {
     Object.assign(existing, perm);
@@ -44,6 +70,9 @@ export function setAgentPermission(agentId: string, perm: Partial<AgentPermissio
     allowedTools: perm.allowedTools ?? [],
     blockedTools: perm.blockedTools ?? [],
     allowedServers: perm.allowedServers ?? [],
+    allowedCategories: perm.allowedCategories ?? [],
+    blockedCategories: perm.blockedCategories ?? [],
+    allowedRiskLevels: perm.allowedRiskLevels ?? [],
     maxCallsPerMinute: perm.maxCallsPerMinute ?? permissionsConfig.defaultMaxCallsPerMinute,
   };
   permissionsConfig.permissions.push(newPerm);
@@ -51,17 +80,22 @@ export function setAgentPermission(agentId: string, perm: Partial<AgentPermissio
 }
 
 export function removeAgentPermission(agentId: string): boolean {
+  ShieldEngine.getInstance().checkSeal();
   const idx = permissionsConfig.permissions.findIndex(p => p.agentId === agentId);
   if (idx === -1) return false;
   permissionsConfig.permissions.splice(idx, 1);
   return true;
 }
 
+const RISK_RANK: Record<string, number> = { low: 0, medium: 1, high: 2, critical: 3 };
+
 export function checkToolAllowed(args: {
   agentId?: string;
   serverId: string;
   toolName: string;
   toolArgs: Record<string, unknown>;
+  category?: string;
+  riskLevel?: string;
 }): { allowed: boolean; reason?: string } {
   const nameCheck = isBlockedToolName(args.toolName);
   if (nameCheck) {
@@ -96,14 +130,56 @@ export function checkToolAllowed(args: {
     return { allowed: false, reason: `Agent '${args.agentId}' is not allowed to use server '${args.serverId}'` };
   }
 
-  if (perm.allowedTools.length > 0 && !perm.allowedTools.includes(args.toolName)) {
+  const toolExplicitlyAllowed = perm.allowedTools.includes(args.toolName);
+
+  if (!toolExplicitlyAllowed && perm.allowedTools.length > 0) {
     appendAudit({ ...args, result: 'blocked_by_permissions', error: `Tool '${args.toolName}' not in allowlist` });
     return { allowed: false, reason: `Agent '${args.agentId}' is not allowed to use tool '${args.toolName}'` };
   }
 
-  if (perm.blockedTools.includes(args.toolName)) {
+  if (!toolExplicitlyAllowed && perm.blockedTools.includes(args.toolName)) {
     appendAudit({ ...args, result: 'blocked_by_permissions', error: `Tool '${args.toolName}' in blocklist` });
     return { allowed: false, reason: `Agent '${args.agentId}' blocked from using tool '${args.toolName}'` };
+  }
+
+  if (toolExplicitlyAllowed) {
+    if (!checkRateLimit(args.agentId, perm.maxCallsPerMinute)) {
+      appendAudit({ ...args, result: 'rate_limited', error: `Rate limit (${perm.maxCallsPerMinute}/min) exceeded` });
+      return { allowed: false, reason: `Agent '${args.agentId}' exceeded rate limit (${perm.maxCallsPerMinute}/min)` };
+    }
+    appendAudit({ ...args, result: 'allowed' });
+    return { allowed: true };
+  }
+
+  if (args.category && perm.allowedCategories.length > 0) {
+    const catExplicitlyAllowed = perm.allowedCategories.includes(args.category);
+    if (!catExplicitlyAllowed) {
+      appendAudit({ ...args, result: 'blocked_by_permissions', error: `Category '${args.category}' not in allowlist` });
+      return { allowed: false, reason: `Agent '${args.agentId}' is not allowed to use tools in category '${args.category}'` };
+    }
+    if (catExplicitlyAllowed) {
+      if (!checkRateLimit(args.agentId, perm.maxCallsPerMinute)) {
+        appendAudit({ ...args, result: 'rate_limited', error: `Rate limit (${perm.maxCallsPerMinute}/min) exceeded` });
+        return { allowed: false, reason: `Agent '${args.agentId}' exceeded rate limit (${perm.maxCallsPerMinute}/min)` };
+      }
+      appendAudit({ ...args, result: 'allowed' });
+      return { allowed: true };
+    }
+  }
+
+  if (args.category && perm.blockedCategories.includes(args.category)) {
+    appendAudit({ ...args, result: 'blocked_by_permissions', error: `Category '${args.category}' in blocklist` });
+    return { allowed: false, reason: `Agent '${args.agentId}' is blocked from using tools in category '${args.category}'` };
+  }
+
+  if (args.riskLevel && perm.allowedRiskLevels.length > 0 && !(perm.allowedRiskLevels as string[]).includes(args.riskLevel)) {
+    appendAudit({ ...args, result: 'blocked_by_permissions', error: `Risk level '${args.riskLevel}' not allowed` });
+    return { allowed: false, reason: `Agent '${args.agentId}' is not allowed to use ${args.riskLevel}-risk tools` };
+  }
+
+  if (!checkRateLimit(args.agentId, perm.maxCallsPerMinute)) {
+    appendAudit({ ...args, result: 'rate_limited', error: `Rate limit (${perm.maxCallsPerMinute}/min) exceeded` });
+    return { allowed: false, reason: `Agent '${args.agentId}' exceeded rate limit (${perm.maxCallsPerMinute}/min)` };
   }
 
   appendAudit({ ...args, result: 'allowed' });
@@ -142,6 +218,7 @@ export function getAuditLog(limit = 100): McpAuditLog[] {
 }
 
 export function clearAuditLog(): void {
+  ShieldEngine.getInstance().checkSeal();
   auditLog.length = 0;
   logger.info('MCP', 'Audit log cleared');
 }

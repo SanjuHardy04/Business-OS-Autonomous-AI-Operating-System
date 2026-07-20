@@ -29,6 +29,11 @@ export { DevModeManager, devModeManager, DevModeSession } from './advanced/dev-m
 export type { BreakpointType, DevModeState, BreakpointHit, DevOverride } from './advanced/dev-mode';
 export { CrossSessionLearningEngine, crossSessionLearning } from './advanced/cross-session-learning';
 export type { LearningCategory, LearningItem, CreateLearningInput, LearningSearchResult, LearningStats } from './advanced/cross-session-learning';
+export { LearningGraph } from './learning-graph/graph-engine';
+export type { TraverseOptions, PathResult, TraverseResult } from './learning-graph/graph-engine';
+export { GraphStore } from './learning-graph/graph-store';
+export type { GraphEdge, GraphRelationship, GraphNodeRef, CompoundLearning, GraphConfig, GraphStats } from './learning-graph/graph-types';
+export { GraphRelationshipEnum, GRAPH_RELATIONSHIPS, GRAPH_RELATIONSHIP_LABELS, GraphConfigSchema, DEFAULT_GRAPH_CONFIG, createEdge } from './learning-graph/graph-types';
 export { AgentHealthMonitor, agentHealthMonitor } from './advanced/health-score';
 export type { HealthMetric, HealthThreshold, HealthConfig, AgentHealthRecord, HealthScoreResult, HealthStatus, HealthAlert, ReplacementResult, HealthStats } from './advanced/health-score';
 export { AutomaticToolDiscoverer, automaticToolDiscoverer } from './advanced/tool-discovery';
@@ -301,3 +306,13 @@ export type {
   StagehandExtractOptions,
   StagehandEvaluateOptions,
 } from './tools';
+export { Sandbox } from './security/sandbox';
+export { SandboxConfigSchema, DEFAULT_SANDBOX_CONFIG } from './security/sandbox-types';
+export type { SandboxConfig, SandboxContext, SandboxViolation, SandboxViolationType } from './security/sandbox-types';
+export { SandboxFS } from './security/sandbox-fs';
+export { SandboxProcess, envFilter } from './security/sandbox-process';
+export type { SandboxProcessResult } from './security/sandbox-process';
+export { tagResult, filterSandboxedResults, enforceResultTag } from './security/sandbox-data';
+export type { TaggedToolResult } from './security/sandbox-data';
+export { getSandboxConfig, setSandboxConfig, getViolations, getAllAgentStates, recordViolation, resetStore } from './security/sandbox-store';
+export type { AgentSandboxState } from './security/sandbox-store';

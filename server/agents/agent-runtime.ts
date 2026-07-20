@@ -8,6 +8,7 @@ import type { ToolPlanContext } from '../tools/descriptor-types';
 import { ToolRegistry } from './tool-registry';
 import { agentHealthMonitor } from './advanced/health-score';
 import { agentPerformanceAnalytics } from './advanced/analytics';
+import { Sandbox } from './security/sandbox';
 
 const DEFAULT_MAX_ITERATIONS = 25;
 const DEFAULT_MAX_TOOL_ERRORS = 5;
@@ -128,6 +129,11 @@ export class AgentRuntime {
       throw new Error(`Agent "${agentId}" already has a running session`);
     }
     concurrentRuns.add(agentId);
+
+    let sandbox: Sandbox | undefined;
+    if (config.sandbox?.enabled) {
+      sandbox = await Sandbox.create(agentId, config.sandbox);
+    }
 
     const effectiveTools: Tool[] = toolRegistry ? toolRegistry.list() : tools;
     const events: StreamEvent[] = [];
@@ -303,7 +309,19 @@ export class AgentRuntime {
 
           const toolStart = Date.now();
           try {
-            const execResult = await tool.execute(call.args, { agentId });
+            let execResult: unknown;
+            if (sandbox) {
+              const sandboxResult = await sandbox.executeTool({
+                tool, args: call.args, agentId,
+                execute: () => tool.execute(call.args, { agentId }),
+              });
+              if (sandboxResult.error) {
+                throw new Error(sandboxResult.error);
+              }
+              execResult = sandboxResult.result;
+            } else {
+              execResult = await tool.execute(call.args, { agentId });
+            }
             const elaped = Date.now() - toolStart;
             const tr: ToolResult = {
               toolCallId, name: call.name,
@@ -430,6 +448,11 @@ export class AgentRuntime {
       throw new Error(`Agent "${agentId}" already has a running session`);
     }
     concurrentRuns.add(agentId);
+
+    let sandbox: Sandbox | undefined;
+    if (config.sandbox?.enabled) {
+      sandbox = await Sandbox.create(agentId, config.sandbox);
+    }
 
     const events: StreamEvent[] = [];
     const effectiveToolsStream: Tool[] = toolRegistry ? toolRegistry.list() : tools;
@@ -612,7 +635,19 @@ export class AgentRuntime {
 
           const toolStart = Date.now();
           try {
-            const execResult = await tool.execute(tcEvent.args, { agentId });
+            let execResult: unknown;
+            if (sandbox) {
+              const sandboxResult = await sandbox.executeTool({
+                tool, args: tcEvent.args, agentId,
+                execute: () => tool.execute(tcEvent.args, { agentId }),
+              });
+              if (sandboxResult.error) {
+                throw new Error(sandboxResult.error);
+              }
+              execResult = sandboxResult.result;
+            } else {
+              execResult = await tool.execute(tcEvent.args, { agentId });
+            }
             const elapsed = Date.now() - toolStart;
             const tr: ToolResult = {
               toolCallId: tcEvent.toolCallId, name: tcEvent.name,

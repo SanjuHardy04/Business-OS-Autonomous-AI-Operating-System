@@ -3,6 +3,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import type { AuditEntry, AuthorityLevel } from './types';
 import { getSubDir } from '../config';
+import { ShieldEngine } from '../shields/shield-engine';
 
 function configDir(): string {
   return process.env.BUSINESS_OS_CONFIG_DIR || getSubDir('config');
@@ -70,6 +71,7 @@ export function getAuditLog(limit = 200, action?: string, result?: string): Audi
 }
 
 export function clearAuditLog(): void {
+  ShieldEngine.getInstance().checkSeal();
   entries = [];
   persist();
 }

@@ -1,3 +1,4 @@
+import { spawn, type ChildProcess } from 'child_process';
 import { logger } from '../observability/logger';
 import type { McpRegisteredServer, McpTool, McpResource, McpPrompt, McpCallResult } from './types';
 
@@ -15,10 +16,17 @@ interface JsonRpcResponse {
   error?: { code: number; message: string; data?: unknown };
 }
 
+interface StdioConnection {
+  process: ChildProcess;
+  pending: Map<string, { resolve: (v: unknown) => void; reject: (e: Error) => void }>;
+  buffer: string;
+}
+
 const activeConnections = new Map<string, {
   server: McpRegisteredServer;
-  process?: { kill: () => void };
+  process?: ChildProcess;
   connected: boolean;
+  stdio?: StdioConnection;
 }>();
 
 let requestIdCounter = 0;
@@ -27,13 +35,55 @@ function nextId(): number {
   return ++requestIdCounter;
 }
 
+function handleStdioData(connId: string, chunk: string): void {
+  const conn = activeConnections.get(connId);
+  if (!conn?.stdio) return;
+  conn.stdio.buffer += chunk;
+  const lines = conn.stdio.buffer.split('\n');
+  conn.stdio.buffer = lines.pop() || '';
+  for (const line of lines) {
+    if (!line.trim()) continue;
+    try {
+      const response: JsonRpcResponse = JSON.parse(line);
+      const pending = conn.stdio.pending.get(String(response.id));
+      if (pending) {
+        conn.stdio.pending.delete(String(response.id));
+        if (response.error) {
+          pending.reject(new Error(`JSON-RPC error [${response.error.code}]: ${response.error.message}`));
+        } else {
+          pending.resolve(response.result);
+        }
+      }
+    } catch {
+      logger.warn('MCP_CLIENT', `Failed to parse stdio response: ${line.slice(0, 200)}`);
+    }
+  }
+}
+
 async function sendJsonRpc(serverId: string, method: string, params?: Record<string, unknown>): Promise<unknown> {
   const conn = activeConnections.get(serverId);
   if (!conn) throw new Error(`No active connection for server '${serverId}'`);
   if (!conn.connected) throw new Error(`Server '${serverId}' is not connected`);
 
-  if (conn.server.transport.type === 'stdio' && conn.process) {
-    throw new Error('STDIO transport not yet supported via client API — use streamable-http for remote');
+  if (conn.server.transport.type === 'stdio') {
+    if (!conn.stdio || !conn.stdio.process.stdin?.writable) {
+      throw new Error(`STDIO transport not available for server '${serverId}'`);
+    }
+    const request: JsonRpcRequest = { jsonrpc: '2.0', id: nextId(), method, params };
+    return new Promise((resolve, reject) => {
+      const id = String(request.id);
+      conn.stdio!.pending.set(id, { resolve, reject });
+      const timeout = setTimeout(() => {
+        conn.stdio!.pending.delete(id);
+        reject(new Error(`JSON-RPC call timed out after ${conn.server.transport.timeoutMs}ms`));
+      }, conn.server.transport.timeoutMs || 30000);
+      const originalReject = reject;
+      conn.stdio!.pending.set(id, {
+        resolve: (v) => { clearTimeout(timeout); resolve(v); },
+        reject: (e) => { clearTimeout(timeout); originalReject(e); },
+      });
+      conn.stdio!.process.stdin!.write(JSON.stringify(request) + '\n');
+    });
   }
 
   if (conn.server.transport.type === 'streamable-http') {
@@ -77,14 +127,49 @@ export async function connectToServer(server: McpRegisteredServer): Promise<void
     await disconnectFromServer(server.id);
   }
 
-  activeConnections.set(server.id, { server, connected: false });
+  const connRecord: { server: McpRegisteredServer; process?: ChildProcess; connected: boolean; stdio?: StdioConnection } = { server, connected: false };
+  activeConnections.set(server.id, connRecord);
 
   try {
+    if (server.transport.type === 'stdio') {
+      const cmd = server.transport.command;
+      if (!cmd) throw new Error('No command configured for stdio transport');
+      const child = spawn(cmd, server.transport.args || [], {
+        env: { ...process.env, ...(server.transport.env || {}) } as Record<string, string>,
+        stdio: ['pipe', 'pipe', 'pipe'],
+      });
+      connRecord.process = child;
+      connRecord.stdio = { process: child, pending: new Map(), buffer: '' };
+
+      child.stdout?.on('data', (data: Buffer) => {
+        handleStdioData(server.id, data.toString());
+      });
+
+      child.stderr?.on('data', (data: Buffer) => {
+        logger.warn('MCP_CLIENT', `STDIO stderr [${server.id}]: ${data.toString().slice(0, 500)}`);
+      });
+
+      child.on('exit', (code) => {
+        logger.info('MCP_CLIENT', `STDIO process exited [${server.id}] with code ${code}`);
+        const c = activeConnections.get(server.id);
+        if (c) {
+          c.connected = false;
+          c.server.status = 'disconnected';
+        }
+      });
+
+      child.on('error', (err) => {
+        logger.error('MCP_CLIENT', `STDIO process error [${server.id}]`, { error: err.message });
+      });
+
+      connRecord.connected = true;
+    }
+
     const serverInfo = await sendJsonRpc(server.id, 'initialize', {
       protocolVersion: '2024-11-05',
       capabilities: { tools: {}, resources: {}, prompts: {} },
-      clientInfo: { name: 'aethos-mcp-client', version: '1.0.0' },
-    }) as { protocolVersion?: string; capabilities?: Record<string, unknown>; serverInfo?: { name: string; version: string } };
+      clientInfo: { name: 'aethos-mcp-client', version: '2.0.0' },
+    }) as { protocolVersion?: string; capabilities?: Record<string, unknown>; serverInfo?: { name: string; version: string; toolVersion?: string } };
 
     const conn = activeConnections.get(server.id);
     if (!conn) throw new Error('Connection was closed during initialization');

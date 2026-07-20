@@ -1213,4 +1213,18 @@ export const api = {
     getStats: () =>
       request<import('../../server/agents/review/kanban').KanbanStats>('/review-board/stats'),
   },
+  workflowComposer: {
+    list: () => request<{ workflows: import('../../server/agents/workflow-composer/workflow-types').WorkflowDefinition[]; total: number }>('/workflow-composer'),
+    get: (id: string) => request<import('../../server/agents/workflow-composer/workflow-types').WorkflowDefinition>(`/workflow-composer/${id}`),
+    create: (data: import('../../server/agents/workflow-composer/workflow-types').CreateWorkflowInput) =>
+      request<import('../../server/agents/workflow-composer/workflow-types').WorkflowDefinition>('/workflow-composer', { method: 'POST', body: JSON.stringify(data) }),
+    update: (id: string, data: import('../../server/agents/workflow-composer/workflow-types').UpdateWorkflowInput) =>
+      request<import('../../server/agents/workflow-composer/workflow-types').WorkflowDefinition>(`/workflow-composer/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    delete: (id: string) => request<{ success: boolean }>(`/workflow-composer/${id}`, { method: 'DELETE' }),
+    getNodes: () => request<{ nodes: import('../../server/agents/workflow-composer/workflow-types').AvailableNodeType[]; total: number }>('/workflow-composer/nodes'),
+    execute: (id: string, context?: Record<string, unknown>) =>
+      request<{ runId: string; execution: import('../../server/agents/pipelines/dag-engine').DAGExecution }>(`/workflow-composer/${id}/execute`, { method: 'POST', body: JSON.stringify({ context }) }),
+    getExecutions: (id: string) =>
+      request<{ executions: { runId: string; execution: import('../../server/agents/pipelines/dag-engine').DAGExecution }[]; total: number }>(`/workflow-composer/${id}/executions`),
+  },
 };

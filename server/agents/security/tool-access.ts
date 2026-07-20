@@ -1,10 +1,14 @@
 import { z } from 'zod';
 import { logger } from '../../observability/logger';
-import type { Tool } from '../types';
-import { getDescriptor } from '../../tools/descriptor';
-
-const RISK_LEVEL_VALUES = ['low', 'medium', 'high', 'critical'] as const;
-const RISK_RANK: Record<string, number> = { low: 0, medium: 1, high: 2, critical: 3 };
+import {
+  setPermissionsConfig as setMcpPermsConfig,
+  getPermissionsConfig as getMcpPermsConfig,
+  checkToolAllowed as mcpCheckToolAllowed,
+  resetRateLimitWindows,
+} from '../../mcp/permissions';
+import { ShieldEngine } from '../../shields/shield-engine';
+import type { AgentPermission, McpPermissionsConfig, RiskLevel } from '../../mcp/types';
+import { RISK_LEVEL_VALUES } from '../../mcp/types';
 
 export const ToolAccessPolicySchema = z.object({
   agentId: z.string().min(1),
@@ -34,28 +38,62 @@ export interface ToolAccessResult {
   reason?: string;
 }
 
-let config: ToolAccessConfig = {
-  policies: [],
-  defaultMaxCallsPerMinute: 60,
-  auditLogEnabled: true,
-};
+function toAgentPermission(policy: ToolAccessPolicy): AgentPermission {
+  return {
+    agentId: policy.agentId,
+    allowedTools: policy.allowedTools,
+    blockedTools: policy.blockedTools,
+    allowedServers: [],
+    allowedCategories: policy.allowedCategories,
+    blockedCategories: policy.blockedCategories,
+    allowedRiskLevels: policy.allowedRiskLevels,
+    maxCallsPerMinute: policy.maxCallsPerMinute,
+  };
+}
 
-const rateCounters = new Map<string, { count: number; windowStart: number }>();
+function toMcpPermissionsConfig(config: ToolAccessConfig): McpPermissionsConfig {
+  return {
+    permissions: config.policies.map(toAgentPermission),
+    defaultMaxCallsPerMinute: config.defaultMaxCallsPerMinute,
+    auditLogEnabled: config.auditLogEnabled,
+  };
+}
+
+function fromMcpPermissionsConfig(mcpConfig: McpPermissionsConfig): ToolAccessConfig {
+  return {
+    policies: mcpConfig.permissions.map(p => ({
+      agentId: p.agentId,
+      allowedTools: p.allowedTools,
+      blockedTools: p.blockedTools,
+      allowedCategories: p.allowedCategories,
+      blockedCategories: p.blockedCategories,
+      allowedRiskLevels: p.allowedRiskLevels,
+      maxCallsPerMinute: p.maxCallsPerMinute,
+    })),
+    defaultMaxCallsPerMinute: mcpConfig.defaultMaxCallsPerMinute,
+    auditLogEnabled: mcpConfig.auditLogEnabled,
+  };
+}
 
 export function setToolAccessConfig(newConfig: ToolAccessConfig): void {
-  config = newConfig;
+  ShieldEngine.getInstance().checkSeal();
+  setMcpPermsConfig(toMcpPermissionsConfig(newConfig));
 }
 
 export function getToolAccessConfig(): ToolAccessConfig {
-  return config;
+  return fromMcpPermissionsConfig(getMcpPermsConfig());
 }
 
 export function updateToolAccessConfig(partial: Partial<ToolAccessConfig>): ToolAccessConfig {
-  config = { ...config, ...partial };
-  return config;
+  ShieldEngine.getInstance().checkSeal();
+  const current = getToolAccessConfig();
+  const merged = { ...current, ...partial };
+  setToolAccessConfig(merged);
+  return merged;
 }
 
 export function getToolAccessPolicy(agentId: string): ToolAccessPolicy {
+  const config = getToolAccessConfig();
   const existing = config.policies.find(p => p.agentId === agentId);
   if (existing) return existing;
   const defaultPolicy: ToolAccessPolicy = {
@@ -68,13 +106,17 @@ export function getToolAccessPolicy(agentId: string): ToolAccessPolicy {
     maxCallsPerMinute: config.defaultMaxCallsPerMinute,
   };
   config.policies.push(defaultPolicy);
+  setToolAccessConfig(config);
   return defaultPolicy;
 }
 
 export function setToolAccessPolicy(agentId: string, policy: Partial<ToolAccessPolicy>): ToolAccessPolicy {
+  ShieldEngine.getInstance().checkSeal();
+  const config = getToolAccessConfig();
   const existing = config.policies.find(p => p.agentId === agentId);
   if (existing) {
     Object.assign(existing, policy);
+    setToolAccessConfig(config);
     return existing;
   }
   const newPolicy: ToolAccessPolicy = {
@@ -87,22 +129,18 @@ export function setToolAccessPolicy(agentId: string, policy: Partial<ToolAccessP
     maxCallsPerMinute: policy.maxCallsPerMinute ?? config.defaultMaxCallsPerMinute,
   };
   config.policies.push(newPolicy);
+  setToolAccessConfig(config);
   return newPolicy;
 }
 
 export function removeToolAccessPolicy(agentId: string): boolean {
+  ShieldEngine.getInstance().checkSeal();
+  const config = getToolAccessConfig();
   const idx = config.policies.findIndex(p => p.agentId === agentId);
   if (idx === -1) return false;
   config.policies.splice(idx, 1);
+  setToolAccessConfig(config);
   return true;
-}
-
-function getToolMetadata(toolName: string): { category?: string; riskLevel?: string } {
-  const desc = getDescriptor(toolName);
-  return {
-    category: desc?.availability?.category,
-    riskLevel: desc?.riskLevel,
-  };
 }
 
 export function checkToolAccess(
@@ -110,92 +148,35 @@ export function checkToolAccess(
   toolName: string,
   opts?: ToolAccessCheckOpts,
 ): ToolAccessResult {
-  opts = opts ?? getToolMetadata(toolName);
-
-  const policy = config.policies.find(p => p.agentId === agentId);
-
-  if (policy) {
-    const explicitAllow = policy.allowedTools.length > 0 && policy.allowedTools.includes(toolName);
-
-    if (explicitAllow) {
-      if (!checkRateLimit(agentId, policy.maxCallsPerMinute)) {
-        return { allowed: false, reason: `Agent '${agentId}' exceeded rate limit (${policy.maxCallsPerMinute}/min)` };
-      }
-      return { allowed: true };
-    }
-
-    if (policy.allowedTools.length > 0 && !policy.allowedTools.includes(toolName)) {
-      return { allowed: false, reason: `Agent '${agentId}' is not allowed to use tool '${toolName}'` };
-    }
-
-    if (policy.blockedTools.includes(toolName)) {
-      return { allowed: false, reason: `Agent '${agentId}' is blocked from using tool '${toolName}'` };
-    }
-
-    if (opts.category) {
-      const explicitCategoryAllow = policy.allowedCategories.length > 0 && policy.allowedCategories.includes(opts.category);
-
-      if (explicitCategoryAllow) {
-        if (!checkRateLimit(agentId, policy.maxCallsPerMinute)) {
-          return { allowed: false, reason: `Agent '${agentId}' exceeded rate limit (${policy.maxCallsPerMinute}/min)` };
-        }
-        return { allowed: true };
-      }
-
-      if (policy.allowedCategories.length > 0 && !policy.allowedCategories.includes(opts.category)) {
-        return { allowed: false, reason: `Agent '${agentId}' is not allowed to use tools in category '${opts.category}'` };
-      }
-      if (policy.blockedCategories.includes(opts.category)) {
-        return { allowed: false, reason: `Agent '${agentId}' is blocked from using tools in category '${opts.category}'` };
-      }
-    }
-
-    if (opts.riskLevel && policy.allowedRiskLevels.length > 0) {
-      if (!policy.allowedRiskLevels.includes(opts.riskLevel as any)) {
-        return { allowed: false, reason: `Agent '${agentId}' is not allowed to use ${opts.riskLevel}-risk tools` };
-      }
-    }
-
-    if (!checkRateLimit(agentId, policy.maxCallsPerMinute)) {
-      return { allowed: false, reason: `Agent '${agentId}' exceeded rate limit (${policy.maxCallsPerMinute}/min)` };
-    }
-  }
-
-  return { allowed: true };
+  return mcpCheckToolAllowed({
+    agentId,
+    serverId: '_local',
+    toolName,
+    toolArgs: {},
+    category: opts?.category,
+    riskLevel: opts?.riskLevel,
+  });
 }
 
-export function enforceToolAccess(agentId: string, toolName: string, tool?: Tool): void {
-  const opts = tool
-    ? { category: (tool as any).category, riskLevel: (tool as any).riskLevel }
-    : undefined;
-  const result = checkToolAccess(agentId, toolName, opts);
+export function enforceToolAccess(agentId: string, toolName: string, tool?: { category?: string; riskLevel?: string }): void {
+  const result = checkToolAccess(agentId, toolName, { category: tool?.category, riskLevel: tool?.riskLevel });
   if (!result.allowed) {
     throw new Error(result.reason);
   }
 }
 
-function checkRateLimit(agentId: string, maxPerMinute: number): boolean {
-  if (maxPerMinute <= 0) return false;
-  const now = Date.now();
-  const key = `tool-access:${agentId}`;
-  let counter = rateCounters.get(key);
-  if (!counter || now - counter.windowStart > 60000) {
-    counter = { count: 0, windowStart: now };
-    rateCounters.set(key, counter);
-  }
-  counter.count++;
-  return counter.count <= maxPerMinute;
-}
-
 export function resetRateCounters(): void {
-  rateCounters.clear();
+  ShieldEngine.getInstance().checkSeal();
+  resetRateLimitWindows();
 }
 
 export function syncAgentConfigTools(agentId: string, toolNames: string[]): ToolAccessPolicy {
+  ShieldEngine.getInstance().checkSeal();
   const policy = getToolAccessPolicy(agentId);
   if (toolNames.length > 0) {
     policy.allowedTools = [...new Set([...policy.allowedTools, ...toolNames])];
   }
+  setToolAccessPolicy(agentId, policy);
   return policy;
 }
 
@@ -220,20 +201,22 @@ export function seedDefaultPolicies(): void {
       maxCallsPerMinute: 30,
     },
   ];
+  const config = getToolAccessConfig();
   for (const pol of seedPolicies) {
     const existing = config.policies.find(p => p.agentId === pol.agentId);
     if (!existing) {
       config.policies.push(pol);
     }
   }
+  setToolAccessConfig(config);
   logger.info('ToolAccess', `Seeded ${seedPolicies.length} default policies`);
 }
 
 export function health(): Record<string, unknown> {
+  const config = getToolAccessConfig();
   return {
     totalPolicies: config.policies.length,
     auditLogEnabled: config.auditLogEnabled,
     defaultMaxCalls: config.defaultMaxCallsPerMinute,
-    rateCounterEntries: rateCounters.size,
   };
 }

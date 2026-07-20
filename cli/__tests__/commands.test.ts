@@ -4,6 +4,7 @@ import { registerAgentCommands } from '../commands';
 import { agentConfigStore } from '../../server/agents/agent-config-store';
 import { blueprintSystem } from '../../server/agents/blueprint';
 import { AgentConfigSchema } from '../../server/agents/agent-config-types';
+import { resetStore } from '../../server/tunnel/tunnel-store';
 
 const cfg = AgentConfigSchema.parse({
   id: 'cli-test-agent',
@@ -119,5 +120,42 @@ describe('Agent CLI commands', () => {
     const res = await cliRegistry.execute('gc');
     expect(res.code).toBe(0);
     expect(res.output).toMatch(/Garbage collected 1/);
+  });
+});
+
+describe('Tunnel CLI command', () => {
+  beforeEach(() => {
+    resetStore();
+    registerAgentCommands(cliRegistry);
+  });
+
+  it('tunnel command without args shows usage', async () => {
+    const res = await cliRegistry.execute('tunnel');
+    expect(res.code).toBe(0);
+    expect(res.output).toMatch(/Usage/);
+  });
+
+  it('tunnel command starts tunnel for any agentId', async () => {
+    const res = await cliRegistry.execute('tunnel test-agent');
+    expect(res.code).toBe(0);
+    expect(res.output).toMatch(/running|error/);
+  });
+
+  it('tunnel command with --port flag passes port', async () => {
+    const res = await cliRegistry.execute('tunnel test-agent --port=5000');
+    expect(res.code).toBe(0);
+    expect(res.output).toMatch(/5000/);
+  });
+
+  it('tunnel --help shows usage', async () => {
+    const res = await cliRegistry.execute('tunnel --help');
+    expect(res.code).toBe(0);
+    expect(res.output).toMatch(/agentId|port|key/i);
+  });
+
+  it('tunnel with invalid port returns error', async () => {
+    const res = await cliRegistry.execute('tunnel test-agent --port=80');
+    expect(res.code).toBe(1);
+    expect(res.output).toMatch(/Invalid port/);
   });
 });

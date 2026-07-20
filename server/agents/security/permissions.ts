@@ -1,3 +1,5 @@
+import { ShieldEngine } from '../../shields/shield-engine';
+
 export type PermissionAction = 'create' | 'read' | 'update' | 'delete' | 'execute';
 
 export interface PermissionRule {
@@ -52,6 +54,7 @@ export class PermissionManager {
   private decisionCache = new Map<string, PermissionDecision>();
 
   defineRole(role: RoleDefinition): this {
+    ShieldEngine.getInstance().checkSeal();
     this.roles.set(role.name, role);
     this.decisionCache.clear();
     return this;
@@ -67,12 +70,14 @@ export class PermissionManager {
   }
 
   removeRole(name: string): boolean {
+    ShieldEngine.getInstance().checkSeal();
     const removed = this.roles.delete(name);
     if (removed) this.decisionCache.clear();
     return removed;
   }
 
   assignRole(agentId: string, ...roles: string[]): this {
+    ShieldEngine.getInstance().checkSeal();
     this.assignments.set(agentId, { agentId, roles: [...new Set(roles)] });
     this.decisionCache.clear();
     return this;
@@ -83,6 +88,7 @@ export class PermissionManager {
   }
 
   removeAssignment(agentId: string): boolean {
+    ShieldEngine.getInstance().checkSeal();
     const removed = this.assignments.delete(agentId);
     if (removed) this.decisionCache.clear();
     return removed;
@@ -178,6 +184,7 @@ export class PermissionManager {
   }
 
   clearCache(): void {
+    ShieldEngine.getInstance().checkSeal();
     this.decisionCache.clear();
   }
 
