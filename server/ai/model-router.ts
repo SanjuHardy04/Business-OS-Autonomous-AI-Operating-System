@@ -75,7 +75,7 @@ export function getAllRoutes(): Record<string, string[]> {
   return result;
 }
 
-const MODEL_PROVIDERS: [string, string][] = [
+const DEFAULT_MODEL_PROVIDERS: [string, string][] = [
   ['claude-', 'anthropic'],
   ['gpt-', 'openai'],
   ['o3', 'openai'],
@@ -84,6 +84,8 @@ const MODEL_PROVIDERS: [string, string][] = [
   ['deepseek-', 'deepseek'],
   ['glm-', 'zhipu'],
 ];
+
+const MODEL_PROVIDERS: [string, string][] = [...DEFAULT_MODEL_PROVIDERS];
 
 /**
  * Detect which provider handles a given model ID.
@@ -106,4 +108,9 @@ export function detectProvider(model: string): string | null {
  */
 export function registerModelProvider(prefix: string, provider: string) {
   MODEL_PROVIDERS.push([prefix, provider]);
+}
+
+export function resetModelProviders() {
+  MODEL_PROVIDERS.length = 0;
+  MODEL_PROVIDERS.push(...DEFAULT_MODEL_PROVIDERS);
 }

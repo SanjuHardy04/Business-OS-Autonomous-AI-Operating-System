@@ -318,7 +318,9 @@ import {
 
 describe('Cost — agent model override', () => {
   beforeEach(() => {
-    setAgentModelOverride('test-agent', null);
+    for (const key of Object.keys(getAllAgentModelOverrides())) {
+      setAgentModelOverride(key, null);
+    }
   });
 
   test('returns null for unset agent', () => {
@@ -387,12 +389,13 @@ describe('Cost — agent model override integration', () => {
 
 import {
   detectProvider, getRoute, applyModelOverride, setRoute, resetRoutes, getAllRoutes,
-  registerModelProvider,
+  registerModelProvider, resetModelProviders,
 } from '../model-router';
 
 describe('Cost — model router', () => {
   beforeEach(() => {
     resetRoutes();
+    resetModelProviders();
   });
 
   test('detectProvider maps model prefixes', () => {

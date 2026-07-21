@@ -283,7 +283,7 @@ export function recoverOrphanedExecutions(): void {
           error: 'Execution orphaned by server restart — automatically marked as failed',
           completedAt: now.toISOString(),
         });
-        logger.warn('SOP', `Recovered orphaned execution: ${exec.sopName} (${exec.id})`);
+        if (logger && typeof logger.warn === 'function') logger.warn('SOP', `Recovered orphaned execution: ${exec.sopName} (${exec.id})`);
       }
     }
   }

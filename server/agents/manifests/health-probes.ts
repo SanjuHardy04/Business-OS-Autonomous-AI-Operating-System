@@ -101,7 +101,7 @@ export class HealthProbeRunner {
     const start = Date.now();
     try {
       const { execSync } = await import('node:child_process');
-      execSync(smokeCommand, { timeout: timeoutMs, stdio: 'pipe' });
+      execSync(smokeCommand, { timeout: timeoutMs, stdio: 'pipe', shell: process.platform === 'win32' ? 'cmd.exe' : undefined });
       return { ok: true, latencyMs: Date.now() - start };
     } catch {
       return { ok: false, latencyMs: Date.now() - start, details: { error: 'smoke command failed' } };

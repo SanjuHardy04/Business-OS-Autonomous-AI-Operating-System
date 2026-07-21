@@ -48,6 +48,15 @@ function getFeedbackStore(): FeedbackFileStore {
 }
 
 let configCache: HallucinationConfig | null = null;
+
+export function clearCaches(): void {
+  configCache = null;
+  eventsCache = null;
+  feedbackCache = null;
+  statsCache = null;
+  _configStore = null;
+  _feedbackStore = null;
+}
 let eventsCache: string[] | null = null;
 let feedbackCache: FeedbackEntry[] | null = null;
 let statsCache: HallucinationStats | null = null;
@@ -206,12 +215,7 @@ export function computeStats(): HallucinationStats {
 }
 
 export async function resetData(): Promise<boolean> {
-  eventsCache = null;
-  feedbackCache = null;
-  statsCache = null;
-  configCache = null;
-  getConfigStore().reset();
-  getFeedbackStore().reset();
+  clearCaches();
   if (existsSync(getEventsPath())) renameSync(getEventsPath(), getEventsPath() + '.reset.' + Date.now());
   return true;
 }

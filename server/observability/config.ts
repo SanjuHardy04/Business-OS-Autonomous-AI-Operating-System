@@ -1,4 +1,3 @@
-import { logger } from './logger';
 import { z } from 'zod';
 
 const OTEL_DEFAULT_URL = 'http://localhost:4318/v1/traces';
@@ -127,10 +126,7 @@ function loadConfig(): ObservabilityConfig {
 
   const result = ObservabilityConfigSchema.safeParse(config);
   if (!result.success) {
-    logger.warn('observability', 'Config validation issues');
-    for (const issue of result.error.issues) {
-      logger.warn('observability', `Config issue: ${issue.path.join('.')}: ${issue.message}`);
-    }
+    console.warn('[observability:config] Config validation failed, using defaults');
     return ObservabilityConfigSchema.parse(OBSERVABILITY_CONFIG_DEFAULTS);
   }
 

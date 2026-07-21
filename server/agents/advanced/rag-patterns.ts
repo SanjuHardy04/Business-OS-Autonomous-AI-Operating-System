@@ -797,7 +797,7 @@ export const P8_ITERATIVE_RAG: RagPattern = {
           iterations: i + 1, subQueries: [],
         };
       }
-      if (newCount < opts.minNewResultsPerIteration && i < opts.maxIterations - 1) {
+      if (opts.stopWhen !== 'max_iterations' && newCount < opts.minNewResultsPerIteration && i < opts.maxIterations - 1) {
         return {
           results: allResults.slice(0, context.maxResults),
           totalResults: allResults.length,

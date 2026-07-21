@@ -68,16 +68,21 @@ export function fireAlert(type: string, severity: ErrorSeverity, message: string
     return alert;
   }
 
-  logger[severity === 'critical' ? 'error' : severity === 'warning' ? 'warn' : 'info'](
-    'alerts',
-    deduped ? `${message} (deduped)` : message,
-    { alertId: alert.id, severity, type, deduped, ...data },
-    traceId,
-  );
+  const logFn = severity === 'critical' ? 'error' : severity === 'warning' ? 'warn' : 'info';
+  if (logger && typeof logger[logFn] === 'function') {
+    logger[logFn](
+      'alerts',
+      deduped ? `${message} (deduped)` : message,
+      { alertId: alert.id, severity, type, deduped, ...data },
+      traceId,
+    );
+  }
 
   if (severity === 'critical' && !deduped) {
     deliverCriticalAlert(alert).catch(err => {
-      logger.error('alerts', 'Critical alert delivery failed', { alertId: alert.id, error: err instanceof Error ? err.message : 'Unknown' });
+      if (logger && typeof logger.error === 'function') {
+        logger.error('alerts', 'Critical alert delivery failed', { alertId: alert.id, error: err instanceof Error ? err.message : 'Unknown' });
+      }
     });
   }
 
@@ -92,7 +97,9 @@ async function deliverCriticalAlert(alert: AlertEvent): Promise<void> {
       await sendEmailAlert(alert);
     } catch (e: any) {
       errors.push(`email: ${e.message}`);
-      logger.error('alerts', 'Email delivery failed', { alertId: alert.id, error: e.message }, alert.traceId);
+      if (logger && typeof logger.error === 'function') {
+        logger.error('alerts', 'Email delivery failed', { alertId: alert.id, error: e.message }, alert.traceId);
+      }
     }
   }
 
@@ -101,12 +108,16 @@ async function deliverCriticalAlert(alert: AlertEvent): Promise<void> {
       await sendWebhookAlert(alert);
     } catch (e: any) {
       errors.push(`webhook: ${(e as Error).message}`);
-      logger.error('alerts', 'Webhook delivery failed', { alertId: alert.id, error: (e as Error).message }, alert.traceId);
+      if (logger && typeof logger.error === 'function') {
+        logger.error('alerts', 'Webhook delivery failed', { alertId: alert.id, error: (e as Error).message }, alert.traceId);
+      }
     }
   }
 
   if (errors.length > 0) {
-    logger.warn('alerts', `Alert ${alert.id} delivery partial failure`, { errors, alertId: alert.id }, alert.traceId);
+    if (logger && typeof logger.warn === 'function') {
+      logger.warn('alerts', `Alert ${alert.id} delivery partial failure`, { errors, alertId: alert.id }, alert.traceId);
+    }
   }
 }
 

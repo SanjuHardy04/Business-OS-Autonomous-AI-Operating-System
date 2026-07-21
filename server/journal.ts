@@ -31,8 +31,8 @@ export function logDataWrite(relativePath: string, content: string): void {
     };
     withFileLock(getJournalPath(), () => {
       appendFileSync(getJournalPath(), JSON.stringify(entry) + '\n');
-      }).catch(e => logger.warn('[JOURNAL] Lock-based truncation failed', (e as Error)?.message));
-  } catch { logger.warn('JOURNAL', 'Failed to append entry'); }
+      }).catch(e => { if (logger && typeof logger.warn === 'function') logger.warn('[JOURNAL] Lock-based truncation failed', (e as Error)?.message); });
+  } catch { if (logger && typeof logger.warn === 'function') logger.warn('JOURNAL', 'Failed to append entry'); }
 }
 
 export function getJournalStats(): { totalEntries: number; oldestEntry: string | null; newestEntry: string | null } {

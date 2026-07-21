@@ -388,6 +388,11 @@ export class AgentHealthMonitor {
     }
     return count;
   }
+
+  clear(): void {
+    this.records.clear();
+    this.alerts = [];
+  }
 }
 
 export const agentHealthMonitor = new AgentHealthMonitor();

@@ -14,6 +14,7 @@ beforeAll(() => {
   mkdirSync(join(getDataDir(), 'keys'), { recursive: true });
   mkdirSync(join(getDataDir(), 'config'), { recursive: true });
   initKeystore(join(getDataDir(), 'keys'));
+  process.env.BROWSER_ENABLED = 'false';
 });
 
 afterAll(() => {

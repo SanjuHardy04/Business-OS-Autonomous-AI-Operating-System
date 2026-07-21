@@ -17,6 +17,8 @@ describe('Hallucination Engine', async () => {
     setDataDirOverride(TEST_DIR);
     if (!existsSync(TEST_DIR)) mkdirSync(TEST_DIR, { recursive: true });
     if (!existsSync(join(TEST_DIR, 'config'))) mkdirSync(join(TEST_DIR, 'config'), { recursive: true });
+    const { clearCaches } = await import('../store');
+    clearCaches();
     const mod = await import('../engine');
     runPipeline = mod.runPipeline;
     applyFeedbackAutoTune = mod.applyFeedbackAutoTune;

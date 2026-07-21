@@ -6,15 +6,7 @@ import { agentQueue } from '../../agents/queue';
 import { agentPerformanceAnalytics } from '../../agents/advanced/analytics';
 
 beforeEach(() => {
-  agentHealthMonitor.resetAgent('test-agent-1');
-  agentHealthMonitor.resetAgent('test-agent-2');
-  agentQueue.clear();
-  agentPerformanceAnalytics.clear();
-});
-
-afterEach(() => {
-  agentHealthMonitor.removeAgent('test-agent-1');
-  agentHealthMonitor.removeAgent('test-agent-2');
+  agentHealthMonitor.clear();
   agentQueue.clear();
   agentPerformanceAnalytics.clear();
 });

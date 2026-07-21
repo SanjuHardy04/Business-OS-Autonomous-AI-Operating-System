@@ -259,7 +259,9 @@ describe('DevModeSession — hitBreakpoint', () => {
   });
 
   it('records hit in history', async () => {
-    await session.hitBreakpoint('before_llm', { prompt: 'hello' });
+    const p = session.hitBreakpoint('before_llm', { prompt: 'hello' });
+    session.resume();
+    await p;
     expect(session.getHistory()).toHaveLength(1);
     expect(session.getHistory()[0].type).toBe('before_llm');
   });
@@ -285,9 +287,10 @@ describe('DevModeSession — history management', () => {
   });
 
   it('filters history by breakpoint type', async () => {
-    await session.hitBreakpoint('before_llm', {});
-    await session.hitBreakpoint('after_tool', {});
-    await session.hitBreakpoint('before_llm', {});
+    const p1 = session.hitBreakpoint('before_llm', {}); session.resume();
+    const p2 = session.hitBreakpoint('after_tool', {}); session.resume();
+    const p3 = session.hitBreakpoint('before_llm', {}); session.resume();
+    await Promise.all([p1, p2, p3]);
     const filtered = session.getHistory('before_llm');
     expect(filtered).toHaveLength(2);
     expect(filtered.every(h => h.type === 'before_llm')).toBe(true);
@@ -295,17 +298,19 @@ describe('DevModeSession — history management', () => {
 
   it('trims history at maxHistory limit', async () => {
     for (let i = 0; i < 10; i++) {
-      await session.hitBreakpoint('before_llm', { idx: i });
+      const p = session.hitBreakpoint('before_llm', { idx: i });
       session.resume();
+      await p;
     }
     expect(session.getHistory()).toHaveLength(5);
-    // Should keep the last 5 (indices 5-9)
     expect(session.getHistory()[0].data).toEqual({ idx: 5 });
     expect(session.getHistory()[4].data).toEqual({ idx: 9 });
   });
 
   it('clearHistory empties history', async () => {
-    await session.hitBreakpoint('before_llm', {});
+    const p = session.hitBreakpoint('before_llm', {});
+    session.resume();
+    await p;
     session.clearHistory();
     expect(session.getHistory()).toHaveLength(0);
     expect(session.getCurrentHit()).toBeNull();
@@ -337,10 +342,9 @@ describe('DevModeSession — edge cases', () => {
   });
 
   it('iteration counter increments across hits', async () => {
-    await session.hitBreakpoint('on_error', {});
-    session.resume();
-    await session.hitBreakpoint('on_error', {});
-    session.resume();
+    const p1 = session.hitBreakpoint('on_error', {}); session.resume();
+    const p2 = session.hitBreakpoint('on_error', {}); session.resume();
+    await Promise.all([p1, p2]);
     const history = session.getHistory();
     expect(history[0].iteration).toBe(1);
     expect(history[1].iteration).toBe(2);
