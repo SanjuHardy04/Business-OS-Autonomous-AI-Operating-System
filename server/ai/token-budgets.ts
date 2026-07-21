@@ -1,6 +1,6 @@
-export type TaskType = 'micro' | 'tiny' | 'brief' | 'normal' | 'long' | 'complex';
+export type TaskType = 'micro' | 'tiny' | 'brief' | 'normal' | 'long' | 'complex' | 'reasoning';
 
-export const TIERS: TaskType[] = ['micro', 'tiny', 'brief', 'normal', 'long', 'complex'];
+export const TIERS: TaskType[] = ['micro', 'tiny', 'brief', 'normal', 'long', 'complex', 'reasoning'];
 
 export const TASK_BUDGETS: Record<TaskType, number> = {
   micro: 20,
@@ -9,6 +9,7 @@ export const TASK_BUDGETS: Record<TaskType, number> = {
   normal: 500,
   long: 1500,
   complex: 4096,
+  reasoning: 2000,
 };
 
 export const TASK_DESCRIPTIONS: Record<TaskType, string> = {
@@ -18,6 +19,7 @@ export const TASK_DESCRIPTIONS: Record<TaskType, string> = {
   normal: 'Support response, analysis, draft',
   long: 'Blog post, code generation, article',
   complex: 'Architecture, strategy, deep reasoning',
+  reasoning: 'Deep chain-of-thought reasoning',
 };
 
 export interface TokenBudgetConfig {

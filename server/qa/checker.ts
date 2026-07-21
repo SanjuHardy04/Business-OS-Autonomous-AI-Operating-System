@@ -394,7 +394,7 @@ export function checkTone(input: CheckInput): CheckResult {
   const content = input.content;
   const contentType = input.contentType;
 
-  const allCapsWords = (content.match(/\b[A-Z]{2,}\b/g) || []).filter(w => w.length > 2);
+  const allCapsWords = (content.match(/\b[A-Z]{2,}\b/g) || []).filter((w: string) => w.length > 2);
   if (allCapsWords.length > 3) {
     issues.push(`Excessive capitalization (${allCapsWords.length} ALL CAPS words) — reads as shouting`);
     suggestions.push('Reduce ALL CAPS usage to 0-2 emphasized words maximum');

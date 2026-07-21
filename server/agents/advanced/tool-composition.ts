@@ -18,7 +18,7 @@ export const _ComposedToolInputSchema = z.object({
   name: z.string().min(1),
   description: z.string().min(1),
   steps: z.array(ToolStepSchema).min(1),
-  inputSchema: z.record(z.unknown()).optional(),
+  inputSchema: z.record(z.string(), z.unknown()).optional(),
 });
 export type ComposedTool = z.input<typeof _ComposedToolInputSchema>;
 export type ComposedToolStored = z.infer<typeof _ComposedToolInputSchema>;

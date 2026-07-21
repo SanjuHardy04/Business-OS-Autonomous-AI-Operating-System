@@ -30,6 +30,7 @@ export const TTL_BY_TASK: Record<TaskType, number> = {
   normal: 600_000,
   long: 1_800_000,
   complex: 0,
+  reasoning: 600_000,
 };
 
 export const MAX_CACHE_SIZE = 10_000;

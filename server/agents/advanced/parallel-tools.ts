@@ -4,7 +4,7 @@ import { z } from 'zod';
 export const ParallelToolCallSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
-  args: z.record(z.unknown()).default({}),
+  args: z.record(z.string(), z.unknown()).default({}),
   timeoutMs: z.number().int().positive().optional(),
 });
 export type ParallelToolCall = z.input<typeof ParallelToolCallSchema>;
@@ -13,7 +13,7 @@ export type ParallelToolCallStored = z.infer<typeof ParallelToolCallSchema>;
 export const ParallelToolResultSchema = z.object({
   id: z.string().min(1),
   toolName: z.string().min(1),
-  input: z.record(z.unknown()),
+  input: z.record(z.string(), z.unknown()),
   output: z.unknown(),
   status: z.enum(['completed', 'failed', 'timeout']),
   durationMs: z.number().int().nonnegative(),

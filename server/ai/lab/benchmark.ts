@@ -192,7 +192,7 @@ async function simulateBenchmark(
       }
 
       const taskMultiplier: Record<TaskType, number> = {
-        micro: 0.3, tiny: 0.5, brief: 0.8, normal: 1.0, long: 1.5, complex: 2.0,
+        micro: 0.3, tiny: 0.5, brief: 0.8, normal: 1.0, long: 1.5, complex: 2.0, reasoning: 1.5,
       };
       const difficultyMultiplier = prompt.difficulty === 'hard' ? 1.5 : prompt.difficulty === 'adversarial' ? 2.0 : 1.0;
       simulatedMs = baseLat * taskMultiplier[prompt.taskType] * difficultyMultiplier * (0.8 + Math.random() * 0.4);

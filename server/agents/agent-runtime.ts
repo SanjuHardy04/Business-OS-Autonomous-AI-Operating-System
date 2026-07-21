@@ -208,7 +208,7 @@ export class AgentRuntime {
 
         let aiResponse;
         try {
-          aiResponse = await generate(prompt, effectiveSystemPrompt || undefined, model, {
+          aiResponse = await generate(prompt, effectiveSystemPrompt || undefined, model, undefined, {
             agentId,
             taskType: 'reasoning',
           });

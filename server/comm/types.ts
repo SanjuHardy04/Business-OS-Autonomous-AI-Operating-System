@@ -40,7 +40,7 @@ export const TaskRequestSchema = z.object({
   taskName: z.string().min(1).max(200),
   assignTo: z.string().min(1).max(100),
   deadline: z.string().datetime().optional(),
-  payload: z.record(z.unknown()).default({}),
+  payload: z.record(z.string(), z.unknown()).default({}),
   contextId: z.string().uuid().optional(),
 });
 
@@ -75,7 +75,7 @@ export const HandoffMessageSchema = z.object({
 export const EventMessageSchema = z.object({
   type: z.literal('event'),
   event: z.string().min(1).max(200),
-  payload: z.record(z.unknown()).default({}),
+  payload: z.record(z.string(), z.unknown()).default({}),
   timestamp: z.string().datetime(),
   contextId: z.string().uuid().optional(),
 });
@@ -166,7 +166,7 @@ export const ContextSchema = z.object({
   created: z.string().datetime(),
   resolvedAt: z.string().datetime().nullable().default(null),
   status: z.enum(['active', 'resolved', 'archived']).default('active'),
-  metadata: z.record(z.unknown()).default({}),
+  metadata: z.record(z.string(), z.unknown()).default({}),
 });
 
 export type Context = z.infer<typeof ContextSchema>;
@@ -175,7 +175,7 @@ export const CreateContextSchema = z.object({
   type: z.enum(['incident', 'task', 'campaign', 'project', 'discussion']),
   title: z.string().min(1).max(500),
   participantIds: z.array(z.string()).default([]),
-  metadata: z.record(z.unknown()).default({}),
+  metadata: z.record(z.string(), z.unknown()).default({}),
 });
 
 export type CreateContext = z.infer<typeof CreateContextSchema>;

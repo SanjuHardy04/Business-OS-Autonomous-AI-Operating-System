@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
-export const TaskTypeEnum = z.enum(['micro', 'tiny', 'brief', 'normal', 'long', 'complex']);
+export const TaskTypeEnum = z.enum(['micro', 'tiny', 'brief', 'normal', 'long', 'complex', 'reasoning']);
 export type TaskType = z.infer<typeof TaskTypeEnum>;
 
-export const TIERS: TaskType[] = ['micro', 'tiny', 'brief', 'normal', 'long', 'complex'];
+export const TIERS: TaskType[] = ['micro', 'tiny', 'brief', 'normal', 'long', 'complex', 'reasoning'];
 
 export const MetricNameEnum = z.enum([
   'accuracy', 'speed', 'costEfficiency', 'reliability', 'reasoning', 'hallucinationRate', 'drift',

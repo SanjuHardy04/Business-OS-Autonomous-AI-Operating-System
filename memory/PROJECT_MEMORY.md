@@ -61,8 +61,7 @@ You build or have a SaaS product (any app with customers) → connect its dashbo
 - **Server runtime: Bun 1.3** (`bun server/index.ts`). Bun is available on WSL and starts 45× faster (~2s vs ~90s with tsx).
 - `npm run dev:all` = Vite (:5173) + Hono (:3001) run concurrently
 - Server port is `3001` (set via PORT env var, not the default 3000)
-- `@esbuild/linux-x64` needs to be installed to run `npm run lint` — Boss must run: `npm install @esbuild/linux-x64 --save-dev`
-- **Pre-existing issue:** `tsc --noEmit` times out on WSL due to Postgres/Drizzle import chain in `server/db/index.ts`. This is NOT caused by our code changes.
+- `npm run lint` = `tsc --noEmit` — **0 errors as of 2026-07-21** (CI Pipeline Fix). Works with `bun` in WSL and native Windows. Does NOT need esbuild.
 
 ---
 
@@ -784,7 +783,7 @@ Source of truth: `memory/plans/completed/AGENT_RUNTIME_BUILD_TODO.md`. **FULLY C
 | Issue | Cause | Workaround |
 |---|---|---|
 | WSL tsx timeout on `server/db/index.ts` | Postgres + Drizzle + Supabase import chain hangs in tsx on WSL | Don't run `npm run lint`. Individual file compilation works. |
-| `npm run lint` fails | `@esbuild/linux-x64` not installed | Run `npm install @esbuild/linux-x64 --save-dev` in WSL |
+| ~~`npm run lint` fails~~ | ✅ **Fixed 2026-07-21** — was `@esbuild/linux-x64`; jest→vitest; Zod v4 record API; TaskType `reasoning` | `tsc --noEmit` now 0 errors |
 | 19 TS errors in routes (agents, analytics, approvals, logs) | Multi-tenant org params added to routes but not implemented in store functions | Pre-existing — not caused by phase 8 work |
 | Server port is 3001, not 3000 | PORT env var set in `vite.config.ts` proxy target | Vite proxy already points to 3001 in config |
 | `Cannot find module 'bun:test'` in `server/connections/__tests__/*.test.ts` | Tests written for Bun runtime but project runs on Node/tsx | Replace with Node-compatible test runner or remove test files |
@@ -802,7 +801,7 @@ Source of truth: `memory/plans/completed/AGENT_RUNTIME_BUILD_TODO.md`. **FULLY C
 | `npm run server` | Backend only (auto-detects Bun vs tsx) |
 | `npm run start` | Production server |
 | `npm run build` | Production build |
-| `npm run lint` | TypeScript check (needs `@esbuild/linux-x64`) |
+| `npm run lint` | TypeScript check (`tsc --noEmit`, 0 errors as of 2026-07-21) |
 
 ### Dev Scripts
 | File | What it does |
@@ -901,6 +900,7 @@ Every system, every feature, every line of code must pass:
 - `memory/plans/` — Plans folder with 4 files: AGENT_RUNTIME_BUILD_TODO.md, MONTH1_BUILD_PLAN.md, ROADMAP_4MONTH.md, MISSING_FEATURES_TODO.md.
 - All previous system builds (#21, #45, #49, #37, #32, #33, #146, #53, #64/#136, #141) — see BUILD_STATUS.md for details.
 - P0-P3 bug fixes complete (JSONL locking, events poller, PromptStore, Fortress, Governance, AI-cost, benchmarks — 398 tests all pass, tsc --noEmit 0 errors).
+- **CI Pipeline Fix (2026-07-21)** — Fixed GitHub Actions deploy.yml CI Checks: added vitest to devDependencies + `**/__tests__/**` tsconfig exclude; fixed z.record(z.string(), z.unknown()) across 10+ files; added 'reasoning' to TaskType/TIERS/budgets/routes/seeds throughout token-budgets, response-cache, model-router, lab types; fixed agent-runtime.ts generate() 4th→5th arg; fixed router.ts trackAgentError() 4→3 args; fixed aggregator.ts field names; fixed checker.ts never type; fixed Settings.tsx retry() type param. tsc --noEmit 0 errors, bun build 2526 modules pass.
 
 ---
 

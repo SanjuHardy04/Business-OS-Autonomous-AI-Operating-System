@@ -535,10 +535,10 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
     }
   }
 
-  async function handleConnRetry() {
+  async function handleConnRetry(type: string) {
     setConnRetrying(true);
     try {
-      await api.connections.retry();
+      await api.connections.retry(type);
       await refreshConnections();
     } catch {}
     setConnRetrying(false);
@@ -1176,7 +1176,7 @@ export function SettingsPage({ onConfigChange }: SettingsPageProps) {
                     error={c.error}
                     onSave={config => handleConnSave(c.type, config)}
                     onRemove={() => handleConnRemove(c.type)}
-                    onRetry={c.status === 'error' ? handleConnRetry : undefined}
+                    onRetry={c.status === 'error' ? () => handleConnRetry(c.type) : undefined}
                   />
                 );
               })}

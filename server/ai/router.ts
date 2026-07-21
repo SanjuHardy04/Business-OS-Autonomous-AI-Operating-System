@@ -466,7 +466,7 @@ export async function* generateStream(
         yield event;
       } else if (event.type === 'error') {
         streamErrorEmitted = true;
-        trackAgentError(agentId, metricLabels, event.code, event.message);
+        trackAgentError(agentId, metricLabels, `${event.code}: ${event.message}`);
         yield event;
         return;
       } else if (event.type === 'done') {
@@ -477,7 +477,7 @@ export async function* generateStream(
     }
   } catch (err: unknown) {
     const errMsg = err instanceof Error ? err.message : String(err);
-    trackAgentError(agentId, metricLabels, 'STREAM_CRASH', errMsg);
+    trackAgentError(agentId, metricLabels, `STREAM_CRASH: ${errMsg}`);
     yield makeError(agentId, runId, iteration, 'STREAM_CRASH', errMsg, true);
     return;
   }
@@ -519,7 +519,7 @@ export async function* generateStream(
           trackAgentRunEnd(agentId, metricLabels);
           return;
         } catch (err: unknown) {
-          trackAgentError(agentId, metricLabels, 'ESCALATION_FAILED', err instanceof Error ? err.message : String(err));
+          trackAgentError(agentId, metricLabels, `ESCALATION_FAILED: ${err instanceof Error ? err.message : String(err)}`);
           yield makeError(agentId, runId, iteration, 'ESCALATION_FAILED', err instanceof Error ? err.message : String(err), true);
           trackAgentRunEnd(agentId, metricLabels);
           return;
@@ -545,7 +545,7 @@ export async function* generateStream(
     await checkHallucination(agentId, prompt, collectedContent, effectiveSystem);
   } catch (err: unknown) {
     const errMsg = err instanceof Error ? err.message : String(err);
-    trackAgentError(agentId, metricLabels, 'HALLUCINATION', errMsg);
+    trackAgentError(agentId, metricLabels, `HALLUCINATION: ${errMsg}`);
     yield makeError(agentId, runId, iteration, 'HALLUCINATION', errMsg, true);
     trackAgentRunEnd(agentId, metricLabels);
     return;

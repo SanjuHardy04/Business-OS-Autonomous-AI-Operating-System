@@ -8,7 +8,7 @@ export const FrameworkTypeSchema = z.enum(['agno', 'crewai', 'autogen', 'langcha
 export const DelegateTaskSchema = z.object({
   id: z.string().min(1),
   input: z.string().min(1),
-  config: z.record(z.unknown()).optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
 });
 export type DelegateTask = z.infer<typeof DelegateTaskSchema>;
 

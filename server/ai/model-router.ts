@@ -1,6 +1,6 @@
 import type { TaskType } from './token-budgets';
 
-export const TIERS: TaskType[] = ['micro', 'tiny', 'brief', 'normal', 'long', 'complex'];
+export const TIERS: TaskType[] = ['micro', 'tiny', 'brief', 'normal', 'long', 'complex', 'reasoning'];
 
 /**
  * Each tier maps to an ORDERED list of model IDs (best → last resort).
@@ -17,6 +17,7 @@ const DEFAULT_ROUTES: Record<TaskType, string[]> = {
   normal:  ['claude-sonnet-5', 'gpt-5.4', 'gemini-3.5-flash', 'glm-5.2'],
   long:    ['claude-sonnet-5', 'gpt-4.1', 'gemini-3.1-pro', 'glm-5.2'],
   complex: ['claude-fable-5', 'o3', 'o4-mini', 'gemini-3.5-flash', 'claude-opus-4-8'],
+  reasoning: ['claude-fable-5', 'o3', 'o4-mini', 'gemini-3.5-flash'],
 };
 
 const overrides: Partial<Record<TaskType, string[]>> = {};

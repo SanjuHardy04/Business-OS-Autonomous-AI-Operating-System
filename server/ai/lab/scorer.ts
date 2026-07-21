@@ -92,7 +92,7 @@ function computeAccuracy(r: RawResults): number {
 function computeSpeed(r: RawResults): number {
   if (r.p50LatencyMs === 0) return 50;
   const targetLatency: Record<TaskType, number> = {
-    micro: 500, tiny: 800, brief: 1500, normal: 3000, long: 5000, complex: 10000,
+    micro: 500, tiny: 800, brief: 1500, normal: 3000, long: 5000, complex: 10000, reasoning: 8000,
   };
   const target = targetLatency[r.taskType] || 2000;
   const ratio = target / r.p50LatencyMs;
@@ -104,7 +104,7 @@ function computeCostEfficiency(r: RawResults): number {
   const avgCostPerPrompt = r.totalCost / r.totalPrompts;
   if (avgCostPerPrompt <= 0) return 100;
   const bestPossibleCost: Record<TaskType, number> = {
-    micro: 0.0001, tiny: 0.0003, brief: 0.001, normal: 0.003, long: 0.01, complex: 0.05,
+    micro: 0.0001, tiny: 0.0003, brief: 0.001, normal: 0.003, long: 0.01, complex: 0.05, reasoning: 0.03,
   };
   const best = bestPossibleCost[r.taskType] || 0.001;
   const ratio = best / avgCostPerPrompt;

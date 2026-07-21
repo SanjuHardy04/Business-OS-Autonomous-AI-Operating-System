@@ -381,7 +381,7 @@ export async function buildDashboardSummary(): Promise<DashboardSummary> {
   const sops = await safeCall(() => getAllSops(), []);
   const sopExecs = await safeCall(() => getAllExecutions(), []);
   const budgets = await safeCall(() => getAllBudgets(), {});
-  const eventStats = await safeCall(() => getEventStats(), { totalEvents: 0, totalSubs: 0, dlqCount: 0, oldestEvent: null, newestEvent: null });
+  const eventStats = await safeCall(() => getEventStats(), { totalEvents: 0, totalDlq: 0, activeSubscriptions: 0, ratePerSecond: 0 });
   const backupHealth = await safeCall(() => getBackupHealth(), { healthy: false, totalBackups: 0, totalSize: '0 B', lastBackup: null, encrypted: false, offsiteConfigured: false });
   const backups = await safeCall(() => listBackups(), []);
   const keys = await safeCall(() => listConfiguredProviders(), []);
@@ -402,7 +402,7 @@ export async function buildDashboardSummary(): Promise<DashboardSummary> {
   const aiSpendR = mergeSections(() => computeAiSpend(agents, budgets), () => computeAiSpend([], {}));
   const growthR = mergeSections(() => computeGrowth(agents, connResults), () => computeGrowth([], {}));
   const modelQualityR = mergeSections(() => computeModelQuality(agents), () => computeModelQuality([]));
-  const securityR = mergeSections(() => computeSecurity(keys, eventStats), () => computeSecurity([], { totalEvents: 0, totalSubs: 0, dlqCount: 0, oldestEvent: null, newestEvent: null }));
+  const securityR = mergeSections(() => computeSecurity(keys, eventStats), () => computeSecurity([], { totalEvents: 0, totalDlq: 0, activeSubscriptions: 0, ratePerSecond: 0 }));
   const customersR = mergeSections(() => computeCustomers(connResults), () => computeCustomers({}));
   const marketingR = mergeSections(() => computeMarketing(connResults), () => computeMarketing({}));
   const healthR = mergeSections(() => computeHealth(agents, backupHealth), () => computeHealth([], { healthy: false, totalBackups: 0, totalSize: '0 B', lastBackup: null, encrypted: false, offsiteConfigured: false }));

@@ -6,7 +6,7 @@ export type AdapterFramework = z.infer<typeof AdapterFrameworkSchema>;
 export const AdapterTaskSchema = z.object({
   id: z.string().min(1),
   input: z.string(),
-  config: z.record(z.unknown()).optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
   timeoutMs: z.number().int().positive().optional(),
 });
 export type AdapterTask = z.infer<typeof AdapterTaskSchema>;
@@ -20,7 +20,7 @@ export const AdapterResultSchema = z.object({
   error: z.string().optional(),
   startedAt: z.string(),
   completedAt: z.string(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 export type AdapterResult = z.infer<typeof AdapterResultSchema>;
 
@@ -31,7 +31,7 @@ export const AdapterInfoSchema = z.object({
   capabilities: z.array(z.string()),
   version: z.string(),
   isAvailable: z.boolean(),
-  configSchema: z.record(z.unknown()).optional(),
+  configSchema: z.record(z.string(), z.unknown()).optional(),
 });
 export type AdapterInfo = z.infer<typeof AdapterInfoSchema>;
 

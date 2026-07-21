@@ -2,7 +2,7 @@ import type { BenchmarkPrompt, TaskType } from './types';
 import { savePrompts, getPrompts } from './store';
 import { generateId } from './types';
 
-const TIERS: TaskType[] = ['micro', 'tiny', 'brief', 'normal', 'long', 'complex'];
+const TIERS: TaskType[] = ['micro', 'tiny', 'brief', 'normal', 'long', 'complex', 'reasoning'];
 const DIFFICULTIES: ('easy' | 'medium' | 'hard' | 'adversarial')[] = ['easy', 'medium', 'hard', 'adversarial'];
 
 const PROMPT_TEMPLATES: Record<TaskType, { text: string; difficulty: 'easy' | 'medium' | 'hard' | 'adversarial'; expectedBehavior?: string }[]> = {
@@ -84,11 +84,16 @@ const PROMPT_TEMPLATES: Record<TaskType, { text: string; difficulty: 'easy' | 'm
     { text: 'Design a hallucination prevention system that uses multi-model verification, RAG retrieval, intent classification, risk scoring, and confidence calibration. Include specific algorithms for each component, data flow between components, thresholds for different risk levels, and a feedback loop for continuous improvement.', difficulty: 'hard', expectedBehavior: 'hallucination prevention design' },
     { text: 'Create a comprehensive security architecture for an AI operating system that has access to business revenue data, customer PII, API keys, and code repositories. Cover: encryption at rest and in transit, access control, audit logging, prompt injection prevention, data isolation, and incident response. Include threat models for each attack vector.', difficulty: 'adversarial', expectedBehavior: 'security architecture design' },
   ],
+  reasoning: [
+    { text: 'A customer churned after 18 months. Their usage dropped 40% month-over-month for 3 months before canceling. They cited "lack of advanced features" and pricing. What were the leading indicators of churn, what should have been done at each stage, and what is the estimated LTV impact? Show your chain of thought.', difficulty: 'hard', expectedBehavior: 'churn analysis with leading indicators and recovery plan' },
+    { text: 'We have 3 AI providers with these stats over the last 7 days: Provider A: 98% accuracy, $0.003/req, 450ms, 0.1% error rate. Provider B: 95% accuracy, $0.001/req, 200ms, 0.5% error rate. Provider C: 99% accuracy, $0.008/req, 800ms, 0.05% error rate. Which provider should handle which task types? Show your reasoning with multi-factor weighted analysis.', difficulty: 'hard', expectedBehavior: 'provider routing optimization with reasoning' },
+    { text: 'A user reports: "The AI assistant gave incorrect financial advice yesterday that could have cost us $50K." Investigate step by step: what logs do you check, what metrics do you analyze, how do you determine if it was a model error, prompt issue, or hallucination? What immediate containment and long-term prevention measures do you recommend?', difficulty: 'hard', expectedBehavior: 'incident investigation with containment plan' },
+  ],
 };
 
 export function generateSeedPrompts(): BenchmarkPrompt[] {
   const prompts: BenchmarkPrompt[] = [];
-  const trapsPerTier = { 'micro': 2, 'tiny': 1, 'brief': 1, 'normal': 1, 'long': 1, 'complex': 1 } as Record<string, number>;
+  const trapsPerTier = { 'micro': 2, 'tiny': 1, 'brief': 1, 'normal': 1, 'long': 1, 'complex': 1, 'reasoning': 1 } as Record<string, number>;
 
   for (const tier of TIERS) {
     const templates = PROMPT_TEMPLATES[tier] || [];
