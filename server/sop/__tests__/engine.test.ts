@@ -1,14 +1,15 @@
 import { describe, test, expect, beforeAll, afterAll, beforeEach, vi } from 'bun:test';
 import { join } from 'path';
 import { existsSync, mkdirSync, rmSync } from 'fs';
+import { deps } from '../deps';
 
 const TEST_DIR = join('/tmp', '.business-os-test-sop');
 const { setDataDirOverride } = require('../../config');
 setDataDirOverride(join(TEST_DIR, '.business-os'));
 
-vi.mock('../../ai/router', () => ({ generate: async () => ({ content: 'mock output' }) }));
-vi.mock('../../ai/context', () => ({ packContext: () => ({ system: '' }) }));
-vi.mock('../../store', () => ({ addLog: async () => ({}) }));
+const _origGen = deps.generate;
+const _origCtx = deps.packContext;
+const _origLog = deps.addLog;
 
 function cleanAll() {
   try { rmSync(TEST_DIR, { recursive: true, force: true }); } catch {}
@@ -24,6 +25,9 @@ describe('SOP Engine', () => {
   beforeAll(() => {
     cleanAll();
     ensureDir();
+    deps.generate = async () => ({ content: 'mock output' });
+    deps.packContext = () => ({ system: '' });
+    deps.addLog = async () => ({});
   });
 
   beforeEach(() => {
@@ -33,6 +37,9 @@ describe('SOP Engine', () => {
 
   afterAll(() => {
     cleanAll();
+    deps.generate = _origGen;
+    deps.packContext = _origCtx;
+    deps.addLog = _origLog;
   });
 
   // ─── Store: SOP CRUD ───

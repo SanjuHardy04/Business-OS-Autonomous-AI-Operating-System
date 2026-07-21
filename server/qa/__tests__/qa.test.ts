@@ -630,7 +630,13 @@ describe('Oscillation Detection', () => {
     const result = detectOscillation({
       agentId: 'a1',
       scores: [0.85, 0.87, 0.86, 0.84, 0.85],
-      timestamps: ['2026-07-13T00:00:00Z', '2026-07-13T01:00:00Z', '2026-07-13T02:00:00Z', '2026-07-13T03:00:00Z', '2026-07-13T04:00:00Z'],
+      timestamps: [
+        new Date(Date.now() - 4 * 86400000).toISOString(),
+        new Date(Date.now() - 3 * 86400000).toISOString(),
+        new Date(Date.now() - 2 * 86400000).toISOString(),
+        new Date(Date.now() - 1 * 86400000).toISOString(),
+        new Date(Date.now()).toISOString(),
+      ],
     });
     expect(result).toBe(false);
   });
@@ -639,7 +645,13 @@ describe('Oscillation Detection', () => {
     const result = detectOscillation({
       agentId: 'a1',
       scores: [0.95, 0.30, 0.90, 0.25, 0.88],
-      timestamps: ['2026-07-06T00:00:00Z', '2026-07-07T00:00:00Z', '2026-07-08T00:00:00Z', '2026-07-09T00:00:00Z', '2026-07-10T00:00:00Z'],
+      timestamps: [
+        new Date(Date.now() - 4 * 86400000).toISOString(),
+        new Date(Date.now() - 3 * 86400000).toISOString(),
+        new Date(Date.now() - 2 * 86400000).toISOString(),
+        new Date(Date.now() - 1 * 86400000).toISOString(),
+        new Date(Date.now()).toISOString(),
+      ],
     });
     expect(result).toBe(true);
   });
@@ -648,7 +660,7 @@ describe('Oscillation Detection', () => {
     const result = detectOscillation({
       agentId: 'a1',
       scores: [0.95, 0.30],
-      timestamps: ['2026-07-13T00:00:00Z', '2026-07-14T00:00:00Z'],
+      timestamps: [new Date(Date.now() - 86400000).toISOString(), new Date(Date.now()).toISOString()],
     });
     expect(result).toBe(false);
   });

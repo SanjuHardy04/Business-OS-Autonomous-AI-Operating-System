@@ -117,8 +117,8 @@ describe('Cost — getNextTier', () => {
     expect(getNextTier('long')).toBe('complex');
   });
 
-  test('complex returns null', () => {
-    expect(getNextTier('complex')).toBeNull();
+  test('complex returns reasoning', () => {
+    expect(getNextTier('complex')).toBe('reasoning');
   });
 });
 
@@ -369,7 +369,6 @@ describe('Cost — agent model override integration', () => {
   test('generate checks getAgentModelOverride when no model passed', async () => {
     const mod = await import('../agent-models');
     const spy = vi.spyOn(mod, 'getAgentModelOverride');
-    // No providers configured, so it will fail — we just verify the spy fires
     await expect(generate('hi', undefined, undefined, undefined, { agentId: 'integ-test' }))
       .rejects.toThrow();
     expect(spy).toHaveBeenCalledWith('integ-test');
@@ -378,8 +377,6 @@ describe('Cost — agent model override integration', () => {
 
   test('override model is used when getAgentModelOverride returns a value', async () => {
     setAgentModelOverride('integ-agent', 'nonexistent-model-xyz');
-    // Should fail because detectProvider('nonexistent-model-xyz') returns null
-    // But this proves the override code path is taken
     await expect(generate('hi', undefined, undefined, undefined, { agentId: 'integ-agent' }))
       .rejects.toThrow('Cannot detect provider for model "nonexistent-model-xyz"');
     setAgentModelOverride('integ-agent', null);

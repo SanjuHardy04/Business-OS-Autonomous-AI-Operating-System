@@ -7,10 +7,21 @@ const TEST_DIR = join(homedir(), '.business-os-test-hallucination');
 const ORIG_DIR = join(homedir(), '.business-os');
 
 describe('Hallucination Engine', async () => {
+  let runPipeline: any;
+  let applyFeedbackAutoTune: any;
+  let getAgentSummary: any;
+  let getFleetSummary: any;
 
-  beforeAll(() => {
+  beforeAll(async () => {
+    const { setDataDirOverride } = await import('../../config');
+    setDataDirOverride(TEST_DIR);
     if (!existsSync(TEST_DIR)) mkdirSync(TEST_DIR, { recursive: true });
     if (!existsSync(join(TEST_DIR, 'config'))) mkdirSync(join(TEST_DIR, 'config'), { recursive: true });
+    const mod = await import('../engine');
+    runPipeline = mod.runPipeline;
+    applyFeedbackAutoTune = mod.applyFeedbackAutoTune;
+    getAgentSummary = mod.getAgentSummary;
+    getFleetSummary = mod.getFleetSummary;
   });
 
   afterAll(() => {
@@ -362,9 +373,3 @@ describe('Hallucination Engine', async () => {
   });
 });
 
-import {
-  runPipeline,
-  applyFeedbackAutoTune,
-  getAgentSummary,
-  getFleetSummary,
-} from '../engine';

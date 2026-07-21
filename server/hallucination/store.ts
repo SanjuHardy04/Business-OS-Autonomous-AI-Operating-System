@@ -13,8 +13,8 @@ import {
   generateResultId, generateFeedbackId,
 } from './types';
 
-const DATA_DIR = getSubDir('config');
-const EVENTS_PATH = join(DATA_DIR, HALLUCINATION_EVENTS_FILE);
+function getDataDir() { return getSubDir('config'); }
+function getEventsPath() { return join(getDataDir(), HALLUCINATION_EVENTS_FILE); }
 
 function storeLog(level: string, msg: string, extra?: unknown) {
   const ts = new Date().toISOString();
@@ -34,8 +34,18 @@ class FeedbackFileStore extends BaseFileStore<FeedbackEntry[]> {
   getAll(): FeedbackEntry[] { return this.getRaw() ?? []; }
 }
 
-const configStore = new ConfigFileStore();
-const feedbackStore = new FeedbackFileStore();
+let _configStore: ConfigFileStore | null = null;
+let _feedbackStore: FeedbackFileStore | null = null;
+
+function getConfigStore(): ConfigFileStore {
+  if (!_configStore) _configStore = new ConfigFileStore();
+  return _configStore;
+}
+
+function getFeedbackStore(): FeedbackFileStore {
+  if (!_feedbackStore) _feedbackStore = new FeedbackFileStore();
+  return _feedbackStore;
+}
 
 let configCache: HallucinationConfig | null = null;
 let eventsCache: string[] | null = null;
@@ -44,7 +54,7 @@ let statsCache: HallucinationStats | null = null;
 
 export function getConfig(): HallucinationConfig {
   if (configCache) return configCache;
-  const loaded = configStore.get();
+  const loaded = getConfigStore().get();
   const parsed = loaded ? HallucinationConfigSchema.safeParse(loaded) : null;
   if (parsed?.success) { configCache = parsed.data; return parsed.data; }
   storeLog('WARN', 'Config validation failed, using defaults');
@@ -57,7 +67,7 @@ export async function updateConfig(updates: Partial<HallucinationConfig>): Promi
   const updated = { ...current, ...updates, updatedAt: new Date().toISOString() };
   const parsed = HallucinationConfigSchema.safeParse(updated);
   if (!parsed.success) throw new Error(`Invalid config: ${parsed.error.message}`);
-  if (configStore.doAtomicWrite(parsed.data)) {
+  if (getConfigStore().doAtomicWrite(parsed.data)) {
     configCache = parsed.data;
     return parsed.data;
   }
@@ -66,9 +76,9 @@ export async function updateConfig(updates: Partial<HallucinationConfig>): Promi
 
 function loadEvents(): string[] {
   if (eventsCache) return eventsCache;
-  if (!existsSync(EVENTS_PATH)) { eventsCache = []; return []; }
+  if (!existsSync(getEventsPath())) { eventsCache = []; return []; }
   try {
-    const raw = readFileSync(EVENTS_PATH, 'utf-8').trim();
+    const raw = readFileSync(getEventsPath(), 'utf-8').trim();
     eventsCache = raw ? raw.split('\n').filter(Boolean) : [];
     return eventsCache;
   } catch {
@@ -79,10 +89,10 @@ function loadEvents(): string[] {
 
 async function persistEvents(): Promise<boolean> {
   try {
-    return withFileLock(EVENTS_PATH, () => {
-      if (!existsSync(DATA_DIR)) { mkdirSync(DATA_DIR, { recursive: true }); }
+    return withFileLock(getEventsPath(), () => {
+      if (!existsSync(getDataDir())) { mkdirSync(getDataDir(), { recursive: true }); }
       const data = (eventsCache || []).join('\n') + '\n';
-      writeFileSync(EVENTS_PATH, data, 'utf-8');
+      writeFileSync(getEventsPath(), data, 'utf-8');
     }).then(() => true).catch(err => {
       storeLog('ERROR', 'Failed to persist events', { error: err instanceof Error ? err.message : 'Unknown' });
       return false;
@@ -123,7 +133,7 @@ export function getResultsByAgent(agentId: string, limit = 50): HallucinationRes
 
 function loadFeedback(): FeedbackEntry[] {
   if (feedbackCache) return feedbackCache;
-  feedbackCache = feedbackStore.getAll();
+  feedbackCache = getFeedbackStore().getAll();
   return feedbackCache;
 }
 
@@ -133,7 +143,7 @@ export function addFeedback(entry: Omit<FeedbackEntry, 'id'>): FeedbackEntry {
   all.push(full);
   while (all.length > MAX_FEEDBACK_ENTRIES) all.shift();
   feedbackCache = all;
-  feedbackStore.doAtomicWrite(all);
+  getFeedbackStore().doAtomicWrite(all);
   statsCache = null;
   return full;
 }
@@ -200,9 +210,9 @@ export async function resetData(): Promise<boolean> {
   feedbackCache = null;
   statsCache = null;
   configCache = null;
-  configStore.reset();
-  feedbackStore.reset();
-  if (existsSync(EVENTS_PATH)) renameSync(EVENTS_PATH, EVENTS_PATH + '.reset.' + Date.now());
+  getConfigStore().reset();
+  getFeedbackStore().reset();
+  if (existsSync(getEventsPath())) renameSync(getEventsPath(), getEventsPath() + '.reset.' + Date.now());
   return true;
 }
 

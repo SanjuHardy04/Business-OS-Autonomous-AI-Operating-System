@@ -54,6 +54,7 @@ describe('Events — Publish', () => {
 
   beforeAll(async () => {
     mod = await import('../bus');
+    mod.resetStores();
   });
 
   test('publishes and returns event with id, seq, timestamp', async () => {

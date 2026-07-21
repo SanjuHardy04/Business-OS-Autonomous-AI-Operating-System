@@ -4,9 +4,7 @@ import { homedir, tmpdir } from 'os';
 import { getSubDir } from '../config';
 import { getSop, getExecution, createExecution, updateExecution, isSopRunning, setSopRunning, getAllExecutions, getAllSops } from './store';
 import type { SopExecution, SopStepResult } from './types';
-import { generate } from '../ai/router';
-import { packContext } from '../ai/context';
-import { addLog } from '../store';
+import { deps } from './deps';
 import type { Log } from '../types';
 import { logger } from '../observability/logger';
 import { FIVE_MINUTES_MS, MINUTE_MS } from '../constants';
@@ -65,7 +63,7 @@ function readLocks(): string[] {
 
 async function logEvent(department: string, message: string, type: Log['type'] = 'info', color = 'teal'): Promise<void> {
   try {
-    await addLog({
+    await deps.addLog({
       timestamp: new Date().toTimeString().slice(0, 8),
       department,
       message,
@@ -97,7 +95,7 @@ async function executeStepWithAI(
   sopId: string
 ): Promise<{ success: boolean; output?: string; error?: string }> {
   const configuredProviders = ['anthropic', 'openai', 'gemini'];
-  const ctx = packContext(`Execute step ${stepOrder} of SOP "${sopName}"`);
+  const ctx = deps.packContext(`Execute step ${stepOrder} of SOP "${sopName}"`);
   const systemPrompt = `${ctx.system || ''}
 
 You are an AI executing a specific step in the SOP "${sopName}" (${departmentId} department).
@@ -113,7 +111,7 @@ Execute this step now. Be concise. Return the result or decision.`;
   for (const provider of configuredProviders) {
     try {
       const response = await Promise.race([
-        generate(userPrompt, systemPrompt, 'claude-sonnet-5', provider),
+        deps.generate(userPrompt, systemPrompt, 'claude-sonnet-5', provider),
         new Promise<never>((_, reject) =>
           setTimeout(() => reject(new Error(`Step timed out after ${timeout}s`)), timeout * 1000)
         ),

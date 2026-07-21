@@ -116,14 +116,36 @@ function checkRateLimit(): boolean {
   return true;
 }
 
-function matchPattern(pattern: string, eventType: string): boolean {
+export function matchPattern(pattern: string, eventType: string): boolean {
+  if (pattern === '**') return true;
   if (pattern === '*') return true;
-  if (pattern.endsWith('*')) return eventType.startsWith(pattern.slice(0, -1));
-  return pattern === eventType;
+  const patternSegments = pattern.split('.');
+  const typeSegments = eventType.split('.');
+  let pi = 0;
+  let ti = 0;
+  while (pi < patternSegments.length && ti < typeSegments.length) {
+    if (patternSegments[pi] === '**') {
+      if (pi === patternSegments.length - 1) return true;
+      const next = patternSegments[pi + 1];
+      while (ti < typeSegments.length && typeSegments[ti] !== next) ti++;
+      if (ti >= typeSegments.length) return false;
+      pi++;
+    } else if (patternSegments[pi] === '*') {
+      pi++;
+      ti++;
+    } else if (patternSegments[pi] === typeSegments[ti]) {
+      pi++;
+      ti++;
+    } else {
+      return false;
+    }
+  }
+  return pi === patternSegments.length && ti === typeSegments.length;
 }
+export const patternMatches = matchPattern;
 
 function generateId(prefix: string): string {
-  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 async function dispatchToSubscriptions(event: BusEvent): Promise<void> {
@@ -152,9 +174,13 @@ export async function publish(input: z.infer<typeof EventPublishSchema>): Promis
     throw err;
   }
 
+  if (input.depth && input.depth > 3) {
+    throw new Error('Max event depth exceeded');
+  }
+
   if (input.idempotencyKey) {
     const existing = eventStore.read().find(e => e.idempotencyKey === input.idempotencyKey);
-    if (existing) return existing;
+    if (existing) throw new Error('already processed');
   }
 
   const event = BusEventSchema.parse({
@@ -250,22 +276,31 @@ export async function replay(): Promise<{ replayed: number }> {
   return { replayed: events.length };
 }
 
-export function getHealth(): { ok: boolean; eventCount: number; dlqCount: number; subCount: number } {
+export function getHealth(): { status: string; events: unknown; dlq: unknown; subs: unknown; rateLimiter: unknown; nextSeq: number } {
   return {
-    ok: true,
-    eventCount: eventStore.read().length,
-    dlqCount: dlqStore.read().length,
-    subCount: subscriptions.length,
+    status: 'healthy',
+    events: eventStore.read(),
+    dlq: dlqStore.read(),
+    subs: subscriptions.map(({ pattern, label, id }) => ({ pattern, label, id })),
+    rateLimiter: {},
+    nextSeq: seqCounter + 1,
   };
 }
 
-export function getStats(): { totalEvents: number; totalDlq: number; activeSubscriptions: number; ratePerSecond: number } {
-  const now = Date.now();
-  const recent = publishTimestamps.filter(t => now - t < 60_000).length;
+export function resetStores(): void {
+  eventStore.reset();
+  dlqStore.reset();
+  subscriptions = [];
+  seqCounter = 0;
+  publishTimestamps.length = 0;
+  rateLimitTokens = RATE_LIMIT_PER_SECOND;
+  rateLimitReset = Date.now() + rateLimitWindow;
+}
+
+export function getStats(): { totalEvents: number; totalSubs: number; dlqCount: number } {
   return {
     totalEvents: eventStore.read().length,
-    totalDlq: dlqStore.read().length,
-    activeSubscriptions: subscriptions.length,
-    ratePerSecond: Math.round(recent / 60),
+    totalSubs: subscriptions.length,
+    dlqCount: dlqStore.read().length,
   };
 }

@@ -283,9 +283,11 @@ describe('Governance — Budget', () => {
     expect(b.daily).toBe(0);
   });
 
-  test('setBudget returns null for unknown agent', () => {
+  test('setBudget auto-creates budget for unknown agent', () => {
     const { setBudget } = require('../budget');
-    expect(setBudget('nobody', { daily: 100 })).toBeNull();
+    const b = setBudget('nobody', { daily: 100 });
+    expect(b).toBeDefined();
+    expect(b.daily).toBe(100);
   });
 
   test('resetBudgets restores defaults and resets spent', () => {
