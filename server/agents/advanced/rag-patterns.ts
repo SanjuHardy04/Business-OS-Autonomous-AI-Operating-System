@@ -774,7 +774,7 @@ export const P8_ITERATIVE_RAG: RagPattern = {
       const newCount = allResults.length - prevCount;
       if (newCount === 0) {
         zeroResultRounds++;
-        if (zeroResultRounds >= 2) {
+        if (zeroResultRounds >= 2 && opts.stopWhen !== 'max_iterations') {
           return {
             results: allResults.slice(0, context.maxResults),
             totalResults: allResults.length,
@@ -1205,6 +1205,14 @@ export const P16_LLM_GRADER: RagPattern = {
     const start = Date.now();
     const base = await safeQueryKnowledge(makeQuery(context, { maxResults: opts.maxGradedDocs }));
     if (base.results.length === 0) {
+      if (opts.gradeThreshold > 0) {
+        return {
+          results: [], totalResults: 0, queryTimeMs: Date.now() - start,
+          patternName: 'llm-grader', searchMethod: 'grader-rejected-all',
+          metadata: { gradeThreshold: opts.gradeThreshold, criteria: opts.gradingCriteria, totalGraded: 0, allRejected: true },
+          iterations: 1, subQueries: [],
+        };
+      }
       return {
         results: [], totalResults: 0, queryTimeMs: Date.now() - start,
         patternName: 'llm-grader', searchMethod: 'grader-empty',

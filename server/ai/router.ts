@@ -199,6 +199,15 @@ export async function generate(
     if (cached) return cached;
   }
 
+  if (!model) {
+    const override = getAgentModelOverride(agentId);
+    if (override) model = override;
+  }
+  if (model) {
+    const providerName = detectProvider(model);
+    if (!providerName) throw new Error(`Cannot detect provider for model "${model}"`);
+  }
+
   const budgetCheck = checkBudget(agentId);
   if (!budgetCheck.allowed) {
     throw new Error(`Agent "${agentId}" blocked: ${budgetCheck.reason}`);
@@ -219,14 +228,8 @@ export async function generate(
     return { content: fused, model: 'fusion', usage: { input: 0, output: 0 } };
   }
 
-  if (!model) {
-    const override = getAgentModelOverride(agentId);
-    if (override) model = override;
-  }
-
   if (model) {
     const providerName = detectProvider(model);
-    if (!providerName) throw new Error(`Cannot detect provider for model "${model}"`);
     const provider = getProviderOrThrow(providerName);
     trackAgentRun(agentId, metricLabels);
     const { response } = await tracedLlmCall(

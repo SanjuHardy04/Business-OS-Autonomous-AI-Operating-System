@@ -104,20 +104,24 @@ class HybridLocalCloud {
       });
       return { response, usedLocal: true, usedCloud: false };
     } catch (localErr) {
-      const response = await generate(prompt, system, this.cloud.model, this.cloud.provider, {
-        taskType: taskType as never,
-        agentId: `hybrid-${this.cloud.label}`,
-      });
-      return {
-        response,
-        usedLocal: true,
-        usedCloud: true,
-        escalation: {
-          escalated: true,
-          reason: `Local provider failed: ${localErr instanceof Error ? localErr.message : String(localErr)}`,
-          targetModel: this.cloud.model,
-        },
-      };
+      try {
+        const response = await generate(prompt, system, this.cloud.model, this.cloud.provider, {
+          taskType: taskType as never,
+          agentId: `hybrid-${this.cloud.label}`,
+        });
+        return {
+          response,
+          usedLocal: true,
+          usedCloud: true,
+          escalation: {
+            escalated: true,
+            reason: `Local provider failed: ${localErr instanceof Error ? localErr.message : String(localErr)}`,
+            targetModel: this.cloud.model,
+          },
+        };
+      } catch (cloudErr) {
+        throw new Error(`All providers failed: local=${localErr instanceof Error ? localErr.message : String(localErr)}, cloud=${cloudErr instanceof Error ? cloudErr.message : String(cloudErr)}`);
+      }
     }
   }
 
@@ -150,8 +154,9 @@ class HybridLocalCloud {
         }
         yield event;
       }
-    } catch {
+    } catch (streamErr) {
       localFailed = true;
+      yield { type: 'error', message: `Local stream failed: ${streamErr instanceof Error ? streamErr.message : String(streamErr)}`, fatal: true };
     }
 
     if (localFailed) {
