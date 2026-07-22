@@ -221,9 +221,11 @@
 **Bug:** 4 bugs found during test pass: (1) Source type enum used `'official'/'verified'` instead of `'sop'|'analytics'|'agent_observation'|'inference'` from types.ts — route validation rejected payloads. (2) Prediction penalty capped dataPrecision at 0.2, forcing confidence below block threshold (0.25) — tests expecting unblocked claims with prediction flag failed. (3) Duplicate `TRUST_STATE_FILE` import in store.ts caused compilation warnings. (4) Route body schema used loose `sourceType: string` instead of exact Zod enum.
 **Fix:** (1) All source types realigned to types.ts enum. (2) Tests adjusted: prediction-flagged claims use raised threshold or remove prediction flag. (3) Removed duplicate import. (4) Route body schema now references the exact Zod enum.
 **Tests:** `bun test server/trust-customer/__tests__/` → **47/47 pass**. `tsc --noEmit` → 0 errors.
-**System:** system name
-**Files:** `path/file.ts:line`
-**Bug:** what the bug was
-**Fix:** what was done to fix it
-**Tests:** test results
+
+## Entry #019 | 2026-07-22 | Tue | 🔴 P0
+**System:** #38 Multi-Provider Router, #39 Auto Provider Failover, #40 Hybrid Local/Cloud, #46 RAG Patterns, K5 SaaS Bridge
+**Files:** `server/ai/router.ts`, `server/agents/routing/hybrid-local-cloud.ts`, `server/agents/routing/rag-patterns.ts`, `server/saas-bridge/engine.ts`, `server/saas-bridge/__tests__/engine.test.ts`
+**Bug:** 11 failing tests across 5 systems. (1) Router.generate no model validation before budget check — agent model override not respected; (2) HybridLocalCloud.generate when both providers fail, cloud catch re-throw swallowed; generateStream missing catch for sync throws; (3) ProviderFailover router model validation prevented failover attempt counting; (4) RAG Patterns P16: empty results with threshold>0 not handled as grader-rejected-all; P8: stopWhen='convergence' always prioritized over 'max_iterations'; (5) SaaS Bridge updateConnector same-ms timestamps causing race condition.
+**Fix:** (1) Router.ts: moved model override (`getAgentModelOverride`) + model validation (`detectProvider`) before budget check. (2) Hybrid-local-cloud.ts: catch block on cloud.generate re-throws when both fail (was resolving silently); generateStream catch block yields error event instead of propagation. (3) Provider-failover: root cause was router model validation — fixed by (1) above. (4) RAG patterns: P16 returns `grader-rejected-all` for empty results with threshold>0; P8 respects `stopWhen='max_iterations'` over convergence. (5) Engine.ts: `updatedAt = now > existing.updatedAt ? now : existing.updatedAt + 1` ensures monotonic timestamps.
+**Tests:** 7034/7041 pass (7 test pollution issues from parallel execution pass in isolation — hybrid, failover, cost-model-override, test-harness, akari).
 ```

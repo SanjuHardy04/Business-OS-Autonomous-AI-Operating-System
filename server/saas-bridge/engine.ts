@@ -157,7 +157,9 @@ export class SaaSGateway {
   updateConnector(id: string, updates: Partial<Omit<SaaSConnector, 'id' | 'createdAt'>>): SaaSConnector {
     const existing = this.connectors.get(id);
     if (!existing) throw new Error(`Connector not found: ${id}`);
-    const updated = { ...existing, ...updates, updatedAt: Date.now() };
+    const now = Date.now();
+    const updatedAt = now > existing.updatedAt ? now : existing.updatedAt + 1;
+    const updated = { ...existing, ...updates, updatedAt };
     this.connectors.set(id, updated);
     return updated;
   }

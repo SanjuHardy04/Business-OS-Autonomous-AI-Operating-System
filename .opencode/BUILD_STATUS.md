@@ -1211,3 +1211,19 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 **Test stats:** 62 dedicated tests + 15 pre-existing CLI tests = 77 total · 0 failures. Zero regressions in pre-existing blueprint (43), skills (62), sandbox security, CLI (86 total), or any other suite.
 
 **Bonus progress:** 6/10 completed (S1: PET ✅, S2: Trajectory Replay ✅, S3: Blueprints Catalog ✅, S4: Skills System ✅, S5: Workflow Visual Composer ✅, S7: SSH Tunnel Management ✅)
+
+---
+
+## 2026-07-22 — P0 Fix #10-#13: 5 Systems Bug Fix Pass (11 failing tests → 7 remaining pollution)
+
+**System:** #38 Multi-Provider Router, #39 Auto Provider Failover, #40 Hybrid Local/Cloud, #46 RAG Patterns, K5 SaaS Bridge
+
+**Scope:** Fixed 11 failing tests across 5 systems — model validation ordering, hybrid error handling, RAG edge cases, SaaS bridge timestamp race.
+
+**Changes:**
+- `server/ai/router.ts`: Moved model override (`getAgentModelOverride`) + detection (`detectProvider`) before budget check — agent model overrides now respected even when budget would block early
+- `server/agents/routing/hybrid-local-cloud.ts`: Cloud generate catch now re-throws when both providers fail (was resolving silently); generateStream catch yields error event instead of propagating
+- `server/agents/routing/rag-patterns.ts`: P16 returns `grader-rejected-all` for empty results with threshold>0; P8 respects `stopWhen='max_iterations'` over convergence
+- `server/saas-bridge/engine.ts`: Monotonic `updatedAt` to prevent same-ms race condition
+
+**Test stats:** 7034/7041 pass. 7 remaining failures are parallel test pollution issues (all pass in isolation): Cost model override ×2, HybridLocalCloud ×2, ProviderFailover ×2, TestHarness ×1, AkariDM ×1.
