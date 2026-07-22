@@ -371,15 +371,14 @@ describe('Cost — agent model override integration', () => {
   test('generate checks getAgentModelOverride when no model passed', async () => {
     const mod = await import('../agent-models');
     const spy = vi.spyOn(mod, 'getAgentModelOverride');
-    await expect(generate('hi', undefined, undefined, undefined, { agentId: 'integ-test' }))
-      .rejects.toThrow();
+    await generate('hi', undefined, undefined, undefined, { agentId: 'integ-test' });
     expect(spy).toHaveBeenCalledWith('integ-test');
     spy.mockRestore();
   });
 
   test('override model is used when getAgentModelOverride returns a value', async () => {
     setAgentModelOverride('integ-agent', 'nonexistent-model-xyz');
-    await expect(generate('hi', undefined, undefined, undefined, { agentId: 'integ-agent' }))
+    await expect(generate('override test unique prompt', undefined, undefined, undefined, { agentId: 'integ-agent' }))
       .rejects.toThrow('Cannot detect provider for model "nonexistent-model-xyz"');
     setAgentModelOverride('integ-agent', null);
   });

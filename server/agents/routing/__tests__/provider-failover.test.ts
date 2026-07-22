@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'bun:test';
 import { ProviderFailover, classifyError, isRetryable, DEFAULT_RETRYABLE } from '../provider-failover';
+import * as router from '../../../ai/router';
 
 describe('classifyError', () => {
   it('classifies timeout errors', () => {
@@ -52,6 +53,14 @@ describe('isRetryable', () => {
 });
 
 describe('ProviderFailover', () => {
+  beforeEach(() => {
+    vi.spyOn(router, 'generate').mockRejectedValue(new Error('mock provider failure'));
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('stores primary and fallback targets', () => {
     const pf = new ProviderFailover(
       { provider: 'anthropic', model: 'claude-sonnet-5' },

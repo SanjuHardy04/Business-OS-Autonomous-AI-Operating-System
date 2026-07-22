@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'bun:test';
 import { HybridLocalCloud, ESCALATION_TASK_TYPES } from '../hybrid-local-cloud';
 import { resetModelProviders } from '../../../ai/model-router';
 import { responseCache } from '../../../ai/response-cache';
+import * as router from '../../../ai/router';
 
 const LOCAL = { provider: 'openai', model: 'gpt-5.4-nano', label: 'local-nano' };
 const CLOUD = { provider: 'anthropic', model: 'claude-sonnet-5', label: 'cloud-sonnet' };
@@ -10,6 +11,11 @@ describe('HybridLocalCloud', () => {
   beforeEach(() => {
     resetModelProviders();
     responseCache.reset();
+    vi.spyOn(router, 'generate').mockRejectedValue(new Error('mock provider failure'));
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('stores local and cloud targets', () => {
