@@ -1,10 +1,17 @@
-import { describe, it, expect } from 'bun:test';
+import { describe, it, expect, beforeEach } from 'bun:test';
 import { HybridLocalCloud, ESCALATION_TASK_TYPES } from '../hybrid-local-cloud';
+import { resetModelProviders } from '../../../ai/model-router';
+import { responseCache } from '../../../ai/response-cache';
 
 const LOCAL = { provider: 'openai', model: 'gpt-5.4-nano', label: 'local-nano' };
 const CLOUD = { provider: 'anthropic', model: 'claude-sonnet-5', label: 'cloud-sonnet' };
 
 describe('HybridLocalCloud', () => {
+  beforeEach(() => {
+    resetModelProviders();
+    responseCache.reset();
+  });
+
   it('stores local and cloud targets', () => {
     const h = new HybridLocalCloud({ local: LOCAL, cloud: CLOUD });
     expect(h.local.model).toBe('gpt-5.4-nano');
