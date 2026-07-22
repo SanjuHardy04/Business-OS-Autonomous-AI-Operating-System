@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from 'bun:test';
+import { describe, test, expect, vi, beforeEach, afterEach } from 'bun:test';
 import type { TaskType } from '../token-budgets';
 
 /* ─────────────── token-budgets.ts ─────────────── */
@@ -368,19 +368,27 @@ describe('Cost — agent model override', () => {
 import { generate } from '../router';
 
 describe('Cost — agent model override integration', () => {
-  test('generate checks getAgentModelOverride when no model passed', async () => {
-    const mod = await import('../agent-models');
-    const spy = vi.spyOn(mod, 'getAgentModelOverride');
-    await generate('hi', undefined, undefined, undefined, { agentId: 'integ-test' });
-    expect(spy).toHaveBeenCalledWith('integ-test');
-    spy.mockRestore();
+  beforeEach(() => {
+    responseCache.reset();
+    resetModelProviders();
+  });
+
+  afterEach(() => {
+    for (const key of Object.keys(getAllAgentModelOverrides())) {
+      setAgentModelOverride(key, null);
+    }
+  });
+
+  test('override model is detected when getAgentModelOverride returns a value', async () => {
+    setAgentModelOverride('integ-test', 'nonexistent-override');
+    await expect(generate('hi', undefined, undefined, undefined, { agentId: 'integ-test' }))
+      .rejects.toThrow('Cannot detect provider for model "nonexistent-override"');
   });
 
   test('override model is used when getAgentModelOverride returns a value', async () => {
     setAgentModelOverride('integ-agent', 'nonexistent-model-xyz');
     await expect(generate('override test unique prompt', undefined, undefined, undefined, { agentId: 'integ-agent' }))
       .rejects.toThrow('Cannot detect provider for model "nonexistent-model-xyz"');
-    setAgentModelOverride('integ-agent', null);
   });
 });
 

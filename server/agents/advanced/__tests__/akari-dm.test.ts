@@ -348,6 +348,7 @@ describe('AkariDm', () => {
       dm.sendMessage({ channelId: channel.id, senderId: 'a1', content: 'old' });
       await new Promise(r => setTimeout(r, 50));
       const after = new Date().toISOString();
+      await new Promise(r => setTimeout(r, 5));
       dm.sendMessage({ channelId: channel.id, senderId: 'a1', content: 'new' });
       const msgs = dm.getMessages(channel.id, { since: after });
       expect(msgs.length).toBe(1);
