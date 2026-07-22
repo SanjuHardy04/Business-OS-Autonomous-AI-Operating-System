@@ -381,7 +381,7 @@ export async function buildDashboardSummary(): Promise<DashboardSummary> {
   const sops = await safeCall(() => getAllSops(), []);
   const sopExecs = await safeCall(() => getAllExecutions(), []);
   const budgets = await safeCall(() => getAllBudgets(), {});
-  const eventStats = await safeCall(() => getEventStats(), { totalEvents: 0, totalDlq: 0, activeSubscriptions: 0, ratePerSecond: 0 });
+  const eventStats = await safeCall(() => getEventStats(), { totalEvents: 0, totalSubs: 0, dlqCount: 0 });
   const backupHealth = await safeCall(() => getBackupHealth(), { healthy: false, totalBackups: 0, totalSize: '0 B', lastBackup: null, encrypted: false, offsiteConfigured: false });
   const backups = await safeCall(() => listBackups(), []);
   const keys = await safeCall(() => listConfiguredProviders(), []);
