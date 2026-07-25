@@ -13,8 +13,8 @@
 | Current Phase | MISSING FEATURES BUILD — Phase 3 (Operations) |
 | Build Target | `memory/plans/MISSING_FEATURES_TODO.md` |
 | Progress | **136/136 AGENT RUNTIME ✅ (100% COMPLETE)** — archived to `memory/plans/completed/` |
-| | **40/156 MISSING FEATURES shipped (25.6%)** — Phase 1 (10), Phase 2 (15), Phase 3 (2), Phase 4 (3), Phase 6 (2), Phase 7 (1), Phase 8 (1), Phase 10 (4), Phase 13 (1), Phase 15 (1) |
-| Next Item | **#21.1 — Cron Scheduler & Job Definitions** (Phase 3) |
+| | **41/156 MISSING FEATURES shipped (26.3%)** — Phase 1 (10), Phase 2 (15), Phase 3 (3), Phase 4 (3), Phase 6 (2), Phase 7 (1), Phase 8 (1), Phase 10 (4), Phase 13 (1), Phase 15 (1) |
+| Next Item | **#21.2 — Agent Loop Workers** (Phase 3, Operations) |
 | Attempt Count (current item) | 0 |
 | Feature Failures Total | 0 |
 | Last Failure Reason | — |

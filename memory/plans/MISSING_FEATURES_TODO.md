@@ -153,7 +153,7 @@
 - [x] **#21 — KILL SWITCH SYSTEM**
   Instant stop: Marketing, Ad spending, Deployments, AI agents, Automations, APIs, Spending, Customer messaging. Emergency shutdown mode. Founder-only.
 
-- [ ] **#21.1 — CRON SCHEDULER & JOB DEFINITIONS**
+- [x] **#21.1 — CRON SCHEDULER & JOB DEFINITIONS** ✅ (2026-07-25)
   Central cron engine: `schedules.json` definitions, `server/scheduler.ts` wiring, timezone-aware, per-job timeout/retry, observability (last run, next run, success/fail). Defines all recurring jobs: daily briefings, revenue sync, backups, health checks, SEO content, customer followups, anomaly scans.
 
 - [ ] **#21.2 — AGENT LOOP WORKERS (Background Continuous Processes)**

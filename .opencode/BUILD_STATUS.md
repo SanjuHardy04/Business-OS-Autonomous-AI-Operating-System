@@ -143,7 +143,7 @@
 
 | Phase | Systems | Status |
 |-------|---------|--------|
-| 3 — Operations | #21-#31 | ⬜ |
+| 3 — Operations | #21.1 ✅, #21.2-#31 | ⬜ |
 | 4 — Growth | #37 ✅, #32 ✅, #33 ✅, #34-#36 ⬜ |
 | 5 — Security & Resilience | #38-#43 | ⬜ |
 | 6 — Department AI | #44/#134 ✅, #45 ✅ | #46 ⬜ |
@@ -172,7 +172,7 @@
 - **Total systems:** 156 (34 built · 122 remaining ⬆ +3 #37 Trust + #32 Psychology + #33 Acquisition + #81 Team Templates + #82 AB Testing)
 - **Phase 1:** 10/10 complete — ✅ Test Engine (248 tests, 4 bugs caught)
 - **Phase 2:** 10/11 + #133 shipped — ✅ Test Engine (455 tests, 7 bugs caught)
-- **Phase 3:** 1/11 complete (#24 Financial Safety covered by #14.5)
+- **Phase 3:** 2/11 complete (#21.1 ✅, #24 Financial Safety covered by #14.5)
 - **Phase 4:** 3/6 complete (#37 ✅, #32 ✅, #33 ✅) — Growth (Marketing & Customers)
 - **Phase 6:** 2/2 complete (#44/#134 + #45) — ✅ Department AI
 - **Phase 7:** 1/6 complete (#49 ✅) — ✅ Advanced Systems
@@ -182,7 +182,7 @@
 - **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis — #133 OTel, #136 MCP, #141 Browser now built
 - **Addendum 2:** 11 systems (#146-#156) from 22-repo analysis — #150 (GitHub MCP) + #151 (Vercel MCP) added
 - **Agent Runtime (#1-#136):** 128/136 features built (P0: 11/11 ✅, P1: 22/22 ✅, P2: 23/24 ✅, P3: 11/11 ✅ COMPLETE, P4: 37/39 ✅, P5: 19/19 ✅ ✅ — M8, K1, K2, K3, K4, K5, K6 all done | **Bonus: S1 ✅ S2 ✅ S3 ✅ S4 ✅ S5 ✅ S7 ✅ (6/10)**) | **K3: Stagehand Browser — ✅ SHIPPED (50 tests)** — **K4: Vibe Kanban — ✅ SHIPPED (55 tests)** — **K5: Activepieces MCP SaaS Bridge — ✅ SHIPPED (60 tests)** — **K6: Production Agent Deployment Templates — ✅ SHIPPED (81 tests)** — **M8: Subagent Registry — ✅ SHIPPED (44 tests)** — **K1: Kestra DAG Engine — ✅ SHIPPED (64 tests)** — **K2: Letta Virtual Context — ✅ SHIPPED (83 tests)** | **S2: Trajectory Replay — ✅ SHIPPED** |
-- **Overall progress:** 39/156 systems shipped (25.0%)
+- **Overall progress:** 40/156 systems shipped (25.6%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
 - **Test coverage:** ~1587+ tests across all suites, all passing on Windows

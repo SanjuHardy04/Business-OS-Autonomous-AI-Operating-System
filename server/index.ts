@@ -387,6 +387,7 @@ export function shutdown(): void {
   shutdownOtel().catch(e => logger.warn('[INDEX] shutdownOtel failed', (e as Error)?.message));
   shutdownBrowserSystem();
   shutdownComm();
+  shutdownScheduler();
   releaseLock();
 }
 
@@ -411,6 +412,10 @@ _appTimers.add(setInterval(() => {
 }, FIVE_MINUTES_MS));
 
 bootstrapResilienceDepartment();
+
+import { initScheduler, shutdownScheduler } from './scheduler';
+const { engine: schedulerEngine } = initScheduler();
+logger.info('SCHEDULER', 'Cron scheduler initialized');
 
 const app = new Hono();
 

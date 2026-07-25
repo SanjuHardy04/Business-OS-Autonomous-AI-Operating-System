@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { cronScheduler, CronTaskSpecSchema } from '../agents/advanced/cron-scheduler';
+import { getEngine, getHistoryStore } from '../scheduler';
 
 const app = new Hono();
 
@@ -85,6 +86,49 @@ app.post('/import', async (c) => {
   } catch (e: any) {
     return c.json({ error: e.message }, 400);
   }
+});
+
+// ─── Run History ───────────────────────────────────────────────
+
+app.get('/run-history', (c) => {
+  const history = getHistoryStore();
+  if (!history) return c.json({ error: 'Scheduler not initialized' }, 503);
+  const limit = Math.min(Math.max(parseInt(c.req.query('limit') || '50', 10) || 50, 1), 1000);
+  const taskId = c.req.query('taskId');
+  if (taskId) return c.json(history.getByTaskId(taskId));
+  return c.json(history.getRecent(limit));
+});
+
+// ─── Next Runs ─────────────────────────────────────────────────
+
+app.get('/next-runs', (c) => {
+  const engine = getEngine();
+  if (!engine) return c.json({ error: 'Scheduler not initialized' }, 503);
+  const tasks = cronScheduler.getAllTasks();
+  const nextRuns = tasks.map(task => ({
+    taskId: task.taskId,
+    name: task.name,
+    enabled: task.enabled,
+    cronExpression: task.cronExpression,
+    nextRun: engine.computeNextRunTime(task)?.toISOString() ?? null,
+  }));
+  return c.json(nextRuns);
+});
+
+// ─── Engine Control ────────────────────────────────────────────
+
+app.post('/start', (c) => {
+  const engine = getEngine();
+  if (!engine) return c.json({ error: 'Scheduler not initialized' }, 503);
+  engine.start();
+  return c.json({ status: 'started' });
+});
+
+app.post('/stop', (c) => {
+  const engine = getEngine();
+  if (!engine) return c.json({ error: 'Scheduler not initialized' }, 503);
+  engine.stop();
+  return c.json({ status: 'stopped' });
 });
 
 export default app;
