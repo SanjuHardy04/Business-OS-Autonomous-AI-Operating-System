@@ -13,8 +13,8 @@
 | Current Phase | MISSING FEATURES BUILD — Phase 3 (Operations) |
 | Build Target | `memory/plans/MISSING_FEATURES_TODO.md` |
 | Progress | **136/136 AGENT RUNTIME ✅ (100% COMPLETE)** — archived to `memory/plans/completed/` |
-| | **50/156 MISSING FEATURES shipped (32.1%)** — Phase 1 (10), Phase 2 (15), Phase 3 (12), Phase 4 (3), Phase 6 (2), Phase 7 (1), Phase 8 (1), Phase 10 (4), Phase 13 (1), Phase 15 (1) |
-| Next Item | **#28 — FOUNDER INSURANCE (Business Continuity)** (Phase 3, Operations) |
+| | **52/156 MISSING FEATURES shipped (33.3%)** — Phase 1 (10), Phase 2 (15), Phase 3 (14), Phase 4 (3), Phase 6 (2), Phase 7 (1), Phase 8 (1), Phase 10 (4), Phase 13 (1), Phase 15 (1) |
+| Next Item | **#30 — ACQUISITION READINESS PACKAGE** (Phase 3, Operations) |
 | Attempt Count (current item) | 0 |
 | Feature Failures Total | 0 |
 | Last Failure Reason | — |

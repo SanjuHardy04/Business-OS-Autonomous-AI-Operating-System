@@ -43,6 +43,8 @@ import { initTaskEngine, shutdownTaskEngine, createRoutes as createTaskRoutes } 
 import { initUnitEconomics, shutdownUnitEconomics } from './unit-economics';
 import { initDevilsAdvocate, shutdownDevilsAdvocate } from './devils-advocate';
 import { initIrreversibleGuard, shutdownIrreversibleGuard } from './irreversible-guard';
+import { initFounderInsurance, shutdownFounderInsurance } from './founder-insurance';
+import { initFounderAbsence, shutdownFounderAbsence } from './founder-absence';
 import contractRoutes from './routes/contract';
 import trustRoutes from './routes/trust';
 import { seedTrustProfiles } from './trust/store';
@@ -185,6 +187,12 @@ initDevilsAdvocate(BUSINESS_OS_DIR).then(({ routes: devilsAdvocateRoutes }) => {
 });
 initIrreversibleGuard(BUSINESS_OS_DIR).then(({ routes: irreversibleGuardRoutes }) => {
   app.route('/api/irreversible-guard', irreversibleGuardRoutes);
+});
+initFounderInsurance(BUSINESS_OS_DIR).then(({ routes: founderInsuranceRoutes }) => {
+  app.route('/api/founder-insurance', founderInsuranceRoutes);
+});
+initFounderAbsence(BUSINESS_OS_DIR).then(({ routes: founderAbsenceRoutes }) => {
+  app.route('/api/founder-absence', founderAbsenceRoutes);
 });
 bootstrapFromDisk();
 
@@ -425,6 +433,8 @@ export function shutdown(): void {
   shutdownTaskEngine();
   shutdownDevilsAdvocate();
   shutdownIrreversibleGuard();
+  shutdownFounderInsurance();
+  shutdownFounderAbsence();
   shutdownComm();
   shutdownScheduler();
   releaseLock();

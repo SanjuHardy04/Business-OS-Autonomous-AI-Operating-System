@@ -199,10 +199,10 @@
 - [x] **#27 — IRREVERSIBLE ACTION GUARD** ✅ (37 tests, 2026-07-25)
   Some actions can't be undone. This system adds extra protection layers based on risk: mass email to 10K+ customers (type confirmation required), deploy to production (mobile approve + desktop confirm), spend > $1K (cooling period), sign legal agreement (AI flags for human lawyer review), delete customer data (three confirmations + backup verification), fire/suspend AI agent (second verification cycle). One mistake at scale can kill a one-man business in hours.
 
-- [ ] **#28 — FOUNDER INSURANCE (Business Continuity)**
+- [x] **#28 — FOUNDER INSURANCE (Business Continuity)** ✅ (24 tests, 2026-07-25)
   What happens when you're unavailable? Sleeping/weekend (8-48h): normal auto-mode with emergency-only interruptions. Sick (3-14 days): conservative mode, no new initiatives, weekly digest saved for review. Hospitalized (14-90 days): survival mode, freeze all spending, auto-respond "temporarily unavailable," no new commitments. Permanent incapacity (90+ days): trigger handover sequence, notify emergency contact, prepare full data export. Documented trigger conditions, no ambiguity, no chaos.
 
-- [ ] **#29 — FOUNDER ABSENCE MODE**
+- [x] **#29 — FOUNDER ABSENCE MODE** ✅ (26 tests, 2026-07-25)
   30-90 day safe mode: Conservative spending, no risky decisions, maintain customers, pause scaling, weekly reports saved. No chaos.
 
 - [ ] **#30 — ACQUISITION READINESS PACKAGE**
