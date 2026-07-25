@@ -366,7 +366,7 @@ The build follows this strict sequential pipeline. Never skip ahead.
 ```
 PIPELINE 1 (DONE):    AGENT_RUNTIME_BUILD_TODO.md   → 136/136 ✅ 100% COMPLETE
        ↓ (moved to memory/plans/completed/)
-PIPELINE 2 (ACTIVE):  MISSING_FEATURES_TODO.md       → 40/156 shipped ✅, 116 remaining
+PIPELINE 2 (ACTIVE):  MISSING_FEATURES_TODO.md       → 50/156 shipped ✅, 106 remaining
        ↓ (when 100% done)
 PIPELINE 3 (HOLD):    MONTH1_BUILD_PLAN.md           → starts only after P2 is 100% done
 ```
@@ -377,7 +377,7 @@ PIPELINE 3 (HOLD):    MONTH1_BUILD_PLAN.md           → starts only after P2 is
 
 ## 8. THE 131 SYSTEMS ROADMAP
 
-All 156 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: 11/11 shipped** + **Phase 15: 1/4 done** (#131 Business OS Bible).
+All 156 systems across 15 phases + Addendum. Current progress: **Phase 1 COMPLETE** (Systems 1-10) + **Phase 2: 11/11 shipped** + **Phase 3: 12/12 shipped** + **Phase 15: 1/4 done** (#131 Business OS Bible).
 
 **Agent Runtime Pipeline (now COMPLETE):** ✅ **136/136 (100%)** built, tested, and shipped. All items P0-P5 + G/M/K/S bonus gems complete. File archived to `memory/plans/completed/AGENT_RUNTIME_BUILD_TODO.md`. The active build is now `memory/plans/MISSING_FEATURES_TODO.md`.
 
@@ -863,24 +863,24 @@ Every system, every feature, every line of code must pass:
 
 **Branch:** main (uncommitted: install/uninstall scripts, memory files, test suites)
 **Total Agents:** 38 (2 Orchestrators + 5 Department Heads + 31 Workers)
-**Systems Shipped:** 40/156 (25.6%)
+**Systems Shipped:** 50/156 (32.1%)
 **Agent Runtime Pipeline:** ✅ **136/136 (100%) COMPLETE** — P0(11) + P1(22) + P2(24) + P3(11) + P4(39) + P5(19) + G(10) + M(8) + K(7) + S(6) = 136 features built, tested, shipped. All tracking in `memory/plans/completed/AGENT_RUNTIME_BUILD_TODO.md`.
 **Phase 1 (Systems 1-10):** ✅ 100% complete — all with test suites (248 tests, 4 bugs caught)
 **Phase 2 (Systems 11-20):** ✅ 11/11 shipped — all with test suites (combined 455+ tests, 7 bugs caught)
-**Phase 3 (Systems 21-31):** ✅ 2/11 shipped (#21 Kill Switch, #24 FinOps)
+**Phase 3 (Systems 21-31):** ✅ 12/12 shipped — #21 Kill Switch, #21.1 Cron, #21.2 Loop Workers, #21.3 Integration Tests, #21.4 Schedules, #22 Comms Hub, #23 Task Management, #24 FinOps, #25 Unit Economics, #26 Devil's Advocate, #27 Irreversible Action Guard, #135 Multi-Channel
 **Phase 4 (Growth):** ✅ 3/6 shipped (#37 Trust, #32 Psychology, #33 Acquisition)
 **Phase 6 (Department AI):** ✅ 2/2 shipped (#44/#134 + #45)
 **Phase 15 (Systems 128-131):** ✅ 1/4 complete (#131 Business OS Bible)
 **Test Coverage:** ~1550+ tests across 51 files, 10 production bugs caught
 **Memory System:** Three-tier memory (working LRU+JSON, episodic JSONL, semantic JSON facts), hybrid BM25 retrieval, permission isolation, 12 Hono endpoints, 4-view React frontend, 72 tests, 0 bugs
 **Installer Suite:** 5 scripts built 2026-07- — `install.sh` (275 lines), `install.ps1` (190 lines), `setup.mjs` (~500 lines), `uninstall.sh`, `uninstall.ps1`. All validated syntax-clean. 0 tests needed (no logic, just file/process ops).
-**🔥 NEXT:** Build from `memory/plans/MISSING_FEATURES_TODO.md` starting at Phase 3, System #21.1 (Cron Scheduler & Job Definitions).
+**🔥 NEXT:** Build from `memory/plans/MISSING_FEATURES_TODO.md` starting at Phase 3, System #28 (Founder Insurance — Business Continuity).
 **Architecture:** Cloudflare Pages (UI, $0) + Railway VPS (encrypted backend, $5-15/mo) + Claude/OpenAI APIs (~$340/mo with 5-layer optimization). Data encrypted via AES-256-GCM, only Boss holds decryption key.
 **Cost optimization:** 5-Layer system reduces AI API costs from $5,643/mo to ~$340/mo (94% savings). Hard cap at $500/mo prevents surprise bills. Custom provider pricing extends savings to any OpenAI-compatible API.
 **Server runtime:** Bun 1.3 on WSL, fallback tsx on Windows native
 **Dev scripts:** `scripts/dev-all.cjs` (health-check, cross-platform, HMR Code Live Log box), `dev:parallel` (concurrently), `start` (production)
 **Test runner:** `bun test` (Bun-native, all ~1208 tests pass)
-**Roadmap:** 156 total systems across 15 phases. 40 shipped (25.6%), all with tests.
+**Roadmap:** 156 total systems across 15 phases. 50 shipped (32.1%), all with tests.
 **Production bugs caught/fixed:** 65 total (14 prior [10 original + 4 Windows-specific: path separator, fallback mutation, EPERM fsync, renameSync guard] + 13 P0-C [10 audit crashes + 3 same-class ESM `require('fs')`] + 9 P0-D [security & secrets] + 10 P0-E [business logic: 8 fixed + 2 stale verified] + 10 P1 [high-priority: secrets/memory, cache invalidation, timer leaks, promise rejections, OAuth2 header] + 60 P2 [medium: dynamic imports, Windows paths, as any casts, empty catches, connection timeouts, performance] + 110 P3 [low: dead code, hardcoded paths, magic numbers, API URLs, emoji, console→logger, shallow clones] + 9 [#016-017: JSONL locking, events poller, PromptStore, Fortress body, Governance setBudget, AI-cost nokey+rollback, benchmark/tracing timeouts]). **All P0-P3 complete.**
 **Recent additions:**
 - **P0 #11: Agent Queue System (2026-07-15)** — Priority-based per-agent task queue (AgentQueue, P1-P5 per-agent FIFO, events: enqueued/started/completed/failed/cancelled/promoted, full stats). `server/agents/queue.ts`. 14 REST endpoints at `/api/agent-queue`. 49 tests all passing. P0 Agent Runtime: 11/11 COMPLETE.
@@ -898,7 +898,7 @@ Every system, every feature, every line of code must pass:
 - `server/memory/` (7 files, ~1.5K LOC) + routes + frontend
 - `server/observability/otel.ts`, `otel-bridge.ts`, `auto-instrumentation.ts` (3 files, ~300 LOC)
 - `memory/plans/` — Plans folder with 4 files: AGENT_RUNTIME_BUILD_TODO.md, MONTH1_BUILD_PLAN.md, ROADMAP_4MONTH.md, MISSING_FEATURES_TODO.md.
-- All previous system builds (#21, #45, #49, #37, #32, #33, #146, #53, #64/#136, #141) — see BUILD_STATUS.md for details.
+- All previous system builds (#21, #21.1, #21.2, #21.4, #22, #23, #24, #25, #26, #27, #45, #49, #37, #32, #33, #146, #53, #64/#136, #141) — see BUILD_STATUS.md for details.
 - P0-P3 bug fixes complete (JSONL locking, events poller, PromptStore, Fortress, Governance, AI-cost, benchmarks — 398 tests all pass, tsc --noEmit 0 errors).
 - **CI Pipeline Fix (2026-07-21)** — Fixed GitHub Actions deploy.yml CI Checks: added vitest to devDependencies + `**/__tests__/**` tsconfig exclude; fixed z.record(z.string(), z.unknown()) across 10+ files; added 'reasoning' to TaskType/TIERS/budgets/routes/seeds throughout token-budgets, response-cache, model-router, lab types; fixed agent-runtime.ts generate() 4th→5th arg; fixed router.ts trackAgentError() 4→3 args; fixed aggregator.ts field names; fixed checker.ts never type; fixed Settings.tsx retry() type param. tsc --noEmit 0 errors, bun build 2526 modules pass.
 

@@ -188,6 +188,39 @@
 
 **Next:** Boss's direction.
 
+## 2026-07-25 (Session 19 — System #27 Irreversible Action Guard Complete)
+
+**Session:** #27 — Irreversible Action Guard (Phase 2, Security & Governance)
+
+**Work completed:**
+- **#27 Irreversible Action Guard** — Multi-step confirmation protocol for irreversible actions. 9 action types (massEmail, deployProduction, deleteCustomerData, spendOver1K, fireAgent, legalAgreement, terminateAgentThread, agentRestart, deactivateSystem) with per-type step definitions (typeConfirm, mobileApprove, desktopConfirm, reasonRecord, backupVerify, cooldownWait). Cooling periods with time-based auto-expiration. AI-assisted legal review for contract signing. JSONL persistence with corrupt-line resilience. 7 Hono endpoints. 37 tests, all passing.
+
+**Files created:**
+- `server/irreversible-guard/types.ts` — Zod schemas, ACTION_TYPES, ACTION_TYPE_DEFINITIONS
+- `server/irreversible-guard/engine.ts` — IrreversibleActionGuard class + AI legal review
+- `server/irreversible-guard/routes.ts` — 7 Hono endpoints
+- `server/irreversible-guard/index.ts` — Barrel exports + singleton
+- `server/irreversible-guard/__tests__/engine.test.ts` — 37 tests
+
+**Files modified:**
+- `server/index.ts` — import + route mount at `/api/irreversible-guard`
+
+**Key features:**
+- 9 action types with specialized multi-step confirmation protocols
+- Cooling periods (10s–60s) with automatic freeze/expiry
+- AI legal review for contract signing (legalAgreement type)
+- Multi-device approval (mobileApprove + desktopConfirm)
+- Type-confirmation (must type the action name to confirm)
+- Reason recording with backup verification for data deletion
+- JSONL persistence with corruption recovery
+- All 37 tests pass, 0 regressions (7259/7267 full suite pass, 8 pre-existing failures)
+
+**State:** #27 shipped. Phase B: 8/8 complete. **45/156 total systems shipped (28.8%).**
+
+**Next:** Boss's direction.
+
+---
+
 ## 2026-07-19 (Session 18 — K5 Activepieces MCP SaaS Bridge Complete)
 
 **Session:** K5 — Activepieces MCP SaaS Bridge

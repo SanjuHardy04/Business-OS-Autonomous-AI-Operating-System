@@ -1,50 +1,59 @@
-# Implementation Plan: #26 — DEVIL'S ADVOCATE SYSTEM (Co-founder Replacement)
+# Implementation Plan: #27 — IRREVERSIBLE ACTION GUARD
 
 ## Overview
-Before every significant decision, the AI argues AGAINST its own recommendation. Presents Option A (recommended) + Option B (alternative) + three strongest counter-arguments. Persists every decision to JSONL for audit. Replaces the missing co-founder who would challenge bad ideas.
+
+Build a guard system that prevents catastrophic mistakes by enforcing verification gates before irreversible actions execute. Each action type (mass email, deploy, spend, legal, delete data, fire agent) has custom requirements. Follows the established #25/#26 module pattern.
 
 ## Architecture Decisions
-- **6-file module pattern**: types.ts → prompts.ts → engine.ts → routes.ts → index.ts → __tests__/engine.test.ts → server/index.ts wiring
-- **AI-powered via existing `generate()`** from `server/ai/router.ts` — no new AI deps
-- **JSONL persistence**: one JSON line per decision. Append-only.
-- **Short/boring bypass**: recommendations < 50 chars returned as-is (configurable) unless `forceAdvocate`
-- **JSON parse retry**: if AI returns malformed JSON, retry once with stricter prompt; fail gracefully with error flag
-- **Dual integration**: standalone API (`POST /api/devils-advocate`) + runtime export (`challenge()`) for agent-runtime.ts
+
+1. **Follow #25/#26 pattern** — Engine class with DI, JSONL persistence, singleton lifecycle, Hono routes. Consistent with existing modules.
+2. **Static action type definitions** — Guard requirements encoded in a static config map, not hardcoded per-action. Adding new types requires only a config entry.
+3. **State machine transitions** — Guard status follows: SUBMITTED → COOLING → AWAITING_CONFIRMATIONS → APPROVED/REJECTED/EXPIRED. Illegal transitions are blocked.
+4. **Cooling period via timestamp comparison** — No background timers needed. Check `coolingPeriodEnd` against current time on each operation.
+5. **AI only for legal risk** — Only `legalAgreement` type calls `generate()`. Other types have purely procedural guards.
 
 ## Task List
 
-### Phase 1: Foundation — Types + Prompts
-- [ ] Task 1: Types & Config — Zod schemas, enums, config defaults
-- [ ] Task 2: System Prompts — DA system prompt, optional retry prompt
+### Task 1: Types
+- **Files:** `server/irreversible-guard/types.ts`
+- **Description:** Define ActionType enum, GuardStatus enum, ConfirmationType enum, GuardAction schema, GuardStep schema, ActionTypeDefinition config map, IrreversibleGuardConfig.
+- **Acceptance:** All Zod schemas parse correctly. Static action type definitions have correct steps for each of 6 types.
 
-### Checkpoint: Foundation
-- [ ] 5+ type-level tests pass, TS compiles clean
+### Task 2: Engine
+- **Files:** `server/irreversible-guard/engine.ts`
+- **Description:** IrreversibleActionGuard class with: submitAction(), confirm(), getStatus(), listActions(), getStats(), deleteAction(). JSONL persistence, mutex per ID, cooling period enforcement, AI integration for legal review.
+- **Acceptance:** Full lifecycle works. Cooling enforcement works. AI fallback works.
 
-### Phase 2: Engine
-- [ ] Task 3: Engine Core — AI orchestration, JSONL persistence, challenge() export, decision lifecycle
+### Task 3: Routes
+- **Files:** `server/irreversible-guard/routes.ts`
+- **Description:** 5 Hono endpoints: POST /, POST /:id/confirm, GET /:id, GET /, GET /stats. Input validation via Zod schemas.
+- **Acceptance:** All endpoints return correct status codes and data shapes.
 
-### Checkpoint: Engine
-- [ ] 10+ engine tests pass (with mocked AI), TS compiles clean
+### Task 4: Index / Wiring
+- **Files:** `server/irreversible-guard/index.ts`, `server/index.ts`
+- **Description:** Singleton lifecycle (initIrreversibleGuard, shutdownIrreversibleGuard, getIrreversibleGuardEngine). Wire into server/index.ts (import, init on startup, route mount at /api/irreversible-guard, shutdown in shutdown sequence).
+- **Acceptance:** Server starts without errors, routes are accessible.
 
-### Phase 3: API + Server Wiring
-- [ ] Task 4: Hono Routes — POST, GET /decisions, GET /decisions/:id, GET /stats
-- [ ] Task 5: Server Integration — import in server/index.ts, init/shutdown, route mount
+### Task 5: Tests
+- **Files:** `server/irreversible-guard/__tests__/engine.test.ts`
+- **Description:** Submit all 6 action types, full approval flow, rejection, cooling enforcement, AI integration, concurrent confirmations, persistence roundtrip, listing/stats.
+- **Acceptance:** 20+ tests pass, zero regressions.
 
-### Checkpoint: API
-- [ ] 20+ tests pass (engine + routes), zero regressions across full suite, TS clean
-
-### Phase 4: Polish
-- [ ] Task 6: Edge Case Hardening — forceAdvocate flag, trivial bypass threshold config, retry fallback logging
-
-### Checkpoint: Complete
-- [ ] All acceptance criteria met
-- [ ] 20+ tests passing, full suite zero regressions
-- [ ] Ready for review
+### Checkpoints
+- [x] After Task 1: Types defined, verifying with test script
+- [x] After Task 3: Engine + routes functional via manual check
+- [x] After Task 4: Server wiring verified
+- [x] After Task 5: Full test suite passes, zero regressions
 
 ## Risks and Mitigations
+
 | Risk | Impact | Mitigation |
 |------|--------|------------|
-| AI call latency (1-3s per DA) | Medium | Async call; trivial bypass for short decisions; configurable threshold |
-| JSON parse failures on AI output | Medium | Retry once with stricter prompt; graceful fallback with error flag |
-| AI costs from extra generate() call | Low | Only triggered on non-trivial recommendations; uses 'normal' task type (not expensive model) |
-| Infinite recursion (DA challenging its own output) | Low | DA only runs on agent output, not on its own output |
+| Cooling period background watcher complexity | Medium | Use timestamp comparison instead of timers — simpler and testable |
+| AI legal review prompt quality | Medium | Use existing generate() with structured prompt; test with mock |
+| Concurrent confirmations race | Medium | Mutex per guard ID (same pattern as #26) |
+| JSONL corruption on crash | Low | Flush on every state change; accept last-N-records loss window |
+
+## Open Questions
+
+None — spec is clear from MISSING_FEATURES_TODO.md and existing patterns.

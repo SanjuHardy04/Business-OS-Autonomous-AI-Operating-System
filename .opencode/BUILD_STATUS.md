@@ -203,7 +203,7 @@
 - **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis — #133 OTel, #136 MCP, #141 Browser now built
 - **Addendum 2:** 11 systems (#146-#156) from 22-repo analysis — #150 (GitHub MCP) + #151 (Vercel MCP) added
 - **Agent Runtime (#1-#136):** 128/136 features built (P0: 11/11 ✅, P1: 22/22 ✅, P2: 23/24 ✅, P3: 11/11 ✅ COMPLETE, P4: 37/39 ✅, P5: 19/19 ✅ ✅ — M8, K1, K2, K3, K4, K5, K6 all done | **Bonus: S1 ✅ S2 ✅ S3 ✅ S4 ✅ S5 ✅ S7 ✅ (6/10)**) | **K3: Stagehand Browser — ✅ SHIPPED (50 tests)** — **K4: Vibe Kanban — ✅ SHIPPED (55 tests)** — **K5: Activepieces MCP SaaS Bridge — ✅ SHIPPED (60 tests)** — **K6: Production Agent Deployment Templates — ✅ SHIPPED (81 tests)** — **M8: Subagent Registry — ✅ SHIPPED (44 tests)** — **K1: Kestra DAG Engine — ✅ SHIPPED (64 tests)** — **K2: Letta Virtual Context — ✅ SHIPPED (83 tests)** | **S2: Trajectory Replay — ✅ SHIPPED** |
-- **Overall progress:** 43/156 systems shipped (27.6%)
+- **Overall progress:** 45/156 systems shipped (28.8%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
 - **Test coverage:** ~1587+ tests across all suites, all passing on Windows
@@ -234,7 +234,7 @@ Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~374 fixed · ~95 re
 30-day trial requires 18 core systems (not just the 9 in memory/ROADMAP_4MONTH.md). Boss caught the missing connection layer (#53). Full list, organized in 3 build phases:
 
 **Phase A — Foundation + Connection:** TweetGenius app, #53 App Contract ✅, #64/#136 MCP ✅, #141 Browser ✅, #146 Orchestrator ✅, #21 Kill Switch
-**Phase B — Agent Foundation + Safety:** #44/#134 Dept AI Instructions ✅, #45 Inter-Dept Comms ✅, #49 QA ✅, #37 Trust ✅, #32 Psychology ✅, #33 Acquisition ✅, #26 Devil's Advocate
+**Phase B — Agent Foundation + Safety:** #44/#134 Dept AI Instructions ✅, #45 Inter-Dept Comms ✅, #49 QA ✅, #37 Trust ✅, #32 Psychology ✅, #33 Acquisition ✅, #26 Devil's Advocate ✅, #27 Irreversible Action Guard ✅
 **Phase C — Trial-Ready:** #34 Marketing Engine, #48 Experimentation, #43 Incident Response, #22 Comms Hub, #23 Tasks, #25 Unit Economics, #55 Product Intel, #135 Multi-Channel, #38 Zero Trust, #41 Red Team
 
 **12 systems were MISSING from original roadmap Month 1:** #53, #55, #44/#134, #45, #49, #37, #34, #48, #43, #135, #38, #41, #21
@@ -1248,3 +1248,32 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 - `server/saas-bridge/engine.ts`: Monotonic `updatedAt` to prevent same-ms race condition
 
 **Test stats:** 7034/7041 pass. 7 remaining failures are parallel test pollution issues (all pass in isolation): Cost model override ×2, HybridLocalCloud ×2, ProviderFailover ×2, TestHarness ×1, AkariDM ×1.
+
+---
+
+## 2026-07-25 — System #27: Irreversible Action Guard — All 37 Tests Passing
+
+**System:** #27 — Irreversible Action Guard (Phase 2, Security & Governance)
+
+**Scope:** Multi-step confirmation protocol for irreversible actions (mass emails, production deploys, customer data deletion, large spending, contract signing, agent termination). 9 action types with per-type confirmation steps (typeConfirm, mobileApprove, desktopConfirm, reasonRecord, backupVerify, cooldownWait). Cooling periods with time-based expiration. AI-assisted legal review for contract signing actions. Persistence via JSONL with corrupt-line resilience. 7 Hono REST endpoints.
+
+**Files created:**
+- `server/irreversible-guard/types.ts` — Zod schemas (IrreversibleAction, ActionStep, GuardConfig, GuardStats, GuardHealth), ACTION_TYPES, ACTION_TYPE_DEFINITIONS (9 types with step definitions, risk levels, cooling periods)
+- `server/irreversible-guard/engine.ts` — IrreversibleActionGuard class: submitAction (with AI legal review for legalAgreement), confirm (step-by-step), getAction, listActions (filter/sort/paginate), getStats, deleteAction, flush, shutdown, persistence via JSONL
+- `server/irreversible-guard/routes.ts` — 7 Hono endpoints: POST /submit, POST /confirm, GET /actions, GET /actions/:id, DELETE /actions/:id, GET /stats, GET /health
+- `server/irreversible-guard/index.ts` — Barrel exports + initIrreversibleGuard() singleton
+- `server/irreversible-guard/__tests__/engine.test.ts` — 37 tests across 8 suites
+
+**Files modified:**
+- `server/index.ts` — import + route mount at `/api/irreversible-guard`
+
+**Key features:**
+- 9 action types with specialized step combinations: typeConfirm (type what you're doing), mobileApprove, desktopConfirm (multi-device), reasonRecord (justification capture), backupVerify, cooldownWait (cooling period)
+- Cooling periods: spendOver1K (30s), deleteCustomerData (60s), massEmail (15s), deployProduction (10s)
+- AI legal review: for legalAgreement actions, generates risk analysis via existing `generate()` with fallback on AI failure ("Require human lawyer review")
+- Step-by-step confirmation with status progression: cooling→awaitingConfirmations→approved/rejected
+- Persistence across restarts via JSONL append + in-memory Map source of truth
+- Filtering/sorting/pagination on listActions, per-action stats breakdown
+- All edge cases: concurrent submissions, corrupt JSONL recovery, duplicate IDs, action lifecycle enforcement
+
+**Test stats:** 37 tests · 0 failures · 100 expect() calls · 0 regressions in full suite (7259/7267 pass, 8 pre-existing failures)

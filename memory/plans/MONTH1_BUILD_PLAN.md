@@ -552,7 +552,7 @@ TOTAL: ~39 days build → Then 30-day trial starts
 ```
 Phase A (Foundation): [x] #53  [x] #64/#136  [x] #141  [x] #146  [x] #21
 Phase A2 (Agent Runtime P0): [ ] #1  [ ] #2  [ ] #3  [ ] #4  [ ] #5  [ ] #6  — 🔥 BUILD THIS FIRST
-Phase B (Agent Safety): [x] #44/#134  [x] #45  [x] #49  [x] #37  [x] #32  [x] #33  [ ] #26
+Phase B (Agent Safety): [x] #44/#134  [x] #45  [x] #49  [x] #37  [x] #32  [x] #33  [x] #26  [x] #27
 Phase C (Trial-Ready): [ ] #34  [ ] #48  [ ] #43  [ ] #22  [ ] #23  [ ] #25  [ ] #55  [ ] #135  [ ] #38  [ ] #41
 Phase D (App): [ ] TweetGenius App 🐦
 

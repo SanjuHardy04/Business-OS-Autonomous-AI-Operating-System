@@ -42,6 +42,7 @@ import { initCommunicationsHub, shutdownCommunicationsHub } from './communicatio
 import { initTaskEngine, shutdownTaskEngine, createRoutes as createTaskRoutes } from './tasks';
 import { initUnitEconomics, shutdownUnitEconomics } from './unit-economics';
 import { initDevilsAdvocate, shutdownDevilsAdvocate } from './devils-advocate';
+import { initIrreversibleGuard, shutdownIrreversibleGuard } from './irreversible-guard';
 import contractRoutes from './routes/contract';
 import trustRoutes from './routes/trust';
 import { seedTrustProfiles } from './trust/store';
@@ -181,6 +182,9 @@ initUnitEconomics(BUSINESS_OS_DIR).then(({ routes: unitEconomicsRoutes }) => {
 });
 initDevilsAdvocate(BUSINESS_OS_DIR).then(({ routes: devilsAdvocateRoutes }) => {
   app.route('/api/devils-advocate', devilsAdvocateRoutes);
+});
+initIrreversibleGuard(BUSINESS_OS_DIR).then(({ routes: irreversibleGuardRoutes }) => {
+  app.route('/api/irreversible-guard', irreversibleGuardRoutes);
 });
 bootstrapFromDisk();
 
@@ -420,6 +424,7 @@ export function shutdown(): void {
   shutdownCommunicationsHub();
   shutdownTaskEngine();
   shutdownDevilsAdvocate();
+  shutdownIrreversibleGuard();
   shutdownComm();
   shutdownScheduler();
   releaseLock();
