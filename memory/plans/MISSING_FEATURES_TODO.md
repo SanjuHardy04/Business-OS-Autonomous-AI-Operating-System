@@ -156,7 +156,7 @@
 - [x] **#21.1 — CRON SCHEDULER & JOB DEFINITIONS** ✅ (2026-07-25)
   Central cron engine: `schedules.json` definitions, `server/scheduler.ts` wiring, timezone-aware, per-job timeout/retry, observability (last run, next run, success/fail). Defines all recurring jobs: daily briefings, revenue sync, backups, health checks, SEO content, customer followups, anomaly scans.
 
-- [ ] **#21.2 — AGENT LOOP WORKERS (Background Continuous Processes)**
+- [x] **#21.2 — AGENT LOOP WORKERS (Background Continuous Processes)** ✅ 18/18 tests pass
   Long-running background processes that run forever:
   - `monitoringLoop` — health checks, rate limits, disk, backup status, API provider health (every 30s)
   - `queueProcessor` — drains job queue continuously (blocking pop)
@@ -164,10 +164,10 @@
   - `agentHeartbeat` — all agents report alive (every 10s)
   Auto-restart on crash, structured logging, health endpoint exposure.
 
-- [ ] **#21.3 — 24/7 AUTOMATION INTEGRATION TESTS**
+- [x] **#21.3 — 24/7 AUTOMATION INTEGRATION TESTS** ✅ SHIPPED (17 tests)
   End-to-end tests simulating 24h runtime: cron fires, events flow, loops process, anomalies detected, alerts fire, dashboard updates. Chaos testing: kill process mid-job, verify resume. Chaos: API provider down during cron job.
 
-- [ ] **#21.4 — SCHEDULES.JSON (All Recurring Job Definitions)**
+- [x] **#21.4 — SCHEDULES.JSON (All Recurring Job Definitions)** ✅ SHIPPED (23 tests)
   Single source of truth for all cron jobs:
   - `morning-briefing` (6 AM daily)
   - `revenue-sync` (every 4 hours)
@@ -179,20 +179,22 @@
   - `cost-scan` (every 5 min)
   - `cleanup-stale-sessions` (hourly)
 
-- [ ] **#22 — COMMUNICATIONS HUB (AI Inbox)**
+- [x] **#22 — COMMUNICATIONS HUB (AI Inbox)** ✅ (2026-07-25 — 15 tests)
   Unified AI-managed inbox across your product, customers, vendors, partners. AI reads all incoming communication, triages urgency, drafts replies, surfaces only what needs founder attention. One inbox to rule them all — not 5 scattered across products. Email, in-app messages, webhooks, contact form submissions. Triage categories: Critical (immediate), Important (today), Normal (this week), Low (batch). AI learns your voice over time.
+  
+  **Build details**: 6 files — `server/communications-hub/types.ts` (Zod schemas), `engine.ts` (HubEngine with JSONL persistence, inbox/history stores, triage/draft/read/stats), `email-adapter.ts` (Gmail API + SMTP), `routes.ts` (10 Hono endpoints at `/api/communications-hub`), `index.ts` (init + shutdown), `__tests__/engine.test.ts` (15 tests). Wired into `server/index.ts` (import, init after commServices, route mount, shutdown hook). All 15/15 tests pass, 0 TS errors, zero regressions across full suite (7138 pass / 8 pre-existing fail / 1 pre-existing error).
 
-- [ ] **#23 — TASK & PROJECT MANAGEMENT**
+- [x] **#23 — TASK & PROJECT MANAGEMENT**
   AI-managed task engine for your ONE active product. AI generates tasks from incidents, customer feedback, roadmap items, SOP triggers. Tracks what's in progress, blocked, next, done. Deadline management. Priority scoring. Surfaces only what needs founder decision. Simple kanban. AI assigns tasks to itself, you handle approvals.
 
 - [x] **#24 — FINANCIAL SAFETY (FinOps Controls)** *(covered by #14.5 Layer 5)*
   Hard API spending caps. Daily/weekly/monthly budgets. Circuit breakers. Auto shutdown. Budget forecasting. Usage simulation. Cost anomaly detection. Sandbox testing. Billing alerts.
 
-- [ ] **#25 — UNIT ECONOMICS ENGINE**
-  Track: Revenue per user, Gross margin, CAC, LTV, Retention, Churn, AI cost per customer, Cost per inference, Support cost, Ad ROI, Cash flow. Profitability optimization.
+- [x] **#25 — UNIT ECONOMICS ENGINE**
+  Track: Revenue per user, Gross margin, CAC, LTV, Retention, Churn, AI cost per customer, Cost per inference, Support cost, Ad ROI, Cash flow. Profitability optimization. **29 tests, JSONL persistence, rule-based optimizer, 8 Hono endpoints.**
 
-- [ ] **#26 — DEVIL'S ADVOCATE SYSTEM (Co-founder Replacement)**
-  Before every significant decision, the AI must argue AGAINST its own recommendation. Present Option A (recommended) + Option B (alternative) + three strongest counter-arguments against its own recommendation. This replaces the missing co-founder who challenges your ideas, prevents groupthink with yourself, and ensures you see the full picture before deciding. Especially critical for pricing, marketing spend, product direction, and partnership decisions.
+- [x] **#26 — DEVIL'S ADVOCATE SYSTEM (Co-founder Replacement)**
+  Before every significant decision, the AI must argue AGAINST its own recommendation. Present Option A (recommended) + Option B (alternative) + three strongest counter-arguments against its own recommendation. This replaces the missing co-founder who challenges your ideas, prevents groupthink with yourself, and ensures you see the full picture before deciding. Especially critical for pricing, marketing spend, product direction, and partnership decisions. **20 tests, 6 files, DI-based mockable engine, JSONL persistence, 4 Hono endpoints.**
 
 - [ ] **#27 — IRREVERSIBLE ACTION GUARD**
   Some actions can't be undone. This system adds extra protection layers based on risk: mass email to 10K+ customers (type confirmation required), deploy to production (mobile approve + desktop confirm), spend > $1K (24-hour cooling period), sign legal agreement (AI flags for human lawyer review), delete customer data (three confirmations + backup verification), fire/suspend AI agent (second verification cycle). One mistake at scale can kill a one-man business in hours.

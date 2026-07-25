@@ -49,6 +49,7 @@ import { ApprovalDashboard } from './components/agents/ApprovalDashboard';
 import { AgentHealthDashboard } from './components/AgentHealthDashboard';
 import { ReviewBoard } from './components/agents/ReviewBoard';
 import { WorkflowComposer } from './components/WorkflowComposer';
+import { TasksPage } from './components/TasksPage';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ShieldCheck, Bell, X } from 'lucide-react';
@@ -544,6 +545,12 @@ function AppContent() {
         {activeView === 'review-board' && (
           <ErrorBoundary>
             <ReviewBoard />
+          </ErrorBoundary>
+        )}
+
+        {activeView === 'tasks' && (
+          <ErrorBoundary>
+            <TasksPage />
           </ErrorBoundary>
         )}
 

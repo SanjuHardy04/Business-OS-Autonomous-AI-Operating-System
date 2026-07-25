@@ -57,3 +57,17 @@ Previous builds (items #1-#6, #10) were built before the loop existed.
 21. **Shared singletons leak state across test files.** The fusionEngine singleton is mutated by route-test beforeEach (updateConfig) and can contaminate engine-test 'defaults' assertions. Use a fresh 
 ew FusionEngine() in tests that assert default config rather than reading the shared singleton.
 22. **fuseIfEnabled returns a FusionResult, not a string.** Add a fuseAnswerIfEnabled wrapper that returns string|null for the router short-circuit, so the generate() gate stays clean without type casts.
+
+23. **Unit economics derived fields must handle zero-division gracefully.** LTV when retention=0 falls back to revenuePerUser. Ad ROI when adSpend=0 returns 0. AI cost ratio when revenue=0 returns 0. Every derived field has a corresponding test for its zero-input edge case.
+
+24. **Profitability score weights should bias toward LTV/CAC (30%) and gross margin (25%).** These are the strongest predictors of business health. Churn (20%), AI cost (15%), and ad ROI (10%) round out the composite. Weights must sum to 100%.
+
+25. **Trend direction classification must handle the pure-increase and pure-decrease cases explicitly.** The edge case where all deltas are positive (negative=0) needs a special check before the ratio comparison, because `positive / Math.max(0, 1)` = `positive / 1` which can produce misleading ratios. Check `positive > 0 && negative === 0` first.
+
+26. **aiCostRatio can exceed 100%.** AI infra costs can legitimately exceed revenue in early/growth stages. The Zod schema should not cap this at 100. The optimizer threshold check still works correctly because it flags >20% (a 200% ratio is definitely flagged).
+
+27. **Mock.module in Bun doesn't intercept static imports loaded before the mock is defined.** Use dependency injection instead (constructor accepts deps.generate). This makes tests explicit about what's mocked and avoids module-scope ordering issues.
+
+28. **AI-powered modules need JSON parse retry + graceful fallback.** The Devil's Advocate calls generate() for structured JSON output. If JSON parse fails on first attempt, retry once with a stricter prompt; if retry also fails, return original recommendation with an error flag instead of throwing. Never block the user's workflow because of an AI parse failure.
+
+29. **Trivial bypass threshold prevents unnecessary AI costs.** Recommendations under 50 chars (configurable) skip the AI call entirely and return as-is. This prevents burning tokens on trivial decisions while forceAdvocate flag still allows override when needed.

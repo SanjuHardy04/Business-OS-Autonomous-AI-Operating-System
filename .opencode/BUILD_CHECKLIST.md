@@ -23,6 +23,7 @@ Before building ANY new system (#53, #64, #141, #146, etc.), verify ALL:
 ☑ Tests (unit + integration — run after build) — ✅ 43 tests, all green
 ☐ Log in bug-fixing-log.md + mark [x] in bug-fixing-todo.md — ✅ bugs fixed inline
 ```
+> **#21.3 (2026-07-25):** Test-only system — 17 integration tests across 3 groups (Runtime Simulation, Chaos Kill Mid-Job, Chaos API Provider Down). No source code modified. No routes, auth, persistence, or idempotency required. All checks N/A. Tests pass: 17/17.
 
 ---
 

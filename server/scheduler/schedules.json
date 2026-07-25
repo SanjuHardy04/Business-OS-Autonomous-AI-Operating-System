@@ -1,0 +1,110 @@
+[
+  {
+    "id": "morning-briefing",
+    "name": "Morning Briefing",
+    "description": "Daily morning briefing at 6 AM delivering full-scope business summary",
+    "category": "analytics",
+    "priority": 1,
+    "agentId": "the-helper",
+    "cronExpression": "0 6 * * *",
+    "input": { "type": "briefing", "scope": "full" },
+    "tags": ["daily", "briefing", "core"],
+    "enabled": true
+  },
+  {
+    "id": "revenue-sync",
+    "name": "Revenue Sync",
+    "description": "Sync revenue data from Stripe every 4 hours",
+    "category": "revenue",
+    "priority": 1,
+    "agentId": "the-analyst",
+    "cronExpression": "0 */4 * * *",
+    "input": { "type": "sync", "source": "stripe" },
+    "tags": ["revenue", "sync", "stripe"],
+    "enabled": true
+  },
+  {
+    "id": "backup",
+    "name": "System Backup",
+    "description": "Full system backup every 15 minutes",
+    "category": "maintenance",
+    "priority": 1,
+    "agentId": "the-helper",
+    "cronExpression": "*/15 * * * *",
+    "input": { "type": "backup", "scope": "full" },
+    "tags": ["backup", "maintenance", "core"],
+    "enabled": true
+  },
+  {
+    "id": "health-check",
+    "name": "Health Check",
+    "description": "System health check every 5 minutes monitoring all subsystems",
+    "category": "monitoring",
+    "priority": 1,
+    "agentId": "the-analyst",
+    "cronExpression": "*/5 * * * *",
+    "input": { "type": "health-check", "scope": "all" },
+    "tags": ["health", "monitoring", "core"],
+    "enabled": true
+  },
+  {
+    "id": "seo-content",
+    "name": "SEO Content Generation",
+    "description": "Automated SEO content generation at 2 AM daily",
+    "category": "content",
+    "priority": 2,
+    "agentId": "the-creator",
+    "cronExpression": "0 2 * * *",
+    "input": { "type": "seo", "action": "generate" },
+    "tags": ["seo", "content", "daily"],
+    "enabled": true
+  },
+  {
+    "id": "customer-followup",
+    "name": "Customer Follow-up",
+    "description": "Customer follow-up for overdue accounts at 10 AM weekdays",
+    "category": "engagement",
+    "priority": 2,
+    "agentId": "the-helper",
+    "cronExpression": "0 10 * * 1-5",
+    "input": { "type": "followup", "scope": "overdue" },
+    "tags": ["customer", "followup", "weekday"],
+    "enabled": true
+  },
+  {
+    "id": "anomaly-scan",
+    "name": "Anomaly Scan",
+    "description": "Real-time anomaly scan across all systems every minute",
+    "category": "monitoring",
+    "priority": 1,
+    "agentId": "the-analyst",
+    "cronExpression": "* * * * *",
+    "input": { "type": "anomaly-scan", "scope": "all" },
+    "tags": ["anomaly", "monitoring", "realtime"],
+    "enabled": true
+  },
+  {
+    "id": "cost-scan",
+    "name": "Cost Analysis Scan",
+    "description": "Cost analysis and optimization scan every 5 minutes",
+    "category": "analytics",
+    "priority": 2,
+    "agentId": "the-analyst",
+    "cronExpression": "*/5 * * * *",
+    "input": { "type": "cost-scan", "scope": "all" },
+    "tags": ["cost", "analytics", "optimization"],
+    "enabled": true
+  },
+  {
+    "id": "cleanup-stale-sessions",
+    "name": "Stale Session Cleanup",
+    "description": "Clean up expired and stale user sessions hourly",
+    "category": "maintenance",
+    "priority": 3,
+    "agentId": "the-helper",
+    "cronExpression": "0 * * * *",
+    "input": { "type": "cleanup", "target": "stale-sessions" },
+    "tags": ["cleanup", "maintenance", "sessions"],
+    "enabled": true
+  }
+]

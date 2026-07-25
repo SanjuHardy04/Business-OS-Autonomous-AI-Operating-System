@@ -38,6 +38,10 @@ import { seedPolicies } from './policy/store';
 import { seedData } from './policy/seeds';
 import { seedApprovals } from './approval/seeds';
 import { escalateStaleApprovals } from './approval/engine';
+import { initCommunicationsHub, shutdownCommunicationsHub } from './communications-hub';
+import { initTaskEngine, shutdownTaskEngine, createRoutes as createTaskRoutes } from './tasks';
+import { initUnitEconomics, shutdownUnitEconomics } from './unit-economics';
+import { initDevilsAdvocate, shutdownDevilsAdvocate } from './devils-advocate';
 import contractRoutes from './routes/contract';
 import trustRoutes from './routes/trust';
 import { seedTrustProfiles } from './trust/store';
@@ -124,6 +128,7 @@ fusionEngine.configure({
   },
 });
 import cronSchedulerRoutes from './routes/cron-scheduler';
+import scheduleDefinitionRoutes from './routes/schedules';
 import alwaysOnRoutes from './routes/always-on';
 import eventTriggersRoutes from './routes/event-triggers';
 import { approvalDashboardRoutes } from './routes/approval-dashboard';
@@ -166,6 +171,17 @@ initQAEngine(join(BUSINESS_OS_DIR, 'qa'));
 agentConfigStore.init();
 sessionManager.ready();
 const commServices = initComm(BUSINESS_OS_DIR);
+const { routes: communicationsHubRoutes } = initCommunicationsHub(BUSINESS_OS_DIR);
+initTaskEngine().then(() => {
+  const tasksRoutes = createTaskRoutes();
+  app.route('/api/tasks', tasksRoutes);
+});
+initUnitEconomics(BUSINESS_OS_DIR).then(({ routes: unitEconomicsRoutes }) => {
+  app.route('/api/unit-economics', unitEconomicsRoutes);
+});
+initDevilsAdvocate(BUSINESS_OS_DIR).then(({ routes: devilsAdvocateRoutes }) => {
+  app.route('/api/devils-advocate', devilsAdvocateRoutes);
+});
 bootstrapFromDisk();
 
 // Wire up the operation journal for zero-loss recovery
@@ -237,6 +253,21 @@ if (observabilityConfig.OBSERVABILITY_ENABLED) {
 startBackupScheduler();
 startSopScheduler();
 startConnectionScheduler();
+
+// ─── Loop Workers Init ──────────────────────────────────────────────────
+function startLoopWorkers(): void {
+  try {
+    loopWorkersManager.registerWorker('monitoring-loop', createMonitoringLoopTask(), 30_000);
+    loopWorkersManager.registerWorker('queue-processor', createQueueProcessorTask({ maxConcurrent: 3 }), 5_000);
+    loopWorkersManager.registerWorker('anomaly-detector', createAnomalyDetectorTask(), 60_000);
+    loopWorkersManager.registerWorker('agent-heartbeat', createAgentHeartbeatTask(), 10_000);
+
+    loopWorkersManager.start();
+    logger.info('LOOP-WORKERS', '4 workers registered and started');
+  } catch (err) {
+    logger.error('LOOP-WORKERS', 'Failed to start loop workers', { error: (err as Error)?.message });
+  }
+}
 
 seedPolicies(seedData).then(count => {
   if (count > 0) logger.info('POLICY', `Auto-seeded ${count} policies`);
@@ -386,6 +417,9 @@ export function shutdown(): void {
   stopObsMetrics();
   shutdownOtel().catch(e => logger.warn('[INDEX] shutdownOtel failed', (e as Error)?.message));
   shutdownBrowserSystem();
+  shutdownCommunicationsHub();
+  shutdownTaskEngine();
+  shutdownDevilsAdvocate();
   shutdownComm();
   shutdownScheduler();
   releaseLock();
@@ -479,6 +513,7 @@ app.route('/api/department-instructions', departmentInstructionsRoutes);
 app.route('/api/resilience', resilienceRoutes);
 import { createCommRouter } from './routes/comm';
 app.route('/api/comm', createCommRouter(commServices));
+app.route('/api/communications-hub', communicationsHubRoutes);
 import mcpRoutes from './routes/mcp';
 import { initMcpStores } from './mcp/store';
 import { discoverServers, startHealthChecks } from './mcp/registry';
@@ -525,6 +560,7 @@ app.route('/api/multimodal', multiModalRoutes);
 app.route('/api/token-compression', tokenCompressionRoutes);
 app.route('/api/provider-fusion', providerFusionRoutes);
 app.route('/api/cron-scheduler', cronSchedulerRoutes);
+app.route('/api/schedules', scheduleDefinitionRoutes);
 app.route('/api/always-on', alwaysOnRoutes);
 app.route('/api/event-triggers', eventTriggersRoutes);
 app.route('/api/approval-dashboard', approvalDashboardRoutes);
@@ -563,12 +599,19 @@ import trajectoryRoutes from './routes/trajectory';
 import blueprintCatalogRoutes from './routes/blueprint-catalog';
 import skillsRoutes from './routes/skills';
 import shieldRoutes from './routes/shields';
+import loopWorkersRoutes from './routes/loop-workers';
+import { loopWorkersManager } from './agents/loop-workers/manager';
+import { createMonitoringLoopTask } from './agents/loop-workers/workers/monitoring-loop';
+import { createQueueProcessorTask } from './agents/loop-workers/workers/queue-processor';
+import { createAnomalyDetectorTask } from './agents/loop-workers/workers/anomaly-detector';
+import { createAgentHeartbeatTask } from './agents/loop-workers/workers/agent-heartbeat';
 app.route('/api/saas-bridge', saasBridgeRoutes);
 app.route('/api/pet', petRoutes);
 app.route('/api/trajectory', trajectoryRoutes);
 app.route('/api/blueprint-catalog', blueprintCatalogRoutes);
 app.route('/api/skills', skillsRoutes);
 app.route('/api/shields', shieldRoutes);
+app.route('/api/loop-workers', loopWorkersRoutes);
 
 const port = env.PORT;
 

@@ -137,13 +137,34 @@
 
 **Results:** 78/78 kill-switch tests pass. 0 fail.
 
+## 2026-07-25 — System #21.3: 24/7 Automation Integration Tests — All 17 Tests Passing
+
+**System:** #21.3 — 24/7 Automation Integration Tests (Phase 3, Operations)
+
+**Files created:**
+- `server/__tests__/24-7-automation.test.ts` — Integration test suite for all 5 automation subsystems
+
+**Scope:** 17 integration tests across 3 groups verifying the complete 24/7 automation pipeline:
+- **Runtime Simulation (7 tests):** Full pipeline — cron task registration, execution marking, event flow through loop workers, anomaly detection (cost spikes, error surges, latency jumps), alert rule firing, stats accuracy
+- **Chaos: Kill Mid-Job (5 tests):** Worker backoff progression, fatal state marking, restart recovery, structural health after crash, cron independence from worker state
+- **Chaos: API Provider Down (5 tests):** Healthy→degraded→unhealthy transition, auto-recovery, alert on unhealthy, unknown provider error, multi-provider independence
+
+**Key features:**
+- Tests use fresh instances (not singletons) — no global state pollution
+- `resetAlerts()`/`resetAlertRules()` in `beforeEach` for alert-dependent tests
+- No source code modified — zero regression risk
+- Parallel execution across all tests with async/await chaining
+
+**Test stats:** 17 tests · 0 failures · 84 expect() calls · 3 groups · 1 file
+**Full suite:** 142/142 pass across 7 files — zero regressions introduced
+
 ---
 
 ## PHASE 3-14 — PENDING
 
 | Phase | Systems | Status |
 |-------|---------|--------|
-| 3 — Operations | #21.1 ✅, #21.2-#31 | ⬜ |
+| 3 — Operations | #21.1 ✅, #21.2 ✅, #21.3 ✅, #21.4-#31 | ⬜ |
 | 4 — Growth | #37 ✅, #32 ✅, #33 ✅, #34-#36 ⬜ |
 | 5 — Security & Resilience | #38-#43 | ⬜ |
 | 6 — Department AI | #44/#134 ✅, #45 ✅ | #46 ⬜ |
@@ -172,7 +193,7 @@
 - **Total systems:** 156 (34 built · 122 remaining ⬆ +3 #37 Trust + #32 Psychology + #33 Acquisition + #81 Team Templates + #82 AB Testing)
 - **Phase 1:** 10/10 complete — ✅ Test Engine (248 tests, 4 bugs caught)
 - **Phase 2:** 10/11 + #133 shipped — ✅ Test Engine (455 tests, 7 bugs caught)
-- **Phase 3:** 2/11 complete (#21.1 ✅, #24 Financial Safety covered by #14.5)
+- **Phase 3:** 4/11 complete (#21.1 ✅, #21.2 ✅, #21.3 ✅, #24 Financial Safety covered by #14.5)
 - **Phase 4:** 3/6 complete (#37 ✅, #32 ✅, #33 ✅) — Growth (Marketing & Customers)
 - **Phase 6:** 2/2 complete (#44/#134 + #45) — ✅ Department AI
 - **Phase 7:** 1/6 complete (#49 ✅) — ✅ Advanced Systems
@@ -182,7 +203,7 @@
 - **Addendum 1:** 14 systems (#132-#145) from 8-repo analysis — #133 OTel, #136 MCP, #141 Browser now built
 - **Addendum 2:** 11 systems (#146-#156) from 22-repo analysis — #150 (GitHub MCP) + #151 (Vercel MCP) added
 - **Agent Runtime (#1-#136):** 128/136 features built (P0: 11/11 ✅, P1: 22/22 ✅, P2: 23/24 ✅, P3: 11/11 ✅ COMPLETE, P4: 37/39 ✅, P5: 19/19 ✅ ✅ — M8, K1, K2, K3, K4, K5, K6 all done | **Bonus: S1 ✅ S2 ✅ S3 ✅ S4 ✅ S5 ✅ S7 ✅ (6/10)**) | **K3: Stagehand Browser — ✅ SHIPPED (50 tests)** — **K4: Vibe Kanban — ✅ SHIPPED (55 tests)** — **K5: Activepieces MCP SaaS Bridge — ✅ SHIPPED (60 tests)** — **K6: Production Agent Deployment Templates — ✅ SHIPPED (81 tests)** — **M8: Subagent Registry — ✅ SHIPPED (44 tests)** — **K1: Kestra DAG Engine — ✅ SHIPPED (64 tests)** — **K2: Letta Virtual Context — ✅ SHIPPED (83 tests)** | **S2: Trajectory Replay — ✅ SHIPPED** |
-- **Overall progress:** 40/156 systems shipped (25.6%)
+- **Overall progress:** 43/156 systems shipped (27.6%)
 - **Custom Provider System:** Runtime-extensible AI providers (OpenAI-compatible), per-agent model overrides
 - **Settings (Command Center):** 6-tab UI — General, AI Providers (incl. custom providers), Agent Models, Backup, Growth, Connections, System
 - **Test coverage:** ~1587+ tests across all suites, all passing on Windows

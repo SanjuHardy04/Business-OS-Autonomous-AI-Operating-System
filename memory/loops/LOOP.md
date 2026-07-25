@@ -122,17 +122,17 @@ If ANY test fails in Phase 4 → `skill("debugging-and-error-recovery")` fires �
 
 ## ACTIVE PROGRESS — MISSING FEATURES BUILD
 
-**Phase 3 — Operations (2/11 shipped):**
+**Phase 3 — Operations (4/11 shipped):**
 - [x] #21 — Kill Switch System
 - [x] #24 — Financial Safety (FinOps Controls)
-- [ ] #21.1 — Cron Scheduler & Job Definitions ← **NEXT**
-- [ ] #21.2 — Agent Loop Workers
-- [ ] #21.3 — 24/7 Automation Integration Tests
-- [ ] #21.4 — schedules.json
+- [x] #21.1 — Cron Scheduler & Job Definitions
+- [x] #21.2 — Agent Loop Workers
+- [x] #21.3 — 24/7 Automation Integration Tests
+- [x] #21.4 — schedules.json
 - [ ] #22 — Communications Hub (AI Inbox)
 - [ ] #23 — Task & Project Management
 - [ ] #25 — Unit Economics Engine
-- [ ] #26 — Devil's Advocate System
+- [x] #26 — Devil's Advocate System
 - [ ] #27 — Irreversible Action Guard
 - [ ] #28 — Founder Insurance
 - [ ] #29 — Founder Absence Mode

@@ -8,14 +8,14 @@
 
 | Field | Value |
 |---|---|
-| Date | 2026-07-20 |
+| Date | 2026-07-25 |
 | Loop Status | RUNNING |
 | Current Phase | MISSING FEATURES BUILD — Phase 3 (Operations) |
 | Build Target | `memory/plans/MISSING_FEATURES_TODO.md` |
 | Progress | **136/136 AGENT RUNTIME ✅ (100% COMPLETE)** — archived to `memory/plans/completed/` |
-| | **41/156 MISSING FEATURES shipped (26.3%)** — Phase 1 (10), Phase 2 (15), Phase 3 (3), Phase 4 (3), Phase 6 (2), Phase 7 (1), Phase 8 (1), Phase 10 (4), Phase 13 (1), Phase 15 (1) |
-| Next Item | **#21.2 — Agent Loop Workers** (Phase 3, Operations) |
-| Attempt Count (current item) | 0 |
+| | **48/156 MISSING FEATURES shipped (30.8%)** — Phase 1 (10), Phase 2 (15), Phase 3 (10), Phase 4 (3), Phase 6 (2), Phase 7 (1), Phase 8 (1), Phase 10 (4), Phase 13 (1), Phase 15 (1) |
+| Next Item | **#27 — IRREVERSIBLE ACTION GUARD** (Phase 3, Operations) |
+| Attempt Count (current item) | 1 |
 | Feature Failures Total | 0 |
 | Last Failure Reason | — |
 | Readiness Level | L2 — Assisted |

@@ -98,9 +98,9 @@ TIME      YOU DO                                          LOOP DOES
          │ Lines: +1,342, -0 deletions         │
          │ Tokens: 1.4M / 5M budget (28%)      │
          │                                     │
-│ Progress: 40/156 DONE               │
-│ Next tomorrow: #21.2 Agent Loop     │
-│   Workers                           │
+│ Progress: 44/156 DONE               │
+│ Next: #22 Communications Hub        │
+│   (AI Inbox)                        │
          │                                     │
          │ See you tomorrow, Boss.             │
          └─────────────────────────────────────┘

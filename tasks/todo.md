@@ -1,186 +1,194 @@
-# S10 Shields/Security Sealing — Task List
+# #26 — DEVIL'S ADVOCATE SYSTEM — Todo
 
-## Phase A: Core Infrastructure (Tasks 1-3)
+> Build order follows dependency chain: Types → Prompts → Engine → Routes → Integration → Polish
 
-### Task 1: Shield Types + Constants
-- **Description:** Create shield-types.ts with SealState, ShieldToken, ShieldPoint, and config constants for all 10 modules.
-- **Acceptance:**
-  - SealState: 'sealed' | 'unsealed' | 'broken'
-  - ShieldToken: { hash: string, timestamp: number, sealedBy: string, modules: string[] }
-  - ShieldPoint interface: module name, file path, mutation functions
-  - All 10 shield points defined as constants
-- **Verify:** compile check, test file
-- **Files:** `server/shields/shield-types.ts`, `server/shields/index.ts`
-- **Scope:** Small (2 files)
+## Phase 1: Foundation
 
-### Task 2: ShieldEngine — Singleton Seal Lifecycle
-- **Description:** Build the core seal engine with init contract: eager singleton, no-op when never sealed.
-- **Acceptance:**
-  - `getInstance()` returns singleton; `resetForTest()` for test isolation
-  - `computeHash(snapshots: ModuleSnapshot[])` returns deterministic SHA-256 hex string
-  - `seal(snapshots, sealedBy)` captures snapshots, stores hash, sets state=sealed, returns ShieldToken
-  - `verifySeal()` recomputes hash from stored snapshots, returns { intact: boolean, state: SealState }
-  - `unseal(callerId)` clears seal state, logs to both audits, returns void
-  - `checkSeal()` throws ShieldError if sealed; returns undefined if never sealed (no-op)
-  - `isSealed()` returns boolean
-  - `getSealState()` returns current SealState + ShieldToken if sealed
-  - Broken seal: if any mutation occurred while sealed, next verifySeal() detects mismatch
-- **Verify:** `bun test server/shields/__tests__/shield-engine.test.ts`
-- **Files:** `server/shields/shield-engine.ts`, `server/shields/__tests__/shield-engine.test.ts`
-- **Scope:** Medium (2 files)
-- **Dependencies:** Task 1
+### Task 1: Types & Config
+**Description:** Define all Zod schemas: DevilsAdvocateRequest, DevilsAdvocateResponse, DecisionRecord, DevilsAdvocateStats, engine config.
 
-### Task 3: Authority Middleware
-- **Description:** Create shield-middleware.ts enforcing AuthorityLevel from governance/types.ts (L1-L6).
-- **Acceptance:**
-  - `requireAuthority(action: string, minLevel: AuthorityLevel)` — resolves caller's level, rejects if insufficient
-  - `resolveCallerAuthority(callerId: string)` — looks up agent's role from PermissionManager, maps to authority level
-  - Returns typed ShieldError on failure
-  - All 6 levels respected (L6 > L5 > ... > L1)
-- **Verify:** `bun test server/shields/__tests__/shield-middleware.test.ts`
-- **Files:** `server/shields/shield-middleware.ts`, `server/shields/__tests__/shield-middleware.test.ts`
-- **Scope:** Medium (2 files)
-- **Dependencies:** Task 1
+**Acceptance criteria:**
+- [ ] DevilsAdvocateRequestSchema validates recommendation (string, min 1 char), context (optional), forceAdvocate (optional bool)
+- [ ] DevilsAdvocateResponseSchema defines optionA, optionB, counterArguments ([string,string,string]), riskLevel enum, finalRecommendation, wasChallenged, error (optional)
+- [ ] DecisionRecordSchema includes all request + response fields plus id, timestamp
+- [ ] DevilsAdvocateConfigSchema defines dataDir, maxDecisions, flushIntervalMs, trivialThreshold (default 50), model
+- [ ] RiskLevel enum: 'low' | 'medium' | 'high' | 'critical'
+- [ ] DEFAULT_CONFIG exported
+- [ ] generateDecisionId() function (uuid-like)
 
-## Checkpoint A: Core Infrastructure
-- [ ] All files compile
-- [ ] ShieldEngine: seal, verify (match), verify (tamper), double-seal, unseal, no-op-when-uninitialized
-- [ ] Authority middleware: all 6 levels, insufficient authority rejection
+**Verification:**
+- [ ] 5+ type-level tests pass
+- [ ] TS compiles clean with `npx tsc --noEmit`
 
-## Phase B: Module Integration (Tasks 4-10)
+**Dependencies:** None
 
-### Task 4: Wire Shield into MCP Permissions + Tool Access
-- **Description:** Add checkSeal() at 5 mutation points in server/mcp/permissions.ts + 5 in server/agents/security/tool-access.ts.
-- **Acceptance:**
-  - `setPermissionsConfig()` throws when sealed
-  - `setAgentPermission()`, `removeAgentPermission()` throw when sealed
-  - `clearAuditLog()`, `resetRateLimitWindows()` throw when sealed
-  - All 5 tool-access.ts functions throw when sealed
-  - All operations work normally when unsealed
-  - Existing tests pass (no-op when not sealed)
-- **Verify:** `bun test server/mcp/__tests__/permissions.test.ts` `bun test server/mcp/__tests__/tool-access.test.ts`
-- **Files:** `server/mcp/permissions.ts`, `server/agents/security/tool-access.ts`
-- **Scope:** Medium (2 files)
-- **Dependencies:** Task 2
+**Files likely touched:**
+- `server/devils-advocate/types.ts`
 
-### Task 5: Wire Shield into PermissionManager (agents/security/permissions.ts)
-- **Description:** Add checkSeal() at 5 mutation points in agents/security/permissions.ts.
-- **Acceptance:**
-  - `defineRole()`, `assignRole()`, `removeRole()`, `removeAssignment()`, `clearCache()` throw when sealed
-  - All operations work normally when unsealed
-- **Verify:** `bun test server/agents/security/__tests__/permissions.test.ts`
-- **Files:** `server/agents/security/permissions.ts`
-- **Scope:** Small (1 file)
-- **Dependencies:** Task 2
+**Estimated scope:** Small (1 file)
 
-### Task 6: Wire Shield into Credential Manager
-- **Description:** Add checkSeal() at 6 mutation points. Note: getCredential NOT shielded (read). Add prototype freeze on seal to block setRefreshCallback bypass.
-- **Acceptance:**
-  - `addCredential()`, `removeCredential()` throw when sealed
-  - `setPoolStrategy()`, `rotateCredential()`, `markExpired()` throw when sealed
-  - `setRefreshCallback()` throws when sealed (and prototype is frozen)
-  - `getCredential()` works normally when sealed (read, not mutation)
-  - All operations work normally when unsealed
-- **Verify:** `bun test server/agents/security/__tests__/credential-manager.test.ts`
-- **Files:** `server/agents/security/credential-manager.ts`
-- **Scope:** Small (1 file)
-- **Dependencies:** Task 2
+---
 
-### Task 7: Wire Shield into Dangerous Tool Guard
-- **Description:** Add checkSeal() at 2 mutation points.
-- **Acceptance:**
-  - `setRules()` throws when sealed
-  - `approve()` throws when sealed
-  - All operations work normally when unsealed
-- **Verify:** `bun test server/agents/security/__tests__/dangerous-tools.test.ts`
-- **Files:** `server/agents/security/dangerous-tools.ts`
-- **Scope:** Small (1 file)
-- **Dependencies:** Task 2
+### Task 2: System Prompts
+**Description:** Devil's Advocate system prompt that instructs the AI to produce structured counter-arguments. Retry prompt for JSON parse failures.
 
-### Task 8: Wire Shield into Agent Config Store
-- **Description:** Add checkSeal() in save() for shielded fields. Add checkSeal() for delete/clear/reset.
-- **Acceptance:**
-  - `save()` throws when sealed AND config changes autonomyLevel, systemPrompt, apiKey, or toolNames
-  - `save()` succeeds when sealed AND only non-shielded fields change
-  - `delete()`, `clear()`, `reset()` throw when sealed
-  - All operations work normally when unsealed
-- **Verify:** `bun test server/agents/__tests__/agent-config-store.test.ts`
-- **Files:** `server/agents/agent-config-store.ts`
-- **Scope:** Small (1 file)
-- **Dependencies:** Task 2
+**Acceptance criteria:**
+- [ ] DEVILS_ADVOCATE_SYSTEM_PROMPT exported — instructs AI to return strict JSON with optionA, optionB, counterArguments[3], riskLevel, finalRecommendation
+- [ ] DEVILS_ADVOCATE_RETRY_PROMPT exported — stricter prompt for retry on JSON parse failure
+- [ ] Both prompts include the exact JSON schema the AI must follow
+- [ ] Prompts include the instruction "Respond ONLY with valid JSON, no preamble, no markdown"
 
-### Task 9: Wire Shield into Audit Trails
-- **Description:** seal-check clear/importChain in audit-trail.ts + L5 additive gate. seal-check clearAuditLog in governance/audit.ts + L5 additive.
-- **Acceptance:**
-  - `auditTrail.clear()` seal-checked AND L5-gated
-  - `auditTrail.importChain()` seal-checked AND L5-gated
-  - `governanceAudit.clearAuditLog()` seal-checked AND L5-gated
-  - `append()` works without restriction (append-only is the point)
-  - Test setup: use `setDataDirOverride()` for governance audit tests per existing convention
-- **Verify:** `bun test server/agents/security/__tests__/audit-trail.test.ts` `bun test server/governance/__tests__/audit.test.ts`
-- **Files:** `server/agents/security/audit-trail.ts`, `server/governance/audit.ts`
-- **Scope:** Small (2 files)
-- **Dependencies:** Task 2, Task 3
+**Verification:**
+- [ ] Prompts load without error
+- [ ] Prompts reference correct field names matching types.ts
 
-### Task 10: Wire Shield into Bridge + Sandbox
-- **Description:** Add checkSeal() at 3 bridge mutation points + 2 sandbox mutation points. Preserve circuit breaker state on bridge reset.
-- **Acceptance:**
-  - `resetCircuitBreaker()` throws when sealed
-  - `setManifestStore()` throws when sealed
-  - `resetBridgeObservability()` throws when sealed (preserve circuit breaker state)
-  - `setSandboxConfig()`, `resetStore()` throw when sealed
-  - All operations work normally when unsealed
-- **Verify:** `bun test server/mcp/__tests__/bridge.test.ts` `bun test server/agents/security/__tests__/sandbox-store.test.ts`
-- **Files:** `server/mcp/bridge.ts`, `server/agents/security/sandbox-store.ts`
-- **Scope:** Small (2 files)
-- **Dependencies:** Task 2
+**Dependencies:** Task 1 (types)
 
-## Checkpoint B: Module Integration
-- [ ] All 10 modules reject mutations when sealed
-- [ ] Broken seal detected and audit-logged on any mutation attempt
-- [ ] All existing tests pass (zero regressions)
+**Files likely touched:**
+- `server/devils-advocate/prompts.ts`
 
-## Phase C: Routes, Tests, Final Verify (Tasks 11-13)
+**Estimated scope:** Small (1 file)
 
-### Task 11: Shield Routes
-- **Description:** Create shield-routes.ts with seal, unseal, status, integrity. Mount in server/index.ts.
-- **Acceptance:**
-  - `POST /api/shields/seal` — seals all 10 module configs, returns ShieldToken (requires L6 / fortress founderKey)
-  - `POST /api/shields/unseal` — unseals, logs audit (requires L6 / fortress founderKey)
-  - `GET /api/shields/status` — returns seal state + last sealed timestamp + sealedBy
-  - `GET /api/shields/integrity` — returns verifySeal result + per-module hash status
-  - Route mounted at `app.route('/api/shields', shieldRoutes)` in server/index.ts
-  - All endpoints return proper error responses
-- **Verify:** `bun test server/shields/__tests__/shield-routes.test.ts`
-- **Files:** `server/shields/shield-routes.ts`, `server/shields/__tests__/shield-routes.test.ts`, `server/index.ts`
-- **Scope:** Medium (3 files)
-- **Dependencies:** Task 2, Task 3
+---
 
-### Task 12: Full Shield Test Suite
-- **Description:** Complete test coverage for all shield behaviors across all 10 modules.
-- **Acceptance:**
-  - ShieldEngine: seal, unseal, verify (match), verify (tamper), double-seal, unseal-while-unsealed, no-op-when-uninitialized, resetForTest
-  - ShieldMiddleware: all 6 authority levels, missing caller, invalid action
-  - ShieldRoutes: seal success, unseal success, status, integrity, seal-while-sealed, unseal-while-unsealed, insufficient authority
-  - Module integration: each module works sealed + unsealed, broken seal detection per module
-- **Verify:** `bun test server/shields/__tests__/` `bun test server/mcp/__tests__/` `bun test server/agents/`
-- **Files:** All test files
-- **Scope:** Medium (5+ test files)
-- **Dependencies:** Tasks 4-11
+## Checkpoint: Foundation
+- [ ] 5+ tests pass
+- [ ] `npx tsc --noEmit` clean
+- [ ] Types + prompts ready
 
-### Task 13: Full Regression
-- **Description:** Capture test count baseline pre-implementation. Run ALL tests. Verify zero regressions.
-- **Acceptance:**
-  - `bun test --reporter=json` baseline captured before any changes
-  - Post-implementation: `bun test` passes 100%
-  - Zero regressions from baseline
-  - If any test fails → debugging-and-error-recovery
-- **Verify:** `bun test`
-- **Scope:** Verification only
-- **Dependencies:** Tasks 1-12
+---
 
-## Checkpoint C: Complete
-- [ ] 50+ new shield tests pass
-- [ ] All existing tests pass (zero regressions)
-- [ ] STATE.md updated (S10: built [x])
+## Phase 2: Engine
+
+### Task 3: Engine Core
+**Description:** DevilsAdvocateEngine class with AI orchestration, JSONL persistence, decision lifecycle, and the exported `challenge()` function.
+
+**Acceptance criteria:**
+- [ ] init() loads existing decisions from JSONL
+- [ ] challenge(recommendation, context?, options?) — main entry point:
+  - [ ] If recommendation length < trivialThreshold and !forceAdvocate → return trivial response (wasChallenged: false, no AI call)
+  - [ ] Otherwise, call generate() with DA system prompt + recommendation + context
+  - [ ] Parse JSON response; on failure → retry once with retry prompt
+  - [ ] On retry failure → return error response (wasChallenged: false, error message)
+  - [ ] On success → construct DevilsAdvocateResponse, store DecisionRecord in JSONL
+  - [ ] Return DevilsAdvocateResponse
+- [ ] getDecision(id) returns single DecisionRecord or null
+- [ ] getDecisions(limit?, offset?) returns paginated DecisionRecord[]
+- [ ] getStats() returns DevilsAdvocateStats (totalDecisions, challengedCount, riskDistribution)
+- [ ] persist is async + periodic flush (5s interval)
+- [ ] shutdown() flushes and clears
+
+**Verification:**
+- [ ] 10+ engine tests pass (with mocked generate())
+- [ ] TS compiles clean
+
+**Dependencies:** Task 1 (types), Task 2 (prompts)
+
+**Files likely touched:**
+- `server/devils-advocate/engine.ts`
+- `server/devils-advocate/__tests__/engine.test.ts`
+
+**Estimated scope:** Medium (2 files)
+
+---
+
+## Checkpoint: Engine
+- [ ] 10+ engine tests pass
+- [ ] `npx tsc --noEmit` clean
+- [ ] challenge() export works
+
+---
+
+## Phase 3: API + Server Wiring
+
+### Task 4: Hono Routes
+**Description:** 4 Hono endpoints at `/api/devils-advocate` for decision challenge, listing, detail, and stats.
+
+**Acceptance criteria:**
+- [ ] `POST /api/devils-advocate` — accepts { recommendation, context?, forceAdvocate? }, returns DevilsAdvocateResponse (201)
+- [ ] `GET /api/devils-advocate/decisions` — lists recent decisions with optional limit/offset (200)
+- [ ] `GET /api/devils-advocate/decisions/:id` — get single decision (200/404)
+- [ ] `GET /api/devils-advocate/stats` — returns DevilsAdvocateStats (200)
+- [ ] All inputs validated by Zod, errors return 400 with details
+- [ ] Non-existent IDs return 404
+
+**Verification:**
+- [ ] Route tests pass
+- [ ] TS compiles clean
+
+**Dependencies:** Task 3 (engine)
+
+**Files likely touched:**
+- `server/devils-advocate/routes.ts`
+
+**Estimated scope:** Small (1 file)
+
+---
+
+### Task 5: Server Integration
+**Description:** Wire the module into server/index.ts following the exact pattern of communications-hub and tasks modules.
+
+**Acceptance criteria:**
+- [ ] Import in server/index.ts
+- [ ] Init engine after bootstrap
+- [ ] Mount routes at `/api/devils-advocate`
+- [ ] Shutdown hook registered for graceful teardown
+- [ ] Module index.ts exports: initDevilsAdvocate, shutdownDevilsAdvocate, getDevilsAdvocateEngine, challenge
+
+**Verification:**
+- [ ] Server starts without error
+- [ ] `curl POST /api/devils-advocate -d '{"recommendation":"Test decision"}'` returns 201
+- [ ] Zero regressions on full server test suite
+
+**Dependencies:** Task 4 (routes)
+
+**Files likely touched:**
+- `server/devils-advocate/index.ts`
+- `server/index.ts`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+## Checkpoint: API
+- [ ] 15+ tests pass
+- [ ] Full suite zero regressions
+- [ ] TS compiles clean
+- [ ] Manual curl verification passes
+
+---
+
+## Phase 4: Polish
+
+### Task 6: Edge Case Hardening
+**Description:** Harden edge cases: forceAdvocate flag, trivial bypass threshold, retry logging, concurrent decision handling.
+
+**Acceptance criteria:**
+- [ ] forceAdvocate=true bypasses trivial recommendation check
+- [ ] trivialThreshold configurable (env/config, default 50 chars)
+- [ ] JSON parse failures logged with original AI response (truncated to 500 chars)
+- [ ] Concurrent challenge() calls don't corrupt JSONL (per-key mutex pattern)
+- [ ] Engine handles empty state (no decisions) gracefully in all methods
+
+**Verification:**
+- [ ] 5+ edge case tests pass
+- [ ] All acceptance criteria verifiable by test
+
+**Dependencies:** Task 3 (engine)
+
+**Files likely touched:**
+- `server/devils-advocate/engine.ts`
+- `server/devils-advocate/__tests__/engine.test.ts`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+## Checkpoint: Complete
+- [ ] All 6 tasks complete
+- [ ] 20+ tests passing
+- [ ] Full suite: zero regressions
+- [ ] TS compiles clean
 - [ ] loop-run-log.md appended
+- [ ] STATE.md updated
+- [ ] MISSING_FEATURES_TODO.md marked [x] for #26

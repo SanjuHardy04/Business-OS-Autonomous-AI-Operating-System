@@ -408,6 +408,48 @@ export const api = {
     training: (limit?: number) =>
       request<{ examples: unknown[] }>(`/approval-system/training${limit ? `?limit=${limit}` : ''}`),
   },
+  tasks: {
+    list: (params?: {
+      status?: string; priority?: string; source?: string; assignedTo?: string;
+      projectId?: string; tag?: string; search?: string; overdue?: boolean;
+      needsApproval?: boolean; includeDeleted?: boolean; sortBy?: string;
+      sortOrder?: string; limit?: number; offset?: number;
+    }) => {
+      const p = new URLSearchParams();
+      if (params?.status) p.set('status', params.status);
+      if (params?.priority) p.set('priority', params.priority);
+      if (params?.source) p.set('source', params.source);
+      if (params?.assignedTo) p.set('assignedTo', params.assignedTo);
+      if (params?.projectId) p.set('projectId', params.projectId);
+      if (params?.tag) p.set('tag', params.tag);
+      if (params?.search) p.set('search', params.search);
+      if (params?.overdue) p.set('overdue', 'true');
+      if (params?.needsApproval) p.set('needsApproval', 'true');
+      if (params?.includeDeleted) p.set('includeDeleted', 'true');
+      if (params?.sortBy) p.set('sortBy', params.sortBy);
+      if (params?.sortOrder) p.set('sortOrder', params.sortOrder);
+      if (params?.limit) p.set('limit', String(params.limit));
+      if (params?.offset) p.set('offset', String(params.offset));
+      return request<{ tasks: import('../../server/tasks/types').Task[]; total: number }>(`/tasks${p.toString() ? `?${p}` : ''}`);
+    },
+    get: (id: string) => request<import('../../server/tasks/types').Task>(`/tasks/${id}`),
+    create: (data: import('../../server/tasks/types').CreateTask) =>
+      request<import('../../server/tasks/types').Task>('/tasks', { method: 'POST', body: JSON.stringify(data) }),
+    update: (id: string, data: import('../../server/tasks/types').UpdateTask) =>
+      request<import('../../server/tasks/types').Task>(`/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+    delete: (id: string) => request<{ success: boolean }>(`/tasks/${id}`, { method: 'DELETE' }),
+    stats: () => request<import('../../server/tasks/types').TaskStats>('/tasks/stats'),
+    approve: (taskIds: string[]) =>
+      request<{ approved: number; tasks: import('../../server/tasks/types').Task[] }>('/tasks/approve', { method: 'POST', body: JSON.stringify({ taskIds }) }),
+    assign: (id: string, assignee: string) =>
+      request<import('../../server/tasks/types').Task>(`/tasks/assign/${id}`, { method: 'POST', body: JSON.stringify({ assignee }) }),
+    reorder: (id: string, priority: string) =>
+      request<import('../../server/tasks/types').Task>(`/tasks/reorder/${id}`, { method: 'POST', body: JSON.stringify({ priority }) }),
+    generate: (source: string, context: string, instructions?: string) =>
+      request<{ count: number; tasks: import('../../server/tasks/types').Task[] }>('/tasks/generate', { method: 'POST', body: JSON.stringify({ source, context, instructions }) }),
+    archive: () => request<{ archived: number }>('/tasks/archive', { method: 'POST' }),
+    prune: () => request<{ pruned: number }>('/tasks/prune', { method: 'POST' }),
+  },
   events: {
     publish: (data: Record<string, unknown>) =>
       request<Record<string, unknown>>('/events/publish', { method: 'POST', body: JSON.stringify(data) }),
