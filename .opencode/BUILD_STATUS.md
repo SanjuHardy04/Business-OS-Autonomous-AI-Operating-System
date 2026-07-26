@@ -164,7 +164,7 @@
 
 | Phase | Systems | Status |
 |-------|---------|--------|
-| 3 — Operations | #21.1 ✅, #21.2 ✅, #21.3 ✅, #21.4-#31 | ⬜ |
+| 3 — Operations | #21.1 ✅, #21.2 ✅, #21.3 ✅, #26 ✅, #27 ✅, #28 ✅, #29-#31 | ⬜ |
 | 4 — Growth | #37 ✅, #32 ✅, #33 ✅, #34-#36 ⬜ |
 | 5 — Security & Resilience | #38-#43 | ⬜ |
 | 6 — Department AI | #44/#134 ✅, #45 ✅ | #46 ⬜ |
@@ -234,7 +234,7 @@ Source: `docs/ops/bug-fixing-todo.md`. ~469 issues total · ~374 fixed · ~95 re
 30-day trial requires 18 core systems (not just the 9 in memory/ROADMAP_4MONTH.md). Boss caught the missing connection layer (#53). Full list, organized in 3 build phases:
 
 **Phase A — Foundation + Connection:** TweetGenius app, #53 App Contract ✅, #64/#136 MCP ✅, #141 Browser ✅, #146 Orchestrator ✅, #21 Kill Switch
-**Phase B — Agent Foundation + Safety:** #44/#134 Dept AI Instructions ✅, #45 Inter-Dept Comms ✅, #49 QA ✅, #37 Trust ✅, #32 Psychology ✅, #33 Acquisition ✅, #26 Devil's Advocate ✅, #27 Irreversible Action Guard ✅
+**Phase B — Agent Foundation + Safety:** #44/#134 Dept AI Instructions ✅, #45 Inter-Dept Comms ✅, #49 QA ✅, #37 Trust ✅, #32 Psychology ✅, #33 Acquisition ✅, #26 Devil's Advocate ✅, #27 Irreversible Action Guard ✅, #28 Founder Insurance ✅
 **Phase C — Trial-Ready:** #34 Marketing Engine, #48 Experimentation, #43 Incident Response, #22 Comms Hub, #23 Tasks, #25 Unit Economics, #55 Product Intel, #135 Multi-Channel, #38 Zero Trust, #41 Red Team
 
 **12 systems were MISSING from original roadmap Month 1:** #53, #55, #44/#134, #45, #49, #37, #34, #48, #43, #135, #38, #41, #21
@@ -1277,3 +1277,32 @@ Full automated LoRA/QLoRA fine-tuning subsystem. `FtMemoryStore` with CRUD opera
 - All edge cases: concurrent submissions, corrupt JSONL recovery, duplicate IDs, action lifecycle enforcement
 
 **Test stats:** 37 tests · 0 failures · 100 expect() calls · 0 regressions in full suite (7259/7267 pass, 8 pre-existing failures)
+
+---
+
+## 2026-07-25 — System #28: Founder Insurance (Business Continuity) — All 24 Tests Passing
+
+**System:** #28 — Founder Insurance (Phase 3, Operations)
+
+**Scope:** 5-mode founder status machine (available/sleeping/sick/hospitalized/permanent) with strict transitions (permanent is terminal). 4 REST endpoints for status (CRUD + history), 3 for handover, 3 for digests, config + stats. JSONL persistence across restart. No AI dependency — pure state machine.
+
+**Files created:**
+- `server/founder-insurance/types.ts` — Zod schemas (SetStatusRequest, FounderStatusRecord, HandoverRecord, DigestRecord, FounderInsuranceConfig, StatusFilter, DigestSummaryRequest), MODE_DEFINITIONS (5 modes with full permission matrix: autoMode/newInitiatives/conservativeSpending/freezeSpending/autoRespond/emergencyOnly/weeklyDigest/notifyEmergencyContact/prepareDataExport/handoverTriggered), MODE_TRANSITIONS table, helpers (canTransition, getExpectedModeDurationMs, formatModeDuration)
+- `server/founder-insurance/engine.ts` — FounderInsuranceEngine class: setStatus (with transition validation + auto-handover for permanent), getCurrentStatus, getStatus, listStatus (filter/paginate), updateConfig, getConfig, triggerHandover, getHandover, listHandovers, saveDigest, getDigest, listDigests (filterable by statusId), getStats, flush/shutdown/init, JSONL persistence, mutex-based concurrency
+- `server/founder-insurance/routes.ts` — 15 Hono endpoints: GET/POST /status, GET /status/:id, GET /history, GET/PUT /config, POST /handover, GET /handover/:id, GET /handovers, POST /digest, GET /digest/:id, GET /digests, GET /stats
+- `server/founder-insurance/index.ts` — Barrel exports + initFounderInsurance() singleton + shutdown
+- `server/founder-insurance/engine.test.ts` — 24 tests across 2 describe blocks (normal + permanent-mode)
+
+**Files modified:**
+- `server/index.ts` — import + route mount at `/api/founder-insurance` + shutdown hook
+
+**Key features:**
+- Strict state machine: available ↔ sleeping/sick/hospitalized ↔ permanent (terminal, no exit)
+- Configurable durations per mode (sleepHours, sickDays, hospitalizedDays)
+- Auto-handover on permanent mode: records emergency contact info, requests data export
+- Digest system: period-bound daily/weekly summaries with event timelines
+- Stats: current mode, total transitions, mode histogram, handover count, digest count
+- Persistence: JSONL append for status/handover/digests, JSON config file
+- All edge cases: permanent block, corrupt file recovery, concurrent mutex, missing file init
+
+**Test stats:** 24 tests · 0 failures · 43 expect() calls · 0 regressions (#27 still 37/37) · Full suite: all green

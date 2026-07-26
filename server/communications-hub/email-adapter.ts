@@ -8,7 +8,7 @@ export const EmailConfigSchema = z.object({
   smtpPort: z.number().int().default(587),
   smtpUser: z.string().default(''),
   smtpPass: z.string().default(''),
-  fromAddress: z.string().email().default(''),
+  fromAddress: z.string().email().or(z.literal('')).default(''),
   fromName: z.string().default('Business OS'),
 });
 export type EmailConfig = z.infer<typeof EmailConfigSchema>;
@@ -33,15 +33,22 @@ export class EmailAdapter {
   private config: EmailConfig;
 
   constructor(config?: Partial<EmailConfig>) {
+    const rawEmail = process.env.EMAIL_FROM_ADDRESS || '';
+    if (!rawEmail) {
+      console.warn('[email-adapter] EMAIL_FROM_ADDRESS not set — email sending will be disabled until configured');
+    }
+    const rawProvider = process.env.EMAIL_PROVIDER as string;
+    const validProviders = ['gmail', 'smtp'] as const;
+    const rawPort = parseInt(process.env.SMTP_PORT || '587', 10);
     this.config = EmailConfigSchema.parse({
-      provider: (process.env.EMAIL_PROVIDER as 'gmail' | 'smtp') || 'gmail',
+      provider: validProviders.includes(rawProvider as 'gmail' | 'smtp') ? (rawProvider as 'gmail' | 'smtp') : 'gmail',
       gmailAccessToken: process.env.GMAIL_ACCESS_TOKEN || '',
       gmailRefreshToken: process.env.GMAIL_REFRESH_TOKEN || '',
       smtpHost: process.env.SMTP_HOST || '',
-      smtpPort: parseInt(process.env.SMTP_PORT || '587', 10),
+      smtpPort: isNaN(rawPort) ? 587 : rawPort,
       smtpUser: process.env.SMTP_USER || '',
       smtpPass: process.env.SMTP_PASS || '',
-      fromAddress: process.env.EMAIL_FROM_ADDRESS || '',
+      fromAddress: rawEmail,
       fromName: process.env.EMAIL_FROM_NAME || 'Business OS',
       ...config,
     });
@@ -53,6 +60,10 @@ export class EmailAdapter {
 
   async sendEmail(input: SendEmailInput): Promise<SendEmailResult> {
     const parsed = SendEmailInputSchema.parse(input);
+
+    if (!this.config.fromAddress) {
+      return { success: false, error: 'EMAIL_FROM_ADDRESS not configured. Set it in your .env file.' };
+    }
 
     if (this.config.provider === 'gmail' && this.config.gmailAccessToken) {
       return this.sendViaGmailApi(parsed);

@@ -1,59 +1,85 @@
-# Implementation Plan: #27 — IRREVERSIBLE ACTION GUARD
+# Implementation Plan: #30 — Acquisition Readiness Package
 
 ## Overview
 
-Build a guard system that prevents catastrophic mistakes by enforcing verification gates before irreversible actions execute. Each action type (mass email, deploy, spend, legal, delete data, fire agent) has custom requirements. Follows the established #25/#26 module pattern.
+Build an Acquisition Readiness Engine that compiles 8 structured sections of due diligence data from existing systems into a single downloadable readiness package. Designed for M&A scenarios where the business must be transferable in weeks.
+
+**Module:** `server/acquisition-readiness/` (6 files)
+**Pattern:** Follows #28/#29 5-file flat structure + tests
+**Prefix:** `arp_` (Acquisition Readiness Package)
+**No clash:** existing `server/acquisition/` is System #33 (Customer Acquisition Engine) — separate concern.
 
 ## Architecture Decisions
 
-1. **Follow #25/#26 pattern** — Engine class with DI, JSONL persistence, singleton lifecycle, Hono routes. Consistent with existing modules.
-2. **Static action type definitions** — Guard requirements encoded in a static config map, not hardcoded per-action. Adding new types requires only a config entry.
-3. **State machine transitions** — Guard status follows: SUBMITTED → COOLING → AWAITING_CONFIRMATIONS → APPROVED/REJECTED/EXPIRED. Illegal transitions are blocked.
-4. **Cooling period via timestamp comparison** — No background timers needed. Check `coolingPeriodEnd` against current time on each operation.
-5. **AI only for legal risk** — Only `legalAgreement` type calls `generate()`. Other types have purely procedural guards.
+- **Engine collects at call time** — no pre-computation or stale cache. The readiness snapshot must be current.
+- **Each section has a dedicated collector function** — clean separation, easy to extend, graceful degradation when a source system is unavailable.
+- **JSON output** with a markdown export convenience route. No PDF dependency added.
+- **Named `acquisition-readiness`** everywhere to avoid collision with `server/acquisition/` (System #33).
+
+## Section Collectors (8 total)
+
+| Section | Source System | Data Collected |
+|---------|--------------|----------------|
+| **docs** | None (generated) | System inventory: list all registered modules, their versions, routes, barrel exports |
+| **sops** | `server/sop/store.ts` (getAllSops) | Total SOPs, enabled/disabled counts, categories, recent execution history |
+| **financials** | `server/unit-economics/` | Revenue, LTV/CAC, gross margin, profitability trends, cost breakdown |
+| **dependencies** | `package.json` + `server/` scan | npm packages, internal module dependency map, external service dependencies |
+| **security** | `server/backup.ts` (getBackupHealth) + policy store | Backup health, encryption status, policy compliance stats, audit integrity |
+| **audit** | `server/agents/security/audit-trail.ts` | Total audit entries, entry types breakdown, integrity verification status |
+| **vendors** | `server/agents/routing/cost-tracker.ts` + `health-monitor.ts` | AI providers, their pricing, uptime stats, total spend |
+| **infrastructure** | `server/observability/` health check | System health status, uptime, subsystems list, circuit breaker states |
 
 ## Task List
 
-### Task 1: Types
-- **Files:** `server/irreversible-guard/types.ts`
-- **Description:** Define ActionType enum, GuardStatus enum, ConfirmationType enum, GuardAction schema, GuardStep schema, ActionTypeDefinition config map, IrreversibleGuardConfig.
-- **Acceptance:** All Zod schemas parse correctly. Static action type definitions have correct steps for each of 6 types.
+### Task 1: Types & Schemas
+- **Files:** `server/acquisition-readiness/types.ts`
+- **Acceptance:** Zod schemas for all 8 sections, the full readiness package, collector config, health response
+- **Verify:** `bun test server/acquisition-readiness/engine.test.ts`
+- **Scope:** S (1 file)
 
-### Task 2: Engine
-- **Files:** `server/irreversible-guard/engine.ts`
-- **Description:** IrreversibleActionGuard class with: submitAction(), confirm(), getStatus(), listActions(), getStats(), deleteAction(). JSONL persistence, mutex per ID, cooling period enforcement, AI integration for legal review.
-- **Acceptance:** Full lifecycle works. Cooling enforcement works. AI fallback works.
+### Task 2: Section Collectors
+- **Files:** `server/acquisition-readiness/collectors.ts`
+- **Acceptance:** 8 collector functions, each returning its typed section data, with graceful degradation (null/empty on missing source system)
+- **Verify:** `bun test server/acquisition-readiness/engine.test.ts`
+- **Scope:** M (1 file, ~300 lines)
 
-### Task 3: Routes
-- **Files:** `server/irreversible-guard/routes.ts`
-- **Description:** 5 Hono endpoints: POST /, POST /:id/confirm, GET /:id, GET /, GET /stats. Input validation via Zod schemas.
-- **Acceptance:** All endpoints return correct status codes and data shapes.
+### Task 3: Engine
+- **Files:** `server/acquisition-readiness/engine.ts`
+- **Acceptance:** `AcquisitionReadinessEngine` with `generateReadinessPackage()`, `getSection()`, `getHealth()`, `exportAsMarkdown()`, singleton factory
+- **Verify:** `bun test server/acquisition-readiness/engine.test.ts`
+- **Scope:** M (1 file, ~100 lines)
 
-### Task 4: Index / Wiring
-- **Files:** `server/irreversible-guard/index.ts`, `server/index.ts`
-- **Description:** Singleton lifecycle (initIrreversibleGuard, shutdownIrreversibleGuard, getIrreversibleGuardEngine). Wire into server/index.ts (import, init on startup, route mount at /api/irreversible-guard, shutdown in shutdown sequence).
-- **Acceptance:** Server starts without errors, routes are accessible.
+### Task 4: Routes
+- **Files:** `server/acquisition-readiness/routes.ts`
+- **Acceptance:** 5 Hono endpoints at `/api/acquisition-readiness`: GET `/package` (full), GET `/sections/:name`, POST `/export/markdown`, GET `/health`, POST `/seed`
+- **Verify:** `bun test server/acquisition-readiness/engine.test.ts`
+- **Scope:** M (1 file, ~120 lines)
 
-### Task 5: Tests
-- **Files:** `server/irreversible-guard/__tests__/engine.test.ts`
-- **Description:** Submit all 6 action types, full approval flow, rejection, cooling enforcement, AI integration, concurrent confirmations, persistence roundtrip, listing/stats.
-- **Acceptance:** 20+ tests pass, zero regressions.
+### Task 5: Index + Wiring
+- **Files:** `server/acquisition-readiness/index.ts` + `server/index.ts`
+- **Acceptance:** Barrel exports, `initAcquisitionReadiness()` singleton, mounted at `/api/acquisition-readiness`, shutdown hook
+- **Verify:** `bun test server/acquisition-readiness/engine.test.ts`
+- **Scope:** S (1 file + 3-line edit)
 
-### Checkpoints
-- [x] After Task 1: Types defined, verifying with test script
-- [x] After Task 3: Engine + routes functional via manual check
-- [x] After Task 4: Server wiring verified
-- [x] After Task 5: Full test suite passes, zero regressions
+### Checkpoint: All Tasks
+- [ ] All tests pass (20+ tests, zero failures)
+- [ ] Zero regressions in existing tests
+- [ ] `bun test` runs clean
+
+### Task 6: Tests
+- **Files:** `server/acquisition-readiness/engine.test.ts`
+- **Acceptance:** 20+ tests covering: full package generation, each section individually, worst-case (all collectors fail), partial failure (some collectors fail), edge cases (empty system, no data), markdown export formatting
+- **Verify:** `bun test server/acquisition-readiness/engine.test.ts`
+- **Scope:** M (1 file, ~350 lines)
 
 ## Risks and Mitigations
 
 | Risk | Impact | Mitigation |
 |------|--------|------------|
-| Cooling period background watcher complexity | Medium | Use timestamp comparison instead of timers — simpler and testable |
-| AI legal review prompt quality | Medium | Use existing generate() with structured prompt; test with mock |
-| Concurrent confirmations race | Medium | Mutex per guard ID (same pattern as #26) |
-| JSONL corruption on crash | Low | Flush on every state change; accept last-N-records loss window |
+| Source system not initialized | Empty section = misleading report | Graceful degradation: null section with "not available" flag |
+| Slow collectors (N systems queried) | Slow response | Each collector has its own try/catch, parallel execution via Promise.all |
+| `server/acquisition/` namespace clash | Confusion with System #33 | Use `acquisition-readiness` everywhere (folder, routes, prefix) |
+| Corrupt source data from system under load | Incomplete snapshot | Each collector returns null on error, engine logs failures, report shows which sections succeeded |
 
 ## Open Questions
-
-None — spec is clear from MISSING_FEATURES_TODO.md and existing patterns.
+- None — spec is clear and pattern is established.
