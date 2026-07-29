@@ -8,13 +8,13 @@
 
 | Field | Value |
 |---|---|
-| Date | 2026-07-25 |
+| Date | 2026-07-29 |
 | Loop Status | RUNNING |
 | Current Phase | MISSING FEATURES BUILD — Phase 3 (Operations) |
 | Build Target | `memory/plans/MISSING_FEATURES_TODO.md` |
 | Progress | **136/136 AGENT RUNTIME ✅ (100% COMPLETE)** — archived to `memory/plans/completed/` |
-| | **52/156 MISSING FEATURES shipped (33.3%)** — Phase 1 (10), Phase 2 (15), Phase 3 (14), Phase 4 (3), Phase 6 (2), Phase 7 (1), Phase 8 (1), Phase 10 (4), Phase 13 (1), Phase 15 (1) |
-| Next Item | **#30 — ACQUISITION READINESS PACKAGE** (Phase 3, Operations) |
+| | **53/156 MISSING FEATURES shipped (34.0%)** — Phase 1 (10), Phase 2 (15), Phase 3 (15), Phase 4 (3), Phase 6 (2), Phase 7 (1), Phase 8 (1), Phase 10 (4), Phase 13 (1), Phase 15 (1) |
+| Next Item | **#31 — DATA PORTABILITY & EXPORT** (Phase 3, Operations) |
 | Attempt Count (current item) | 0 |
 | Feature Failures Total | 0 |
 | Last Failure Reason | — |

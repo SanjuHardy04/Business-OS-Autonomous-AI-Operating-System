@@ -205,8 +205,8 @@
 - [x] **#29 — FOUNDER ABSENCE MODE** ✅ (26 tests, 2026-07-25)
   30-90 day safe mode: Conservative spending, no risky decisions, maintain customers, pause scaling, weekly reports saved. No chaos.
 
-- [ ] **#30 — ACQUISITION READINESS PACKAGE**
-  Documentation, SOPs, clean financials, dependency mapping, security reports, audit logs, vendor contracts, infrastructure map. Transferable in weeks.
+- [x] **#30 — ACQUISITION READINESS PACKAGE** ✅ (23 tests, 0 bugs, 2026-07-29)
+  Documentation, SOPs, clean financials, dependency mapping, security reports, audit logs, vendor contracts, infrastructure map. Transferable in weeks. 8 parallel collectors with graceful degradation, markdown export, Hono routes at `/api/acquisition-readiness`.
 
 - [ ] **#31 — DATA PORTABILITY & EXPORT**
   Export: Customer data, prompts, workflows, AI config, analytics, knowledge. No vendor lock-in. Easy migration.

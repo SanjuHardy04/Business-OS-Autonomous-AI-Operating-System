@@ -1,0 +1,2 @@
+{"id":"9a637200-ae1e-47b1-adcd-076e5c2b89ed","absenceId":"af96e5e8-28a6-4fac-bb2e-0171e1750e80","amount":50,"category":"office","description":"Paper","approved":true,"reason":"Vacation mode allows this transaction","createdAt":"2026-07-29T14:18:41.405Z"}
+{"id":"899083e9-a13a-47b5-a699-92b59778996c","absenceId":"af96e5e8-28a6-4fac-bb2e-0171e1750e80","amount":999,"category":"office","description":"Over limit","approved":false,"reason":"Transaction $999 exceeds Vacation per-transaction limit of $200","createdAt":"2026-07-29T14:18:41.405Z"}
