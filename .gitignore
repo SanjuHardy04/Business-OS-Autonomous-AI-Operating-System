@@ -18,3 +18,4 @@ metadata.json
 
 # npm lockfile — Bun is the primary package manager (bun.lock is tracked)
 package-lock.json
+__tmp_*
