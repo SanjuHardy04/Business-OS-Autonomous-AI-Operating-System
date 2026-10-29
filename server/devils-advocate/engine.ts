@@ -71,7 +71,7 @@ export class DevilsAdvocateEngine {
       const record: DecisionRecord = {
         id, timestamp: now, recommendation, context: context ?? '',
         optionA: response.optionA, optionB: response.optionB,
-        counterArguments: response.counterArguments,
+        counterArguments: [...response.counterArguments] as string[],
         riskLevel: response.riskLevel, finalRecommendation: response.finalRecommendation,
         wasChallenged: response.wasChallenged, createdAt: now,
       };
@@ -132,7 +132,7 @@ export class DevilsAdvocateEngine {
     };
     const record: DecisionRecord = {
       id, timestamp: now, recommendation, context: context ?? '',
-      optionA, optionB, counterArguments,
+      optionA, optionB, counterArguments: [...counterArguments],
       riskLevel, finalRecommendation, wasChallenged, createdAt: now,
     };
     await this.runMutex(id, async () => {

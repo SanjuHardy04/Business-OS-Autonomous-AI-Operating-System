@@ -420,16 +420,12 @@ export class FounderAbsenceEngine {
   }
 
   private async loadAll(): Promise<void> {
-    const paths = [
-      [join(this.dataDir, 'absences.jsonl'), AbsenceRecordSchema, this.absences] as const,
-      [join(this.dataDir, 'decisions.jsonl'), DecisionRecordSchema, this.decisions] as const,
-      [join(this.dataDir, 'spending.jsonl'), SpendingRecordSchema, this.spendingLog] as const,
-      [join(this.dataDir, 'reports.jsonl'), WeeklyReportSchema, this.reports] as const,
-    ];
-
-    const results = await Promise.allSettled(
-      paths.map(([p, schema, map]) => this.loadFile(p, schema, map))
-    );
+    const results = await Promise.allSettled([
+      this.loadFile(join(this.dataDir, 'absences.jsonl'), AbsenceRecordSchema, this.absences),
+      this.loadFile(join(this.dataDir, 'decisions.jsonl'), DecisionRecordSchema, this.decisions),
+      this.loadFile(join(this.dataDir, 'spending.jsonl'), SpendingRecordSchema, this.spendingLog),
+      this.loadFile(join(this.dataDir, 'reports.jsonl'), WeeklyReportSchema, this.reports),
+    ]);
 
     for (const result of results) {
       if (result.status === 'rejected' && this.absences.size === 0) {
@@ -440,7 +436,7 @@ export class FounderAbsenceEngine {
 
   private async loadFile<T extends { id: string }>(
     path: string,
-    schema: z.ZodSchema<T>,
+    schema: z.ZodType<T>,
     map: Map<string, T>,
   ): Promise<void> {
     if (!existsSync(path)) return;

@@ -326,7 +326,7 @@ export class UnitEconomicsEngine {
       ? parseFloat((((input.aiCostPerCustomer * input.totalCustomers) / input.revenue) * 100).toFixed(2))
       : 0;
 
-    const ltvCacScore = input.cac > 0 ? Math.min((input.ltv ?? ltv) / input.cac / 10, 1) : 0;
+    const ltvCacScore = input.cac > 0 ? Math.min(ltv / input.cac / 10, 1) : 0;
     const marginScore = input.grossMargin / 100;
     const churnScore = 1 - churnRate / 100;
     const aiCostScore = 1 - aiCostRatio / 100;

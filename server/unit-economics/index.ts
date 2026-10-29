@@ -12,9 +12,9 @@ export function getUnitEconomicsEngine(): UnitEconomicsEngine {
   return engine;
 }
 
-export async function initUnitEconomics(config?: Partial<import('./types').UnitEconomicsConfig>): Promise<{ engine: UnitEconomicsEngine; routes: import('hono').Hono }> {
+export async function initUnitEconomics(dataDir?: string): Promise<{ engine: UnitEconomicsEngine; routes: import('hono').Hono }> {
   if (engine) return { engine, routes: createUnitEconomicsRoutes(engine) };
-  engine = new UnitEconomicsEngine(config);
+  engine = new UnitEconomicsEngine({ dataDir });
   await engine.init();
   const routes = createUnitEconomicsRoutes(engine);
   return { engine, routes };
