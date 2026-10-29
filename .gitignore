@@ -1,21 +1,26 @@
-node_modules/
-build/
-dist/
-coverage/
-.DS_Store
-*.log
-.env*
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local secrets and runtime data
+.env
+.env.*
 !.env.example
+data/
+logs/
+postgres-data/
 
-# Dev-only scripts (not needed for production/hosting)
-scripts/dev-all.cjs
-scripts/run-server.cjs
-server/bun-types.d.ts
+# Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
 
-# Runtime artifacts (test payloads, auto-generated metadata)
-body.json
-metadata.json
-
-# npm lockfile — Bun is the primary package manager (bun.lock is tracked)
-package-lock.json
-__tmp_*
+# Test output
+coverage/
+playwright-report/
+test-results/
+node_modules

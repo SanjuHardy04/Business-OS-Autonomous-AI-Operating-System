@@ -10,31 +10,31 @@
 
 ## PHASE 1 — FOUNDATION (Core Infrastructure)
 
-- [x] **#1 — DATA SOVEREIGNTY & SELF-SOVEREIGN AI ARCHITECTURE** ✅ Test Engine (18 tests, 1 bug)
+- [ ] **#1 — DATA SOVEREIGNTY & SELF-SOVEREIGN AI ARCHITECTURE** ✅ Test Engine (18 tests, 1 bug)
   ALL business data (memory, context, knowledge, SOPs, customer data, company info, prompts, history) lives ONLY on local infrastructure. AI providers are stateless API endpoints — they receive queries and return responses, NEVER store or access business memory. Enables instant vendor switching without data loss. Provider API key = only thing shared. Switch Anthropic ↔ OpenAI ↔ Google ↔ Open-source with one config change. No training on your data. No vendor lock-in. Breach at provider = zero exposure of business intelligence.
 
-- [x] **#2 — UNIFIED SETTINGS HUB (Central Configuration)** ✅ Test Engine (23 tests, 0 bugs)
+- [ ] **#2 — UNIFIED SETTINGS HUB (Central Configuration)** ✅ Test Engine (23 tests, 0 bugs)
   Every API key, database key, model provider key, storage key, encryption key, and configuration setting lives in ONE place — the Settings page. One UI to add/remove/switch any key. Change Anthropic to OpenAI in 30 seconds. Swap database. Swap backup provider. No digging through code, no config files, no environment variables. All encrypted at rest. All validated. All hot-swappable without restart. This is the control center for the entire OS.
 
-- [x] **#3 — BACKUP & DISASTER RECOVERY** ✅ Test Engine (22 tests, 1 bug)
+- [ ] **#3 — BACKUP & DISASTER RECOVERY** ✅ Test Engine (22 tests, 1 bug)
   Automated encrypted backups of ALL local data (`~/.business-os/` all subdirs). AES-256-GCM encrypted + gzip compressed `.bos-backup` format. Offsite backup to encrypted cloud storage (R2/B2) with PUT upload. One-click restore with pre-restore snapshot. Integrity verification (SHA-256 hash in header + AES-GCM auth tag). Auto-scheduler with configurable interval (hours). Retention policy auto-cleanup. Backup health monitoring dashboard. Ransomware protection via encryption + immutable offsite storage. Full Settings UI with backup list, verify, restore, upload, schedule config, offsite config. Implemented in 6 files: `server/backup.ts` (core engine), `server/routes/config.ts` (11 endpoints), `src/api/client.ts` (new methods), `src/components/Settings.tsx` (enhanced UI), `server/index.ts` (scheduler init).
 
-- [x] **#4 — SOP ENGINE** ✅ Test Engine (35 tests, 3 exports)
+- [ ] **#4 — SOP ENGINE** ✅ Test Engine (35 tests, 3 exports)
   Standard Operating Procedure system: CRUD, execution engine, seed SOPs for every department, trigger-based execution. *Phase 1: 18 seed SOPs across 5 existing departments. Remaining departments + full SOP catalog deferred.*
 
-- [x] **#5 — AI GOVERNANCE & PERMISSION SYSTEM** ✅ Test Engine (35 tests, 1 bug)
+- [ ] **#5 — AI GOVERNANCE & PERMISSION SYSTEM** ✅ Test Engine (35 tests, 1 bug)
   Role hierarchy (founder, orchestrator, dept-head, worker, auditor, guest), permission matrix (26 actions × 6 roles, default-deny), spending limits (daily/per-action/monthly per agent with lock/unlock), action authority levels (L1-L6), append-only audit log (10K cap), human override (founder bypasses all), file-persisted with atomic writes.
 
-- [x] **#6 — DECISION PRIORITY SYSTEM** ✅ Test Engine (38 tests, 0 bugs)
+- [ ] **#6 — DECISION PRIORITY SYSTEM** ✅ Test Engine (38 tests, 0 bugs)
   AI conflict resolution hierarchy: Security > Finance > Trust > Strategy > Growth. Priority scoring. Override rules. Production-hardened with mutex concurrency, corrupt file recovery, health endpoint, safe date parsing, structured logging, auto-expiry sweep, override undo window. Built: `server/priority/` (types, store, engine, override), `routes/priority.ts`, `PriorityDashboard.tsx` UI.
 
-- [x] **#7 — UNIVERSAL EVENT SYSTEM** ✅ Test Engine (25 tests, 1 export)
+- [ ] **#7 — UNIVERSAL EVENT SYSTEM** ✅ Test Engine (25 tests, 1 export)
   Central event bus for system-to-system communication. Publish/subscribe with pattern matching (glob-style). Production-hardened: rate limiter (200/sec), depth guard (3 hops), idempotency dedup, 5s timeout, exponential backoff retry, Dead Letter Queue, write-ahead persistence, restart replay from cursor, per-file mutex, corrupt file recovery. Built: `server/events/` (types, store, bus), `routes/events.ts` (12 endpoints), `EventFeed.tsx` UI.
 
-- [x] **#8 — FOUNDER CONTROL DASHBOARD (Single Pane of Glass)** ✅ Test Engine (35 tests, 0 bugs)**
+- [ ] **#8 — FOUNDER CONTROL DASHBOARD (Single Pane of Glass)** ✅ Test Engine (35 tests, 0 bugs)**
   Unified dashboard: Revenue, Costs, API spending, Model quality, Hallucination rate, Customer satisfaction, Security alerts, Marketing ROI, Ad spend, Conversions, Growth, Server health, Incidents, Agent performance. 14 widgets across 8.1 (backend aggregation engine), 8.2 (frontend UI), 8.3 (manual data + webhooks), 8.4 (connections hub hardened for production).
 
-- [x] **#9 — AI POLICY ENGINE** ✅ Test Engine (20 tests, 0 bugs)
+- [ ] **#9 — AI POLICY ENGINE** ✅ Test Engine (20 tests, 0 bugs)
   Global policy layer: 73 policies across 9 categories (Truth & Accuracy, Security & Privacy, Financial Safety, Customer Protection, Legal & Compliance, Quality Standards, Governance, Communication, Operational Safety). Evaluation engine with block/warn/log outcomes (48 block / 22 warn / 3 log). Severity distribution: 40 critical / 22 high / 11 medium / 0 low. Per-agent scope, severity grading, full violation audit trail (10K FIFO). Category checkers use regex-based pattern matching with extensible context flags (upgradable to LLM evaluation later).
   
   **Backend**: `server/policy/types.ts` (Zod schemas, 9 categories, enums), `store.ts` (FileStore with mutex, atomic writes, backup recovery, CRUD, violation audit), `engine.ts` (9 category checkers, 73 rule implementations, block/warn/pass), `seeds.ts` (73 seed policies), `routes/policy.ts` (12 endpoints).
@@ -47,29 +47,29 @@
   
   **Verification**: All 73 policies auto-seed and evaluate correctly. Direct DB write → blocked by pol-seed-072. Unknown output → blocked by pol-seed-054 (hallucination). Prompt injection → blocked by pol-seed-055. Stats return 73/73/0/9.
 
-- [x] **#10 — HUMAN APPROVAL WORKFLOW SYSTEM** ✅ Test Engine (24 tests, 1 fix)
+- [ ] **#10 — HUMAN APPROVAL WORKFLOW SYSTEM** ✅ Test Engine (24 tests, 1 fix)
   Decision classification (L1 auto / L2 approval required / L3 never auto). Approval request → Recommendation → Risk/Cost/Confidence → Founder decision → Logged. 8 new files: `server/approval/` (types, classifier, engine, store, seeds), `routes/approval-system.ts` (11 endpoints), `components/ApprovalSystem.tsx` (queue/history/stats/training views). All worst-case scenarios handled: L3 blocks $100K spend, rate limit 10/hr, 60s undo, auto-escalation every 2h, corrupt file recovery, mutex concurrency.
 
 ---
 
 ## PHASE 2 — INTELLIGENCE (Data & Learning)
 
-- [x] **#11 — AI TRUST GRADUATION SYSTEM** ✅ Test Engine (50 tests, 5 bugs)
+- [ ] **#11 — AI TRUST GRADUATION SYSTEM** ✅ Test Engine (50 tests, 5 bugs)
   AI earns autonomy level by level through proven performance — never granted on day one. L1 Read Only → L2 Draft & Suggest → L3 Auto Low-Risk → L4 Auto Medium-Risk → L5 Full Autonomous. Each level has promotion criteria (e.g., 100 approved responses with ≥95% founder approval to graduate). Every action logged and scored. If accuracy drops below threshold, auto-demote. You sleep well because the AI has to EARN your trust, not assume it.
 
-- [x] **#12 — AI ACCOUNTABILITY SCORE** ✅ Test Engine (69 tests, 0 bugs)
+- [ ] **#12 — AI ACCOUNTABILITY SCORE** ✅ Test Engine (69 tests, 0 bugs)
   Every AI action gets scored like a credit score. Metrics: approval rate (how often you accept AI suggestions), correction rate (how often you edit before sending), escalation quality (right things escalated?), cost efficiency (cheapest adequate model used?), founder satisfaction (weekly rating 1-10), incident involvement (AI-caused incidents). Running 30-day average. Score < 7/10 → auto-reduce autonomy by 1 level. Score < 4/10 → full revert to read-only. You always know exactly how your AI is performing.
 
-- [x] **#13 — $1B VALUATION ENGINE (Growth Architect + Psyche Marketing + AI Influencer Creator)** ✅ Test Engine (35 tests, 0 bugs)**
+- [ ] **#13 — $1B VALUATION ENGINE (Growth Architect + Psyche Marketing + AI Influencer Creator)** ✅ Test Engine (35 tests, 0 bugs)**
   **Growth Architect**: Valuation engine tracking towards $1B. Configurable formula (ARR × multiple with growth/retention/margin adjustments). Milestone tracking (Seed → IPO). Hourly valuation snapshots. Auto-generated next actions.
   **Psyche Marketing Architect**: Neuroscience copywriting engine. 9 psychology frameworks (Cialdini, AIDA, PAS, BAB, FAB, Loss Aversion, NLP, 4Ps, Storytelling). Generates hooks + full content briefs per channel.
   **AI Influencer Creator**: 25 consistent AI avatars across diverse niches. Higgsfield.ai integration (Soul ID, Lipsync Studio). Video generation per influencer. Batch content creation pipeline.
   **Total**: 3 new agents → 38 total (35 existing + 3 new). Zero removed, zero changed. Only added.
 
-- [x] **#14 — KNOWLEDGE SYSTEM (Business Brain)** ✅ Test Engine (71 tests, 2 bugs)
+- [ ] **#14 — KNOWLEDGE SYSTEM (Business Brain)** ✅ Test Engine (71 tests, 2 bugs)
   Vector DB. Central memory: SOPs, policies, customer knowledge, product knowledge, competitive knowledge, prompt library, incident history, lessons learned, AI evaluation history. Exportable.
 
-- [x] **#14.5 — 5-LAYER COST OPTIMIZATION SYSTEM** ✅ Test Engine (79 tests, 0 bugs)**
+- [ ] **#14.5 — 5-LAYER COST OPTIMIZATION SYSTEM** ✅ Test Engine (79 tests, 0 bugs)**
   Reduces AI API costs from $5,643/month to ~$340/month (94% savings). Covers #17 Model Routing + #24 Financial Safety. Five layers:
   - 🔹 **Layer 1 — Smart Max Tokens**: 6-tier budget table (micro 20 → complex 4096), keyword/intent classifier, auto-retry on truncation, circuit breaker (>50 req/min → 5 min block)
   - 🔹 **Layer 2 — Smart Model Router**: Per-task routing table (Anthropic + OpenAI, no Gemini). Micro/tiny → GPT-4o Mini ($0.60/M) or Haiku ($1.25/M). Complex → o3 ($40/M) or Opus ($75/M). Fallback chains per model. Simple override API: `POST /routes {"model":"haiku"}` auto-detects provider.
@@ -81,28 +81,28 @@
   - **Server switched from tsx to Bun 1.3** — startup 45× faster (~2s vs ~90s)
   - **Chapter 11** in `docs/architecture/THE_BUSINESS_OS_BIBLE.md`
 
-- [x] **#15 — SELF-LEARNING SANDBOX** ✅ Test Engine (39 tests, 0 bugs)
+- [ ] **#15 — SELF-LEARNING SANDBOX** ✅ Test Engine (39 tests, 0 bugs)
   Safe experimentation pipeline: Observe → Analyze → Hypothesis → Sandbox Test → Safety Validation → Cost Validation → Founder Approval → Controlled Rollout. Reversible. Measurable.
 
-- [x] **#16 — HALLUCINATION PREVENTION SYSTEM (Trust Engine)** ✅ Test Engine (~62 tests, 0 bugs)
+- [ ] **#16 — HALLUCINATION PREVENTION SYSTEM (Trust Engine)** ✅ Test Engine (~62 tests, 0 bugs)
   Multi-layer reliability: Intent classification → Risk detection → RAG retrieval → Multi-model reasoning → Evidence verification → Confidence scoring → Safety validation → Final answer → Feedback. Citation system. Refusal triggers. `server/hallucination/` (5 files), Hono routes, AI router integration, dashboard widget, full monitoring UI.
 
-- [x] **#17 — MODEL ROUTING SYSTEM** *(covered by #14.5 Layer 2)*
+- [ ] **#17 — MODEL ROUTING SYSTEM** *(covered by #14.5 Layer 2)*
   Smart router: Simple → cheap model. Medium → strong model. Complex → premium model. Escalation logic. Failover. Cost optimization. Quality tiers.
 
-- [x] **#18 — MODEL EVALUATION LAB** ✅
+- [ ] **#18 — MODEL EVALUATION LAB** ✅
   Continuous testing: All models compared on accuracy, speed, cost, reliability, hallucination rate, reasoning quality. Auto-upgrade recommendations. Vendor lock-in prevention.
 
-- [x] **#19 — AI MEMORY & CONTEXT SYSTEM** ✅ Production — 72 tests across 3 suites, 0 bugs
+- [ ] **#19 — AI MEMORY & CONTEXT SYSTEM** ✅ Production — 72 tests across 3 suites, 0 bugs
   Three-tier memory architecture: Working (in-RAM LRU cache + atomic JSON persistence, 30min TTL, 50-turn cap, 1000-write/min circuit breaker), Episodic (append-only JSONL journal + in-memory index, per-agent 100 episode/hr rate limit, 100GB store cap, 90-day auto-archive to cold storage), Semantic (JSON fact store, overwrite+archive on supersede, contradiction detection with 0.2 confidence gap, resolution with winner/loser, TTL expiry pruning). Hybrid retrieval engine: BM25 keyword (×0.35) + entity match (×0.30) + exact field (×0.20) + recency decay (×0.15) scored in parallel. Permission isolation: working/episodic by agentId, semantic by department boundary + visibility flag (private/dept/global), crossDept reads require explicit flag + governance permission. Consolidation pipeline: archive stale working → extract facts from episodes → add to semantic → detect contradictions → prune expired. Auto-runs on startup + every 6h. 12 Hono API endpoints. 15 client API methods. 4-view MemorySystem frontend (Dashboard, Write, Episodes, Facts). Integrated: Sidebar nav, server init, route mount. Files: server/memory/ (7 files, ~1.5K LOC), server/routes/memory.ts, src/api/client.ts (memory namespace), src/components/MemorySystem.tsx. All 72 tests pass across 3 suites: engine (45), routes (18), benchmark (9). All edge cases covered.
 
-- [x] **#20 — OBSERVABILITY & LOGGING SYSTEM** ✅ Test Engine (75 tests, 0 bugs)
+- [ ] **#20 — OBSERVABILITY & LOGGING SYSTEM** ✅ Test Engine (75 tests, 0 bugs)
   Full observability stack: JSONL structured logging with rotation (daily files + gzip compression + retention), cost attribution per-model/per-agent, error classification (25+ patterns across 5 categories: system_error, model_error, hallucination, security_event, validation error), alerting (fire/dedup/ack/critical delivery via email+webhook), subsystem health checks (20 subsystems with configurable timeout), real-time metrics (p50/p95/p99 latency, request counts, error rates, Prometheus format), trace ID propagation through all requests, SSE log streaming endpoint for dashboards. All 75 tests pass. Production-hardened: nodemailer crash-safe (try/catch on dynamic import), no-OOM reads (10MB cap, 200K line limit), authentic gzip log compression, gracefule shutdown (interval cleanup on SIGTERM/SIGINT), false-positive resistant classifier (3-tier message length thresholds), bounded `getLogStats` (128KB head+tail scan). Auth-gated behind `founderOnly` middleware (all /api/observability/* routes).
 
-- [x] **#132 — AI MEMORY & CONTEXT SYSTEM (mem0 Architecture)** ✅ Production — hardened under #19
+- [ ] **#132 — AI MEMORY & CONTEXT SYSTEM (mem0 Architecture)** ✅ Production — hardened under #19
   All four mem0 memory types implemented (working, episodic, semantic) with agent-generated facts via consolidation extraction. ADD-only extraction from episodes. Hybrid retrieval: BM25 + entity match + exact field + decay scoring. Memory decay via TTL-based pruning (working) + date-based expiry (semantic). Multi-level scoping via agentId isolation + department filtering. 0 external dependencies — pure TypeScript implementation. Persistent to ~/.business-os/memory/. Production-hardened and fully tested under System #19 (72 tests, 3 suites).
 
-- [x] **#133 — OBSERVABILITY & LOGGING SYSTEM (OpenTelemetry)** ✅ SHIPPED (159 tests, 320 in observability suite)
+- [ ] **#133 — OBSERVABILITY & LOGGING SYSTEM (OpenTelemetry)** ✅ SHIPPED (159 tests, 320 in observability suite)
   Enhances #20. Full production observability with OpenTelemetry tracing via OTLP HTTP export. Custom span bridge converts AethOS spans → OTel SpanData with traceparent propagation (`00-${traceId}-${spanId}-01`), attribute sanitization, deterministic sample rate (traceId hash). Hono auto-instrumentation middleware creates OTel spans per HTTP request (method, url, status_code, duration_ms). Config: `OTEL_ENABLED`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME`, `OTEL_SAMPLE_RATE`. BatchSpanProcessor (maxQueueSize 2048, maxExportBatchSize 512, 5s delay, 30s timeout). Fire-and-forget — never blocks main thread. Source: agno (41K★). **Files**: `server/observability/otel.ts` (SDK singleton), `otel-bridge.ts` (span converter), `auto-instrumentation.ts` (Hono middleware). **Deps**: @opentelemetry/api@1.9.1, sdk-trace-base@2.9.0, exporter-trace-otlp-http@0.220.0, resources@2.9.0, semantic-conventions@1.42.0, prom-client@15.1.3.
 
   **v2 — 4 new subsystems built (2026-07-08):**
@@ -138,10 +138,10 @@
 
   **Test results**: 159 tests pass, 0 fail, 0 TypeScript errors. All edge cases, worst-case, best-case scenarios covered.
 
-- [x] **#134 — DEPARTMENT AI INSTRUCTIONS (Production System Prompts)** ✅ (2026-07-13 — 43 tests)
+- [ ] **#134 — DEPARTMENT AI INSTRUCTIONS (Production System Prompts)** ✅ (2026-07-13 — 43 tests)
   Enhances #44. Production-grade prompts using architecture from 130+ leaked prompts across 15 companies (system_prompts_leaks, 53K★). XML tag architecture for modular prompts. 3-layer safety (base → department → action). Deferred tool loading. Self-guarding prompts. Before/after examples embedded. Token budgets per section. Versioned prompts with migration path. Prompt testing harness. Source: system_prompts_leaks.
 
-- [x] **#146 — AGENTIC WORKFLOW ORCHESTRATOR (Kestra)** ✅ (2026-07-12 — 92 tests, 0 failures)
+- [ ] **#146 — AGENTIC WORKFLOW ORCHESTRATOR (Kestra)** ✅ (2026-07-12 — 92 tests, 0 failures)
   Central pipeline DAG engine for multi-agent workflows. Declarative YAML flows chain agents with retries, timeouts, error handling, event triggers, backfill, and parallel execution. CFO AI's daily pipeline (pull Stripe at 6am → join HubSpot leads → compute CAC/LTV → push to Looker → Slack CEO) runs as one self-healing YAML flow. Without this: each agent fires independently — Stripe flakes, pipeline crashes silently, stale data reaches CEO. With this: pipeline retries, self-heals, real-time numbers. Replaces fragile spaghetti with deterministic orchestration. Different from #143 (Agent Fleet Orchestrator): #143 handles lifecycle (deploy/scale/heal agents), #146 handles pipeline DAGs (sequence/retry/parallel of agent *tasks*). Source: Kestra (27K★). Est. savings: $8,900/mo.
   
   **Build details**: 6 backend files (types, parser, engine, triggers, store, index), 1 route file (14 Hono endpoints), 2 frontend files (OrchestratorPage.tsx + Sidebar + App.tsx), 1 test file (92 tests). YAML-parsed DAG execution with topological sort (Kahn's algorithm), cycle detection, retry w/ exponential backoff, cascade failure, on_failed pause/skip/fail, AbortSignal timeout, checkpoint save/restore, queue depth tracking, event publishing. Trigger system: cron (setInterval), event (pattern match), flow_completion, manual. Stores: FlowFileStore (JSON per file + withFileLockSync), HistoryFileStore (JSONL append + retention), CheckpointStore (JSONL overwrite). All 92 tests pass across parser (11), DAG (10), validateFlow (5), Engine (18), FlowFileStore (6), HistoryFileStore (8), CheckpointStore (5), Triggers (8), Routes (18), Edge Cases (3). Fixed Hono route ordering bug (/health + /executions before /:id). Moved from Phase 2 (Addendum) into Phase 2 — shipped alongside System #19 et al.
@@ -150,13 +150,13 @@
 
 ## PHASE 3 — OPERATIONS (Execution & Control) — 12/12 ✅
 
-- [x] **#21 — KILL SWITCH SYSTEM**
+- [ ] **#21 — KILL SWITCH SYSTEM**
   Instant stop: Marketing, Ad spending, Deployments, AI agents, Automations, APIs, Spending, Customer messaging. Emergency shutdown mode. Founder-only.
 
-- [x] **#21.1 — CRON SCHEDULER & JOB DEFINITIONS** ✅ (2026-07-25)
+- [ ] **#21.1 — CRON SCHEDULER & JOB DEFINITIONS** ✅ (2026-07-25)
   Central cron engine: `schedules.json` definitions, `server/scheduler.ts` wiring, timezone-aware, per-job timeout/retry, observability (last run, next run, success/fail). Defines all recurring jobs: daily briefings, revenue sync, backups, health checks, SEO content, customer followups, anomaly scans.
 
-- [x] **#21.2 — AGENT LOOP WORKERS (Background Continuous Processes)** ✅ 18/18 tests pass
+- [ ] **#21.2 — AGENT LOOP WORKERS (Background Continuous Processes)** ✅ 18/18 tests pass
   Long-running background processes that run forever:
   - `monitoringLoop` — health checks, rate limits, disk, backup status, API provider health (every 30s)
   - `queueProcessor` — drains job queue continuously (blocking pop)
@@ -164,10 +164,10 @@
   - `agentHeartbeat` — all agents report alive (every 10s)
   Auto-restart on crash, structured logging, health endpoint exposure.
 
-- [x] **#21.3 — 24/7 AUTOMATION INTEGRATION TESTS** ✅ SHIPPED (17 tests)
+- [ ] **#21.3 — 24/7 AUTOMATION INTEGRATION TESTS** ✅ SHIPPED (17 tests)
   End-to-end tests simulating 24h runtime: cron fires, events flow, loops process, anomalies detected, alerts fire, dashboard updates. Chaos testing: kill process mid-job, verify resume. Chaos: API provider down during cron job.
 
-- [x] **#21.4 — SCHEDULES.JSON (All Recurring Job Definitions)** ✅ SHIPPED (23 tests)
+- [ ] **#21.4 — SCHEDULES.JSON (All Recurring Job Definitions)** ✅ SHIPPED (23 tests)
   Single source of truth for all cron jobs:
   - `morning-briefing` (6 AM daily)
   - `revenue-sync` (every 4 hours)
@@ -179,33 +179,33 @@
   - `cost-scan` (every 5 min)
   - `cleanup-stale-sessions` (hourly)
 
-- [x] **#22 — COMMUNICATIONS HUB (AI Inbox)** ✅ (2026-07-25 — 15 tests)
+- [ ] **#22 — COMMUNICATIONS HUB (AI Inbox)** ✅ (2026-07-25 — 15 tests)
   Unified AI-managed inbox across your product, customers, vendors, partners. AI reads all incoming communication, triages urgency, drafts replies, surfaces only what needs founder attention. One inbox to rule them all — not 5 scattered across products. Email, in-app messages, webhooks, contact form submissions. Triage categories: Critical (immediate), Important (today), Normal (this week), Low (batch). AI learns your voice over time.
   
   **Build details**: 6 files — `server/communications-hub/types.ts` (Zod schemas), `engine.ts` (HubEngine with JSONL persistence, inbox/history stores, triage/draft/read/stats), `email-adapter.ts` (Gmail API + SMTP), `routes.ts` (10 Hono endpoints at `/api/communications-hub`), `index.ts` (init + shutdown), `__tests__/engine.test.ts` (15 tests). Wired into `server/index.ts` (import, init after commServices, route mount, shutdown hook). All 15/15 tests pass, 0 TS errors, zero regressions across full suite (7138 pass / 8 pre-existing fail / 1 pre-existing error).
 
-- [x] **#23 — TASK & PROJECT MANAGEMENT**
+- [ ] **#23 — TASK & PROJECT MANAGEMENT**
   AI-managed task engine for your ONE active product. AI generates tasks from incidents, customer feedback, roadmap items, SOP triggers. Tracks what's in progress, blocked, next, done. Deadline management. Priority scoring. Surfaces only what needs founder decision. Simple kanban. AI assigns tasks to itself, you handle approvals.
 
-- [x] **#24 — FINANCIAL SAFETY (FinOps Controls)** *(covered by #14.5 Layer 5)*
+- [ ] **#24 — FINANCIAL SAFETY (FinOps Controls)** *(covered by #14.5 Layer 5)*
   Hard API spending caps. Daily/weekly/monthly budgets. Circuit breakers. Auto shutdown. Budget forecasting. Usage simulation. Cost anomaly detection. Sandbox testing. Billing alerts.
 
-- [x] **#25 — UNIT ECONOMICS ENGINE**
+- [ ] **#25 — UNIT ECONOMICS ENGINE**
   Track: Revenue per user, Gross margin, CAC, LTV, Retention, Churn, AI cost per customer, Cost per inference, Support cost, Ad ROI, Cash flow. Profitability optimization. **29 tests, JSONL persistence, rule-based optimizer, 8 Hono endpoints.**
 
-- [x] **#26 — DEVIL'S ADVOCATE SYSTEM (Co-founder Replacement)**
+- [ ] **#26 — DEVIL'S ADVOCATE SYSTEM (Co-founder Replacement)**
   Before every significant decision, the AI must argue AGAINST its own recommendation. Present Option A (recommended) + Option B (alternative) + three strongest counter-arguments against its own recommendation. This replaces the missing co-founder who challenges your ideas, prevents groupthink with yourself, and ensures you see the full picture before deciding. Especially critical for pricing, marketing spend, product direction, and partnership decisions. **20 tests, 6 files, DI-based mockable engine, JSONL persistence, 4 Hono endpoints.**
 
-- [x] **#27 — IRREVERSIBLE ACTION GUARD** ✅ (37 tests, 2026-07-25)
+- [ ] **#27 — IRREVERSIBLE ACTION GUARD** ✅ (37 tests, 2026-07-25)
   Some actions can't be undone. This system adds extra protection layers based on risk: mass email to 10K+ customers (type confirmation required), deploy to production (mobile approve + desktop confirm), spend > $1K (cooling period), sign legal agreement (AI flags for human lawyer review), delete customer data (three confirmations + backup verification), fire/suspend AI agent (second verification cycle). One mistake at scale can kill a one-man business in hours.
 
-- [x] **#28 — FOUNDER INSURANCE (Business Continuity)** ✅ (24 tests, 2026-07-25)
+- [ ] **#28 — FOUNDER INSURANCE (Business Continuity)** ✅ (24 tests, 2026-07-25)
   What happens when you're unavailable? Sleeping/weekend (8-48h): normal auto-mode with emergency-only interruptions. Sick (3-14 days): conservative mode, no new initiatives, weekly digest saved for review. Hospitalized (14-90 days): survival mode, freeze all spending, auto-respond "temporarily unavailable," no new commitments. Permanent incapacity (90+ days): trigger handover sequence, notify emergency contact, prepare full data export. Documented trigger conditions, no ambiguity, no chaos.
 
-- [x] **#29 — FOUNDER ABSENCE MODE** ✅ (26 tests, 2026-07-25)
+- [ ] **#29 — FOUNDER ABSENCE MODE** ✅ (26 tests, 2026-07-25)
   30-90 day safe mode: Conservative spending, no risky decisions, maintain customers, pause scaling, weekly reports saved. No chaos.
 
-- [x] **#30 — ACQUISITION READINESS PACKAGE** ✅ (23 tests, 0 bugs, 2026-07-29)
+- [ ] **#30 — ACQUISITION READINESS PACKAGE** ✅ (23 tests, 0 bugs, 2026-07-29)
   Documentation, SOPs, clean financials, dependency mapping, security reports, audit logs, vendor contracts, infrastructure map. Transferable in weeks. 8 parallel collectors with graceful degradation, markdown export, Hono routes at `/api/acquisition-readiness`.
 
 - [ ] **#31 — DATA PORTABILITY & EXPORT**
@@ -218,10 +218,10 @@
 
 ## PHASE 4 — GROWTH (Marketing & Customers) — 3/6 ✅
 
-- [x] **#32 — CUSTOMER PSYCHOLOGY ENGINE** ✅ (70 tests)
+- [ ] **#32 — CUSTOMER PSYCHOLOGY ENGINE** ✅ (70 tests)
   Behavioral science triggers for acquisition, conversion, retention, referrals. Trust psychology. Social proof. Authority signals. NO dark patterns.
 
-- [x] **#33 — CUSTOMER ACQUISITION ENGINE** ✅ (56 tests)
+- [ ] **#33 — CUSTOMER ACQUISITION ENGINE** ✅ (56 tests)
   Organic: Instagram, Reels, UGC, AI influencers, SEO, community, referrals, short-form video. Paid: Meta ads, Google ads, TikTok, retargeting, creative testing. Full funnel.
 
 - [ ] **#34 — AUTONOMOUS MARKETING ENGINE**
@@ -233,7 +233,7 @@
 - [ ] **#36 — REPUTATION DEFENSE SYSTEM**
   Monitor Reddit, X/Twitter, Instagram, Reviews, Forums, YouTube, News. Detect negative sentiment, complaints, viral criticism, competitor attacks, misinformation. Escalation playbook.
 
-- [x] **#37 — CUSTOMER TRUST SYSTEM** ✅ Test Engine (47 tests, 0 bugs)
+- [ ] **#37 — CUSTOMER TRUST SYSTEM** ✅ Test Engine (47 tests, 0 bugs)
   Citations, confidence scores, source transparency, explainability, human escalation, refund policies, quality guarantees. High trust = higher retention.
 
 ---
@@ -265,10 +265,10 @@
 
 ## PHASE 6 — DEPARTMENT AI SYSTEM
 
-- [x] **#44 — DEPARTMENT AI INSTRUCTIONS (System Prompts)** ✅ (2026-07-13 — 43 tests)
+- [ ] **#44 — DEPARTMENT AI INSTRUCTIONS (System Prompts)** ✅ (2026-07-13 — 43 tests)
   Every department AI gets: Role, mission, goals, KPIs, rules, boundaries, decision authority, escalation logic, risk rules, security rules, spending authority, brand guidelines, evidence standards, approval requirements, failure behavior, learning loop.
 
-- [x] **#45 — INTER-DEPARTMENT COMMUNICATION SYSTEM** ✅ (2026-07-13 — 61 tests)
+- [ ] **#45 — INTER-DEPARTMENT COMMUNICATION SYSTEM** ✅ (2026-07-13 — 61 tests)
   Structured AI-to-AI messaging. Shared memory. Permission boundaries. Audit trails. Prevent context corruption, conflicting actions, duplicate work, infinite loops. CommBus with 3 delivery tiers, WAL-before-send, DLQ/retry, rate limiting, backpressure, heartbeat/zombie detection, ContextManager with conflict detection, MessageRouter (direct/broadcast/dept:/role:). 8 files + routes + bridge.
 
 - [ ] **#46 — AI MISALIGNMENT PREVENTION**
@@ -287,7 +287,7 @@
 - [ ] **#48 — EXPERIMENTATION ENGINE**
   Controlled A/B testing: Ads, hooks, pricing, landing pages, offers, videos, scripts, funnels, voice styles, features. Small test → Analyze → Confidence threshold → Scale gradually.
 
-- [x] **#49 — UNIVERSAL QA SYSTEM** ✅ (2026-07-13 — 106 tests, 0 bugs)
+- [ ] **#49 — UNIVERSAL QA SYSTEM** ✅ (2026-07-13 — 106 tests, 0 bugs)
   Review: Marketing, videos, UGC, ads, reels, support, AI responses, brand voice, product outputs, code, landing pages, email sequences. Quality scoring. No public output without QA. 10 source files + 1 routes file + 1 test suite. Mounted at `/api/qa`.
 
 - [ ] **#50 — COMPETITIVE INTELLIGENCE SYSTEM**
@@ -306,7 +306,7 @@
 
 ## PHASE 8 — APP CONNECTION LAYER
 
-- [x] **#53 — UNIVERSAL APP CONTRACT SYSTEM** ✅ Test Engine (30 tests, 0 bugs)
+- [ ] **#53 — UNIVERSAL APP CONTRACT SYSTEM** ✅ Test Engine (30 tests, 0 bugs)
   Standardized Business Contract Layer. Any app type (voice, SaaS, education, health, agent) translates into universal business events. Plug-and-play product switching.
   
   **Backend**: `server/contract/` — `types.ts` (Zod schemas: AppManifest, AppRegistration, InboundEvent, UniversalEvent, Command, DlqEntry, AppContractConfig, HealthStatus + constants + ID generators), `store.ts` (5 BaseFileStore subclasses: Registry/Events/DLQ/Commands/Config + 15 pure functions), `translator.ts` (translateEvent → UniversalEvent, subscription/support validation, payload size estimation), `receiver.ts` (receiveEvent: rate limit 100/sec/app, idempotency 5min FIFO 10k, API key auth, payload size check), `dispatcher.ts` (dispatchCommand: HTTP to appUrl/__aethos, 5s timeout, exponential backoff, DLQ after 3 retries), `index.ts` (barrel exports). `server/routes/contract.ts` (15 admin endpoints behind founderOnly), `server/routes/ingest.ts` (public POST /ingest/event with API key only).
@@ -353,7 +353,7 @@
 
 ## PHASE 10 — AGENT INTELLIGENCE & AUTONOMY
 
-- [x] **#64 — MCP SERVER + CLIENT**
+- [ ] **#64 — MCP SERVER + CLIENT**
   Every AI tool in the world speaks MCP (Model Context Protocol). AethOS agents use MCP to discover and call ANY external tool instantly — databases, APIs, file systems, SaaS platforms. MCP Server exposes AethOS's internal tools to external AI agents. MCP Client lets AethOS agents consume tools from any MCP server. This is the UNIVERSAL PLUG interface. Without it, every tool integration is custom-built.
 
 - [ ] **#65 — SELF-IMPROVING SKILLS ENGINE**
@@ -389,7 +389,7 @@
 - [ ] **#75 — ACTIONNODE OUTPUT VALIDATION**
   Define the exact schema/format an agent's output must follow. If output is malformed or misses required sections → auto-retry with error feedback. Never accept garbage from an LLM. MetaGPT structural pattern.
 
-- [x] **#76 — AGENT PERSONALITY SYSTEM**
+- [ ] **#76 — AGENT PERSONALITY SYSTEM**
   Configurable personality traits (formality, creativity, riskTolerance, verbosity) per agent profile. Engine singleton with CRUD, assignments, prompt influence rendering, export/import, health stats, and runtime config. 5 seed profiles (The Executive, Analyst, Creator, Helper, Guardian). 25 REST endpoints at `/api/agent-personality`. `AgentConfigSchema` has optional `personalityProfileId` wired into seed configs. 59 tests all passing.
   - `server/agents/advanced/personality.ts` — engine + types
   - `server/routes/agent-personality.ts` — 25 Hono routes
@@ -426,7 +426,7 @@
 - [ ] **#84 — ADAPTER FRAMEWORK (1→MANY)**
   Write AethOS skills once → auto-adapt to Claude Code, Cursor, OpenCode, Gemini CLI, Copilot. Each adapter rewrites model names, transforms formats, enforces platform limits. Zero rewriting. wshobson pattern.
 
-- [x] **#136 — MCP SERVER + CLIENT (Production)**
+- [ ] **#136 — MCP SERVER + CLIENT (Production)**
   Enhances #64. Built-in MCP server exposing AethOS internal tools as callable resources. MCP Client with service discovery. Hot-reload tool support. Per-agent MCP permissions (19 blocked patterns, 12 blocked names, 3 blocked capabilities, path traversal prevention). agno pattern. Source: agno (41K★) + 500-Agents.
 
 - [ ] **#137 — SKILLS MARKETPLACE**
@@ -441,7 +441,7 @@
 - [ ] **#140 — PLUGIN MARKETPLACE (Git-Subdir)**
   Enhances #68/#109/#110. Install plugins from separate GitHub repos directly — no copying, no forking. Point to a repo subdirectory → native plugin. Risk classification and manifest-driven updates. Source: antigravity + CowAgent.
 
-- [x] **#141 — WEB BROWSER AGENT** ✅ (2026-07-12)
+- [ ] **#141 — WEB BROWSER AGENT** ✅ (2026-07-12)
   CDP-first browser automation (browser-use, 103K★). Agents control real Chrome via DevTools Protocol — click, type, scroll, extract DOM for LLM, screenshot, fill forms. Vision model integration for visual understanding. Headless/headed, remote browser, proxy. Session recording (GIF replay). Self-extending scripts at runtime. Use: web testing, data extraction, form automation, competitor monitoring. Source: browser-use.
 
 - [ ] **#142 — SELF-EVOLUTION SYSTEM (Deep Dream)**
@@ -600,7 +600,7 @@
 - [ ] **#125 — SELF-HOSTED LANGSTONE/NeMO COMPATIBLE EVAL**
   Run all agent evaluations locally. No external service needed. ALL evaluation data stays on your infrastructure. Compatible with LangSmith and NeMo evaluation formats. NeMo Toolkit pattern.
 
-- [x] **#144 — PRODUCTION AGENT RUNTIME**
+- [ ] **#144 — PRODUCTION AGENT RUNTIME**
   Full production runtime (agno, 41K★). AgentRuntime class with while-true execution loop, tool call parsing/execution, steering signals (RUN/PAUSE/STOP/RESTART), 6-event streaming protocol (text_delta, thinking_delta, tool_call, tool_result, error, done), concurrent run isolation, max iterations/tool error caps, provider failure handling. Wired into `POST /:id/execute` and `POST /:id/steer` routes. 26 tests covering all best/worst/edge cases. Source: agno.
 
 - [ ] **#145 — PROMPT VERSIONING & TESTING SYSTEM**
@@ -631,7 +631,7 @@
   **⚠️ REMINDER: After #129 completes, come back and finish #4 — add remaining departments (HR, Legal, Ops, Design, etc.) + their full SOP catalogs. Phase 1 built only 18 SOPs across 5 depts.**
   **⚠️ REMINDER #2: Fix remaining 5 SOP Engine production gaps during this mockup: (1) alerts beyond UI (email/SMS), (2) step rollback on failure, (3) dry-run mode for testing, (4) pause/resume mid-execution, (5) SOP variables ({{customer_name}} etc.)**
 
-- [x] **#131 — THE BUSINESS OS BIBLE (Complete System Playbook)**
+- [ ] **#131 — THE BUSINESS OS BIBLE (Complete System Playbook)**
   ✅ **DELIVERED** — See `docs/architecture/THE_BUSINESS_OS_BIBLE.md`
   
   One exhaustive document — the single source of truth for everything. Covers all 131 systems in order, from scratch to advanced, with:
@@ -669,5 +669,5 @@
 
 ---
 
-> Process: Build one → Update this file (mark [x]) → Update tracking files → Ask approval for next → Move on.
+> Process: Build one → Update this file (mark [ ]) → Update tracking files → Ask approval for next → Move on.
 > Founder approval required before each build.
